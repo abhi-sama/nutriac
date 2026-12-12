@@ -1,5 +1,10 @@
 <p align="center"><img src="docs/assets/nutria-mascot.png" alt="Nutria mascot" width="88" height="88"></p>
-<h1 align="center">Nutria</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/nutria-wordmark-dark.svg">
+    <img src="docs/assets/nutria-wordmark-light.svg" width="154" height="44" alt="Nutria">
+  </picture>
+</h1>
 <p align="center"><strong>A small language that scales with your ideas.</strong></p>
 <p align="center">
   <a href="https://play.nutrialang.org/">Playground</a> ·
