@@ -13,10 +13,13 @@
   <a href="https://nutrialang.org/">Website</a>
 </p>
 
-Nutria pairs Python-style dynamic values with Go-style packages and explicit
-control flow. Start with a small script to clean logs or summarize a report.
-If it becomes a tool your team relies on, the same language has tests,
-diagnostics, and a formatter.
+Write clear, deterministic algorithms, command-line tools, and state machines.
+With no global variables, read-only record fields, explicit Result matching,
+and bounded execution, Nutria makes program behavior easier to reason about.
+
+Nutria pairs Python-style dynamic values with Go-style packages. Start with a
+script to clean logs or summarize a report, then use tests, diagnostics, and
+the formatter when it becomes a tool your team relies on.
 
 ## A small script that does something
 
