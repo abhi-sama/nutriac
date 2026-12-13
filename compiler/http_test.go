@@ -147,3 +147,39 @@ func TestPublicHTTPSDialer(t *testing.T) {
 		})
 	}
 }
+
+func TestEmbeddedHTTPSUsesRunContextAndDoesNotFollowRedirect(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	policy, err := parseNetworkPolicy([]string{"example.org"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := machine{embedded: &embeddedRun{ctx: ctx}, network: policy}
+	calls := 0
+	transport := roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		calls++
+		if req.URL.Host != "example.org" || req.Method != http.MethodGet {
+			t.Fatalf("unexpected request: %v", req)
+		}
+		if calls == 1 {
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("42"))}, nil
+		}
+		cancel()
+		if !errors.Is(req.Context().Err(), context.Canceled) {
+			t.Fatal("request did not inherit the run context")
+		}
+		return &http.Response{
+			StatusCode: 302, Header: http.Header{"Location": {"https://another.org/"}},
+			Body: io.NopCloser(strings.NewReader("")),
+		}, nil
+	})
+	r := captureInput(func() any { return m.getJSON(token.Pos{}, "https://example.org/data", transport) })
+	if r.failure != nil || r.value != int64(42) {
+		t.Fatalf("unexpected result: %+v", r)
+	}
+	r = captureInput(func() any { return m.getJSON(token.Pos{}, "https://example.org/redirect", transport) })
+	if r.failure == nil || r.failure.code != "redirect" || calls != 2 {
+		t.Fatalf("unexpected result: %+v; requests: %d", r, calls)
+	}
+}

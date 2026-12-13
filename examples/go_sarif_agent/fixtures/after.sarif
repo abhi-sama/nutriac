@@ -1,0 +1,134 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "fixture-scanner"
+        }
+      },
+      "results": [
+        {
+          "ruleId": "R-A",
+          "level": "error",
+          "baselineState": "unchanged",
+          "message": {
+            "text": "Synthetic finding for the experiment"
+          },
+          "fingerprints": {
+            "fixtureId": "a"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "api/old.go"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R-A",
+          "level": "error",
+          "baselineState": "new",
+          "message": {
+            "text": "Synthetic finding for the experiment"
+          },
+          "fingerprints": {
+            "fixtureId": "c"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "api/a.go"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R-A",
+          "level": "error",
+          "baselineState": "new",
+          "message": {
+            "text": "Synthetic finding for the experiment"
+          },
+          "fingerprints": {
+            "fixtureId": "d"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "api/b.go"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R-B",
+          "level": "error",
+          "baselineState": "new",
+          "message": {
+            "text": "Synthetic finding for the experiment"
+          },
+          "fingerprints": {
+            "fixtureId": "e"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "worker/x.go"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R-B",
+          "level": "warning",
+          "baselineState": "new",
+          "message": {
+            "text": "Synthetic finding for the experiment"
+          },
+          "fingerprints": {
+            "fixtureId": "f"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "worker/x.go"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R-C",
+          "level": "error",
+          "baselineState": "new",
+          "message": {
+            "text": "Synthetic finding for the experiment"
+          },
+          "fingerprints": {
+            "fixtureId": "g"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/notes.go"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

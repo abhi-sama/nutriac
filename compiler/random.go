@@ -41,6 +41,9 @@ func randomModule() *module {
 			if m.testing || m.testFixture {
 				failRandom(at, "random.SystemSeed is not available in tests; use a fixed Int seed")
 			}
+			if m.embedded != nil {
+				failRandom(at, "random.SystemSeed is not available in embedded runs; use an explicit seed")
+			}
 			var seed [8]byte
 			if _, err := rand.Read(seed[:]); err != nil {
 				failRandom(at, "random.SystemSeed could not read system entropy")

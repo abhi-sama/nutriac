@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"runtime"
 	"strconv"
 	"unicode/utf8"
@@ -97,7 +96,7 @@ func (m *machine) loopTextLines(at token.Pos, lines textLines, each func(string)
 	}
 	f := captureInput(func() any {
 		return m.openInputFile(at, lines.path, 0)
-	}).requireValue(m, at).(*os.File)
+	}).requireValue(m, at).(io.ReadCloser)
 	m.readTextLines(at, lines.path, f, each)
 }
 
@@ -116,7 +115,7 @@ func (m *machine) loopTryTextLines(lines textTryLines, each func(inputResult) bo
 		each(opened)
 		return
 	}
-	m.readTryTextLines(lines, opened.value.(*os.File), each)
+	m.readTryTextLines(lines, opened.value.(io.ReadCloser), each)
 }
 
 func (m *machine) readTryTextLines(lines textTryLines, f io.ReadCloser, each func(inputResult) bool) {

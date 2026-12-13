@@ -1,0 +1,20 @@
+pkg main
+import (enc/json, io/text, os/cli, collections/set, collections/dict)
+
+fun Main() {
+    let changed = set.FromList(json.Load("changed.json"))
+    let counts = {}
+    for run := json.Load("after.sarif")["runs"] {
+        for finding := run["results"] {
+            let path = finding["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+            if finding["level"] == "error" && finding["baselineState"] == "new" && set.Contains(changed, path) {
+                let rule = finding["ruleId"]
+                counts[rule] = dict.Get(counts, rule, 0) + 1
+            }
+        }
+    }
+    match text.TryCreate("summary.json", json.Dumps({"counts": counts})) {
+        ok(_) {}
+        err(_, message) { cli.Fail(message) }
+    }
+}

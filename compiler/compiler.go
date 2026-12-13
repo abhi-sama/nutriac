@@ -68,6 +68,7 @@ const (
 )
 
 type machine struct {
+	embedded                       *embeddedRun
 	extension                      string
 	testing                        bool
 	testFixture                    bool
@@ -192,6 +193,10 @@ func (m *machine) captureDiagnostic(err *error) {
 
 func (m *machine) prepare(filename string, out io.Writer, includeSource bool) *function {
 	pkg, at := m.preparePackage(filename, out, includeSource)
+	return m.mainEntry(pkg, at)
+}
+
+func (m *machine) mainEntry(pkg *module, at token.Pos) *function {
 	if pkg.partial {
 		return nil // An incomplete entry package already has a diagnostic.
 	}
@@ -412,6 +417,12 @@ func (m *machine) load(dir string, at token.Pos) *module {
 	if len(files) == 0 && !pkg.partial {
 		m.fail(at, "no Nutria source files in %s", filepath.Base(dir))
 	}
+	m.linkPackage(pkg, files, dir)
+	m.loaded[dir] = pkg
+	return pkg
+}
+
+func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 	for _, file := range files {
 		m.registerRecords(pkg, file.Records)
 	}
@@ -447,6 +458,9 @@ func (m *machine) load(dir string, at token.Pos) *module {
 			if standard := standardModule(spec.Path); standard != nil {
 				imports[a.Text] = standard
 				continue
+			}
+			if m.embedded != nil {
+				m.fail(a.At, "embedded runs accept only standard-library imports; %q is not available", spec.Path)
 			}
 			if !m.tryCheck(func() { imports[a.Text] = m.load(m.inside(m.root, spec.Path, a.At), a.At) }) {
 				imports[a.Text] = &module{partial: true}
@@ -505,8 +519,6 @@ func (m *machine) load(dir string, at token.Pos) *module {
 	for _, fn := range declarations {
 		m.validateBindings(fn)
 	}
-	m.loaded[dir] = pkg
-	return pkg
 }
 func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string]*module, importSites map[string]token.Pos, ambiguousImports map[string]bool) *function {
 	var contracts []parameterContract
@@ -541,8 +553,18 @@ func exported(s string) bool { r, _ := utf8.DecodeRuneInString(s); return unicod
 
 func (m *machine) step(at token.Pos) { m.charge(at, 1) }
 func (m *machine) charge(at token.Pos, n int) {
+	if e := m.embedded; e != nil && e.done != nil {
+		select {
+		case <-e.done:
+			panic(embeddedCancellation{e.ctx.Err()})
+		default:
+		}
+	}
 	limit := DefaultRunSteps + m.stepBudgetDelta
 	if n > limit-m.steps {
+		if m.embedded != nil {
+			failEmbedded(at, token.EmbeddedStepLimit, fmt.Sprintf("execution step limit exceeded (configured limit: %d)", limit))
+		}
 		m.fail(at, "execution step limit exceeded (configured limit: %d)", limit)
 	}
 	m.steps += n

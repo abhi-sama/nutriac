@@ -100,6 +100,9 @@ func (m *machine) lookupEnvironment(at token.Pos, args []any) any {
 	}
 	entry, granted := m.env[name]
 	if !granted {
+		if m.embedded != nil {
+			fail("environment access is unavailable in embedded runs")
+		}
 		fail("variable is not granted; use --allow-env=NAME on a native script run")
 	}
 	if !entry.present {
