@@ -325,7 +325,15 @@ func (p *parser) statement() ast.Stmt {
 			kind = "letTuple"
 			names = p.tupleBindings()
 		} else {
-			names = []token.Token{p.need(token.Identifier)}
+			name := p.need(token.Identifier)
+			if comma := p.cur(); comma.Kind == "," {
+				panic(&token.Diagnostic{
+					At: comma.At, Range: comma.Span(), Code: token.Unexpected,
+					Message: "tuple unpacking requires parentheses around the bindings",
+					Hint:    "Use let (a, b) = value.",
+				})
+			}
+			names = []token.Token{name}
 		}
 		p.need("=")
 		p.nl()

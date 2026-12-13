@@ -74,3 +74,28 @@ func TestConditionColonHintDoesNotChangeValidConditions(t *testing.T) {
 		}
 	}
 }
+
+func TestTupleUnpackingRequiresParentheses(t *testing.T) {
+	for _, fragment := range []string{"let min, _ = bounds", "let min, _, max = bounds", "let min, "} {
+		_, err := Parse("tuple.nutria", "pkg main\nfun Main() {\n    "+fragment+"\n}\n")
+		d, ok := err.(*token.Diagnostic)
+		if !ok || d.Code != token.Unexpected || d.At.Line != 3 || d.At.Column != 12 ||
+			d.Range != (token.Span{3, 12, 3, 13}) ||
+			d.Message != "tuple unpacking requires parentheses around the bindings" ||
+			d.Hint != "Use let (a, b) = value." {
+			t.Fatalf("%q: got %#v, want tuple diagnostic at comma", fragment, err)
+		}
+	}
+	for _, fragment := range []string{
+		"let bounds = (2, 6); let (min, _) = bounds",
+		"let min = 2; for i, x := [2] { Println(i, x, min) }",
+	} {
+		if _, err := Parse("tuple.nutria", "pkg main\nfun Main() { "+fragment+" }"); err != nil {
+			t.Fatalf("%q: %v", fragment, err)
+		}
+	}
+	_, err := Parse("tuple.nutria", "pkg main\nfun Main() { let min }")
+	if err == nil || !strings.Contains(err.Error(), "expected =, found") {
+		t.Fatalf("missing assignment should keep its original diagnostic: %v", err)
+	}
+}
