@@ -1,0 +1,27 @@
+pkg main
+
+import core/test
+
+fun bounds() {
+    ret (3, 9)
+}
+
+fun width(pair: Tuple) {
+    let (low, high) = pair
+    ret high - low
+}
+
+fun Main() {
+    let pair = bounds()
+    let (_, high) = pair
+    Println(width(pair), high)
+}
+
+test "unpack and pass a tuple" {
+    test.Equal(width(bounds()), 6)
+}
+
+test "tuple equality checks positions" {
+    test.Equal(bounds() == (3, 9), true)
+    test.Equal(bounds() == (9, 3), false)
+}

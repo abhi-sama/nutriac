@@ -14,7 +14,7 @@ type parameterContract struct {
 
 func knownContract(kind string) bool {
 	switch kind {
-	case "Int", "Float", "Bool", "String", "List", "Dict", "Set":
+	case "Int", "Float", "Bool", "String", "List", "Dict", "Set", "Tuple":
 		return true
 	default:
 		return false
@@ -33,6 +33,8 @@ func contractKind(value any) string {
 		return "String"
 	case *list:
 		return "List"
+	case *tupleValue:
+		return "Tuple"
 	case *ordered:
 		if v.set {
 			return "Set"

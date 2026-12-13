@@ -167,6 +167,17 @@ func (r *REPL) Eval(src string) (err error) {
 			}
 		}
 	}
+	if stmt.Kind == "letTuple" {
+		n := len(locals)
+		for _, name := range stmt.Names {
+			if name.Text != "_" {
+				n++
+			}
+		}
+		if n > replBindingLimit {
+			m.fail(stmt.At, "REPL variable limit reached; start a new session")
+		}
+	}
 	// As in a script, resolve names before evaluating any part of the line.
 	visible := make(map[string]token.Pos, len(locals))
 	for name := range locals {
@@ -211,6 +222,7 @@ func replStateFits(locals map[string]any, imports map[string]*module) bool {
 		pending = append(pending, v)
 	}
 	lists, dicts := make(map[*list]bool), make(map[*ordered]bool)
+	tuples := make(map[*tupleValue]bool)
 	for len(pending) > 0 && budget >= 0 {
 		i := len(pending) - 1
 		v := pending[i]
@@ -242,6 +254,14 @@ func replStateFits(locals map[string]any, imports map[string]*module) bool {
 			if !lists[v] {
 				lists[v] = true
 				budget -= 32 + 24*cap(v.items)
+				if budget >= 0 {
+					pending = append(pending, v.items...)
+				}
+			}
+		case *tupleValue:
+			if !tuples[v] {
+				tuples[v] = true
+				budget -= 32 + 24*len(v.items)
 				if budget >= 0 {
 					pending = append(pending, v.items...)
 				}

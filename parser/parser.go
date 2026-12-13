@@ -319,10 +319,17 @@ func (p *parser) statement() ast.Stmt {
 		return s
 	case "let":
 		p.read()
-		name := p.need(token.Identifier)
+		kind := "let"
+		var names []token.Token
+		if p.eat("(") {
+			kind = "letTuple"
+			names = p.tupleBindings()
+		} else {
+			names = []token.Token{p.need(token.Identifier)}
+		}
 		p.need("=")
 		p.nl()
-		return ast.Stmt{Kind: "let", At: t.At, Names: []token.Token{name}, Value: p.expr(1)}
+		return ast.Stmt{Kind: kind, At: t.At, Names: names, Value: p.expr(1)}
 	case token.Identifier:
 		if p.peek("=") {
 			p.read()
@@ -488,9 +495,21 @@ func (p *parser) expr(min int) *ast.Expr {
 		x.Lambda = &decl
 	case "(":
 		p.nl()
-		x = p.delimitedExpr()
+		if p.at(")") {
+			p.unexpected(p.cur(), "empty tuple is not supported")
+		}
+		first := p.delimitedExpr()
 		p.nl()
-		p.need(")")
+		if p.eat(",") {
+			x.Kind = "tuple"
+			x.Args = p.itemsFrom(")", []*ast.Expr{first})
+			if len(x.Args) == 1 {
+				p.unexpected(t, "a tuple requires at least two values")
+			}
+		} else {
+			p.need(")")
+			x = first
+		}
 	case "!", "-", "+", "~":
 		p.markLast(UnaryOperator)
 		p.nl()
@@ -589,10 +608,38 @@ func (p *parser) expr(min int) *ast.Expr {
 		}
 	}
 }
+
+// tupleBindings parses a flat, exact-size pattern, not an expression.
+func (p *parser) tupleBindings() []token.Token {
+	p.nl()
+	var names []token.Token
+	if !p.at(")") {
+		for {
+			names = append(names, p.need(token.Identifier))
+			p.nl()
+			if !p.eat(",") {
+				break
+			}
+			p.nl()
+			if p.at(")") {
+				break
+			}
+		}
+	}
+	close := p.need(")")
+	if len(names) < 2 {
+		p.unexpected(close, "tuple unpacking requires at least two slots")
+	}
+	return names
+}
+
 func (p *parser) items(end token.Kind) []*ast.Expr {
+	return p.itemsFrom(end, nil)
+}
+
+func (p *parser) itemsFrom(end token.Kind, out []*ast.Expr) []*ast.Expr {
 	after := p.ts[p.i-1].End
 	p.nl()
-	var out []*ast.Expr
 	if p.eat(end) {
 		return out
 	}

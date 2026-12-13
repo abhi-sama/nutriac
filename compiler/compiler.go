@@ -511,7 +511,7 @@ func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string
 		contracts = make([]parameterContract, 0, len(decl.Contracts))
 		for _, c := range decl.Contracts {
 			if !knownContract(c.Type.Text) {
-				m.bindingError(c.Type.At, "unknown parameter contract %s; expected Int, Float, Bool, String, List, Dict, or Set", c.Type.Text)
+				m.bindingError(c.Type.At, "unknown parameter contract %s; expected Int, Float, Bool, String, List, Dict, Set, or Tuple", c.Type.Text)
 				continue
 			}
 			contracts = append(contracts, parameterContract{slot: c.Index, kind: c.Type.Text})
@@ -679,6 +679,8 @@ func (m *machine) blockWhen(f *frame, stmts []ast.Stmt, scope map[string]any, gu
 			m.eval(f, s.Value)
 		case "let":
 			f.declare(s.Names[0].Text, m.eval(f, s.Value))
+		case "letTuple":
+			m.unpackTuple(f, s)
 		case "assign":
 			name := s.Names[0]
 			var value any
@@ -971,6 +973,8 @@ func (m *machine) evalArg(f *frame, e *ast.Expr, borrowLine bool) any {
 			return v(m, e.At, args)
 		}
 		m.fail(e.At, "cannot call %s", typeName(target))
+	case "tuple":
+		return m.constructTuple(f, e)
 	case "list":
 		out := make([]any, 0, len(e.Args))
 		for _, item := range e.Args {
@@ -1099,6 +1103,15 @@ func (m *machine) writeValue(at token.Pos, v any, repr bool) {
 				render(y, depth+1)
 			}
 			appendText("]")
+		case *tupleValue:
+			appendText("(")
+			for i, y := range x.items {
+				if i > 0 {
+					appendText(", ")
+				}
+				render(y, depth+1)
+			}
+			appendText(")")
 		case *ordered:
 			appendText("{")
 			for i, key := range x.keys {

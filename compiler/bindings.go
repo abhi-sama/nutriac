@@ -183,7 +183,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 		var exitsAt token.Pos
 		var exitKind string
 		var introduced, invalidated []string
-		bind := func(name token.Token) {
+		bind := func(name token.Token, peers []token.Token) {
 			if name.Text == "_" {
 				return
 			}
@@ -197,7 +197,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			}
 			// During checking, keep the invalid local in scope to avoid errors
 			// based on treating references to it as uses of the import.
-			if m.rejectImportShadow(fn, name, visible, bindings) && query != nil {
+			if m.rejectImportShadow(fn, name, visible, peers) && query != nil {
 				ambiguous[name.Text]++
 				invalidated = append(invalidated, name.Text)
 			}
@@ -208,7 +208,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			introduced = append(introduced, name.Text)
 		}
 		for _, name := range bindings {
-			bind(name)
+			bind(name, bindings)
 		}
 		checkExpr(guard)
 		for _, s := range stmts {
@@ -249,7 +249,14 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			case "ret", "break", "continue":
 				next = false
 			case "let":
-				bind(s.Names[0])
+				bind(s.Names[0], bindings)
+			case "letTuple":
+				for _, name := range s.Names {
+					if stop() {
+						break
+					}
+					bind(name, s.Names)
+				}
 			case "if":
 				a := checkBlock(s.Body, nil, nil)
 				b := checkBlock(s.Else, nil, nil)

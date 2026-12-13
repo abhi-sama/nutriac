@@ -54,6 +54,8 @@ func typeName(v any) string {
 		return "string"
 	case *list:
 		return "list"
+	case *tupleValue:
+		return "tuple"
 	case *ordered:
 		if x.set {
 			return "set"
@@ -168,6 +170,14 @@ func (m *machine) binary(at token.Pos, op string, a, b any) any {
 				eq, invalid = m.equalRecord(at, left, right, 0)
 				if invalid != "" {
 					m.fail(at, "%s.%s does not support ==", left.kind.name.Text, invalid)
+				}
+			}
+		} else if left, ok := a.(*tupleValue); ok {
+			if right, ok := b.(*tupleValue); ok {
+				var invalid string
+				eq, invalid = m.equalTuple(at, left, right, 0)
+				if invalid != "" {
+					m.fail(at, "tuple%s does not support ==", invalid)
 				}
 			}
 		} else if typeName(a) == typeName(b) {

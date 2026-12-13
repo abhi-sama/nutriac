@@ -1,6 +1,6 @@
 # The Nutria Language Specification
 
-**Language version: v0.28.0.** This reference describes the released language, not planned features. The [Quickstart](https://nutrialang.org/quickstart/) teaches the first program, and [Effective Nutria](https://nutrialang.org/effective-nutria/) covers idioms. The [runtime reference](runtime.md) covers library functions and resource limits. The organization of this page is inspired by the [Go language specification](https://go.dev/ref/spec).
+**Language version: v0.29.0.** This reference describes the released language, not planned features. The [Quickstart](https://nutrialang.org/quickstart/) teaches the first program, and [Effective Nutria](https://nutrialang.org/effective-nutria/) covers idioms. The [runtime reference](runtime.md) covers library functions and resource limits. The organization of this page is inspired by the [Go language specification](https://go.dev/ref/spec).
 
 ## Notation
 
@@ -66,7 +66,8 @@ With `import collections/set`, `set.New()` creates an empty set. `set.Add(s, mem
 ## Declarations, scope, and functions
 
 ```ebnf
-LetDecl      = "let" identifier "=" Expression .
+LetDecl      = "let" ( identifier | TupleBinding ) "=" Expression .
+TupleBinding = "(" identifier "," identifier { "," identifier } [ "," ] ")" .
 FunctionDecl = "fun" identifier Parameters Block .
 Parameters   = "(" [ Parameter { "," Parameter } [ "," ] ] ")" .
 Parameter    = identifier [ ":" identifier ] .
@@ -76,7 +77,7 @@ A `let` requires an initializer. Its binding is visible after the initializer, t
 
 Plain `=` updates an existing local binding or inserts or replaces a dictionary entry. Compound assignments (`+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `|=`, `<<=`, `>>=`) require an existing target. For an indexed compound assignment, the dictionary and key are evaluated once, in that order. The old value is read before evaluating the right-hand side. If the operation fails, it writes no replacement; prior effects are not undone.
 
-Calls require the declared arity. Optional parameter contracts accept exactly `Int`, `Float`, `Bool`, `String`, `List`, `Dict`, or `Set`. The contract applies to the incoming argument, before the body runs; it does not restrict later reassignment. Collection contracts check only the outer type. There is no implicit conversion, return contract, or generic element contract.
+Calls require the declared arity. Optional parameter contracts accept exactly `Int`, `Float`, `Bool`, `String`, `List`, `Dict`, `Set`, or `Tuple`. The contract applies to the incoming argument, before the body runs; it does not restrict later reassignment. Collection and tuple contracts check only the outer type. There is no implicit conversion, return contract, or generic element contract.
 
 An anonymous `fun(parameters) { … }` can be called locally or used as a callback. It snapshots the surrounding local scalar values it uses when it is created. Captured names are read-only. Non-scalar captures fail when the closure is created. A closure cannot be returned or stored inside a collection.
 
@@ -99,7 +100,23 @@ Fields are public and read-only even inside a method. Reassigning a local holdin
 
 Only the defining package can declare methods, including in another file. Methods follow function export rules. A method name must not duplicate a field or method of the same record. Its first parameter must be spelled `self` and must not have a type annotation; a call like `p.Sum()` supplies it automatically. The caller supplies only the remaining arguments. Method values such as `p.Sum` are not supported.
 
-Records from different declarations are unequal. For values from the same declaration, `==` compares each field using scalar equality or recursively applies record equality. Non-comparable field values fail with the field path even if an earlier field differs; there is no implicit collection comparison. `!=` negates a successful comparison. Record comparison charges one step for each visited field pair and enforces a nesting limit.
+Records from different declarations are unequal. For values from the same declaration, `==` compares each field using scalar equality or recursively compares records and tuples. Non-comparable field values fail with the field path even if an earlier field differs; there is no implicit collection comparison. `!=` negates a successful comparison. Record comparison charges one step for each visited field pair and enforces a nesting limit.
+
+## Tuples
+
+```ebnf
+TupleLiteral = "(" Expression "," Expression { "," Expression } [ "," ] ")" .
+```
+
+A tuple is a first-class ordered value with two or more read-only slots. Slots can hold values of different runtime types. `(3, 9)` constructs a tuple; `(3)` groups an expression. Empty and singleton tuples are not supported. Slot expressions evaluate once, left to right. Collections in slots are shared, not copied or frozen; an anonymous closure cannot be stored in a slot.
+
+`let (low, high) = bounds` evaluates its initializer once. It requires a tuple with exactly as many slots as the pattern, and checks before binding any names. Each `_` skips one slot. Ordinary lexical scope and redeclaration rules apply. Tuples can contain tuples, but unpacking patterns are one level only. Tuples are not indexable, iterable, dictionary keys, or set members.
+
+A `Tuple` contract or `case Tuple` checks only the outer type, not length or slot types. There are no tuple-shaped contracts or tuple patterns in `match`.
+
+Tuples of unequal length are unequal. For equal lengths, `==` compares slots in order using existing scalar equality and recursively compares tuples and records. A tuple and a non-tuple are unequal. Unsupported slot values stop with their zero-based path even if an earlier slot differs. Each visited slot pair charges one step; recursive comparison is bounded. `!=` negates a successful comparison. Tuples have no ordering or implicit JSON encoding.
+
+See the [tuple example](../../examples/tuples) or [run it in the Playground](https://play.nutrialang.org/?example=tuples).
 
 ## Expressions and operators
 

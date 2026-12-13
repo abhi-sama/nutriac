@@ -28,7 +28,7 @@ func (m *machine) validateCases(arms []ast.ValueMatchArm) {
 		}
 		if arm.Type != "" {
 			if !knownContract(arm.Type) {
-				report(fmt.Sprintf("unknown match type %q", arm.Type), "Use Int, Float, Bool, String, List, Dict, or Set.")
+				report(fmt.Sprintf("unknown match type %q", arm.Type), "Use Int, Float, Bool, String, List, Dict, Set, or Tuple.")
 				continue
 			}
 			if prior, ok := types[arm.Type]; ok {

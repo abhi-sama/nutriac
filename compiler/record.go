@@ -67,7 +67,7 @@ func (m *machine) registerRecords(pkg *module, records []ast.Record) {
 				continue
 			}
 			if field.Contract.Text != "" && !knownContract(field.Contract.Text) {
-				m.bindingError(field.Contract.At, "unknown field contract %s; expected Int, Float, Bool, String, List, Dict, or Set", field.Contract.Text)
+				m.bindingError(field.Contract.At, "unknown field contract %s; expected Int, Float, Bool, String, List, Dict, Set, or Tuple", field.Contract.Text)
 				invalid = true
 			}
 			kind.slots[key] = i
@@ -230,7 +230,7 @@ func (m *machine) member(f *frame, e *ast.Expr, base any, calling bool) (any, *r
 
 func comparableRecordField(v any) bool {
 	switch v.(type) {
-	case nil, bool, int64, float64, string, *recordValue:
+	case nil, bool, int64, float64, string, *recordValue, *tupleValue:
 		return true
 	}
 	return false
@@ -252,6 +252,16 @@ func (m *machine) equalRecord(at token.Pos, a, b *recordValue, depth int) (eq bo
 				same, path := m.equalRecord(at, child, other, depth+1)
 				if path != "" {
 					return false, a.kind.fields[i].Name.Text + "." + path
+				}
+				eq = eq && same
+			} else {
+				eq = false
+			}
+		} else if child, ok := x.(*tupleValue); ok {
+			if other, ok := y.(*tupleValue); ok {
+				same, path := m.equalTuple(at, child, other, depth+1)
+				if path != "" {
+					return false, a.kind.fields[i].Name.Text + path
 				}
 				eq = eq && same
 			} else {
