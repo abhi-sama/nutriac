@@ -1,6 +1,6 @@
 # The Nutria Language Specification
 
-**Language version: v0.27.0.** This reference describes the released language, not planned features. The [Quickstart](https://nutrialang.org/quickstart/) teaches the first program, and [Effective Nutria](https://nutrialang.org/effective-nutria/) covers idioms. The [runtime reference](runtime.md) covers library functions and resource limits. The organization of this page is inspired by the [Go language specification](https://go.dev/ref/spec).
+**Language version: v0.28.0.** This reference describes the released language, not planned features. The [Quickstart](https://nutrialang.org/quickstart/) teaches the first program, and [Effective Nutria](https://nutrialang.org/effective-nutria/) covers idioms. The [runtime reference](runtime.md) covers library functions and resource limits. The organization of this page is inspired by the [Go language specification](https://go.dev/ref/spec).
 
 ## Notation
 
@@ -12,7 +12,7 @@ Source is UTF-8. The scanner ignores an initial byte-order mark and normalizes C
 
 A newline or semicolon separates statements. A closing brace or end of file can also end a statement. Newlines are allowed after binary operators, inside delimited lists when the grammar expects another item or delimiter, and before a block's opening brace. Line comments start with `//`. Block comments use `/* … */`, cannot nest, and preserve newlines for statement separation.
 
-The lexer reserves these **19 words**:
+The lexer reserves these **19 words globally**:
 
 | Kind | Words |
 |---|---|
@@ -20,7 +20,7 @@ The lexer reserves these **19 words**:
 | Literal values | `true`, `false`, `null` |
 | Reserved, not implemented | `pub`, `class`, `assert` |
 
-`case`, `test`, and `rec` are contextual. `ok` and `err` are labels inside a Result match, not reserved names.
+**Contextual keywords:** `case`, `test`, and `rec` have special meaning only in specific syntax. For example, `rec` introduces a record at package scope, but `let rec = 42` is valid inside a function. `ok` and `err` are labels inside a Result match, not reserved names.
 
 Numeric literals use ASCII decimal digits. Floats have a fractional part, a decimal exponent, or both. A fractional part requires digits on both sides of the dot. A leading sign is an operator, not part of the numeric token. There are no single-quoted character literals.
 
