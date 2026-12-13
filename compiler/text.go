@@ -33,6 +33,7 @@ func textModule() *module {
 		"Load": func(m *machine, at token.Pos, args []any) any {
 			return m.loadTextResult(at, args, "text.Load").requireValue(m, at)
 		},
+		"TryCreate": (*machine).tryCreateText,
 		"TryLoad": func(m *machine, at token.Pos, args []any) any {
 			return m.loadTextResult(at, args, "text.TryLoad")
 		},

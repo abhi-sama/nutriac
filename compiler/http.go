@@ -81,6 +81,9 @@ func (m *machine) getJSON(at token.Pos, raw string, transport http.RoundTripper)
 		failInput("invalid_url", "expected a fully qualified HTTPS hostname or IP address")
 	}
 	if !m.network.all && !m.network.hosts[host] {
+		if m.embedded != nil {
+			networkDenied(at, "http.TryGetJSON: the Go host did not grant HTTPS access to "+host)
+		}
 		networkDenied(at, "http.TryGetJSON: network access to "+host+" is not allowed (use --allow-net="+host+")")
 	}
 	if addr, err := netip.ParseAddr(host); (err == nil && !publicNetIP(addr)) || localNetName(host) {
@@ -92,7 +95,11 @@ func (m *machine) getJSON(at token.Pos, raw string, transport http.RoundTripper)
 	} else {
 		u.Host = host
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), httpTimeout)
+	parent := context.Background()
+	if m.embedded != nil {
+		parent = m.embedded.ctx
+	}
+	ctx, cancel := context.WithTimeout(parent, httpTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {

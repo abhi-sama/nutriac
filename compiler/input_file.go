@@ -12,7 +12,10 @@ import (
 
 // openInputFile transfers ownership to the caller on success. A zero size
 // limit leaves byte accounting to a streaming reader.
-func (m *machine) openInputFile(at token.Pos, path string, sizeLimit int64) *os.File {
+func (m *machine) openInputFile(at token.Pos, path string, sizeLimit int64) io.ReadCloser {
+	if m.embedded != nil {
+		return m.openEmbeddedFile(at, path, sizeLimit)
+	}
 	resolved := m.root
 	for _, part := range m.relativeParts(path, at) {
 		resolved = filepath.Join(resolved, part)
