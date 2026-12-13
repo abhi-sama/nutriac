@@ -1,5 +1,7 @@
 (keyword) @keyword
 (case_keyword) @keyword
+((record_declaration introducer: (identifier) @keyword)
+  (#eq? @keyword "rec"))
 (boolean) @boolean
 (null) @constant.builtin
 (number) @number

@@ -201,7 +201,7 @@ func (s *scanner) next() error {
 			return nil
 		}
 		switch pair := string([]rune{r, s.peek(0)}); pair {
-		case ":=", "..", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=":
+		case "::", ":=", "..", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=":
 			s.take()
 			s.emit(token.Kind(pair), pair, p)
 			return nil

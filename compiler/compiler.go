@@ -22,6 +22,7 @@ func Parse(filename, src string) (*ast.Program, error) { return parser.Parse(fil
 type module struct {
 	name      string
 	funcs     map[string]*function
+	records   map[string]*recordType
 	native    map[string]builtin
 	lineArgs  map[string]bool // Only builtins that never retain stream bindings.
 	tests     []*function
@@ -85,6 +86,7 @@ type machine struct {
 	callScratch                    *[callScratchDepth][callScratchWidth]any
 	closures                       map[*ast.Expr]*closurePlan
 	knownCalls                     map[*ast.Expr]any
+	recordLiterals                 map[*ast.Expr]recordLiteralPlan
 	loaded                         map[string]*module
 	loading                        map[string]bool
 	stepBudgetDelta                int // Relative to DefaultRunSteps; zero preserves the default.
@@ -407,6 +409,9 @@ func (m *machine) load(dir string, at token.Pos) *module {
 	if len(files) == 0 && !pkg.partial {
 		m.fail(at, "no Nutria source files in %s", filepath.Base(dir))
 	}
+	for _, file := range files {
+		m.registerRecords(pkg, file.Records)
+	}
 	var declarations []*function
 	var testNames map[string]bool
 	if m.testing && dir == m.root {
@@ -467,6 +472,16 @@ func (m *machine) load(dir string, at token.Pos) *module {
 		for _, decl := range file.Functions {
 			if decl.Name.Text == "_" {
 				m.bindingError(decl.Name.At, "function name cannot be _")
+				continue
+			}
+			if decl.Receiver.Text != "" {
+				if fn := m.registerMethod(decl, pkg, imports, importSites, ambiguousImports); fn != nil {
+					declarations = append(declarations, fn)
+				}
+				continue
+			}
+			if pkg.records[decl.Name.Text] != nil {
+				m.bindingError(decl.Name.At, "%s is already declared as a record", decl.Name.Text)
 				continue
 			}
 			if _, ok := pkg.funcs[decl.Name.Text]; ok {
@@ -531,7 +546,11 @@ func (m *machine) charge(at token.Pos, n int) {
 }
 func (m *machine) call(fn *function, at token.Pos, args []any, argExprs ...*ast.Expr) any {
 	if len(args) != len(fn.decl.Params) {
-		m.fail(at, "%s expects %d arguments, got %d", fn.decl.Name.Text, len(fn.decl.Params), len(args))
+		offset := 0
+		if fn.decl.Receiver.Text != "" {
+			offset = 1
+		}
+		m.fail(at, "%s expects %d arguments, got %d", fn.decl.Name.Text, len(fn.decl.Params)-offset, len(args)-offset)
 	}
 	m.calls++
 	defer func() { m.calls-- }()
@@ -886,32 +905,24 @@ func (m *machine) evalArg(f *frame, e *ast.Expr, borrowLine bool) any {
 			return m.boolean(e.At, a) || m.boolean(e.At, m.eval(f, e.Args[1]))
 		}
 		return m.binary(e.At, e.Text, a, m.eval(f, e.Args[1]))
+	case "record":
+		return m.constructRecord(f, e)
 	case "member":
-		mod, ok := m.eval(f, e.Args[0]).(*module)
-		if !ok {
-			m.fail(e.At, "qualified access requires an imported package")
-		}
-		if !exported(e.Text) {
-			m.fail(e.At, "%s.%s is not exported", mod.name, e.Text)
-		}
-		if v, ok := mod.funcs[e.Text]; ok {
-			return v
-		}
-		if v, ok := mod.native[e.Text]; ok {
-			if mod.lineArgs[e.Text] {
-				return lineBuiltin(v)
-			}
-			return v
-		}
-		m.fail(e.At, "package %s does not export %s", mod.name, e.Text)
+		value, _ := m.member(f, e, m.eval(f, e.Args[0]), false)
+		return value
 	case "call":
 		callee := e.Args[0]
 		var target any
+		var receiver *recordValue
 		if m.knownCalls != nil {
 			target = m.knownCalls[e]
 		}
 		if target == nil {
-			target = m.eval(f, callee)
+			if m.recordLiterals != nil && callee.Kind == "member" {
+				target, receiver = m.callMember(f, callee)
+			} else {
+				target = m.eval(f, callee)
+			}
 		} else {
 			// Preserve the skipped member and alias steps, including the
 			// diagnostic locations for exact budget and nesting boundaries.
@@ -925,7 +936,11 @@ func (m *machine) evalArg(f *frame, e *ast.Expr, borrowLine bool) any {
 				m.fail(alias.At, "expression evaluation limit exceeded")
 			}
 		}
-		n := len(e.Args) - 1
+		offset := 0
+		if receiver != nil {
+			offset = 1
+		}
+		n := len(e.Args) - 1 + offset
 		var args []any
 		if n != 0 {
 			if n <= callScratchWidth && m.nesting <= callScratchDepth {
@@ -940,9 +955,12 @@ func (m *machine) evalArg(f *frame, e *ast.Expr, borrowLine bool) any {
 				args = make([]any, n)
 			}
 		}
+		if receiver != nil {
+			args[0] = receiver
+		}
 		_, acceptsLine := target.(lineBuiltin)
 		for i, x := range e.Args[1:] {
-			args[i] = m.evalArg(f, x, acceptsLine)
+			args[i+offset] = m.evalArg(f, x, acceptsLine)
 		}
 		switch v := target.(type) {
 		case *function:
@@ -1092,6 +1110,19 @@ func (m *machine) writeValue(at token.Pos, v any, repr bool) {
 					appendText(": ")
 					render(x.items[key], depth+1)
 				}
+			}
+			appendText("}")
+		case *recordValue:
+			appendText(x.kind.name.Text + " {")
+			for i, field := range x.kind.fields {
+				if i > 0 {
+					appendText(",")
+				}
+				appendText(" " + field.Name.Text + ": ")
+				render(x.values[i], depth+1)
+			}
+			if len(x.values) > 0 {
+				appendText(" ")
 			}
 			appendText("}")
 		case *module:

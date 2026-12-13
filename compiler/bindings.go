@@ -79,6 +79,13 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				scopes = scopes[:len(scopes)-1]
 				continue
 			}
+			if e.Kind == "record" {
+				m.validateRecordLiteral(fn, e, query)
+				for i := len(e.Args) - 1; i >= 1; i-- {
+					pending = append(pending, e.Args[i].Args[0])
+				}
+				continue
+			}
 			if query != nil && query.completion != nil && e.Text == completionMarker &&
 				e.At.Point() == query.at {
 				query.completion.capture(e, fn, visible, ambiguous)

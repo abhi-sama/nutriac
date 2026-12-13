@@ -77,6 +77,8 @@ func typeName(v any) string {
 		return "text result stream"
 	case inputResult:
 		return "result"
+	case *recordValue:
+		return "record " + x.kind.name.Text
 	case *module:
 		return "package"
 	case *function, builtin, lineBuiltin:
@@ -160,7 +162,15 @@ func (m *machine) binary(at token.Pos, op string, a, b any) any {
 	}
 	if op == "==" || op == "!=" {
 		eq := false
-		if typeName(a) == typeName(b) {
+		if left, ok := a.(*recordValue); ok {
+			if right, ok := b.(*recordValue); ok && left.kind == right.kind {
+				var invalid string
+				eq, invalid = m.equalRecord(at, left, right, 0)
+				if invalid != "" {
+					m.fail(at, "%s.%s does not support ==", left.kind.name.Text, invalid)
+				}
+			}
+		} else if typeName(a) == typeName(b) {
 			switch a.(type) {
 			case nil, bool, int64, float64, string:
 				eq = a == b

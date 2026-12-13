@@ -1,6 +1,6 @@
 # The Nutria Language Specification
 
-**Language version: v0.26.0.** This reference describes the released language, not planned features. The [Quickstart](https://nutrialang.org/quickstart/) teaches the first program, and [Effective Nutria](https://nutrialang.org/effective-nutria/) covers idioms. The [runtime reference](runtime.md) covers library functions and resource limits. The organization of this page is inspired by the [Go language specification](https://go.dev/ref/spec).
+**Language version: v0.27.0.** This reference describes the released language, not planned features. The [Quickstart](https://nutrialang.org/quickstart/) teaches the first program, and [Effective Nutria](https://nutrialang.org/effective-nutria/) covers idioms. The [runtime reference](runtime.md) covers library functions and resource limits. The organization of this page is inspired by the [Go language specification](https://go.dev/ref/spec).
 
 ## Notation
 
@@ -20,7 +20,7 @@ The lexer reserves these **19 words**:
 | Literal values | `true`, `false`, `null` |
 | Reserved, not implemented | `pub`, `class`, `assert` |
 
-`case` and `test` are contextual. `ok` and `err` are labels inside a Result match, not reserved names.
+`case`, `test`, and `rec` are contextual. `ok` and `err` are labels inside a Result match, not reserved names.
 
 Numeric literals use ASCII decimal digits. Floats have a fractional part, a decimal exponent, or both. A fractional part requires digits on both sides of the dot. A leading sign is an operator, not part of the numeric token. There are no single-quoted character literals.
 
@@ -45,7 +45,7 @@ Backslashes and braces are literal. There is no escape processing, interpolation
 
 A source file starts with `pkg name`. The package name matches `[a-z][a-z0-9_]*`. A directory is one package. Running a `.nutria` entry loads sibling `.nutria` files in lexical filename order; explicitly running a legacy `.nu` entry instead selects sibling `.nu` files. An executable package is named `main` and declares one zero-parameter `Main`.
 
-Imports follow the package clause and precede functions and tests. A path is written as identifiers separated by slashes (such as `enc/json`), or as a quoted string. The default alias is the last path component; `as Name` overrides it. Grouped imports accept commas, newlines, or semicolons between entries. Aliases are file-scoped. Local path resolution stays below the entry program's root; absolute paths, parent segments, escaping imports, and import cycles are rejected.
+Imports follow the package clause and precede declarations and tests. A path is written as identifiers separated by slashes (such as `enc/json`), or as a quoted string. The default alias is the last path component; `as Name` overrides it. Grouped imports accept commas, newlines, or semicolons between entries. Aliases are file-scoped. Local path resolution stays below the entry program's root; absolute paths, parent segments, escaping imports, and import cycles are rejected.
 
 Package-level functions whose names begin with an uppercase Unicode letter are exported. Other functions are package-private. There are no global variable declarations or initializers, and importing a package does not call its functions.
 
@@ -79,6 +79,27 @@ Plain `=` updates an existing local binding or inserts or replaces a dictionary 
 Calls require the declared arity. Optional parameter contracts accept exactly `Int`, `Float`, `Bool`, `String`, `List`, `Dict`, or `Set`. The contract applies to the incoming argument, before the body runs; it does not restrict later reassignment. Collection contracts check only the outer type. There is no implicit conversion, return contract, or generic element contract.
 
 An anonymous `fun(parameters) { … }` can be called locally or used as a callback. It snapshots the surrounding local scalar values it uses when it is created. Captured names are read-only. Non-scalar captures fail when the closure is created. A closure cannot be returned or stored inside a collection.
+
+## Records and methods
+
+```ebnf
+RecordDecl    = "rec" identifier "{" [ Field { "," Field } [ "," ] ] "}" .
+Field         = identifier [ ":" identifier ] .
+RecordLiteral = TypeName "{" [ FieldValue { "," FieldValue } [ "," ] ] "}" .
+TypeName      = identifier [ "." identifier ] .
+FieldValue    = identifier ":" Expression .
+MethodDecl    = identifier "::" identifier "(" "self" { "," Parameter } [ "," ] ")" Block .
+```
+
+At package scope, `rec` introduces a named record; it remains a valid identifier elsewhere. `::` is one adjacent token used only to declare methods. Package and method selection still use `.`. A record name beginning with an uppercase Unicode letter is exported. For example, `Point { x: 3, y: 4 }` constructs a local record, and `geometry.Point { x: 3, y: 4 }` constructs an imported one.
+
+Each literal supplies every field exactly once. There are no defaults or positional constructors. Field expressions evaluate in the order written. A field annotation accepts the same outer types as a parameter contract and is checked during construction. Parenthesize an empty literal used directly in a control header, where its braces could otherwise start the body.
+
+Fields are public and read-only even inside a method. Reassigning a local holding a record does not change the old record. Collections stored in fields are shared, not copied or frozen. Records are not dictionary keys or set members. Private fields and operator overloading are not supported by this slice.
+
+Only the defining package can declare methods, including in another file. Methods follow function export rules. A method name must not duplicate a field or method of the same record. Its first parameter must be spelled `self` and must not have a type annotation; a call like `p.Sum()` supplies it automatically. The caller supplies only the remaining arguments. Method values such as `p.Sum` are not supported.
+
+Records from different declarations are unequal. For values from the same declaration, `==` compares each field using scalar equality or recursively applies record equality. Non-comparable field values fail with the field path even if an earlier field differs; there is no implicit collection comparison. `!=` negates a successful comparison. Record comparison charges one step for each visited field pair and enforces a nesting limit.
 
 ## Expressions and operators
 

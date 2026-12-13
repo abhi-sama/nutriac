@@ -1,0 +1,20 @@
+pkg main
+
+import (
+    geometry,
+    core/test
+)
+
+fun Main() {
+    let original = geometry.Point { x: 3, y: 4 }
+    let updated = original.WithX(5)
+    Println("original:", original.Sum())
+    Println("updated:", updated.Sum())
+}
+
+test "updates leave the original point unchanged" {
+    let original = geometry.Point { x: 3, y: 4 }
+    let updated = original.WithX(5)
+    test.Equal(original.x, 3)
+    test.Equal(updated == geometry.Point { x: 5, y: 4 }, true)
+}

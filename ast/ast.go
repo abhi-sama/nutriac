@@ -6,6 +6,7 @@ type Program struct {
 	Package   token.Token
 	Imports   []Import
 	Functions []Function
+	Records   []Record
 	Tests     []Test
 }
 type Test struct {
@@ -17,7 +18,15 @@ type Import struct {
 	Path  string
 	Alias token.Token
 }
+type Record struct {
+	Name   token.Token
+	Fields []Field
+}
+type Field struct {
+	Name, Contract token.Token
+}
 type Function struct {
+	Receiver  token.Token // record type name for a method, otherwise zero
 	Name      token.Token
 	Params    []token.Token
 	Contracts []ParameterContract

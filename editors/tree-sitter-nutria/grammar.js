@@ -4,8 +4,11 @@ module.exports = grammar({
   name: 'nutria',
   extras: $ => [/\s/, /\uFEFF/, $.comment],
   word: $ => $.identifier,
+  conflicts: $ => [[$.record_declaration, $._piece]],
   rules: {
-    source_file: $ => repeat($._piece),
+    source_file: $ => repeat(choice($.record_declaration, $._piece)),
+    // Recognize the declaration shape without reserving rec in other code.
+    record_declaration: $ => prec.dynamic(1, seq(field('introducer', $.identifier), $.identifier, $.brace_group)),
     _piece: $ => choice(
       $.string, $.number, $.keyword, $.boolean, $.null, $.identifier,
       $.operator, $.delimiter, $.paren_group, $.list_group, $.brace_group,
@@ -58,7 +61,7 @@ module.exports = grammar({
     boolean: _ => token(choice('true', 'false')),
     null: _ => token('null'),
     identifier: _ => /[_\p{L}][_\p{L}\p{Nd}]*/,
-    operator: _ => token(choice(':=', '..', '==', '!=', '<=', '>=', '&&', '||', '<<=', '>>=', '<<', '>>', '&=', '|=', '^=', '&', '|', '^', '~', '+=', '-=', '*=', '/=', '%=', '=', '+', '-', '!', '/', '%', '*', '<', '>')),
+    operator: _ => token(choice('::', ':=', '..', '==', '!=', '<=', '>=', '&&', '||', '<<=', '>>=', '<<', '>>', '&=', '|=', '^=', '&', '|', '^', '~', '+=', '-=', '*=', '/=', '%=', '=', '+', '-', '!', '/', '%', '*', '<', '>')),
     delimiter: _ => choice(',', ';', ':', '.'),
   },
 });

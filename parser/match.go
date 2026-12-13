@@ -23,7 +23,7 @@ func (p *parser) valueMatch(s ast.Stmt) ast.Stmt {
 				p.unexpected(p.ts[p.i-1], "a match guard requires a type case, such as case Int(n) if n < 2")
 			}
 			p.nl()
-			arm.Guard = p.expr(1)
+			arm.Guard = p.headerExpr()
 			p.nl()
 			p.checkConditionColon()
 		}

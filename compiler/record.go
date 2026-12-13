@@ -1,0 +1,277 @@
+package compiler
+
+import (
+	"fmt"
+
+	"github.com/nutria-lang/nutriac/ast"
+	"github.com/nutria-lang/nutriac/token"
+)
+
+// Each resolved declaration has its own identity, even across packages
+// that happen to declare identically named and shaped records.
+type recordType struct {
+	pkg     *module
+	name    token.Token
+	fields  []ast.Field
+	slots   map[string]int
+	methods map[string]*function
+}
+
+type recordValue struct {
+	kind   *recordType
+	values []any
+}
+
+// Keep the common small records in one allocation without adding unused
+// inline storage to wide records. The slice is never grown or exposed.
+func newRecordValue(kind *recordType, fields int) *recordValue {
+	switch fields {
+	case 0:
+		return &recordValue{kind: kind}
+	case 1, 2:
+		value := &struct {
+			recordValue
+			inline [2]any
+		}{}
+		value.kind = kind
+		value.values = value.inline[:fields:fields]
+		return &value.recordValue
+	default:
+		return &recordValue{kind: kind, values: make([]any, fields)}
+	}
+}
+
+type recordLiteralPlan struct {
+	kind  *recordType
+	slots []int // source order for evaluation; declaration order for storage
+}
+
+func (m *machine) registerRecords(pkg *module, records []ast.Record) {
+	for _, decl := range records {
+		name := decl.Name.Text
+		if name == "_" || knownContract(name) {
+			m.bindingError(decl.Name.At, "invalid record name %s", name)
+			continue
+		}
+		if pkg.records[name] != nil {
+			m.bindingError(decl.Name.At, "duplicate record %s", name)
+			continue
+		}
+		kind := &recordType{pkg: pkg, name: decl.Name, fields: decl.Fields, slots: make(map[string]int, len(decl.Fields))}
+		invalid := false
+		for i, field := range decl.Fields {
+			key := field.Name.Text
+			if _, duplicate := kind.slots[key]; key == "_" || duplicate {
+				m.bindingError(field.Name.At, "invalid or duplicate field %s.%s", name, key)
+				invalid = true
+				continue
+			}
+			if field.Contract.Text != "" && !knownContract(field.Contract.Text) {
+				m.bindingError(field.Contract.At, "unknown field contract %s; expected Int, Float, Bool, String, List, Dict, or Set", field.Contract.Text)
+				invalid = true
+			}
+			kind.slots[key] = i
+		}
+		if invalid {
+			continue
+		}
+		if pkg.records == nil {
+			pkg.records = make(map[string]*recordType)
+		}
+		pkg.records[name] = kind
+	}
+}
+
+func (m *machine) registerMethod(decl ast.Function, pkg *module, imports map[string]*module, sites map[string]token.Pos, ambiguous map[string]bool) *function {
+	kind := pkg.records[decl.Receiver.Text]
+	if kind == nil {
+		if !pkg.partial {
+			m.bindingError(decl.Receiver.At, "methods require a record declared in this package: %s", decl.Receiver.Text)
+		}
+		return nil
+	}
+	name := decl.Name.Text
+	if _, exists := kind.slots[name]; name == "_" || exists || kind.methods[name] != nil {
+		m.bindingError(decl.Name.At, "invalid or duplicate member %s.%s", kind.name.Text, name)
+		return nil
+	}
+	fn := m.newFunction(decl, pkg, imports, sites, ambiguous)
+	if kind.methods == nil {
+		kind.methods = make(map[string]*function)
+	}
+	kind.methods[name] = fn
+	return fn
+}
+
+func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *definitionQuery) {
+	target := e.Args[0]
+	pkg := fn.pkg
+	if target.Kind == "member" {
+		alias := target.Args[0]
+		pkg = fn.imports[alias.Text]
+		if pkg == nil {
+			m.bindingError(alias.At, "unknown record package %s", alias.Text)
+			return
+		}
+		if pkg.partial {
+			return
+		}
+		if !exported(target.Text) {
+			m.bindingError(target.At, "record %s.%s is not exported", alias.Text, target.Text)
+			return
+		}
+	}
+	kind := pkg.records[target.Text]
+	if kind == nil {
+		if !pkg.partial {
+			m.bindingError(target.At, "unknown record %s", target.Text)
+		}
+		return
+	}
+	if query != nil {
+		query.link(target.At, target.Text, kind.name.At, nil)
+	}
+	slots := make([]int, len(e.Args)-1)
+	seen := make([]bool, len(kind.fields))
+	valid := true
+	for i, field := range e.Args[1:] {
+		slot, ok := kind.slots[field.Text]
+		if !ok {
+			m.bindingError(field.At, "%s has no field %s", kind.name.Text, field.Text)
+			valid = false
+			continue
+		}
+		if seen[slot] {
+			m.bindingError(field.At, "duplicate field %s.%s", kind.name.Text, field.Text)
+			valid = false
+			continue
+		}
+		if query != nil {
+			query.link(field.At, field.Text, kind.fields[slot].Name.At, nil)
+		}
+		seen[slot] = true
+		slots[i] = slot
+	}
+	for i, field := range kind.fields {
+		if m.diagnosticLimitReached() {
+			break
+		}
+		if !seen[i] {
+			m.bindingError(target.At, "%s requires field %s", kind.name.Text, field.Name.Text)
+			valid = false
+		}
+	}
+	if valid && m.check == nil {
+		if m.recordLiterals == nil {
+			m.recordLiterals = make(map[*ast.Expr]recordLiteralPlan)
+		}
+		m.recordLiterals[e] = recordLiteralPlan{kind, slots}
+	}
+}
+
+func (m *machine) constructRecord(f *frame, e *ast.Expr) *recordValue {
+	plan, ok := m.recordLiterals[e]
+	if !ok {
+		m.fail(e.At, "record literal was not resolved")
+	}
+	out := newRecordValue(plan.kind, len(plan.slots))
+	for i, field := range e.Args[1:] {
+		slot := plan.slots[i]
+		value := m.eval(f, field.Args[0])
+		m.requireStorable(field.At, value)
+		if expected := plan.kind.fields[slot].Contract.Text; expected != "" && contractKind(value) != expected {
+			got := contractKind(value)
+			if got == "" {
+				got = typeName(value)
+			}
+			panic(&token.Diagnostic{At: field.At, Range: field.Range, Code: token.ContractMismatch,
+				Message: fmt.Sprintf("%s.%s expects %s, got %s", plan.kind.name.Text, field.Text, expected, got)})
+		}
+		out.values[slot] = value
+	}
+	return out
+}
+
+func (m *machine) member(f *frame, e *ast.Expr, base any, calling bool) (any, *recordValue) {
+	switch v := base.(type) {
+	case *recordValue:
+		if i, ok := v.kind.slots[e.Text]; ok {
+			return v.values[i], nil
+		}
+		if fn := v.kind.methods[e.Text]; fn != nil {
+			if f.fn.pkg != v.kind.pkg && !exported(e.Text) {
+				m.fail(e.At, "%s.%s is not exported", v.kind.name.Text, e.Text)
+			}
+			if !calling {
+				m.fail(e.At, "%s.%s is a method; call it with parentheses", v.kind.name.Text, e.Text)
+			}
+			return fn, v
+		}
+		m.fail(e.At, "%s has no field or method %s", v.kind.name.Text, e.Text)
+	case *module:
+		if !exported(e.Text) {
+			m.fail(e.At, "%s.%s is not exported", v.name, e.Text)
+		}
+		if fn, ok := v.funcs[e.Text]; ok {
+			return fn, nil
+		}
+		if fn, ok := v.native[e.Text]; ok {
+			if v.lineArgs[e.Text] {
+				return lineBuiltin(fn), nil
+			}
+			return fn, nil
+		}
+		m.fail(e.At, "package %s does not export %s", v.name, e.Text)
+	default:
+		m.fail(e.At, "qualified access requires an imported package or record")
+	}
+	return nil, nil
+}
+
+func comparableRecordField(v any) bool {
+	switch v.(type) {
+	case nil, bool, int64, float64, string, *recordValue:
+		return true
+	}
+	return false
+}
+
+func (m *machine) equalRecord(at token.Pos, a, b *recordValue, depth int) (eq bool, invalid string) {
+	if depth >= 128 {
+		m.fail(at, "record equality nesting limit exceeded")
+	}
+	eq = true
+	for i, x := range a.values {
+		m.step(at)
+		y := b.values[i]
+		if !comparableRecordField(x) || !comparableRecordField(y) {
+			return false, a.kind.fields[i].Name.Text
+		}
+		if child, ok := x.(*recordValue); ok {
+			if other, ok := y.(*recordValue); ok && child.kind == other.kind {
+				same, path := m.equalRecord(at, child, other, depth+1)
+				if path != "" {
+					return false, a.kind.fields[i].Name.Text + "." + path
+				}
+				eq = eq && same
+			} else {
+				eq = false
+			}
+		} else if x != y {
+			eq = false
+		}
+	}
+	return eq, ""
+}
+
+// Preserve the same evaluation step and nesting behavior as an ordinary
+// member expression while passing the receiver separately, without a closure.
+func (m *machine) callMember(f *frame, e *ast.Expr) (any, *recordValue) {
+	m.step(e.At)
+	m.nesting++
+	defer func() { m.nesting-- }()
+	if m.nesting > 512 {
+		m.fail(e.At, "expression evaluation limit exceeded")
+	}
+	return m.member(f, e, m.eval(f, e.Args[0]), true)
+}

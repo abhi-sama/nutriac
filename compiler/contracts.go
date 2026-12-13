@@ -54,8 +54,12 @@ func (m *machine) checkContracts(fn *function, at token.Pos, args []any, argExpr
 			got = typeName(value)
 		}
 		var span token.Span
-		if c.slot < len(argExprs) {
-			span = argExprs[c.slot].Range
+		index := c.slot
+		if fn.decl.Receiver.Text != "" {
+			index--
+		}
+		if index >= 0 && index < len(argExprs) {
+			span = argExprs[index].Range
 		}
 		panic(&token.Diagnostic{At: at, Range: span, Code: token.ContractMismatch,
 			Message: fmt.Sprintf("%s: parameter %s expects %s, got %s", fn.decl.Name.Text, fn.decl.Params[c.slot].Text, c.kind, got)})

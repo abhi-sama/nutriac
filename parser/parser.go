@@ -14,6 +14,7 @@ type parser struct {
 	i, depth, loopDepth int
 	layout              map[token.Point]LayoutRole
 	repl                bool
+	header              bool
 }
 
 func Parse(file, src string) (*ast.Program, error) {
@@ -28,6 +29,7 @@ type LayoutRole uint8
 
 const (
 	BlockBrace LayoutRole = iota + 1
+	RecordBrace
 	ImportSlash
 	UnaryOperator
 )
@@ -157,6 +159,30 @@ func (p *parser) program() *ast.Program {
 			p.end()
 			continue
 		}
+		if p.at(token.Identifier) && p.peek("::") {
+			receiver := p.read()
+			p.read()
+			decl := p.functionTail(p.need(token.Identifier))
+			decl.Receiver = receiver
+			if len(decl.Params) == 0 {
+				p.unexpected(decl.Name, "the first parameter of a method must be self")
+			}
+			if decl.Params[0].Text != "self" {
+				p.unexpected(decl.Params[0], "the first parameter of a method must be self")
+			}
+			if len(decl.Contracts) > 0 && decl.Contracts[0].Index == 0 {
+				p.unexpected(decl.Contracts[0].Type, "the self parameter cannot have a type contract")
+			}
+			out.Functions = append(out.Functions, decl)
+			p.end()
+			continue
+		}
+		if p.at(token.Identifier) && p.cur().Text == "rec" {
+			p.read()
+			out.Records = append(out.Records, p.recordDecl())
+			p.end()
+			continue
+		}
 		p.need("fun")
 		out.Functions = append(out.Functions, p.functionTail(p.need(token.Identifier)))
 		p.end()
@@ -222,6 +248,10 @@ func (p *parser) markLast(role LayoutRole) {
 }
 
 func (p *parser) block() []ast.Stmt {
+	oldHeader := p.header
+	p.header = false
+	defer func() { p.header = oldHeader }()
+
 	defer p.enter()()
 	p.need("{")
 	p.markLast(BlockBrace)
@@ -280,7 +310,7 @@ func (p *parser) statement() ast.Stmt {
 			p.need(":=")
 			p.nl()
 		}
-		s.Value = p.expr(1)
+		s.Value = p.headerExpr()
 		p.nl()
 		if s.Kind == "forCondition" {
 			p.checkConditionColon()
@@ -314,6 +344,9 @@ func (p *parser) statement() ast.Stmt {
 	compound := compoundOperator(p.cur().Kind)
 	if p.at("=") || compound != "" {
 		op := p.read()
+		if left.Kind == "member" {
+			p.unexpected(op, "record fields are read-only after construction")
+		}
 		if left.Kind != "index" {
 			if compound != "" {
 				p.unexpected(op, "compound assignment target must be a name or indexed dictionary")
@@ -328,7 +361,7 @@ func (p *parser) statement() ast.Stmt {
 func (p *parser) match(at token.Pos) ast.Stmt {
 	defer p.enter()()
 	p.nl()
-	s := ast.Stmt{Kind: "match", At: at, Value: p.expr(1)}
+	s := ast.Stmt{Kind: "match", At: at, Value: p.headerExpr()}
 	p.nl()
 	p.need("{")
 	p.markLast(BlockBrace)
@@ -389,7 +422,7 @@ func (p *parser) loopBody() []ast.Stmt {
 
 func (p *parser) conditional(at token.Pos) ast.Stmt {
 	defer p.enter()()
-	s := ast.Stmt{Kind: "if", At: at, Value: p.expr(1)}
+	s := ast.Stmt{Kind: "if", At: at, Value: p.headerExpr()}
 	p.nl()
 	p.checkConditionColon()
 	s.Body = p.block()
@@ -455,7 +488,7 @@ func (p *parser) expr(min int) *ast.Expr {
 		x.Lambda = &decl
 	case "(":
 		p.nl()
-		x = p.expr(1)
+		x = p.delimitedExpr()
 		p.nl()
 		p.need(")")
 	case "!", "-", "+", "~":
@@ -472,12 +505,12 @@ func (p *parser) expr(min int) *ast.Expr {
 			x.Kind = "dict"
 			break
 		}
-		first := p.expr(1)
+		first := p.delimitedExpr()
 		p.nl()
 		if p.eat(":") {
 			x.Kind = "dict"
 			p.nl()
-			x.Args = []*ast.Expr{first, p.expr(1)}
+			x.Args = []*ast.Expr{first, p.delimitedExpr()}
 			p.nl()
 			for !p.eat("}") {
 				p.need(",")
@@ -485,11 +518,11 @@ func (p *parser) expr(min int) *ast.Expr {
 				if p.eat("}") {
 					break
 				}
-				key := p.expr(1)
+				key := p.delimitedExpr()
 				p.nl()
 				p.need(":")
 				p.nl()
-				x.Args = append(x.Args, key, p.expr(1))
+				x.Args = append(x.Args, key, p.delimitedExpr())
 				p.nl()
 			}
 		} else {
@@ -501,7 +534,7 @@ func (p *parser) expr(min int) *ast.Expr {
 				if p.eat("}") {
 					break
 				}
-				x.Args = append(x.Args, p.expr(1))
+				x.Args = append(x.Args, p.delimitedExpr())
 				p.nl()
 			}
 		}
@@ -519,11 +552,16 @@ func (p *parser) expr(min int) *ast.Expr {
 		case "[":
 			p.read()
 			p.nl()
-			index := p.expr(1)
+			index := p.delimitedExpr()
 			p.nl()
 			p.need("]")
 			x = &ast.Expr{Kind: "index", At: op.At, Args: []*ast.Expr{x, index}}
 			continue
+		case "{":
+			if p.recordLiteralStart(x) {
+				x = p.recordLiteral(x)
+				continue
+			}
 		case ".":
 			p.read()
 			name := p.need(token.Identifier)
@@ -560,7 +598,7 @@ func (p *parser) items(end token.Kind) []*ast.Expr {
 	}
 	for {
 		p.checkMissingCallClose(end, after)
-		out = append(out, p.expr(1))
+		out = append(out, p.delimitedExpr())
 		after = p.ts[p.i-1].End
 		p.nl()
 		if p.eat(end) {

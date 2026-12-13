@@ -1,0 +1,11 @@
+pkg geometry
+
+rec Point { x: Int, y: Int }
+
+Point::Sum(self) {
+    ret self.x + self.y
+}
+
+Point::WithX(self, x) {
+    ret Point { x: x, y: self.y }
+}

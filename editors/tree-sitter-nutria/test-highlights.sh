@@ -35,3 +35,19 @@ tree-sitter parse --quiet "$fixture/multiline.nutria"
 tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/multiline.nutria" > "$fixture/multiline-captures"
 test "$(grep -c 'capture: string, start:' "$fixture/multiline-captures")" = 2
 printf '%s\n' 'PASS: triple-quoted prompts and inline call arguments each have one string capture'
+
+cat > "$fixture/records.nutria" <<'NUTRIA'
+pkg main
+rec Point { x: Int }
+Point::X(self) { ret self.x }
+fun rec() { ret 1 }
+fun Main() {
+    let rec = Point { x: rec() }
+    Println(rec.X())
+}
+NUTRIA
+tree-sitter parse --quiet "$fixture/records.nutria"
+tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/records.nutria" > "$fixture/record-captures"
+test "$(grep -c 'keyword.*text: `rec`' "$fixture/record-captures")" = 1
+grep 'operator' "$fixture/record-captures" | grep -F 'text: `::`' >/dev/null
+printf '%s\n' 'PASS: only the record declaration highlights as rec; :: is one token'
