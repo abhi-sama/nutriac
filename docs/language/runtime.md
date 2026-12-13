@@ -238,6 +238,10 @@ that value, and still stops on a wrong type or argument count.
 not converted. For a pair of zeros with different signs, `Min` returns
 `-0.0` and `Max` returns `0.0`, in either argument order.
 
+`math.Sqrt(x)` takes exactly one `Float` and returns its square root as a
+`Float`, rounded according to IEEE 754. Both signs of zero are preserved.
+A negative input, wrong type, or wrong argument count stops the run with
+`N3003` at the call site. Integers are not implicitly converted.
 ### Decimal integers and strings
 
 With `import strconv`, `strconv.FormatInt(n)` takes an `Int` and returns

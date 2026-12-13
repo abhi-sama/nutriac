@@ -14,6 +14,7 @@ func mathModule() *module {
 	return &module{name: "math", native: map[string]builtin{
 		"Abs":           absBuiltin("Abs", false),
 		"TryAbs":        absBuiltin("TryAbs", true),
+		"Sqrt":          sqrtBuiltin,
 		"Min":           extremumBuiltin("Min", math.Min, func(a, b int64) bool { return a < b }),
 		"Max":           extremumBuiltin("Max", math.Max, func(a, b int64) bool { return a > b }),
 		"ToFloat":       toFloat,
@@ -25,6 +26,24 @@ func mathModule() *module {
 		"TryCeilToInt":  roundingBuiltin("TryCeilToInt", math.Ceil, true),
 		"TryTruncToInt": roundingBuiltin("TryTruncToInt", math.Trunc, true),
 	}}
+}
+
+func sqrtBuiltin(_ *machine, at token.Pos, args []any) any {
+	if len(args) != 1 {
+		failNumericConversion(at, "math.Sqrt expects one Float argument")
+	}
+	x, ok := args[0].(float64)
+	if !ok {
+		failNumericConversion(at, "math.Sqrt expects Float, got %s", typeName(args[0]))
+	}
+	if math.IsNaN(x) || math.IsInf(x, 0) {
+		failNumericConversion(at, "math.Sqrt expects a finite Float")
+	}
+	if x < 0 {
+		failNumericConversion(at, "math.Sqrt expects a nonnegative Float, got %g", x)
+	}
+	// The domain check accepts both signs of zero; Sqrt preserves the sign.
+	return math.Sqrt(x)
 }
 
 func toFloat(_ *machine, at token.Pos, args []any) any {
