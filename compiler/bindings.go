@@ -43,6 +43,8 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 		seen map[string]bool
 	}
 	var scopes []captureScope
+	compactEligible := m.check == nil
+	liveLocals, peakLocals := 0, 0
 	// A zero owner is an ordinary function local. Positive owners are
 	// lexical closure depths, independent of runtime invocation.
 	var owners map[string]int
@@ -60,6 +62,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			e := pending[last]
 			pending = pending[:last]
 			if e.Kind == "closure" {
+				compactEligible = false
 				template := m.newFunction(*e.Lambda, fn.pkg, fn.imports, fn.importSites, fn.ambiguousImports)
 				template.anonymous = true
 				scope := captureScope{}
@@ -183,6 +186,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 		var exitsAt token.Pos
 		var exitKind string
 		var introduced, invalidated []string
+		floor := liveLocals
 		bind := func(name token.Token, peers []token.Token) {
 			if name.Text == "_" {
 				return
@@ -202,6 +206,15 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				invalidated = append(invalidated, name.Text)
 			}
 			visible[name.Text] = name.At
+			if compactEligible {
+				liveLocals++
+				if liveLocals > peakLocals {
+					peakLocals = liveLocals
+				}
+				if peakLocals > compactWidth {
+					compactEligible = false
+				}
+			}
 			if len(scopes) != 0 {
 				owners[name.Text] = len(scopes)
 			}
@@ -263,11 +276,13 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				next = a || b
 				kind = "if branches that always exit"
 			case "match":
+				compactEligible = false
 				a := checkBlock(s.Match.Success.Body, s.Match.Success.Names, nil)
 				b := checkBlock(s.Match.Failure.Body, s.Match.Failure.Names, nil)
 				next = a || b
 				kind = "match arms that always exit"
 			case "matchValue":
+				compactEligible = false
 				m.validateCases(s.Cases)
 				next = false
 				for _, arm := range s.Cases {
@@ -294,9 +309,11 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 		for _, name := range invalidated {
 			ambiguous[name]--
 		}
+		liveLocals = floor
 		return fallsThrough
 	}
 	checkBlock(fn.decl.Body, nil, nil)
+	fn.compactLocals = compactEligible && peakLocals > 0
 }
 
 // An assignment's AST position may refer to the operator, not where the

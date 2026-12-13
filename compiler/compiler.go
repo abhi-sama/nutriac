@@ -38,6 +38,7 @@ type function struct {
 	paramSlots       map[string]int
 	contracts        []parameterContract
 	anonymous        bool
+	compactLocals    bool
 	captured         map[string]any
 }
 
@@ -84,6 +85,7 @@ type machine struct {
 	env                            map[string]envValue
 	httpTests                      HTTPTestResponses
 	callScratch                    *[callScratchDepth][callScratchWidth]any
+	compactFree                    *compactFrame
 	closures                       map[*ast.Expr]*closurePlan
 	knownCalls                     map[*ast.Expr]any
 	recordLiterals                 map[*ast.Expr]recordLiteralPlan
@@ -97,6 +99,7 @@ type frame struct {
 	params      [4]any
 	extraParams []any
 	scopes      []map[string]any
+	compact     *compactFrame
 }
 
 const sourceLimit = 1 << 20
@@ -567,6 +570,9 @@ func (m *machine) call(fn *function, at token.Pos, args []any, argExprs ...*ast.
 	if len(args) > len(f.params) {
 		f.extraParams = append([]any(nil), args[len(f.params):]...)
 	}
+	if fn.compactLocals {
+		return m.callCompact(&f)
+	}
 	value, _ := m.block(&f, fn.decl.Body, nil)
 	return value
 }
@@ -574,15 +580,17 @@ func (f *frame) find(name string, borrowLine bool) (any, bool) {
 	if name == "_" {
 		return nil, false
 	}
-	for i := len(f.scopes) - 1; i >= 0; i-- {
-		if v, ok := f.scopes[i][name]; ok {
-			if b, isLine := v.(*streamBinding); isLine && !borrowLine {
-				if b.boxed == nil {
-					b.boxed = b.line
-				}
-				return b.boxed, true
+	if f.compact != nil {
+		for i := f.compact.used - 1; i >= 0; i-- {
+			if f.compact.bindings[i].name == name {
+				return resolveStreamBinding(f.compact.bindings[i].value, borrowLine), true
 			}
-			return v, true
+		}
+	} else {
+		for i := len(f.scopes) - 1; i >= 0; i-- {
+			if v, ok := f.scopes[i][name]; ok {
+				return resolveStreamBinding(v, borrowLine), true
+			}
 		}
 	}
 	if slot, ok := f.fn.paramSlots[name]; ok {
@@ -607,6 +615,11 @@ func (f *frame) declare(name string, value any) {
 	if name == "_" {
 		return
 	}
+	if f.compact != nil {
+		f.compact.bindings[f.compact.used] = localBinding{name, value}
+		f.compact.used++
+		return
+	}
 	i := len(f.scopes) - 1
 	if f.scopes[i] == nil {
 		f.scopes[i] = make(map[string]any)
@@ -618,10 +631,19 @@ func (f *frame) assign(name string, v any) bool {
 	if name == "_" {
 		return true
 	}
-	for i := len(f.scopes) - 1; i >= 0; i-- {
-		if _, ok := f.scopes[i][name]; ok {
-			f.scopes[i][name] = v
-			return true
+	if f.compact != nil {
+		for i := f.compact.used - 1; i >= 0; i-- {
+			if f.compact.bindings[i].name == name {
+				f.compact.bindings[i].value = v
+				return true
+			}
+		}
+	} else {
+		for i := len(f.scopes) - 1; i >= 0; i-- {
+			if _, ok := f.scopes[i][name]; ok {
+				f.scopes[i][name] = v
+				return true
+			}
 		}
 	}
 	if slot, ok := f.fn.paramSlots[name]; ok {
@@ -650,11 +672,20 @@ func (m *machine) block(f *frame, stmts []ast.Stmt, scope map[string]any) (any, 
 }
 
 func (m *machine) blockWhen(f *frame, stmts []ast.Stmt, scope map[string]any, guard *ast.Expr) (any, flow) {
-	f.scopes = append(f.scopes, scope)
+	floor := 0
+	if f.compact == nil {
+		f.scopes = append(f.scopes, scope)
+	} else {
+		floor = f.compact.used
+	}
 	defer func() {
-		i := len(f.scopes) - 1
-		f.scopes[i] = nil
-		f.scopes = f.scopes[:i]
+		if f.compact != nil {
+			f.compact.reset(floor)
+		} else {
+			i := len(f.scopes) - 1
+			f.scopes[i] = nil
+			f.scopes = f.scopes[:i]
+		}
 	}()
 	if guard != nil && !m.boolean(guard.At, m.eval(f, guard)) {
 		return nil, flowSkipArm
@@ -755,9 +786,17 @@ func (m *machine) loop(f *frame, s ast.Stmt) (result any, returned bool) {
 	// Each invocation owns its storage. After block pops the scope, clear
 	// all bindings before the next iteration; closures only retain scalars.
 	var scope map[string]any
+	floor := 0
+	if f.compact != nil {
+		floor = f.compact.used
+	}
 	runBody := func() bool {
 		resultValue, signal := m.block(f, s.Body, scope)
-		clear(scope)
+		if f.compact != nil {
+			f.compact.reset(floor)
+		} else {
+			clear(scope)
+		}
 		if signal == flowReturn {
 			result, returned = resultValue, true
 		}
@@ -765,6 +804,15 @@ func (m *machine) loop(f *frame, s ast.Stmt) (result any, returned bool) {
 	}
 	each := func(key, value any) bool {
 		m.step(s.At)
+		if f.compact != nil {
+			i := 0
+			if len(s.Names) == 2 {
+				f.declare(s.Names[0].Text, key)
+				i++
+			}
+			f.declare(s.Names[i].Text, value)
+			return runBody()
+		}
 		if scope == nil {
 			scope = make(map[string]any)
 		}
@@ -839,6 +887,13 @@ func (m *machine) loop(f *frame, s ast.Stmt) (result any, returned bool) {
 		var binding streamBinding
 		m.loopTextLines(s.At, v, func(line string) bool {
 			m.step(s.At)
+			if f.compact != nil {
+				if name != "_" {
+					binding.line, binding.boxed = line, nil
+					f.declare(name, &binding)
+				}
+				return runBody()
+			}
 			if scope == nil {
 				scope = make(map[string]any)
 			}
