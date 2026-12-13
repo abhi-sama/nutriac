@@ -1,0 +1,25 @@
+pkg main
+import (enc/json, io/text, os/cli, collections/set, collections/dict)
+
+fun Main() {
+    let baseline = set.New()
+    for run := json.Load("before.sarif")["runs"] {
+        for finding := run["results"] {
+            set.Add(baseline, finding["fingerprints"]["fixtureId"])
+        }
+    }
+    let counts = {}
+    for run := json.Load("after.sarif")["runs"] {
+        for finding := run["results"] {
+            if !set.Contains(baseline, finding["fingerprints"]["fixtureId"]) {
+                let path = finding["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+                let directory = text.Split(path, "/")[0]
+                counts[directory] = dict.Get(counts, directory, 0) + 1
+            }
+        }
+    }
+    match text.TryCreate("summary.json", json.Dumps({"counts": counts})) {
+        ok(_) {}
+        err(_, message) { cli.Fail(message) }
+    }
+}

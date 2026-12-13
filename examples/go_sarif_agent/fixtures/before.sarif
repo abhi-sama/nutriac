@@ -1,0 +1,54 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "fixture-scanner"
+        }
+      },
+      "results": [
+        {
+          "ruleId": "R-A",
+          "level": "error",
+          "baselineState": "unchanged",
+          "message": {
+            "text": "Synthetic finding for the experiment"
+          },
+          "fingerprints": {
+            "fixtureId": "a"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "api/old.go"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R-B",
+          "level": "error",
+          "baselineState": "unchanged",
+          "message": {
+            "text": "Synthetic finding for the experiment"
+          },
+          "fingerprints": {
+            "fixtureId": "b"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "worker/removed.go"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
