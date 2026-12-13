@@ -1,0 +1,40 @@
+name: Nutria release size
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release-size:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Read the release Go version
+        id: toolchain
+        run: printf 'version=%s\n' "$(cat scripts/release-go-version.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.toolchain.outputs.version }}
+          cache: false
+      - name: Build the four stripped release binaries
+        shell: bash
+        run: |
+          bin="$RUNNER_TEMP/nutria-release-binaries"
+          for target in darwin-amd64 darwin-arm64 linux-amd64 linux-arm64; do
+            scripts/build-release-binary.sh "${target%-*}" "${target#*-}" "$bin/nutria-$target"
+          done
+      - name: Enforce the per-target compressed size budget
+        shell: bash
+        run: |
+          scripts/check-release-size.sh "$RUNNER_TEMP/nutria-release-binaries" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Smoke-test the stripped Linux executable
+        shell: bash
+        run: |
+          bin="$RUNNER_TEMP/nutria-release-binaries/nutria-linux-amd64"
+          result=$("$bin" examples/records/main.nutria)
+          test "$result" = "$(printf 'original: 7\nupdated: 9')"
+          "$bin" test examples/records/main.nutria
