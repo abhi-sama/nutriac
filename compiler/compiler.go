@@ -562,6 +562,9 @@ func (m *machine) charge(at token.Pos, n int) {
 	}
 	limit := DefaultRunSteps + m.stepBudgetDelta
 	if n > limit-m.steps {
+		if m.embedded != nil {
+			failEmbedded(at, token.EmbeddedStepLimit, fmt.Sprintf("execution step limit exceeded (configured limit: %d)", limit))
+		}
 		m.fail(at, "execution step limit exceeded (configured limit: %d)", limit)
 	}
 	m.steps += n

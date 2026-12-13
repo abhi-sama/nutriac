@@ -17,6 +17,8 @@ import (
 // fs.ErrExist if the path already exists, and must not publish incomplete
 // contents on failure. The adapter must enforce its own containment and any
 // storage quotas and observe ctx while blocked. Use a trusted implementation.
+// A successful create is published immediately; a later failed or canceled
+// run does not roll it back. The host tracks outputs associated with each run.
 type CreateFS interface {
 	CreateFile(ctx context.Context, name, contents string) error
 }
@@ -52,25 +54,25 @@ const maxEmbeddedCreateAttempts = 128
 // CreateFS. It cannot interrupt a blocked ReadFS or Stdout implementation.
 func RunEmbedded(ctx context.Context, options EmbeddedOptions) (err error) {
 	if ctx == nil {
-		return errors.New("nutria: a context is required")
+		return embeddedConfigError("a context is required")
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	if len(options.HTTPSHosts) > 64 {
-		return errors.New("nutria: at most 64 HTTPS hosts are allowed")
+		return embeddedConfigError("at most 64 HTTPS hosts are allowed")
 	}
 	for _, host := range options.HTTPSHosts {
 		if host == "all" {
-			return errors.New("nutria: embedded HTTPS grants require exact hosts")
+			return embeddedConfigError("embedded HTTPS grants require exact hosts")
 		}
 	}
 	policy, err := parseNetworkPolicy(options.HTTPSHosts)
 	if err != nil {
-		return fmt.Errorf("nutria: invalid embedded HTTPS grants: %w", err)
+		return embeddedConfigError(fmt.Sprintf("invalid embedded HTTPS grants: %v", err))
 	}
 	if err := checkScriptArgs(options.Args); err != nil {
-		return err
+		return embeddedConfigError(err.Error())
 	}
 	m := machine{
 		out:        options.Stdout,
@@ -90,6 +92,13 @@ func RunEmbedded(ctx context.Context, options EmbeddedOptions) (err error) {
 			panic(v)
 		}
 	}()
+	defer func() {
+		if d, ok := err.(*token.Diagnostic); ok && d.Code == "" {
+			diagnostic := *d
+			diagnostic.Code = token.EmbeddedRuntime
+			err = &diagnostic
+		}
+	}()
 	defer m.captureDiagnostic(&err)
 	const filename = "embedded.nutria"
 	at := token.Pos{File: filename, Line: 1, Column: 1}
@@ -101,6 +110,11 @@ func RunEmbedded(ctx context.Context, options EmbeddedOptions) (err error) {
 	}
 	file, err := Parse(filename, options.Source)
 	if err != nil {
+		if d, ok := err.(*token.Diagnostic); ok && d.Code == "" {
+			diagnostic := *d
+			diagnostic.Code = token.Unexpected
+			return &diagnostic
+		}
 		return err
 	}
 	pkg := &module{name: file.Package.Text, funcs: make(map[string]*function)}
@@ -111,6 +125,14 @@ func RunEmbedded(ctx context.Context, options EmbeddedOptions) (err error) {
 	entry := m.mainEntry(pkg, at)
 	m.call(entry, entry.decl.Name.At, nil)
 	return ctx.Err()
+}
+
+func embeddedConfigError(message string) error {
+	return &token.Diagnostic{Code: token.InvalidEmbedConfig, Message: "nutria: " + message}
+}
+
+func failEmbedded(at token.Pos, code, message string) {
+	panic(&token.Diagnostic{At: at, Code: code, Message: message})
 }
 
 func (m *machine) embeddedPath(at token.Pos, path string) {
@@ -126,7 +148,7 @@ func (m *machine) embeddedPath(at token.Pos, path string) {
 func (m *machine) openEmbeddedFile(at token.Pos, path string, sizeLimit int64) io.ReadCloser {
 	m.embeddedPath(at, path)
 	if m.embedded.read == nil {
-		m.fail(at, "the Go host did not grant filesystem read access")
+		failEmbedded(at, token.EmbeddedDenied, "the Go host did not grant filesystem read access")
 	}
 	m.charge(at, 1)
 	f, err := m.embedded.read.Open(path)
@@ -163,6 +185,9 @@ func (m *machine) tryCreateText(at token.Pos, args []any) any {
 		m.fail(at, "text.TryCreate expects a String path and String contents")
 	}
 	if m.embedded == nil || m.embedded.create == nil {
+		if m.embedded != nil {
+			failEmbedded(at, token.EmbeddedDenied, "text.TryCreate: the Go host did not grant filesystem create access")
+		}
 		m.fail(at, "text.TryCreate: the Go host did not grant filesystem create access")
 	}
 	m.embeddedPath(at, path)

@@ -35,6 +35,9 @@ func captureInput(read func() any) (r inputResult) {
 
 func (r inputResult) requireValue(m *machine, at token.Pos) any {
 	if r.failure != nil {
+		if m.embedded != nil && r.failure.code == "not_found" {
+			failEmbedded(at, token.EmbeddedNotFound, r.failure.message)
+		}
 		m.fail(at, "%s", r.failure.message)
 	}
 	return r.value

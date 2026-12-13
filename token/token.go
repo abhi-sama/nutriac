@@ -54,6 +54,11 @@ const (
 	InvalidGlob        = "N3016"
 	InvalidTextReplace = "N3017"
 	InvalidTextFormat  = "N3018"
+	EmbeddedRuntime    = "N3019"
+	EmbeddedDenied     = "N3020"
+	InvalidEmbedConfig = "N3021"
+	EmbeddedStepLimit  = "N3022"
+	EmbeddedNotFound   = "N3023"
 	ProgramFailure     = "N4001"
 	TestAssertion      = "N5001"
 	MissingHTTPFixture = "N5002"
@@ -68,7 +73,12 @@ type Diagnostic struct {
 	SourceLine string
 }
 
-func (d *Diagnostic) Error() string { return d.At.String() + ": " + d.Message }
+func (d *Diagnostic) Error() string {
+	if d.At == (Pos{}) {
+		return d.Message
+	}
+	return d.At.String() + ": " + d.Message
+}
 
 type Token struct {
 	Kind Kind

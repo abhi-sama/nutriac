@@ -42,3 +42,40 @@ agent would supply the source and arguments to the host, never the grants.
 This is a capability boundary inside the Go process, not process or
 tenant isolation. Host adapters are trusted and must enforce their own
 containment, concurrency and resource limits.
+
+## File-only internal agent job
+
+```sh
+go run ./examples/go_embed/attempts
+```
+
+Go sets the profile: a read grant limited to the selected input files, a fresh
+create-only store per attempt, and no HTTPS grant. The agent submits source
+and arguments. The two-attempt demo cancels the first attempt immediately after
+it creates `summary.json` and runs a second attempt on a fresh store. Both
+complete reports stay visible under their respective attempt IDs. The example
+uses in-memory fixtures and storage. It does not automatically retry failed
+runs or claim persistence across process restarts.
+
+A successful create is published immediately; a later diagnostic or
+cancellation does not roll it back. The host's adapter tracks successful
+publications. The interpreter does not return a separate output manifest.
+
+Use `errors.As(err, &d)` with `var d *nutria.Diagnostic` to inspect `d.Code`
+and `d.At` without parsing the message. Existing Nutria diagnostic codes
+(for example `N1001` for syntax and `N3004` for denied networking) are preserved.
+The embedded API also reports:
+
+| Code | Meaning |
+| --- | --- |
+| `N3019` | Runtime fault with no more specific code |
+| `N3020` | No filesystem read or create grant for the operation |
+| `N3021` | Invalid host run options (no source location) |
+| `N3022` | Interpreter step limit reached |
+| `N3023` | Missing file reported by a strict input API |
+
+A denied filesystem grant is fatal; missing input under a granted filesystem
+is distinct. The `Try*` APIs continue to return recoverable failures to the
+script where they did before. Use `errors.Is` for `context.Canceled` and
+`context.DeadlineExceeded`. The existence of an output is not proof the attempt
+succeeded.
