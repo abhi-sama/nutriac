@@ -21,6 +21,33 @@ func knownContract(kind string) bool {
 	}
 }
 
+func knownReturnContract(kind string) bool {
+	return kind == "Result" || knownContract(kind)
+}
+
+func checkReturnContract(fn *function, at token.Pos, value any) {
+	got := contractKind(value)
+	if _, ok := value.(inputResult); ok {
+		got = "Result"
+	}
+	if got == fn.decl.Return.Type.Text {
+		return
+	}
+	if got == "" {
+		got = typeName(value)
+	}
+	failReturnContract(fn, at, "ret", "got "+got)
+}
+
+func failReturnContract(fn *function, at token.Pos, site, detail string) {
+	name := fn.decl.Name.Text
+	if recv := fn.decl.Receiver.Text; recv != "" {
+		name = recv + "::" + name
+	}
+	panic(&token.Diagnostic{At: at, Range: token.WordSpan(at, site), Code: token.ReturnContractMismatch,
+		Message: fmt.Sprintf("%s: return contract expects %s, %s", name, fn.decl.Return.Type.Text, detail)})
+}
+
 func contractKind(value any) string {
 	switch v := value.(type) {
 	case int64:

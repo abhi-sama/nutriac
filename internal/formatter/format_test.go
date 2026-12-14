@@ -128,3 +128,12 @@ func TestHalfOpenRangeFormatting(t *testing.T) {
 	check(t, "pkg main\nfun Main() { for i:=0 ..< 3 {Println(i)} }\n",
 		"pkg main\nfun Main() { for i := 0..<3 { Println(i) } }\n")
 }
+
+func TestFormatReturnContracts(t *testing.T) {
+	input := "pkg main\nrec Point {x:Int}\nPoint::Sum(self)Int{ret self.x}\nfun Count(x:List)Int{ret Len(x)}\nfun Main(){}\n"
+	want := "pkg main\nrec Point { x: Int }\nPoint::Sum(self) Int { ret self.x }\nfun Count(x: List) Int { ret Len(x) }\nfun Main() {}\n"
+	got, err := Format("main.nutria", input)
+	if err != nil || got != want {
+		t.Fatalf("Format = %q, %v; want %q", got, err, want)
+	}
+}

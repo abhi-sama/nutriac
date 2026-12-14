@@ -29,6 +29,8 @@ func TestDiagnosticFormats(t *testing.T) {
 		{"unexpected", "pkg main\nfun Main() { Println(]) }\n", "fun Main() { Println(]) }", "]", token.Unexpected, "expected an expression", "", 2, 21},
 		{"unknown Unicode tab", "\uFEFFpkg main\r\nfun Main() {\r\n\tlet total = 0\r\n\tPrintln(\"漢é\", totla)\r\n}\r\n", "\tPrintln(\"漢é\", totla)", "totla", token.UndefinedName, "undefined name totla", "Did you mean \"total\"?", 4, 19},
 		{"contract", "pkg main\nfun Main() { Need(\"x\" + \"y\") }\nfun Need(n: Int) { Println(\"unreachable\") }\n", "fun Main() { Need(\"x\" + \"y\") }", "\"x\" + \"y\"", token.ContractMismatch, "Need: parameter n expects Int, got String", "", 2, 18},
+		{"return contract", "pkg main\nfun Main() { Broken() }\nfun Broken() Int {\n    ret false\n}\n", "    ret false", "ret", token.ReturnContractMismatch, "Broken: return contract expects Int, got Bool", "", 4, 4},
+		{"return fallthrough", "pkg main\nfun Main() { Broken() }\nfun Broken() Int {\n    if false { ret 1 }\n}\n", "}", "}", token.ReturnContractMismatch, "Broken: return contract expects Int, no value returned", "", 5, 0},
 		{"index", "pkg main\nfun Main() { Println([0][1 + 2]) }\n", "fun Main() { Println([0][1 + 2]) }", "1 + 2", token.IndexBounds, "list index 3 out of bounds", "", 2, 25},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

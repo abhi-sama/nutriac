@@ -81,6 +81,14 @@ func functionSignature(fn *ast.Function) string {
 		}
 	}
 	signature.WriteByte(')')
+	if fn.Return != nil {
+		kind := fn.Return.Type.Text
+		if !knownReturnContract(kind) {
+			return ""
+		}
+		signature.WriteByte(' ')
+		signature.WriteString(kind)
+	}
 	return signature.String()
 }
 

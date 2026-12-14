@@ -63,6 +63,7 @@ const (
 	ArgumentCount             = "N3025"
 	UnknownRecordMember       = "N3026"
 	InvalidArithmeticOperands = "N3027"
+	ReturnContractMismatch    = "N3028"
 	ProgramFailure            = "N4001"
 	TestAssertion             = "N5001"
 	MissingHTTPFixture        = "N5002"

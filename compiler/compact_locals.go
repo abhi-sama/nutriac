@@ -19,7 +19,7 @@ type compactFrame struct {
 // Allocate scratch only when compact calls reach a new concurrent depth.
 // Return it on every exit without retaining values. Ordinary calls keep
 // the original scope storage and never touch the compact free list.
-func (m *machine) callCompact(f *frame) any {
+func (m *machine) callCompact(f *frame) (any, flow) {
 	local := m.compactFree
 	if local == nil {
 		local = &compactFrame{}
@@ -34,8 +34,7 @@ func (m *machine) callCompact(f *frame) any {
 		local.next = m.compactFree
 		m.compactFree = local
 	}()
-	v, _ := m.block(f, f.fn.decl.Body, nil)
-	return v
+	return m.block(f, f.fn.decl.Body, nil)
 }
 
 func (f *compactFrame) reset(floor int) {

@@ -162,7 +162,7 @@ func (p *parser) program() *ast.Program {
 		if p.at(token.Identifier) && p.peek("::") {
 			receiver := p.read()
 			p.read()
-			decl := p.functionTail(p.need(token.Identifier))
+			decl := p.functionTail(p.need(token.Identifier), true)
 			decl.Receiver = receiver
 			if len(decl.Params) == 0 {
 				p.unexpected(decl.Name, "the first parameter of a method must be self")
@@ -184,12 +184,12 @@ func (p *parser) program() *ast.Program {
 			continue
 		}
 		p.need("fun")
-		out.Functions = append(out.Functions, p.functionTail(p.need(token.Identifier)))
+		out.Functions = append(out.Functions, p.functionTail(p.need(token.Identifier), true))
 		p.end()
 	}
 	return out
 }
-func (p *parser) functionTail(name token.Token) ast.Function {
+func (p *parser) functionTail(name token.Token, allowReturnContract bool) ast.Function {
 	f := ast.Function{Name: name}
 	p.need("(")
 	p.nl()
@@ -215,7 +215,17 @@ func (p *parser) functionTail(name token.Token) ast.Function {
 		}
 	}
 	p.nl()
+	if p.at(token.Identifier) {
+		if !allowReturnContract {
+			p.unexpected(p.cur(), "anonymous functions cannot declare a return contract")
+		}
+		f.Return = &ast.ReturnContract{Type: p.read()}
+		p.nl()
+	}
 	f.Body = p.block()
+	if f.Return != nil {
+		f.Return.Close = p.ts[p.i-1].At
+	}
 	return f
 }
 
@@ -498,7 +508,7 @@ func (p *parser) expr(min int) *ast.Expr {
 		// surrounding the expression that creates it.
 		depth := p.loopDepth
 		p.loopDepth = 0
-		decl := p.functionTail(token.Token{Text: "anonymous function", At: t.At})
+		decl := p.functionTail(token.Token{Text: "anonymous function", At: t.At}, false)
 		p.loopDepth = depth
 		x.Lambda = &decl
 	case "(":

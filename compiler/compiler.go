@@ -535,6 +535,9 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 	}
 }
 func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string]*module, importSites map[string]token.Pos, ambiguousImports map[string]bool) *function {
+	if decl.Return != nil && !knownReturnContract(decl.Return.Type.Text) {
+		m.bindingError(decl.Return.Type.At, "unknown return contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, or Result", decl.Return.Type.Text)
+	}
 	var contracts []parameterContract
 	if len(decl.Contracts) != 0 {
 		contracts = make([]parameterContract, 0, len(decl.Contracts))
@@ -606,10 +609,16 @@ func (m *machine) call(fn *function, at token.Pos, args []any, argExprs ...*ast.
 	if len(args) > len(f.params) {
 		f.extraParams = append([]any(nil), args[len(f.params):]...)
 	}
+	var value any
+	var outcome flow
 	if fn.compactLocals {
-		return m.callCompact(&f)
+		value, outcome = m.callCompact(&f)
+	} else {
+		value, outcome = m.block(&f, fn.decl.Body, nil)
 	}
-	value, _ := m.block(&f, fn.decl.Body, nil)
+	if fn.decl.Return != nil && outcome != flowReturn {
+		failReturnContract(fn, fn.decl.Return.Close, "}", "no value returned")
+	}
 	return value
 }
 func (f *frame) find(name string, borrowLine bool) (any, bool) {
@@ -731,11 +740,17 @@ func (m *machine) blockWhen(f *frame, stmts []ast.Stmt, scope map[string]any, gu
 		switch s.Kind {
 		case "ret":
 			if s.Value == nil {
+				if f.fn.decl.Return != nil {
+					failReturnContract(f.fn, s.At, "ret", "no value returned")
+				}
 				return nil, flowReturn
 			}
 			value := m.eval(f, s.Value)
 			if isClosure(value) {
 				panic(closureReturnDiagnostic(s.Value))
+			}
+			if f.fn.decl.Return != nil {
+				checkReturnContract(f.fn, s.At, value)
 			}
 			return value, flowReturn
 		case "break":

@@ -31,6 +31,11 @@ type Function struct {
 	Params    []token.Token
 	Contracts []ParameterContract
 	Body      []Stmt
+	Return    *ReturnContract
+}
+type ReturnContract struct {
+	Type  token.Token
+	Close token.Pos // closing brace, for fallthrough diagnostics
 }
 type ParameterContract struct {
 	Index int
