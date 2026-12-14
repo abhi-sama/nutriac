@@ -70,8 +70,8 @@ func TestClosureDiagnostics(t *testing.T) {
 		{"dictionary capture", `let d = {"x":42}; let c = fun() { ret d["x"] }`, token.InvalidClosure, "cannot capture dictionary", false},
 		{"list capture", `let xs = [1]; let c = fun() { ret Len(xs) }`, token.InvalidClosure, "cannot capture list", false},
 		{"function capture", `let f = fun() { ret 1 }; let c = fun() { ret f() }`, token.InvalidClosure, "cannot capture function", false},
-		{"returned value", `let f = fun() {}; ret f`, token.InvalidClosure, "cannot return a closure", false},
-		{"return from callback", `let f = fun() { ret fun() {} }; f()`, token.InvalidClosure, "cannot return a closure", false},
+		{"returned value", `let f = fun() {}; ret f`, token.InvalidClosure, "cannot return a closure", true},
+		{"return from callback", `let f = fun() { ret fun() {} }; f()`, token.InvalidClosure, "cannot return a closure", true},
 		{"list literal", `let f = fun() {}; let xs = [f]`, token.InvalidClosure, "cannot store a closure", false},
 		{"dict literal", `let d = {"f": fun() {}}`, token.InvalidClosure, "cannot store a closure", false},
 		{"dict assignment", `let d = {}; d["f"] = fun() {}`, token.InvalidClosure, "cannot store a closure", false},
@@ -126,5 +126,68 @@ fun Main() {
 		if result == nil || result.Range != tc.want {
 			t.Fatalf("%s definition = %+v, want %v", tc.word, result, tc.want)
 		}
+	}
+}
+
+func TestClosureReturnPreflightMatchesRuntime(t *testing.T) {
+	for _, tc := range []struct {
+		body, marked string
+		line         int32
+	}{
+		{"ret fun(x) { ret x + 1 }", "fun", 3},
+		{"let f = fun(x) { ret x + 1 }\nret f", "f", 4},
+		{"let f = fun() { ret 1 }\nif true { ret f }", "f", 4},
+		{"let outer = fun() { let f = fun() {}; ret f }\nouter()", "f", 3},
+	} {
+		t.Run(tc.body, func(t *testing.T) {
+			code := "pkg main\nfun Main() {\n" + tc.body + "\n}"
+			path := source(t, t.TempDir(), "main.nutria", code)
+			found := Check(path, nil).Diagnostics
+			var d *token.Diagnostic
+			err := Run(path, &bytes.Buffer{})
+			if len(found) != 1 || !errors.As(err, &d) ||
+				d.Code != token.InvalidClosure || found[0].Code != d.Code ||
+				found[0].Message != d.Message || found[0].Range != d.Range ||
+				d.Range[0] != tc.line {
+				t.Fatalf("check %v, run %v, want matching closure return diagnostics", found, err)
+			}
+			line := strings.Split(code, "\n")[d.Range[0]-1]
+			if got := line[d.Range[1]-1 : d.Range[3]-1]; got != tc.marked {
+				t.Fatalf("marked %q, want %q", got, tc.marked)
+			}
+		})
+	}
+}
+
+func TestCheckClosureReturnDoesNotGuessThroughChangesOrAliases(t *testing.T) {
+	for _, tc := range []struct {
+		name, body   string
+		runtimeError bool
+	}{
+		{"reassigned", "let f = fun() {}; f = 4; ret f", false},
+		{"branch write", "let f = fun() {}; if true { f = 4 }; ret f", false},
+		{"loop backedge", "let f = fun() {}; for i := 0..<2 { if i == 1 { ret f }; f = 4 }; ret 0", false},
+		{"alias", "let f = fun() {}; let alias = f; ret alias", true},
+		{"ordinary named function return", "ret Named", false},
+		{"callback call", "let f = fun(x) { ret x + 1 }; Println(Apply(f, 2))", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := source(t, t.TempDir(), "main.nutria", "pkg main\nfun Named() {}\nfun Apply(f, x) { ret f(x) }\nfun Main() { "+tc.body+" }")
+			if found := Check(path, nil).Diagnostics; len(found) != 0 {
+				t.Fatalf("unexpected preflight diagnostic: %v", found)
+			}
+			var out bytes.Buffer
+			err := Run(path, &out)
+			if !tc.runtimeError {
+				if err != nil || tc.name == "callback call" && out.String() != "3\n" {
+					t.Fatalf("valid run got output %q and error %v", &out, err)
+				}
+				return
+			}
+			var d *token.Diagnostic
+			if !errors.As(err, &d) || d.Code != token.InvalidClosure {
+				t.Fatalf("wanted runtime closure rejection, got %v", err)
+			}
+		})
 	}
 }

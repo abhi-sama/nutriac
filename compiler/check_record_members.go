@@ -2,8 +2,9 @@ package compiler
 
 import "github.com/nutria-lang/nutriac/ast"
 
-type recordFact struct {
-	kind      *recordType
+type localValueFact struct {
+	record    *recordType
+	closure   bool
 	loopDepth int
 }
 
@@ -20,7 +21,7 @@ func (m *machine) checkRecordMember(e *ast.Expr, kind *recordType) {
 // body. Screen such names out before walking the body or a repeated condition.
 // This deliberately does not compute per-loop dataflow. A name assigned in
 // any loop is treated conservatively in all loops of this function.
-func recordLoopWrites(stmts []ast.Stmt) map[string]bool {
+func checkLoopWrites(stmts []ast.Stmt) map[string]bool {
 	var writes map[string]bool
 	var walk func([]ast.Stmt, bool)
 	walk = func(stmts []ast.Stmt, inLoop bool) {

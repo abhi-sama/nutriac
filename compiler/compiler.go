@@ -735,7 +735,7 @@ func (m *machine) blockWhen(f *frame, stmts []ast.Stmt, scope map[string]any, gu
 			}
 			value := m.eval(f, s.Value)
 			if isClosure(value) {
-				m.closureError(s.Value.At, "cannot return a closure")
+				panic(closureReturnDiagnostic(s.Value))
 			}
 			return value, flowReturn
 		case "break":

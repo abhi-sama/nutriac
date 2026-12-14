@@ -50,12 +50,12 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 	var owners map[string]int
 	var checkBlock func([]ast.Stmt, []token.Token, *ast.Expr) bool
 	stop := func() bool { return query == nil && m.diagnosticLimitReached() }
-	checkMembers := m.check != nil && query == nil
-	var facts map[string]recordFact
+	checkValueFacts := m.check != nil && query == nil
+	var facts map[string]localValueFact
 	var loopWrites map[string]bool
 	var loopDepth int
-	if checkMembers {
-		loopWrites = recordLoopWrites(fn.decl.Body)
+	if checkValueFacts {
+		loopWrites = checkLoopWrites(fn.decl.Body)
 	}
 	checkExpr := func(root *ast.Expr) *recordType {
 		if root == nil || stop() {
@@ -87,9 +87,9 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					owners = make(map[string]int)
 				}
 				scopes = append(scopes, scope)
-				if checkMembers {
+				if checkValueFacts {
 					savedFacts, savedWrites, savedDepth := facts, loopWrites, loopDepth
-					facts, loopWrites, loopDepth = nil, recordLoopWrites(e.Lambda.Body), 0
+					facts, loopWrites, loopDepth = nil, checkLoopWrites(e.Lambda.Body), 0
 					checkBlock(e.Lambda.Body, e.Lambda.Params, nil)
 					facts, loopWrites, loopDepth = savedFacts, savedWrites, savedDepth
 				} else {
@@ -100,7 +100,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			}
 			if e.Kind == "record" {
 				kind := m.validateRecordLiteral(fn, e, query)
-				if checkMembers {
+				if checkValueFacts {
 					if e == root {
 						rootRecord = kind
 					}
@@ -118,13 +118,13 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				query.completion.capture(e, fn, visible, ambiguous)
 				return nil
 			}
-			if checkMembers && e.Kind == "member" {
+			if checkValueFacts && e.Kind == "member" {
 				base := e.Args[0]
 				switch base.Kind {
 				case "identifier":
 					fact := facts[base.Text]
 					if !(fact.loopDepth < loopDepth && loopWrites[base.Text]) {
-						m.checkRecordMember(e, fact.kind)
+						m.checkRecordMember(e, fact.record)
 					}
 				case "record":
 					// Wait for the existing literal validator; don't issue
@@ -304,7 +304,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			if s.Kind == "forCondition" {
 				loopDepth--
 			}
-			if checkMembers && s.Kind == "assign" {
+			if checkValueFacts && s.Kind == "assign" {
 				// The right-hand side sees the prior value. Never infer
 				// a new type for a mutable binding from an assignment.
 				delete(facts, s.Names[0].Text)
@@ -314,17 +314,32 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			next := true
 			kind := s.Kind
 			switch s.Kind {
-			case "ret", "break", "continue":
+			case "ret":
+				if checkValueFacts && s.Value != nil {
+					switch s.Value.Kind {
+					case "closure":
+						m.report(closureReturnDiagnostic(s.Value))
+					case "identifier":
+						fact := facts[s.Value.Text]
+						if fact.closure && !(fact.loopDepth < loopDepth && loopWrites[s.Value.Text]) {
+							m.report(closureReturnDiagnostic(s.Value))
+						}
+					}
+				}
+				next = false
+			case "break", "continue":
 				next = false
 			case "let":
 				name := s.Names[0]
 				bind(name, bindings)
-				if checkMembers && kindOfValue != nil && name.Text != "_" &&
-					visible[name.Text] == name.At && fn.imports[name.Text] == nil {
+				if checkValueFacts && (kindOfValue != nil || s.Value.Kind == "closure") &&
+					name.Text != "_" && visible[name.Text] == name.At && fn.imports[name.Text] == nil {
 					if facts == nil {
-						facts = make(map[string]recordFact)
+						facts = make(map[string]localValueFact)
 					}
-					facts[name.Text] = recordFact{kindOfValue, loopDepth}
+					facts[name.Text] = localValueFact{
+						record: kindOfValue, closure: s.Value.Kind == "closure", loopDepth: loopDepth,
+					}
 				}
 			case "letTuple":
 				for _, name := range s.Names {

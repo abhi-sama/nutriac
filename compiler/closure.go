@@ -55,6 +55,17 @@ func (m *machine) closureError(at token.Pos, message string) {
 	panic(&token.Diagnostic{At: at, Code: token.InvalidClosure, Message: message})
 }
 
+func closureReturnDiagnostic(expr *ast.Expr) *token.Diagnostic {
+	var span token.Span
+	switch expr.Kind {
+	case "identifier":
+		span = token.WordSpan(expr.At, expr.Text)
+	case "closure":
+		span = token.WordSpan(expr.At, "fun")
+	}
+	return &token.Diagnostic{At: expr.At, Range: span, Code: token.InvalidClosure, Message: "cannot return a closure"}
+}
+
 func (m *machine) requireStorable(at token.Pos, value any) {
 	if isClosure(value) {
 		m.closureError(at, "cannot store a closure in a collection")

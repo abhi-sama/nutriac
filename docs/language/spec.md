@@ -79,7 +79,7 @@ Plain `=` updates an existing local binding or inserts or replaces a dictionary 
 
 Calls require the declared arity. Optional parameter contracts accept exactly `Int`, `Float`, `Bool`, `String`, `List`, `Dict`, `Set`, or `Tuple`. The contract applies to the incoming argument, before the body runs; it does not restrict later reassignment. Collection and tuple contracts check only the outer type. There is no implicit conversion, return contract, or generic element contract.
 
-An anonymous `fun(parameters) { … }` can be called locally or used as a callback. It snapshots the surrounding local scalar values it uses when it is created. Captured names are read-only. Non-scalar captures fail when the closure is created. A closure cannot be returned or stored inside a collection.
+An anonymous `fun(parameters) { … }` can be called locally or used as a callback. It snapshots the surrounding local scalar values it uses when it is created. Captured names are read-only. Non-scalar captures fail when the closure is created. A closure cannot be returned or stored inside a collection. `--check` can reject returns of closure literals and locals bound directly to them while the binding is still known. Returns through aliases or reassigned locals are checked at runtime.
 
 ## Records and methods
 
