@@ -54,6 +54,12 @@ func (m *machine) registerRecords(pkg *module, records []ast.Record) {
 			continue
 		}
 		if pkg.records[name] != nil {
+			if m.check != nil {
+				if pkg.ambiguous == nil {
+					pkg.ambiguous = make(map[string]bool)
+				}
+				pkg.ambiguous[name] = true
+			}
 			m.bindingError(decl.Name.At, "duplicate record %s", name)
 			continue
 		}
@@ -103,7 +109,7 @@ func (m *machine) registerMethod(decl ast.Function, pkg *module, imports map[str
 	return fn
 }
 
-func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *definitionQuery) {
+func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *definitionQuery) *recordType {
 	target := e.Args[0]
 	pkg := fn.pkg
 	if target.Kind == "member" {
@@ -111,14 +117,14 @@ func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *defini
 		pkg = fn.imports[alias.Text]
 		if pkg == nil {
 			m.bindingError(alias.At, "unknown record package %s", alias.Text)
-			return
+			return nil
 		}
 		if pkg.partial {
-			return
+			return nil
 		}
 		if !exported(target.Text) {
 			m.bindingError(target.At, "record %s.%s is not exported", alias.Text, target.Text)
-			return
+			return nil
 		}
 	}
 	kind := pkg.records[target.Text]
@@ -126,7 +132,7 @@ func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *defini
 		if !pkg.partial {
 			m.bindingError(target.At, "unknown record %s", target.Text)
 		}
-		return
+		return nil
 	}
 	if query != nil {
 		query.link(target.At, target.Text, kind.name.At, nil)
@@ -167,6 +173,11 @@ func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *defini
 		}
 		m.recordLiterals[e] = recordLiteralPlan{kind, slots}
 	}
+	if !valid || pkg.partial || pkg.ambiguous[target.Text] ||
+		target.Kind == "member" && fn.ambiguousImports[target.Args[0].Text] {
+		return nil
+	}
+	return kind
 }
 
 func (m *machine) constructRecord(f *frame, e *ast.Expr) *recordValue {
@@ -192,6 +203,13 @@ func (m *machine) constructRecord(f *frame, e *ast.Expr) *recordValue {
 	return out
 }
 
+func missingRecordMember(e *ast.Expr, kind *recordType) *token.Diagnostic {
+	return &token.Diagnostic{
+		At: e.At, Range: token.WordSpan(e.At, e.Text), Code: token.UnknownRecordMember,
+		Message: fmt.Sprintf("%s has no field or method %s", kind.name.Text, e.Text),
+	}
+}
+
 func (m *machine) member(f *frame, e *ast.Expr, base any, calling bool) (any, *recordValue) {
 	switch v := base.(type) {
 	case *recordValue:
@@ -207,7 +225,7 @@ func (m *machine) member(f *frame, e *ast.Expr, base any, calling bool) (any, *r
 			}
 			return fn, v
 		}
-		m.fail(e.At, "%s has no field or method %s", v.kind.name.Text, e.Text)
+		panic(missingRecordMember(e, v.kind))
 	case *module:
 		if !exported(e.Text) {
 			m.fail(e.At, "%s.%s is not exported", v.name, e.Text)

@@ -459,7 +459,7 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 				continue
 			}
 			if _, ok := imports[a.Text]; ok {
-				if m.check != nil && m.check.definition != nil {
+				if m.check != nil {
 					if ambiguousImports == nil {
 						ambiguousImports = make(map[string]bool)
 					}

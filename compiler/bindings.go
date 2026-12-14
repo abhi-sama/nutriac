@@ -50,10 +50,19 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 	var owners map[string]int
 	var checkBlock func([]ast.Stmt, []token.Token, *ast.Expr) bool
 	stop := func() bool { return query == nil && m.diagnosticLimitReached() }
-	checkExpr := func(root *ast.Expr) {
+	checkMembers := m.check != nil && query == nil
+	var facts map[string]recordFact
+	var loopWrites map[string]bool
+	var loopDepth int
+	if checkMembers {
+		loopWrites = recordLoopWrites(fn.decl.Body)
+	}
+	checkExpr := func(root *ast.Expr) *recordType {
 		if root == nil || stop() {
-			return
+			return nil
 		}
+		var rootRecord *recordType
+		var literalMembers map[*ast.Expr]*ast.Expr
 		// The parser can build long left-associated chains. Walk expression
 		// nodes iteratively so validation doesn't recurse down those chains.
 		pending := []*ast.Expr{root}
@@ -78,12 +87,27 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					owners = make(map[string]int)
 				}
 				scopes = append(scopes, scope)
-				checkBlock(e.Lambda.Body, e.Lambda.Params, nil)
+				if checkMembers {
+					savedFacts, savedWrites, savedDepth := facts, loopWrites, loopDepth
+					facts, loopWrites, loopDepth = nil, recordLoopWrites(e.Lambda.Body), 0
+					checkBlock(e.Lambda.Body, e.Lambda.Params, nil)
+					facts, loopWrites, loopDepth = savedFacts, savedWrites, savedDepth
+				} else {
+					checkBlock(e.Lambda.Body, e.Lambda.Params, nil)
+				}
 				scopes = scopes[:len(scopes)-1]
 				continue
 			}
 			if e.Kind == "record" {
-				m.validateRecordLiteral(fn, e, query)
+				kind := m.validateRecordLiteral(fn, e, query)
+				if checkMembers {
+					if e == root {
+						rootRecord = kind
+					}
+					if member := literalMembers[e]; member != nil {
+						m.checkRecordMember(member, kind)
+					}
+				}
 				for i := len(e.Args) - 1; i >= 1; i-- {
 					pending = append(pending, e.Args[i].Args[0])
 				}
@@ -92,7 +116,24 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			if query != nil && query.completion != nil && e.Text == completionMarker &&
 				e.At.Point() == query.at {
 				query.completion.capture(e, fn, visible, ambiguous)
-				return
+				return nil
+			}
+			if checkMembers && e.Kind == "member" {
+				base := e.Args[0]
+				switch base.Kind {
+				case "identifier":
+					fact := facts[base.Text]
+					if !(fact.loopDepth < loopDepth && loopWrites[base.Text]) {
+						m.checkRecordMember(e, fact.kind)
+					}
+				case "record":
+					// Wait for the existing literal validator; don't issue
+					// a member error for a malformed receiver.
+					if literalMembers == nil {
+						literalMembers = make(map[*ast.Expr]*ast.Expr)
+					}
+					literalMembers[base] = e
+				}
 			}
 			if m.check == nil && e.Kind == "call" {
 				callee := e.Args[0]
@@ -178,6 +219,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				pending = append(pending, e.Args[i])
 			}
 		}
+		return rootRecord
 	}
 	// Return whether the block can reach its end. This is intentionally
 	// structural: no constant folding, call analysis or loop prediction.
@@ -254,7 +296,18 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				}
 			}
 			checkExpr(s.Target)
-			checkExpr(s.Value)
+			if s.Kind == "forCondition" {
+				loopDepth++
+			}
+			kindOfValue := checkExpr(s.Value)
+			if s.Kind == "forCondition" {
+				loopDepth--
+			}
+			if checkMembers && s.Kind == "assign" {
+				// The right-hand side sees the prior value. Never infer
+				// a new type for a mutable binding from an assignment.
+				delete(facts, s.Names[0].Text)
+			}
 			// Visit every branch even if another can fall through, so
 			// independent diagnostics and editor bindings still work.
 			next := true
@@ -263,7 +316,15 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			case "ret", "break", "continue":
 				next = false
 			case "let":
-				bind(s.Names[0], bindings)
+				name := s.Names[0]
+				bind(name, bindings)
+				if checkMembers && kindOfValue != nil && name.Text != "_" &&
+					visible[name.Text] == name.At && fn.imports[name.Text] == nil {
+					if facts == nil {
+						facts = make(map[string]recordFact)
+					}
+					facts[name.Text] = recordFact{kindOfValue, loopDepth}
+				}
 			case "letTuple":
 				for _, name := range s.Names {
 					if stop() {
@@ -295,9 +356,13 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				next = checkBlock(s.Else, nil, nil) || next
 				kind = "match arms that always exit"
 			case "for":
+				loopDepth++
 				checkBlock(s.Body, s.Names, nil)
+				loopDepth--
 			case "forCondition":
+				loopDepth++
 				checkBlock(s.Body, nil, nil)
+				loopDepth--
 			}
 			if fallsThrough && !next {
 				fallsThrough, exitsAt, exitKind = false, s.At, kind
@@ -306,6 +371,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 		for _, name := range introduced {
 			delete(visible, name)
 			delete(owners, name)
+			delete(facts, name)
 		}
 		for _, name := range invalidated {
 			ambiguous[name]--
