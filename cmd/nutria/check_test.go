@@ -62,3 +62,26 @@ func TestCheckRegexCLI(t *testing.T) {
 		t.Fatalf("wanted a single literal diagnostic without execution, got %d, %q, %q", code, out.String(), stderr.String())
 	}
 }
+
+func TestArgumentCountDiagnosticMatchesCheckAndRun(t *testing.T) {
+	const program = "pkg main\nfun Sum(a, b) { ret a + b }\nfun Main() { Sum(1) }\n"
+	path := writeFixture(t, program)
+	var diagnostics []string
+	for _, mode := range []string{"check", "run"} {
+		args := []string{"--diagnostic-format=json", path}
+		if mode == "check" {
+			args = append([]string{"--check"}, args...)
+		}
+		var out, stderr bytes.Buffer
+		rc := runCLI(args, &out, &stderr)
+		var d wireDiagnostic
+		if rc != 1 || out.Len() != 0 || json.Unmarshal(stderr.Bytes(), &d) != nil ||
+			d.Code != "N3025" || d.Span == nil || *d.Span != ([4]int32{3, 17, 3, 18}) {
+			t.Fatalf("%s: status %d, output %q, error %q", mode, rc, &out, &stderr)
+		}
+		diagnostics = append(diagnostics, stderr.String())
+	}
+	if diagnostics[0] != diagnostics[1] {
+		t.Fatalf("checker and runtime disagree: %#v", diagnostics)
+	}
+}

@@ -516,7 +516,7 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 				continue
 			}
 			if _, ok := pkg.funcs[decl.Name.Text]; ok {
-				if m.check != nil && m.check.definition != nil {
+				if m.check != nil {
 					if pkg.ambiguous == nil {
 						pkg.ambiguous = make(map[string]bool)
 					}
@@ -589,7 +589,7 @@ func (m *machine) call(fn *function, at token.Pos, args []any, argExprs ...*ast.
 		if fn.decl.Receiver.Text != "" {
 			offset = 1
 		}
-		m.fail(at, "%s expects %d arguments, got %d", fn.decl.Name.Text, len(fn.decl.Params)-offset, len(args)-offset)
+		panic(wrongArgumentCount(at, fn.decl.Name.Text, len(fn.decl.Params)-offset, len(args)-offset))
 	}
 	m.calls++
 	defer func() { m.calls-- }()

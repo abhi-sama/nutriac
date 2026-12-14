@@ -42,6 +42,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N3012 | Invalid text join arguments, item type, or output limit |
 | N3013 | Standard input is unavailable, already in use, or could not supply the requested line |
 | N3024 | Native script data read denied or unsupported |
+| N3025 | Wrong argument count for a Nutria function or method |
 | N4001 | Program reported failure with `cli.Fail` |
 | N5002 | An HTTP call has no fixture for that exact URL in the current test |
 | N0000 | Other error without a dedicated code yet |
