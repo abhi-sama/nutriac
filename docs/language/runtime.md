@@ -39,6 +39,31 @@ fun Main() {
 ```
 
 
+## Read granted files in native scripts
+
+Running a script through the native CLI does not grant it data access to its
+directory. Grant each file by its exact, case-sensitive, slash-separated name,
+relative to the entry script's directory (not the shell's working directory):
+
+```sh
+nutria --allow-read=reports/input.json --allow-read=settings.json tools/main.nutria
+```
+
+This grants `tools/reports/input.json` and `tools/settings.json`. It does not
+authorize sibling files or subtrees. No absolute paths, dot segments, directory
+grants, globs, or symlinks in data paths are supported. Grants name paths, not
+snapshots of their contents. Keep the source directory and its ancestors under
+the runner's control; this is not an operating-system sandbox.
+
+An ungranted file or a symlink stops the program with `N3024`; a granted
+ordinary path that is missing is still `not_found` for recoverable APIs.
+Grant flags must come before the script path. Granted native reads are
+implemented on Linux and macOS; other platforms fail closed.
+
+Source and local import loading, stdin, test-declared fixtures, the interactive
+REPL, the browser Playground, and Go embedding retain their own existing
+rules. The flag is for native script execution, not check or REPL mode.
+
 ## Read granted environment variables
 
 Use `import os/env` and let the native runner grant each variable by its

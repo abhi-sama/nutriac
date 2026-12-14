@@ -5,8 +5,8 @@ needed once you have the binary. From the repository root, the default and
 alternate input can be run without editing any code:
 
 ```sh
-./nutria examples/sales_report/main.nutria
-./nutria examples/sales_report/main.nutria january.json
+./nutria --allow-read=settings.json --allow-read=orders.json examples/sales_report/main.nutria
+./nutria --allow-read=settings.json --allow-read=january.json examples/sales_report/main.nutria january.json
 ```
 
 The second command writes exactly one JSON object to stdout:
@@ -38,7 +38,7 @@ the same directory and replace `report.json` only after Nutria succeeds:
 (
     tmp=$(mktemp ./report.json.XXXXXX) || exit 1
     trap 'rm -f "$tmp"' 0
-    ./nutria --diagnostic-format=json examples/sales_report/main.nutria january.json > "$tmp" &&
+    ./nutria --diagnostic-format=json --allow-read=settings.json --allow-read=january.json examples/sales_report/main.nutria january.json > "$tmp" &&
         mv -f "$tmp" ./report.json
 )
 ```

@@ -63,7 +63,11 @@ func TestSalesReportCommandLineContract(t *testing.T) {
 				t.Fatal(err)
 			}
 			var out, stderr bytes.Buffer
-			rc := runCLI(append([]string{"--diagnostic-format=json", entry}, tc.args...), &out, &stderr)
+			flags := []string{"--diagnostic-format=json", "--allow-read=settings.json", "--allow-read=orders.json"}
+			if len(tc.args) == 1 && tc.args[0] != "../orders.json" {
+				flags = append(flags, "--allow-read="+tc.args[0])
+			}
+			rc := runCLI(append(append(flags, entry), tc.args...), &out, &stderr)
 			if tc.code == "" {
 				if rc != 0 || out.String() != tc.want || stderr.Len() != 0 {
 					t.Fatalf("success: code %d, stdout %q, stderr %q", rc, out.String(), stderr.String())

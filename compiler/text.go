@@ -20,7 +20,8 @@ func textModule() *module {
 				m.fail(at, "text.Lines expects a string path")
 			}
 			m.relativeParts(path, at)
-			return textLines{path: path}
+			m.requireReadGrant(at, path)
+			return textLines{path: path, at: at}
 		},
 		"ReadLine": (*machine).readStdinLine,
 		"StdinLines": func(m *machine, at token.Pos, args []any) any {
@@ -40,6 +41,7 @@ func textModule() *module {
 		"TryLines": func(m *machine, at token.Pos, args []any) any {
 			path := m.textPathArgument(at, args, "text.TryLines")
 			m.relativeParts(path, at)
+			m.requireReadGrant(at, path)
 			return textTryLines{path: path, at: at}
 		},
 		"WordCounts":     (*machine).textWordCounts,

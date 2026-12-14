@@ -21,6 +21,7 @@ const (
 // forward-only reader owned by the current interpreter, not a new reader.
 type textLines struct {
 	path  string
+	at    token.Pos
 	stdin bool
 }
 
@@ -95,7 +96,11 @@ func (m *machine) loopTextLines(at token.Pos, lines textLines, each func(string)
 		return
 	}
 	f := captureInput(func() any {
-		return m.openInputFile(at, lines.path, 0)
+		openAt := at
+		if m.readGrants != nil && lines.at != (token.Pos{}) {
+			openAt = lines.at
+		}
+		return m.openInputFile(openAt, lines.path, 0)
 	}).requireValue(m, at).(io.ReadCloser)
 	m.readTextLines(at, lines.path, f, each)
 }

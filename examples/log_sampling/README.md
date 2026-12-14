@@ -1,8 +1,8 @@
 # Sample a log reproducibly
 
 ```sh
-nutria examples/log_sampling/main.nutria
-nutria examples/log_sampling/main.nutria sample.txt 7
+nutria --allow-read=sample.txt examples/log_sampling/main.nutria
+nutria --allow-read=sample.txt examples/log_sampling/main.nutria sample.txt 7
 nutria test examples/log_sampling/main.nutria
 ```
 
@@ -20,7 +20,8 @@ INFO queue job=102 finished
 ```
 
 The script reads one line at a time and prints picks immediately. To sample
-your own log, put it beside the script and pass its relative path. Nutria's
+your own log, put it beside the script, grant its exact relative path with
+`--allow-read`, and pass that path as an argument. Nutria's
 line-length and execution limits still apply.
 
 

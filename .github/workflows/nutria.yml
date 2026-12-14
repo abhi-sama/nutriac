@@ -26,14 +26,14 @@ jobs:
         run: |
           go build -o "$RUNNER_TEMP/nutria" ./cmd/nutria
           cd "$RUNNER_TEMP"
-          result=$("$RUNNER_TEMP/nutria" "$GITHUB_WORKSPACE/examples/sales_report/main.nutria")
+          result=$("$RUNNER_TEMP/nutria" --allow-read=settings.json --allow-read=orders.json "$GITHUB_WORKSPACE/examples/sales_report/main.nutria")
           test "$result" = '{"orders":3,"total_cents":1999}'
           cp -R "$GITHUB_WORKSPACE/examples/sales_report" sales-report
-          result=$("$RUNNER_TEMP/nutria" sales-report/main.nutria january.json)
+          result=$("$RUNNER_TEMP/nutria" --allow-read=settings.json --allow-read=january.json sales-report/main.nutria january.json)
           test "$result" = '{"orders":2,"total_cents":4600}'
           printf '{' > sales-report/settings.json
           status=0
-          "$RUNNER_TEMP/nutria" --diagnostic-format=json sales-report/main.nutria january.json >failed-stdout.json 2>report.err || status=$?
+          "$RUNNER_TEMP/nutria" --diagnostic-format=json --allow-read=settings.json --allow-read=january.json sales-report/main.nutria january.json >failed-stdout.json 2>report.err || status=$?
           test "$status" -eq 1
           test ! -s failed-stdout.json
           grep -F '"code":"N4001"' report.err

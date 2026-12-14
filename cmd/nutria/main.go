@@ -45,6 +45,11 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		allowEnv = append(allowEnv, value)
 		return nil
 	})
+	allowRead := []string{}
+	parser.Func("allow-read", "allow one script-relative data file (repeatable)", func(value string) error {
+		allowRead = append(allowRead, value)
+		return nil
+	})
 	var maxSteps int
 	parser.Func("max-steps", "set a native script's execution step limit", func(value string) error {
 		if maxSteps != 0 {
@@ -69,7 +74,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	format := parser.String("diagnostic-format", "text", "text or json")
 	color := parser.String("color", "auto", "auto, always, or never")
 	usage := func(out io.Writer) {
-		fmt.Fprintln(out, "usage: nutria [--check] [--allow-net=host|all] [--allow-env=NAME] [--max-steps=N] [--diagnostic-format=text|json] [--color=auto|always|never] <file.nutria> [arg ...]")
+		fmt.Fprintln(out, "usage: nutria [--check] [--allow-net=host|all] [--allow-env=NAME] [--allow-read=PATH] [--max-steps=N] [--diagnostic-format=text|json] [--color=auto|always|never] <file.nutria> [arg ...]")
 		fmt.Fprintln(out, "       nutria test [--diagnostic-format=text|json] [--match name] <file.nutria>")
 		fmt.Fprintln(out, "       nutria fmt [--write] <file.nutria>")
 		fmt.Fprintln(out, "       nutria --repl  # interactive session")
@@ -83,6 +88,16 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		fmt.Fprintln(stderr, safeText(err.Error(), 240))
 		usage(stderr)
 		return 2
+	}
+	if len(allowRead) != 0 {
+		if *check || *repl {
+			fmt.Fprintln(stderr, "--allow-read is only available for native script runs")
+			return 2
+		}
+		if err := compiler.ValidateReadGrants(allowRead); err != nil {
+			fmt.Fprintln(stderr, safeText(err.Error(), 240))
+			return 2
+		}
 	}
 	if len(allowEnv) != 0 {
 		if *check || *repl || *testFixture {
@@ -120,7 +135,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		return 0
 	}
 	err := compiler.RunWithOptions(parser.Arg(0), stdout, compiler.RunOptions{
-		Args: parser.Args()[1:], Input: stdin, AllowNet: allowNet, AllowEnv: allowEnv, IncludeSource: *format == "text", TestFixture: *testFixture, MaxSteps: maxSteps,
+		Args: parser.Args()[1:], Input: stdin, AllowNet: allowNet, AllowEnv: allowEnv, AllowRead: allowRead, IncludeSource: *format == "text", TestFixture: *testFixture, MaxSteps: maxSteps,
 	})
 	if err == nil {
 		return 0

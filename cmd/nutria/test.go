@@ -445,7 +445,13 @@ func runFatalFixture(exe, root string, f fatalFixture) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		// Run the same executable in its normal program mode, never a shell.
-		command := exec.CommandContext(ctx, exe, "--test-fixture", "--diagnostic-format=json", filename)
+		args := []string{"--test-fixture", "--diagnostic-format=json"}
+		for _, name := range files[1:] {
+			if ext := filepath.Ext(name); ext != ".nutria" && ext != ".nu" {
+				args = append(args, "--allow-read="+name)
+			}
+		}
+		command := exec.CommandContext(ctx, exe, append(args, filename)...)
 		command.Dir = dir
 		var output, diagnostics bytes.Buffer
 		command.Stdout, command.Stderr = &output, &diagnostics

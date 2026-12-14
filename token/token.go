@@ -59,6 +59,7 @@ const (
 	InvalidEmbedConfig = "N3021"
 	EmbeddedStepLimit  = "N3022"
 	EmbeddedNotFound   = "N3023"
+	FileReadDenied     = "N3024"
 	ProgramFailure     = "N4001"
 	TestAssertion      = "N5001"
 	MissingHTTPFixture = "N5002"

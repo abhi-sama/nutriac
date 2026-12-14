@@ -4,7 +4,7 @@ From the repository root:
 
 ```sh
 go build -o ./nutria ./cmd/nutria
-./nutria examples/text_word_frequency/main.nutria
+./nutria --allow-read=excerpt.txt examples/text_word_frequency/main.nutria
 ```
 
 The local fixture is a brief excerpt from Volume I, Book First, Chapter I

@@ -84,6 +84,7 @@ type machine struct {
 	stdinJSONUsed                  bool
 	network                        networkPolicy
 	env                            map[string]envValue
+	readGrants                     map[string]struct{}
 	httpTests                      HTTPTestResponses
 	callScratch                    *[callScratchDepth][callScratchWidth]any
 	compactFree                    *compactFrame
@@ -130,7 +131,11 @@ type RunOptions struct {
 	// AllowNet contains exact HTTPS hosts or the reserved grant "all".
 	AllowNet []string
 	// AllowEnv contains exact environment names to snapshot before a native run.
-	AllowEnv      []string
+	AllowEnv []string
+	// AllowRead enables exact runtime data-file grants relative to the entry
+	// script directory. A non-nil empty slice denies every data file. Nil
+	// preserves the legacy compiler API; the native CLI always supplies a slice.
+	AllowRead     []string
 	IncludeSource bool
 	// TestFixture restricts a subprocess fixture without enabling test assertions.
 	TestFixture bool
@@ -146,6 +151,15 @@ func RunWithOptions(filename string, out io.Writer, options RunOptions) (err err
 		return err
 	}
 	m := machine{network: policy, testFixture: options.TestFixture, input: options.Input}
+	if options.AllowRead != nil {
+		if err := ValidateReadGrants(options.AllowRead); err != nil {
+			return err
+		}
+		m.readGrants = make(map[string]struct{}, len(options.AllowRead))
+		for _, name := range options.AllowRead {
+			m.readGrants[name] = struct{}{}
+		}
+	}
 	if options.MaxSteps != 0 {
 		if options.MaxSteps < 1 || options.MaxSteps > MaxRunSteps {
 			return fmt.Errorf("max steps must be between 1 and %d", MaxRunSteps)

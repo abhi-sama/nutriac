@@ -16,8 +16,13 @@ func (m *machine) openInputFile(at token.Pos, path string, sizeLimit int64) io.R
 	if m.embedded != nil {
 		return m.openEmbeddedFile(at, path, sizeLimit)
 	}
+	parts := m.relativeParts(path, at)
+	if m.readGrants != nil {
+		m.requireReadGrant(at, path)
+		return m.openGrantedInput(at, path, parts, sizeLimit)
+	}
 	resolved := m.root
-	for _, part := range m.relativeParts(path, at) {
+	for _, part := range parts {
 		resolved = filepath.Join(resolved, part)
 		info, err := os.Lstat(resolved)
 		if err != nil {

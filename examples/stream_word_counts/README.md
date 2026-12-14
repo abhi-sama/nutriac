@@ -4,7 +4,7 @@ From the repository root:
 
 ```sh
 go build -o ./nutria ./cmd/nutria
-./nutria examples/stream_word_counts/main.nutria
+./nutria --allow-read=sample.txt examples/stream_word_counts/main.nutria
 ```
 
 The script prints `{"café":2,"tea":3}`. It reads one line at a time and
