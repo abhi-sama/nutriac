@@ -179,6 +179,8 @@ fun Main() {
 
 A Result match requires exactly one `ok(value)` arm and one `err(code, message)` arm, in either order. It cannot mix Result arms with ordinary arms. A successful Result may contain `null`. A fatal diagnostic is not a Result and does not enter the error arm.
 
+A bare expression statement that evaluates to a Result stops with N3029, for both success and failure. Match, store, pass, or return the value to use it; write `let _ = expression` or `_ = expression` to intentionally discard it. The expression runs exactly once before the runtime check, so completed effects are not undone. `--check` does not diagnose this, and the interactive prompt still displays a top-level Result rather than discarding it.
+
 ```nutria
 pkg main
 

@@ -758,7 +758,9 @@ func (m *machine) blockWhen(f *frame, stmts []ast.Stmt, scope map[string]any, gu
 		case "continue":
 			return nil, flowContinue
 		case "expr":
-			m.eval(f, s.Value)
+			if _, isResult := m.eval(f, s.Value).(inputResult); isResult {
+				panic(discardedResult(s))
+			}
 		case "let":
 			f.declare(s.Names[0].Text, m.eval(f, s.Value))
 		case "letTuple":

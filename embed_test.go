@@ -107,7 +107,7 @@ fun Main() {
 	run.CreateFS = nil
 	checkError(t, run, "did not grant filesystem create access")
 	run.CreateFS = f
-	run.Source = "pkg main\nimport io/text\nfun Main() { for i := 1..129 { text.TryCreate(\"new.txt\", \"no\") } }"
+	run.Source = "pkg main\nimport io/text\nfun Main() { for i := 1..129 { let _ = text.TryCreate(\"new.txt\", \"no\") } }"
 	checkError(t, run, "create attempt limit exceeded")
 }
 

@@ -7,6 +7,18 @@ import (
 	"github.com/nutria-lang/nutriac/token"
 )
 
+func discardedResult(s ast.Stmt) *token.Diagnostic {
+	span := s.Value.Range
+	if span.Valid() {
+		span = token.Between(s.At, token.Point{Line: span[2], Column: span[3]})
+	}
+	return &token.Diagnostic{
+		At: s.At, Range: span, Code: token.DiscardedResult,
+		Message: "Result discarded implicitly",
+		Hint:    "Handle the Result with match, or use let _ = … to discard it intentionally.",
+	}
+}
+
 type inputFailure struct{ code, message string }
 
 type inputResult struct {

@@ -466,6 +466,12 @@ without entering either arm. Control flow inside an arm works as in an
 labels only in that context. There is no match expression or general
 pattern matching. The `result.*` helpers remain supported.
 
+A bare expression statement cannot silently discard a Result: either
+variant stops with N3029 at the statement. Use `match` to handle both
+outcomes, or write `let _ = call()` (or `_ = call()`) to discard either
+intentionally. The call runs before this runtime check; its effects
+are not undone.
+
 With `import io/text`, `text.Load(path)` reads a regular UTF-8 file
 (relative to the program root, maximum 1 MiB) and returns a string.
 It uses the same path and symlink checks as JSON input, and stops on
