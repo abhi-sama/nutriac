@@ -30,6 +30,19 @@ test "$(grep -c 'keyword.*text: `case`' "$fixture/guard-captures")" = 2
 test "$(grep -c 'keyword.*text: `if`' "$fixture/guard-captures")" = 1
 printf '%s\n' 'PASS: a guard preserves highlighting for its case and following arms'
 
+cat > "$fixture/ranges.nutria" <<'NUTRIA'
+pkg main
+fun Main() {
+    for i := 0..<3 { Println(i) }
+    for i := 0..3 { Println(i) }
+}
+NUTRIA
+tree-sitter parse --quiet "$fixture/ranges.nutria"
+tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/ranges.nutria" > "$fixture/range-captures"
+grep 'operator' "$fixture/range-captures" | grep -F 'text: `..<`' >/dev/null
+grep 'operator' "$fixture/range-captures" | grep -F 'text: `..`' >/dev/null
+printf '%s\n' 'PASS: half-open and inclusive ranges are distinct operator tokens'
+
 cp ../../examples/multiline_prompt/main.nutria "$fixture/multiline.nutria"
 tree-sitter parse --quiet "$fixture/multiline.nutria"
 tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/multiline.nutria" > "$fixture/multiline-captures"

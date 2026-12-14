@@ -123,3 +123,8 @@ func TestFormatPreservesMultilineValue(t *testing.T) {
 		t.Fatalf("not idempotent: %q, %v", again, err)
 	}
 }
+
+func TestHalfOpenRangeFormatting(t *testing.T) {
+	check(t, "pkg main\nfun Main() { for i:=0 ..< 3 {Println(i)} }\n",
+		"pkg main\nfun Main() { for i := 0..<3 { Println(i) } }\n")
+}

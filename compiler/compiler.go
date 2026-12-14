@@ -862,6 +862,16 @@ func (m *machine) loop(f *frame, s ast.Stmt) (result any, returned bool) {
 		return runBody()
 	}
 	switch v := iterable.(type) {
+	case halfOpenInterval:
+		if len(s.Names) != 1 {
+			m.fail(s.At, "range iteration takes one binding")
+		}
+		// i is strictly below end, so incrementing cannot overflow.
+		for i := v.start; i < v.end; i++ {
+			if each(nil, i) {
+				break
+			}
+		}
 	case interval:
 		if len(s.Names) != 1 {
 			m.fail(s.At, "range iteration takes one binding")
@@ -1093,6 +1103,16 @@ func (m *machine) evalArg(f *frame, e *ast.Expr, borrowLine bool) any {
 		return v
 	case "index":
 		return m.index(e.At, e.Args[1], m.eval(f, e.Args[0]), m.eval(f, e.Args[1]))
+	case "halfOpenRange":
+		var bounds [2]int64
+		for i, x := range e.Args {
+			v, ok := m.eval(f, x).(int64)
+			if !ok {
+				m.fail(x.At, "range values must be integers")
+			}
+			bounds[i] = v
+		}
+		return halfOpenInterval{start: bounds[0], end: bounds[1]}
 	case "range":
 		var values []int64
 		for _, x := range e.Args {
@@ -1249,6 +1269,8 @@ func (m *machine) writeValue(at token.Pos, v any, repr bool) {
 			} else {
 				appendText("<result error: " + x.failure.code + ">")
 			}
+		case halfOpenInterval:
+			appendText(fmt.Sprintf("%d..<%d", x.start, x.end))
 		case interval:
 			appendText(fmt.Sprintf("%d..%d..%d", x.start, x.end, x.step))
 		default:

@@ -130,7 +130,7 @@ From tightest to loosest:
 | Additive | `+`, `-` |
 | Shift | `<<`, `>>` |
 | Bitwise | `&`, then `^`, then `\|` |
-| Range | `..` |
+| Range | `..`, `..<` |
 | Ordering | `<`, `<=`, `>`, `>=` |
 | Equality | `==`, `!=` |
 | Boolean | `&&`, then `\|\|` |
@@ -149,7 +149,7 @@ ForStmt = "for" ( Expression
 RetStmt = "ret" [ Expression ] .
 ```
 
-Conditions must be Boolean. A conditional loop reevaluates its condition before each iteration; a collection loop evaluates its input once. A list or string can yield a value or an index and value; a dictionary yields its key or key and value. Sets, ranges, and stream loops take one binding. Integer ranges default to a step of 1 or −1 toward the endpoint and include it when the step lands on it. An explicit step must be nonzero and point toward the endpoint.
+Conditions must be Boolean. A conditional loop reevaluates its condition before each iteration; a collection loop evaluates its input once. A list or string can yield a value or an index and value; a dictionary yields its key or key and value. Sets, ranges, and stream loops take one binding. An inclusive integer range `start..end` defaults to a step of 1 or −1 toward the endpoint and includes it when the step lands on it. An explicit step must be nonzero and point toward the endpoint. A half-open integer range `start..<end` includes the start, excludes the end, and always ascends by one. It yields no values when the start is at or above the end. Its two bounds evaluate once, left to right. It does not take a third operand.
 
 `break` ends the innermost loop in the current function; `continue` advances it. Neither is legal outside a loop. `ret` returns from the current function; a bare `ret` or falling off the end returns `null`. The checker rejects provably unreachable statements, for example a statement after an unconditional `ret` in the same block.
 

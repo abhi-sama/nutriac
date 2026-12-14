@@ -191,6 +191,12 @@ func (s *scanner) next() error {
 		}
 		return &token.Diagnostic{At: p, Message: "unterminated string"}
 	default:
+		if r == '.' && s.peek(0) == '.' && s.peek(1) == '<' {
+			s.take()
+			s.take()
+			s.emit("..<", "..<", p)
+			return nil
+		}
 		if (r == '<' || r == '>') && s.peek(0) == r {
 			s.take()
 			if s.peek(0) == '=' {

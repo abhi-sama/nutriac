@@ -410,7 +410,12 @@ including duplicates. An unsupported member stops at the call site and
 reports its zero-based index; no partially built set is returned.
 See the [path deduplication example](../../examples/set_dedup).
 
-Ranges are inclusive when the step lands on the endpoint. For example,
+Use `0..<Len(xs)` for an ascending half-open index range. It is empty
+when the list is empty, and does not reverse if the start exceeds the end.
+The bounds must be integers and there is no explicit step for `..<`.
+When you already have a collection, prefer iterating over it directly.
+
+Ranges written with `..` are inclusive when the step lands on the endpoint. For example,
 1..3 yields 1, 2, 3; 3..1 yields 3, 2, 1; and 1..6..2 yields 1, 3, 5.
 An explicit step must be nonzero and point toward the endpoint. Ranges
 are evaluated as integer sequences without allocating a whole list.

@@ -26,6 +26,7 @@ func floatText(v float64) string {
 }
 
 type interval struct{ start, end, step int64 }
+type halfOpenInterval struct{ start, end int64 }
 type ordered struct {
 	set       bool
 	keys      []any
@@ -61,7 +62,7 @@ func typeName(v any) string {
 			return "set"
 		}
 		return "dictionary"
-	case interval:
+	case interval, halfOpenInterval:
 		return "range"
 	case *regexPattern:
 		return "compiled regex"

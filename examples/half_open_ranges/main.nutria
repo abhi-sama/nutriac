@@ -1,0 +1,27 @@
+pkg main
+
+import core/test
+
+fun Main() {
+    let xs = ["red", "green", "blue"]
+    for i := 0..<Len(xs) {
+        Println(i, xs[i])
+    }
+}
+
+test "an empty list has no indexes" {
+    let xs = []
+    let count = 0
+    for _ := 0..<Len(xs) {
+        count += 1
+    }
+    test.Equal(count, 0)
+}
+
+test "an inverted range does not reverse" {
+    let count = 0
+    for _ := 3..<1 {
+        count += 1
+    }
+    test.Equal(count, 0)
+}

@@ -474,8 +474,8 @@ const unaryPrecedence = 12
 var precedence = map[token.Kind]int{
 	"||": 1, "&&": 2,
 	"==": 3, "!=": 3, "<": 4, "<=": 4, ">": 4, ">=": 4,
-	"..": 5,
-	"|":  6, "^": 7, "&": 8,
+	"..": 5, "..<": 5,
+	"|": 6, "^": 7, "&": 8,
 	"<<": 9, ">>": 9,
 	"+": 10, "-": 10,
 	"*": 11, "/": 11, "%": 11,
@@ -602,7 +602,12 @@ func (p *parser) expr(min int) *ast.Expr {
 		p.read()
 		p.nl()
 		right := p.expr(n + 1)
-		if op.Kind == ".." {
+		if op.Kind == "..<" || op.Kind == ".." && x.Kind == "halfOpenRange" {
+			if x.Kind == "range" || x.Kind == "halfOpenRange" {
+				p.fail(op.At, "half-open range accepts only start and end; do not chain range operators")
+			}
+			x = &ast.Expr{Kind: "halfOpenRange", At: op.At, Args: []*ast.Expr{x, right}}
+		} else if op.Kind == ".." {
 			if x.Kind == "range" {
 				if len(x.Args) == 3 {
 					p.fail(op.At, "range accepts only start, end, and one step")
