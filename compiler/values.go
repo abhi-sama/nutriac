@@ -292,6 +292,9 @@ func (m *machine) binary(at token.Pos, op string, a, b any) any {
 				}
 				result = x / y
 			default:
+				if op == "%" {
+					panic(arithmeticOperandDiagnostic(at, op, "float", "float"))
+				}
 				m.fail(at, "%s is not defined for floats", op)
 			}
 			if math.IsInf(result, 0) || math.IsNaN(result) {
@@ -305,6 +308,11 @@ func (m *machine) binary(at token.Pos, op string, a, b any) any {
 				m.fail(at, "string size limit exceeded")
 			}
 			return x + y
+		}
+	}
+	if arithmeticOperator(op) {
+		if d := arithmeticOperandDiagnostic(at, op, typeName(a), typeName(b)); d != nil {
+			panic(d)
 		}
 	}
 	m.fail(at, "%s is not defined for %s and %s", op, typeName(a), typeName(b))
