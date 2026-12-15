@@ -31,12 +31,22 @@ func (p *parser) valueMatch(s ast.Stmt) ast.Stmt {
 		s.Cases = append(s.Cases, arm)
 		p.sep()
 	}
-	if !p.eat("else") {
-		p.unexpected(p.cur(), "value/type match requires a final else arm; do not mix with ok or err")
+	if p.eat("else") {
+		p.nl()
+		s.Else = p.block()
+		if s.Else == nil {
+			s.Else = []ast.Stmt{}
+		} // explicit empty fallback
+		p.sep()
+	} else {
+		hasEnumArm := false
+		for _, arm := range s.Cases {
+			hasEnumArm = hasEnumArm || arm.Variant != nil
+		}
+		if !hasEnumArm || !p.at("}") {
+			p.unexpected(p.cur(), "value/type match requires a final else arm; do not mix with ok or err")
+		}
 	}
-	p.nl()
-	s.Else = p.block()
-	p.sep()
 	if !p.eat("}") {
 		p.unexpected(p.cur(), "else must be the last arm of a value/type match")
 	}
@@ -60,6 +70,15 @@ func (p *parser) valuePattern() ast.ValueMatchArm {
 	}
 	switch t.Kind {
 	case token.Identifier:
+		if p.at(".") {
+			arm.Variant = &ast.Expr{Kind: "identifier", Text: t.Text, At: t.At, Range: t.Span()}
+			for i := 0; i < 2 && p.eat("."); i++ {
+				name := p.need(token.Identifier)
+				arm.Variant = &ast.Expr{Kind: "member", Text: name.Text, At: name.At, Range: name.Span(), Args: []*ast.Expr{arm.Variant}}
+				arm.Pattern.End = name.End
+			}
+			return arm
+		}
 		arm.Type = t.Text
 		if p.eat("(") {
 			p.nl()

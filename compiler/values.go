@@ -80,6 +80,8 @@ func typeName(v any) string {
 		return "text result stream"
 	case inputResult:
 		return "result"
+	case *enumValue:
+		return x.kind.label()
 	case *recordValue:
 		return "record " + x.kind.name.Text
 	case *module:
@@ -165,7 +167,14 @@ func (m *machine) binary(at token.Pos, op string, a, b any) any {
 	}
 	if op == "==" || op == "!=" {
 		eq := false
-		if left, ok := a.(*recordValue); ok {
+		if left, ok := a.(*enumValue); ok {
+			if right, ok := b.(*enumValue); ok {
+				if left.kind != right.kind {
+					m.enumError(at, token.WordSpan(at, op), "cannot compare different enum types %s and %s", left.kind.label(), right.kind.label())
+				}
+				eq = left == right
+			}
+		} else if left, ok := a.(*recordValue); ok {
 			if right, ok := b.(*recordValue); ok && left.kind == right.kind {
 				var invalid string
 				eq, invalid = m.equalRecord(at, left, right, 0)
@@ -359,4 +368,10 @@ func (m *machine) index(at token.Pos, keyExpr *ast.Expr, container, key any) any
 		m.fail(at, "cannot index %s", typeName(container))
 	}
 	return nil
+}
+
+func incompatibleEnums(a, b any) bool {
+	x, ok := a.(*enumValue)
+	y, other := b.(*enumValue)
+	return ok && other && x.kind != y.kind
 }

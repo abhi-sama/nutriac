@@ -65,6 +65,9 @@ func (m *machine) equalTuple(at token.Pos, a, b *tupleValue, depth int) (eq bool
 		if !comparableRecordField(x) || !comparableRecordField(y) {
 			return false, tupleSlot(i)
 		}
+		if incompatibleEnums(x, y) {
+			return false, tupleSlot(i)
+		}
 		switch child := x.(type) {
 		case *tupleValue:
 			if other, ok := y.(*tupleValue); ok {

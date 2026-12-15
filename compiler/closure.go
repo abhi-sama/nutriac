@@ -34,7 +34,7 @@ func (m *machine) closeFunction(f *frame, expr *ast.Expr) *function {
 				m.closureError(name.at, "capture is unavailable: "+name.name)
 			}
 			switch value.(type) {
-			case nil, bool, int64, float64, string:
+			case nil, bool, int64, float64, string, *enumValue:
 				fn.captured[name.name] = value
 			default:
 				m.report(&token.Diagnostic{At: name.at, Range: token.WordSpan(name.at, name.name), Code: token.InvalidClosure,

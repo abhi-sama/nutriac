@@ -183,6 +183,12 @@ func (p *parser) program() *ast.Program {
 			p.end()
 			continue
 		}
+		if p.at(token.Identifier) && p.cur().Text == "enum" {
+			p.read()
+			out.Enums = append(out.Enums, p.enumDecl())
+			p.end()
+			continue
+		}
 		p.need("fun")
 		out.Functions = append(out.Functions, p.functionTail(p.need(token.Identifier), true))
 		p.end()
@@ -200,7 +206,7 @@ func (p *parser) functionTail(name token.Token, allowReturnContract bool) ast.Fu
 				p.nl()
 				f.Contracts = append(f.Contracts, ast.ParameterContract{
 					Index: len(f.Params) - 1,
-					Type:  p.need(token.Identifier),
+					Type:  p.contractName(),
 				})
 			}
 			p.nl()
@@ -219,7 +225,7 @@ func (p *parser) functionTail(name token.Token, allowReturnContract bool) ast.Fu
 		if !allowReturnContract {
 			p.unexpected(p.cur(), "anonymous functions cannot declare a return contract")
 		}
-		f.Return = &ast.ReturnContract{Type: p.read()}
+		f.Return = &ast.ReturnContract{Type: p.contractName()}
 		p.nl()
 	}
 	f.Body = p.block()

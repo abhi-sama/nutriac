@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
 )
 
@@ -21,7 +20,7 @@ type definitionQuery struct {
 	at         token.Point
 	target     token.Pos
 	name       string
-	function   *ast.Function
+	function   *function
 	useRange   token.Span
 	completion *completionQuery
 }
@@ -59,7 +58,8 @@ func FindFunctionHover(entry string, overlay map[string]string, file string, at 
 	return &FunctionHover{Signature: signature, Range: query.useRange}
 }
 
-func functionSignature(fn *ast.Function) string {
+func functionSignature(resolved *function) string {
+	fn := &resolved.decl
 	var signature strings.Builder
 	signature.WriteString("fun ")
 	signature.WriteString(fn.Name.Text)
@@ -72,7 +72,7 @@ func functionSignature(fn *ast.Function) string {
 		signature.WriteString(p.Text)
 		if contract < len(fn.Contracts) && fn.Contracts[contract].Index == i {
 			kind := fn.Contracts[contract].Type.Text
-			if !knownContract(kind) {
+			if !knownContract(kind) && enumContract(resolved.pkg, resolved.imports, kind) == nil {
 				return ""
 			}
 			signature.WriteString(": ")
@@ -83,7 +83,7 @@ func functionSignature(fn *ast.Function) string {
 	signature.WriteByte(')')
 	if fn.Return != nil {
 		kind := fn.Return.Type.Text
-		if !knownReturnContract(kind) {
+		if !knownReturnContract(kind) && resolved.returnEnum == nil {
 			return ""
 		}
 		signature.WriteByte(' ')
@@ -115,7 +115,7 @@ func runSymbolQuery(entry string, state *checkState, query *definitionQuery) map
 	return m.sources
 }
 
-func (q *definitionQuery) link(use token.Pos, name string, declaration token.Pos, fn *ast.Function) {
+func (q *definitionQuery) link(use token.Pos, name string, declaration token.Pos, fn *function) {
 	if declaration.File == "" || use.File != q.file || int32(use.Line) != q.at.Line {
 		return
 	}

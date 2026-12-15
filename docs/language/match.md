@@ -17,7 +17,7 @@ literals can include a sign. A literal uses the same equality as `==`:
 `0`, `0.0`, and `false` are different; `-0.0` and `0.0` are equal.
 
 Type cases check only the outer type: `Int`, `Float`, `Bool`, `String`,
-`List`, `Dict`, or `Set`. For example, `List` also matches a list with mixed
+`List`, `Dict`, `Set`, or `Tuple`. For example, `List` also matches a list with mixed
 element types. An optional name, as in `Int(n)`, is reassignable and visible
 only in that arm, with the usual no-shadowing rule. The word `case` remains
 available as an identifier elsewhere.
@@ -42,10 +42,36 @@ Result arms do not accept guards. For conditions that do not select on a
 common value, use `if` / `elseif`.
 
 Put narrower cases first. Nutria reports a provably unreachable case before
-execution, for example `case 0` after `case Int`. The final `else` is required.
+execution, for example `case 0` after `case Int`. A final `else` is required
+unless an explicit enum contract proves the match is exhaustive.
 There is no fallthrough. A match does not produce a value: `ret` inside an arm
 still returns from the enclosing function, and `break` or `continue` still
 applies to the enclosing loop.
+
+## Enum cases
+
+```nutria
+enum Event { Start, Retry }
+
+fun Describe(event: Event) String {
+    match event {
+        case Event.Start { ret "start" }
+        case Event.Retry { ret "retry" }
+    }
+}
+```
+
+Use the qualified variant name. `case Event.Start` matches that exact value,
+not another enum's `Start` or the string `"start"`. An incompatible arm
+on a known enum is diagnosed before execution. On an untyped subject, a
+mismatch simply continues to the next arm or `else`.
+
+Here `event: Event` supplies the explicit contract, and both variants
+are covered. Adding another variant requires a new case or an explicit
+`else`. An untyped local such as `let event = Event.Start` still needs
+`else`.
+
+[Runnable state-machine example](../../examples/enum_state_machine/main.nutria)
 
 A Result match uses the same keyword but still requires both `ok(value)` and
 `err(code, message)`; it cannot mix those arms with `case` or `else`. Use that

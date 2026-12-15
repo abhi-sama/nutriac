@@ -10,6 +10,7 @@ import (
 type parameterContract struct {
 	slot int
 	kind string
+	enum *enumType
 }
 
 func knownContract(kind string) bool {
@@ -26,6 +27,12 @@ func knownReturnContract(kind string) bool {
 }
 
 func checkReturnContract(fn *function, at token.Pos, value any) {
+	if fn.returnEnum != nil {
+		if v, ok := value.(*enumValue); ok && v.kind == fn.returnEnum {
+			return
+		}
+		failReturnContract(fn, at, "ret", "got "+contractActual(value))
+	}
 	got := contractKind(value)
 	if _, ok := value.(inputResult); ok {
 		got = "Result"
@@ -76,11 +83,15 @@ func (m *machine) checkContracts(fn *function, at token.Pos, args []any, argExpr
 	for _, c := range fn.contracts {
 		value := args[c.slot]
 		got := contractKind(value)
-		if got == c.kind {
+		if c.enum != nil {
+			if v, ok := value.(*enumValue); ok && v.kind == c.enum {
+				continue
+			}
+		} else if got == c.kind {
 			continue
 		}
 		if got == "" {
-			got = typeName(value)
+			got = contractActual(value)
 		}
 		var span token.Span
 		index := c.slot
@@ -93,4 +104,11 @@ func (m *machine) checkContracts(fn *function, at token.Pos, args []any, argExpr
 		panic(&token.Diagnostic{At: at, Range: span, Code: token.ContractMismatch,
 			Message: fmt.Sprintf("%s: parameter %s expects %s, got %s", fn.decl.Name.Text, fn.decl.Params[c.slot].Text, c.kind, got)})
 	}
+}
+
+func contractActual(value any) string {
+	if got := contractKind(value); got != "" {
+		return got
+	}
+	return typeName(value)
 }

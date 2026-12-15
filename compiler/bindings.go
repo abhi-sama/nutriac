@@ -51,10 +51,19 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 	var checkBlock func([]ast.Stmt, []token.Token, *ast.Expr) bool
 	stop := func() bool { return query == nil && m.diagnosticLimitReached() }
 	checkValueFacts := m.check != nil && query == nil
+	trackEnumProof := query == nil && m.hasEnums
+	trackFacts := checkValueFacts || trackEnumProof
+	var enumParams map[string]*enumType
 	var facts map[string]localValueFact
+	if trackEnumProof {
+		enumParams = enumParameterProofs(fn)
+		if receiver := fn.pkg.records[fn.decl.Receiver.Text]; receiver != nil && receiver.fieldEnums != nil {
+			facts = map[string]localValueFact{"self": {record: receiver}}
+		}
+	}
 	var loopWrites map[string]bool
 	var loopDepth int
-	if checkValueFacts {
+	if trackFacts {
 		loopWrites = checkLoopWrites(fn.decl.Body)
 	}
 	checkExpr := func(root *ast.Expr) *recordType {
@@ -87,11 +96,12 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					owners = make(map[string]int)
 				}
 				scopes = append(scopes, scope)
-				if checkValueFacts {
-					savedFacts, savedWrites, savedDepth := facts, loopWrites, loopDepth
+				if trackFacts {
+					savedFacts, savedWrites, savedDepth, savedEnums := facts, loopWrites, loopDepth, enumParams
+					enumParams = enumParameterProofs(template)
 					facts, loopWrites, loopDepth = nil, checkLoopWrites(e.Lambda.Body), 0
 					checkBlock(e.Lambda.Body, e.Lambda.Params, nil)
-					facts, loopWrites, loopDepth = savedFacts, savedWrites, savedDepth
+					facts, loopWrites, loopDepth, enumParams = savedFacts, savedWrites, savedDepth, savedEnums
 				} else {
 					checkBlock(e.Lambda.Body, e.Lambda.Params, nil)
 				}
@@ -100,10 +110,10 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			}
 			if e.Kind == "record" {
 				kind := m.validateRecordLiteral(fn, e, query)
+				if trackFacts && e == root {
+					rootRecord = kind
+				}
 				if checkValueFacts {
-					if e == root {
-						rootRecord = kind
-					}
 					if member := literalMembers[e]; member != nil {
 						m.checkRecordMember(member, kind)
 					}
@@ -117,6 +127,11 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				e.At.Point() == query.at {
 				query.completion.capture(e, fn, visible, ambiguous)
 				return nil
+			}
+			if m.hasEnums && e.Kind == "member" {
+				if _, handled := m.resolveEnumVariant(fn, e, visible, query, false); handled {
+					continue
+				}
 			}
 			if checkValueFacts && e.Kind == "member" {
 				base := e.Args[0]
@@ -172,7 +187,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 						target := imported.funcs[e.Text]
 						if query != nil {
 							if target != nil && exported(e.Text) && !fn.ambiguousImports[alias] && !imported.ambiguous[e.Text] {
-								query.link(e.At, e.Text, target.decl.Name.At, &target.decl)
+								query.link(e.At, e.Text, target.decl.Name.At, target)
 							}
 						} else if !imported.partial {
 							_, native := imported.native[e.Text]
@@ -209,7 +224,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					if local && ambiguous[e.Text] == 0 {
 						query.link(e.At, e.Text, declaration, nil)
 					} else if !local && !imported && function != nil && !fn.pkg.ambiguous[e.Text] {
-						query.link(e.At, e.Text, function.decl.Name.At, &function.decl)
+						query.link(e.At, e.Text, function.decl.Name.At, function)
 					}
 				} else if !local && !imported && function == nil && !builtin {
 					m.report(&token.Diagnostic{At: e.At, Range: token.WordSpan(e.At, e.Text), Code: token.UndefinedName,
@@ -221,6 +236,45 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			}
 		}
 		return rootRecord
+	}
+	// Only entry contracts and read-only field contracts qualify. Facts for
+	// mutable locals are discarded after writes and on potential loop backedges.
+	enumSubject := func(e *ast.Expr) *enumType {
+		if !trackEnumProof {
+			return nil
+		}
+		safe := func(name string, depth int) bool { return depth >= loopDepth || !loopWrites[name] }
+		if e.Kind == "identifier" {
+			if safe(e.Text, 0) {
+				return enumParams[e.Text]
+			}
+			return nil
+		}
+		if e.Kind != "member" {
+			return nil
+		}
+		base := e.Args[0]
+		var record *recordType
+		switch base.Kind {
+		case "identifier":
+			fact := facts[base.Text]
+			if safe(base.Text, fact.loopDepth) {
+				record = fact.record
+			}
+		case "record":
+			target := base.Args[0]
+			if target.Kind == "identifier" {
+				record = fn.pkg.records[target.Text]
+			} else if imported := fn.imports[target.Args[0].Text]; imported != nil && exported(target.Text) {
+				record = imported.records[target.Text]
+			}
+		}
+		if record != nil {
+			if slot, ok := record.slots[e.Text]; ok {
+				return record.fieldEnums[slot]
+			}
+		}
+		return nil
 	}
 	// Return whether the block can reach its end. This is intentionally
 	// structural: no constant folding, call analysis or loop prediction.
@@ -304,10 +358,11 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			if s.Kind == "forCondition" {
 				loopDepth--
 			}
-			if checkValueFacts && s.Kind == "assign" {
+			if trackFacts && s.Kind == "assign" {
 				// The right-hand side sees the prior value. Never infer
 				// a new type for a mutable binding from an assignment.
 				delete(facts, s.Names[0].Text)
+				delete(enumParams, s.Names[0].Text)
 			}
 			// Visit every branch even if another can fall through, so
 			// independent diagnostics and editor bindings still work.
@@ -332,7 +387,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			case "let":
 				name := s.Names[0]
 				bind(name, bindings)
-				if checkValueFacts && (kindOfValue != nil || s.Value.Kind == "closure") &&
+				if trackFacts && (kindOfValue != nil || checkValueFacts && s.Value.Kind == "closure") &&
 					name.Text != "_" && visible[name.Text] == name.At && fn.imports[name.Text] == nil {
 					if facts == nil {
 						facts = make(map[string]localValueFact)
@@ -361,7 +416,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				kind = "match arms that always exit"
 			case "matchValue":
 				compactEligible = false
-				m.validateCases(s.Cases)
+				m.validateCases(fn, s, enumSubject(s.Value), visible, query)
 				next = false
 				for _, arm := range s.Cases {
 					if stop() {
@@ -369,7 +424,9 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					}
 					next = checkBlock(arm.Body, arm.Names, arm.Guard) || next
 				}
-				next = checkBlock(s.Else, nil, nil) || next
+				if s.Else != nil {
+					next = checkBlock(s.Else, nil, nil) || next
+				}
 				kind = "match arms that always exit"
 			case "for":
 				loopDepth++

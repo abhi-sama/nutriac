@@ -7,7 +7,8 @@ import (
 	"github.com/nutria-lang/nutriac/token"
 )
 
-func (m *machine) validateCases(arms []ast.ValueMatchArm) {
+func (m *machine) validateCases(fn *function, s ast.Stmt, known *enumType, visible map[string]token.Pos, query *definitionQuery) {
+	arms := s.Cases
 	if len(arms) == 0 {
 		return
 	}
@@ -15,6 +16,9 @@ func (m *machine) validateCases(arms []ast.ValueMatchArm) {
 	// Only scalar literals enter this map. Interface keys preserve the
 	// same type-sensitive equality as ==, including signed Float zero.
 	literals := make(map[any]token.Pos)
+	var variants map[*enumValue]token.Pos
+	covered := 0
+	invalidEnumArm := false
 	for _, arm := range arms {
 		if m.diagnosticLimitReached() {
 			return
@@ -25,6 +29,34 @@ func (m *machine) validateCases(arms []ast.ValueMatchArm) {
 		}
 		unreachable := func(prior token.Pos, hint string) {
 			report(fmt.Sprintf("unreachable case: already covered by case at %d:%d", prior.Line, prior.Column), hint)
+		}
+		if arm.Variant != nil {
+			variant, _ := m.resolveEnumVariant(fn, arm.Variant, visible, query, true)
+			if variant == nil {
+				invalidEnumArm = true
+				continue
+			}
+			if known != nil && variant.kind != known {
+				report(fmt.Sprintf("unreachable case: %s cannot match %s", variant.kind.label(), known.label()), "Use a variant of the subject’s enum.")
+				invalidEnumArm = true
+				continue
+			}
+			if prior, dup := variants[variant]; dup {
+				unreachable(prior, "Remove the duplicate variant case.")
+				continue
+			}
+			if variants == nil {
+				variants = make(map[*enumValue]token.Pos)
+			}
+			variants[variant] = t.At
+			if variant.kind == known {
+				covered++
+			}
+			continue
+		}
+		if known != nil {
+			report(fmt.Sprintf("unreachable case: expected a variant of %s", known.label()), "Use a qualified enum variant.")
+			continue
 		}
 		if arm.Type != "" {
 			if !knownContract(arm.Type) {
@@ -57,6 +89,19 @@ func (m *machine) validateCases(arms []ast.ValueMatchArm) {
 		}
 		literals[arm.Literal] = t.At
 	}
+	if query != nil || s.Else != nil || invalidEnumArm {
+		return
+	}
+	if known == nil {
+		m.enumError(s.At, token.WordSpan(s.At, "match"), "match requires else unless an explicit enum contract proves it is exhaustive")
+	} else if covered != len(known.variants) {
+		for _, v := range known.order {
+			if _, ok := variants[known.variants[v.Text]]; !ok {
+				m.enumError(s.At, token.WordSpan(s.At, "match"), "non-exhaustive match on %s: missing %s.%s; add the missing cases or else", known.label(), known.name.Text, v.Text)
+				break
+			}
+		}
+	}
 }
 
 func (m *machine) matchValue(f *frame, s ast.Stmt) (any, flow) {
@@ -67,7 +112,11 @@ func (m *machine) matchValue(f *frame, s ast.Stmt) (any, flow) {
 	kind := contractKind(value)
 	for _, arm := range s.Cases {
 		m.step(arm.Pattern.At)
-		if arm.Type != "" {
+		if arm.Variant != nil {
+			if variant, ok := value.(*enumValue); ok && variant == m.enumValues[arm.Variant] {
+				return m.block(f, arm.Body, nil)
+			}
+		} else if arm.Type != "" {
 			if kind == arm.Type {
 				result, outcome := m.blockWhen(f, arm.Body, armScope(arm.Names, []any{value}), arm.Guard)
 				if outcome != flowSkipArm {
@@ -77,6 +126,9 @@ func (m *machine) matchValue(f *frame, s ast.Stmt) (any, flow) {
 		} else if m.binary(arm.Pattern.At, "==", value, arm.Literal).(bool) {
 			return m.block(f, arm.Body, nil)
 		}
+	}
+	if s.Else == nil {
+		m.enumError(s.At, token.WordSpan(s.At, "match"), "exhaustive enum match did not cover the runtime value")
 	}
 	return m.block(f, s.Else, nil)
 }

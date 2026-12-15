@@ -7,6 +7,7 @@ type Program struct {
 	Imports   []Import
 	Functions []Function
 	Records   []Record
+	Enums     []Enum
 	Tests     []Test
 }
 type Test struct {
@@ -17,6 +18,10 @@ type Test struct {
 type Import struct {
 	Path  string
 	Alias token.Token
+}
+type Enum struct {
+	Name     token.Token
+	Variants []token.Token
 }
 type Record struct {
 	Name   token.Token
@@ -58,6 +63,7 @@ type ValueMatchArm struct {
 	Pattern token.Token
 	Type    string
 	Literal any
+	Variant *Expr // qualified enum variant, resolved without evaluation
 	Guard   *Expr // optional Boolean predicate on a type case
 	MatchArm
 }

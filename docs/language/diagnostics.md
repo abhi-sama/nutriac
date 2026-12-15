@@ -33,6 +33,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N2001 | Undefined name |
 | N2002 | Unknown match type or unreachable case |
 | N2005 | A local binding would shadow an import alias |
+| N2006 | Invalid enum declaration or reference, incomplete enum match, or cross-enum equality |
 | N3001 | Argument contract mismatch |
 | N3002 | Index out of bounds |
 | N3008 | Invalid random-number call or system entropy unavailable |

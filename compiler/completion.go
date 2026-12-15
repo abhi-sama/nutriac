@@ -178,7 +178,7 @@ func (q *completionQuery) capture(e *ast.Expr, fn *function, visible map[string]
 					continue
 				}
 			}
-			signature := functionSignature(&candidate.decl)
+			signature := functionSignature(candidate)
 			if signature != "" && len(candidate.paramSlots) == namedParamCount(candidate) {
 				q.items = append(q.items, Completion{name, signature, true, len(candidate.decl.Params) > 0})
 			}

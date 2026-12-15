@@ -20,7 +20,7 @@ The lexer reserves these **19 words globally**:
 | Literal values | `true`, `false`, `null` |
 | Reserved, not implemented | `pub`, `class`, `assert` |
 
-**Contextual keywords:** `case`, `test`, and `rec` have special meaning only in specific syntax. For example, `rec` introduces a record at package scope, but `let rec = 42` is valid inside a function. `ok` and `err` are labels inside a Result match, not reserved names.
+**Contextual keywords:** `case`, `test`, `rec`, and `enum` have special meaning only in specific syntax. For example, `rec` introduces a record at package scope, but `let rec = 42` is valid inside a function. `ok` and `err` are labels inside a Result match, not reserved names.
 
 Numeric literals use ASCII decimal digits. Floats have a fractional part, a decimal exponent, or both. A fractional part requires digits on both sides of the dot. A leading sign is an operator, not part of the numeric token. There are no single-quoted character literals.
 
@@ -68,16 +68,17 @@ With `import collections/set`, `set.New()` creates an empty set. `set.Add(s, mem
 ```ebnf
 LetDecl      = "let" ( identifier | TupleBinding ) "=" Expression .
 TupleBinding = "(" identifier "," identifier { "," identifier } [ "," ] ")" .
-FunctionDecl = "fun" identifier Parameters Block .
+FunctionDecl = "fun" identifier Parameters [ ContractName ] Block .
 Parameters   = "(" [ Parameter { "," Parameter } [ "," ] ] ")" .
-Parameter    = identifier [ ":" identifier ] .
+Parameter    = identifier [ ":" ContractName ] .
+ContractName = identifier [ "." identifier ] .
 ```
 
 A `let` requires an initializer. Its binding is visible after the initializer, through the end of its lexical block. Parameters, loop bindings, and match bindings are local to their scopes. Each loop iteration has a fresh block scope. A local declaration must not shadow a visible local or an import alias in that file; disjoint blocks can reuse names. Reads and writes of unresolved local names are rejected before ordinary execution.
 
 Plain `=` updates an existing local binding or inserts or replaces a dictionary entry. Compound assignments (`+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `|=`, `<<=`, `>>=`) require an existing target. For an indexed compound assignment, the dictionary and key are evaluated once, in that order. The old value is read before evaluating the right-hand side. If the operation fails, it writes no replacement; prior effects are not undone.
 
-Calls require the declared arity. Optional parameter contracts accept exactly `Int`, `Float`, `Bool`, `String`, `List`, `Dict`, `Set`, or `Tuple`. The contract applies to the incoming argument, before the body runs; it does not restrict later reassignment. Collection and tuple contracts check only the outer type. There is no implicit conversion or generic element contract.
+Calls require the declared arity. Optional parameter contracts accept `Int`, `Float`, `Bool`, `String`, `List`, `Dict`, `Set`, `Tuple`, or a declared enum. The contract applies to the incoming argument, before the body runs; it does not restrict later reassignment. Collection and tuple contracts check only the outer type. There is no implicit conversion or generic element contract.
 
 Named functions and record methods may declare an optional return contract after the closing parameter parenthesis, with no colon: `fun Sign(n: Int) Int { … }` or `Point::Sum(self) Int { … }`. Return contracts accept the parameter contract types plus `Result`. Both a successful and a failed Result satisfy `Result`; no payload checks or implicit wrapping apply. No other contract accepts null.
 
@@ -89,11 +90,11 @@ An anonymous `fun(parameters) { … }` can be called locally or used as a callba
 
 ```ebnf
 RecordDecl    = "rec" identifier "{" [ Field { "," Field } [ "," ] ] "}" .
-Field         = identifier [ ":" identifier ] .
+Field         = identifier [ ":" ContractName ] .
 RecordLiteral = TypeName "{" [ FieldValue { "," FieldValue } [ "," ] ] "}" .
 TypeName      = identifier [ "." identifier ] .
 FieldValue    = identifier ":" Expression .
-MethodDecl    = identifier "::" identifier "(" "self" { "," Parameter } [ "," ] ")" Block .
+MethodDecl    = identifier "::" identifier "(" "self" { "," Parameter } [ "," ] ")" [ ContractName ] Block .
 ```
 
 At package scope, `rec` introduces a named record; it remains a valid identifier elsewhere. `::` is one adjacent token used only to declare methods. Package and method selection still use `.`. A record name beginning with an uppercase Unicode letter is exported. For example, `Point { x: 3, y: 4 }` constructs a local record, and `geometry.Point { x: 3, y: 4 }` constructs an imported one.
@@ -159,7 +160,7 @@ Conditions must be Boolean. A conditional loop reevaluates its condition before 
 
 ### Ordinary match
 
-The subject is evaluated once. Arms are considered in the written order, without fallthrough. Ordinary matches require a final `else`. Literal cases use scalar equality. Type cases check the outer type, can bind the value locally, and can have a Boolean `if` guard evaluated only after that type matches. Provably unreachable cases are rejected. A match is a statement, not an expression.
+The subject is evaluated once. Arms are considered in the written order, without fallthrough. Ordinary matches require a final `else` unless the enum coverage rule below applies. Literal cases use scalar equality. Type cases check the outer type, can bind the value locally, and can have a Boolean `if` guard evaluated only after that type matches. Provably unreachable cases are rejected. A match is a statement, not an expression.
 
 ```nutria
 pkg main
@@ -174,6 +175,36 @@ fun Main() {
     }
 }
 ```
+
+### Enums and exhaustive matches
+
+```ebnf
+EnumDecl    = "enum" identifier "{" identifier { "," identifier } [ "," ] "}" .
+VariantName = identifier "." identifier [ "." identifier ] .
+```
+
+An enum is a named, closed set of distinct values. Its nonempty list of variants has no payloads, and names must be unique. `enum` is contextual at package scope; it remains available as an identifier elsewhere. An enum beginning with an uppercase Unicode letter is exported with all its variants. A lowercase enum is package-private. Write `Event.Retry` locally or `jobs.Event.Retry` through an import. A declaration name by itself is not a value.
+
+Enum contracts can annotate function and method parameters and returns, and record fields. They accept only values from the named declaration, including when another package defines an enum with the same spelling. Enums are values, not strings or integers; translate external text or JSON explicitly. Within an enum, `==` tests identity and `!=` negates it. Comparing two different enum types is an error, including inside record and tuple equality. A variant expression costs one execution step, like a scalar literal. Enum values have no ordering, implicit JSON representation, dictionary-key support, or set membership in this slice.
+
+```nutria
+pkg main
+
+enum Event { Start, Retry }
+
+fun Describe(event: Event) String {
+    match event {
+        case Event.Start { ret "start" }
+        case Event.Retry { ret "retry" }
+    }
+}
+
+fun Main() {
+    Println(Describe(Event.Retry))
+}
+```
+
+An enum case matches only that exact variant; another enum or a non-enum value is a miss at runtime. When an explicit contract proves the subject is a particular enum, incompatible cases are rejected as unreachable. For such a subject, list every variant or supply a final `else`. With no `else`, adding another variant makes the match fail checking. A subject without a known contract still requires `else`, even if the arms name all members of one enum. A direct assignment such as `let event = Event.Start` does not supply a contract. A potentially type-changing reassignment can invalidate a parameter or receiver proof, including through branches and loops. Field proofs use a known record receiver and its read-only field contract. Variant cases do not take guards or bind names.
 
 ### Result match
 

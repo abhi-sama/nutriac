@@ -23,6 +23,7 @@ type module struct {
 	name      string
 	funcs     map[string]*function
 	records   map[string]*recordType
+	enums     map[string]*enumType
 	native    map[string]builtin
 	lineArgs  map[string]bool // Only builtins that never retain stream bindings.
 	tests     []*function
@@ -37,6 +38,7 @@ type function struct {
 	ambiguousImports map[string]bool
 	paramSlots       map[string]int
 	contracts        []parameterContract
+	returnEnum       *enumType
 	anonymous        bool
 	compactLocals    bool
 	captured         map[string]any
@@ -91,6 +93,8 @@ type machine struct {
 	closures                       map[*ast.Expr]*closurePlan
 	knownCalls                     map[*ast.Expr]any
 	recordLiterals                 map[*ast.Expr]recordLiteralPlan
+	hasEnums                       bool
+	enumValues                     map[*ast.Expr]*enumValue
 	loaded                         map[string]*module
 	loading                        map[string]bool
 	stepBudgetDelta                int // Relative to DefaultRunSteps; zero preserves the default.
@@ -438,6 +442,9 @@ func (m *machine) load(dir string, at token.Pos) *module {
 
 func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 	for _, file := range files {
+		m.registerEnums(pkg, file.Enums)
+	}
+	for _, file := range files {
 		m.registerRecords(pkg, file.Records)
 	}
 	var declarations []*function
@@ -480,6 +487,7 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 				imports[a.Text] = &module{partial: true}
 			}
 		}
+		m.linkRecordContracts(pkg, file.Records, imports)
 		if testNames != nil {
 			for _, decl := range file.Tests {
 				name := decl.Name.Text
@@ -511,6 +519,10 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 				}
 				continue
 			}
+			if pkg.enums[decl.Name.Text] != nil {
+				m.bindingError(decl.Name.At, "%s is already declared as an enum", decl.Name.Text)
+				continue
+			}
 			if pkg.records[decl.Name.Text] != nil {
 				m.bindingError(decl.Name.At, "%s is already declared as a record", decl.Name.Text)
 				continue
@@ -535,18 +547,26 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 	}
 }
 func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string]*module, importSites map[string]token.Pos, ambiguousImports map[string]bool) *function {
+	var returnEnum *enumType
 	if decl.Return != nil && !knownReturnContract(decl.Return.Type.Text) {
-		m.bindingError(decl.Return.Type.At, "unknown return contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, or Result", decl.Return.Type.Text)
+		returnEnum = enumContract(pkg, imports, decl.Return.Type.Text)
+		if returnEnum == nil {
+			m.bindingError(decl.Return.Type.At, "unknown return contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, Result, or a declared enum", decl.Return.Type.Text)
+		}
 	}
 	var contracts []parameterContract
 	if len(decl.Contracts) != 0 {
 		contracts = make([]parameterContract, 0, len(decl.Contracts))
 		for _, c := range decl.Contracts {
+			var expected *enumType
 			if !knownContract(c.Type.Text) {
-				m.bindingError(c.Type.At, "unknown parameter contract %s; expected Int, Float, Bool, String, List, Dict, Set, or Tuple", c.Type.Text)
-				continue
+				expected = enumContract(pkg, imports, c.Type.Text)
+				if expected == nil {
+					m.bindingError(c.Type.At, "unknown parameter contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, or a declared enum", c.Type.Text)
+					continue
+				}
 			}
-			contracts = append(contracts, parameterContract{slot: c.Index, kind: c.Type.Text})
+			contracts = append(contracts, parameterContract{slot: c.Index, kind: c.Type.Text, enum: expected})
 		}
 	}
 	var paramSlots map[string]int
@@ -563,7 +583,7 @@ func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string
 		}
 		paramSlots[name.Text] = i
 	}
-	return &function{decl: decl, pkg: pkg, imports: imports, importSites: importSites, ambiguousImports: ambiguousImports, paramSlots: paramSlots, contracts: contracts}
+	return &function{decl: decl, pkg: pkg, imports: imports, importSites: importSites, ambiguousImports: ambiguousImports, paramSlots: paramSlots, contracts: contracts, returnEnum: returnEnum}
 }
 
 func exported(s string) bool { r, _ := utf8.DecodeRuneInString(s); return unicode.IsUpper(r) }
@@ -1027,6 +1047,9 @@ func (m *machine) evalArg(f *frame, e *ast.Expr, borrowLine bool) any {
 		return m.binary(e.At, e.Text, a, m.eval(f, e.Args[1]))
 	case "record":
 		return m.constructRecord(f, e)
+	case "enumVariant":
+		// A resolved variant is a constant; its qualifier isn't evaluated.
+		return m.enumValues[e]
 	case "member":
 		value, _ := m.member(f, e, m.eval(f, e.Args[0]), false)
 		return value
@@ -1253,6 +1276,10 @@ func (m *machine) writeValue(at token.Pos, v any, repr bool) {
 				}
 			}
 			appendText("}")
+		case *enumValue:
+			appendText(x.kind.name.Text)
+			appendText(".")
+			appendText(x.name.Text)
 		case *recordValue:
 			appendText(x.kind.name.Text + " {")
 			for i, field := range x.kind.fields {

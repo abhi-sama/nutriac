@@ -10,11 +10,12 @@ import (
 // Each resolved declaration has its own identity, even across packages
 // that happen to declare identically named and shaped records.
 type recordType struct {
-	pkg     *module
-	name    token.Token
-	fields  []ast.Field
-	slots   map[string]int
-	methods map[string]*function
+	pkg        *module
+	name       token.Token
+	fields     []ast.Field
+	slots      map[string]int
+	methods    map[string]*function
+	fieldEnums map[int]*enumType
 }
 
 type recordValue struct {
@@ -53,6 +54,10 @@ func (m *machine) registerRecords(pkg *module, records []ast.Record) {
 			m.bindingError(decl.Name.At, "invalid record name %s", name)
 			continue
 		}
+		if pkg.enums[name] != nil {
+			m.bindingError(decl.Name.At, "%s is already declared as an enum", name)
+			continue
+		}
 		if pkg.records[name] != nil {
 			if m.check != nil {
 				if pkg.ambiguous == nil {
@@ -71,10 +76,6 @@ func (m *machine) registerRecords(pkg *module, records []ast.Record) {
 				m.bindingError(field.Name.At, "invalid or duplicate field %s.%s", name, key)
 				invalid = true
 				continue
-			}
-			if field.Contract.Text != "" && !knownContract(field.Contract.Text) {
-				m.bindingError(field.Contract.At, "unknown field contract %s; expected Int, Float, Bool, String, List, Dict, Set, or Tuple", field.Contract.Text)
-				invalid = true
 			}
 			kind.slots[key] = i
 		}
@@ -190,13 +191,14 @@ func (m *machine) constructRecord(f *frame, e *ast.Expr) *recordValue {
 		slot := plan.slots[i]
 		value := m.eval(f, field.Args[0])
 		m.requireStorable(field.At, value)
-		if expected := plan.kind.fields[slot].Contract.Text; expected != "" && contractKind(value) != expected {
-			got := contractKind(value)
-			if got == "" {
-				got = typeName(value)
+		if expected := plan.kind.fields[slot].Contract.Text; expected != "" {
+			if plan.kind.fieldEnums == nil {
+				if contractKind(value) != expected {
+					failFieldContract(plan.kind, field, expected, value)
+				}
+			} else if !recordFieldMatches(plan.kind, slot, value) {
+				failFieldContract(plan.kind, field, expected, value)
 			}
-			panic(&token.Diagnostic{At: field.At, Range: field.Range, Code: token.ContractMismatch,
-				Message: fmt.Sprintf("%s.%s expects %s, got %s", plan.kind.name.Text, field.Text, expected, got)})
 		}
 		out.values[slot] = value
 	}
@@ -248,7 +250,7 @@ func (m *machine) member(f *frame, e *ast.Expr, base any, calling bool) (any, *r
 
 func comparableRecordField(v any) bool {
 	switch v.(type) {
-	case nil, bool, int64, float64, string, *recordValue, *tupleValue:
+	case nil, bool, int64, float64, string, *recordValue, *tupleValue, *enumValue:
 		return true
 	}
 	return false
@@ -263,6 +265,9 @@ func (m *machine) equalRecord(at token.Pos, a, b *recordValue, depth int) (eq bo
 		m.step(at)
 		y := b.values[i]
 		if !comparableRecordField(x) || !comparableRecordField(y) {
+			return false, a.kind.fields[i].Name.Text
+		}
+		if incompatibleEnums(x, y) {
 			return false, a.kind.fields[i].Name.Text
 		}
 		if child, ok := x.(*recordValue); ok {
@@ -302,4 +307,40 @@ func (m *machine) callMember(f *frame, e *ast.Expr) (any, *recordValue) {
 		m.fail(e.At, "expression evaluation limit exceeded")
 	}
 	return m.member(f, e, m.eval(f, e.Args[0]), true)
+}
+
+func (m *machine) linkRecordContracts(pkg *module, decls []ast.Record, imports map[string]*module) {
+	for _, decl := range decls {
+		kind := pkg.records[decl.Name.Text]
+		if kind == nil || kind.name.At != decl.Name.At {
+			continue
+		}
+		for slot, field := range kind.fields {
+			name := field.Contract.Text
+			if name == "" || knownContract(name) {
+				continue
+			}
+			if expected := enumContract(pkg, imports, name); expected != nil {
+				if kind.fieldEnums == nil {
+					kind.fieldEnums = make(map[int]*enumType)
+				}
+				kind.fieldEnums[slot] = expected
+			} else {
+				m.bindingError(field.Contract.At, "unknown field contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, or a declared enum", name)
+			}
+		}
+	}
+}
+
+func recordFieldMatches(kind *recordType, slot int, value any) bool {
+	if expected := kind.fieldEnums[slot]; expected != nil {
+		v, ok := value.(*enumValue)
+		return ok && v.kind == expected
+	}
+	return contractKind(value) == kind.fields[slot].Contract.Text
+}
+
+func failFieldContract(kind *recordType, field *ast.Expr, expected string, value any) {
+	panic(&token.Diagnostic{At: field.At, Range: field.Range, Code: token.ContractMismatch,
+		Message: fmt.Sprintf("%s.%s expects %s, got %s", kind.name.Text, field.Text, expected, contractActual(value))})
 }

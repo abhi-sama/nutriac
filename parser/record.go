@@ -14,7 +14,7 @@ func (p *parser) recordDecl() ast.Record {
 		field := ast.Field{Name: p.need(token.Identifier)}
 		if p.eat(":") {
 			p.nl()
-			field.Contract = p.need(token.Identifier)
+			field.Contract = p.contractName()
 		}
 		out.Fields = append(out.Fields, field)
 		p.nl()
