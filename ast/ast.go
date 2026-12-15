@@ -58,14 +58,22 @@ type Stmt struct {
 	Cases      []ValueMatchArm
 }
 
-// ValueMatchArm is an exact scalar or an outer type with an optional binding.
+// ValueMatchArm is a scalar, enum variant, outer type, or flat tuple pattern.
 type ValueMatchArm struct {
-	Pattern token.Token
-	Type    string
-	Literal any
-	Variant *Expr // qualified enum variant, resolved without evaluation
-	Guard   *Expr // optional Boolean predicate on a type case
+	Pattern        token.Token
+	Type           string
+	Literal        any
+	Variant        *Expr            // qualified enum variant, resolved without evaluation
+	Tuple          []TupleMatchSlot // nil for non-tuple arms
+	TupleFollowers int              // compiler-only: adjacent cases with the same shape and first slot
+	Guard          *Expr            // optional Boolean predicate on a type or tuple case
 	MatchArm
+}
+type TupleMatchSlot struct {
+	Pattern  token.Token
+	Literal  any
+	Variant  *Expr
+	Wildcard bool
 }
 type ResultMatch struct {
 	Success, Failure MatchArm

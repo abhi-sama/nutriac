@@ -88,6 +88,9 @@ func space(a, b lexer.Lexeme, roles map[token.Point]parser.LayoutRole) bool {
 		return true
 	}
 	ar, br := roles[a.At], roles[b.At]
+	if br == parser.TuplePatternOpen {
+		return true
+	}
 	switch b.Kind {
 	case ")", "]", ",", ";", ":", "::", ".", "..", "..<":
 		return false

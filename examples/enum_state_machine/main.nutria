@@ -13,42 +13,33 @@ fun Initial() {
 
 Job::Step(self, event: Event) Tuple {
     let n = self.attempt
-    match self.phase {
-        case Phase.Queued {
-            if event == Event.Start {
-                ret (Job { phase: Phase.Running, attempt: 1 }, true)
-            }
-            if event == Event.Cancel {
-                ret (Job { phase: Phase.Cancelled, attempt: n }, true)
-            }
+    match (self.phase, event) {
+        case (Phase.Queued, Event.Start) {
+            ret (Job { phase: Phase.Running, attempt: 1 }, true)
         }
-        case Phase.Running {
-            if event == Event.Fail {
-                if n < 3 {
-                    ret (Job { phase: Phase.Waiting, attempt: n }, true)
-                }
-                ret (Job { phase: Phase.Failed, attempt: n }, true)
-            }
-            if event == Event.Succeed {
-                ret (Job { phase: Phase.Succeeded, attempt: n }, true)
-            }
-            if event == Event.Cancel {
-                ret (Job { phase: Phase.Cancelled, attempt: n }, true)
-            }
+        case (Phase.Queued, Event.Cancel) {
+            ret (Job { phase: Phase.Cancelled, attempt: n }, true)
         }
-        case Phase.Waiting {
-            if event == Event.Retry {
-                ret (Job { phase: Phase.Running, attempt: n + 1 }, true)
-            }
-            if event == Event.Cancel {
-                ret (Job { phase: Phase.Cancelled, attempt: n }, true)
-            }
+        case (Phase.Running, Event.Fail) if n < 3 {
+            ret (Job { phase: Phase.Waiting, attempt: n }, true)
         }
-        case Phase.Succeeded { ret (self, false) }
-        case Phase.Failed { ret (self, false) }
-        case Phase.Cancelled { ret (self, false) }
+        case (Phase.Running, Event.Fail) {
+            ret (Job { phase: Phase.Failed, attempt: n }, true)
+        }
+        case (Phase.Running, Event.Succeed) {
+            ret (Job { phase: Phase.Succeeded, attempt: n }, true)
+        }
+        case (Phase.Running, Event.Cancel) {
+            ret (Job { phase: Phase.Cancelled, attempt: n }, true)
+        }
+        case (Phase.Waiting, Event.Retry) {
+            ret (Job { phase: Phase.Running, attempt: n + 1 }, true)
+        }
+        case (Phase.Waiting, Event.Cancel) {
+            ret (Job { phase: Phase.Cancelled, attempt: n }, true)
+        }
+        else { ret (self, false) }
     }
-    ret (self, false)
 }
 
 fun StepFromText(job, event: String) Tuple {

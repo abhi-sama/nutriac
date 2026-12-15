@@ -32,6 +32,7 @@ const (
 	RecordBrace
 	ImportSlash
 	UnaryOperator
+	TuplePatternOpen
 )
 
 // Layout validates syntax and describes the tokens whose spacing depends on

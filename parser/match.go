@@ -19,8 +19,8 @@ func (p *parser) valueMatch(s ast.Stmt) ast.Stmt {
 		arm := p.valuePattern()
 		p.nl()
 		if p.eat("if") {
-			if arm.Type == "" {
-				p.unexpected(p.ts[p.i-1], "a match guard requires a type case, such as case Int(n) if n < 2")
+			if arm.Type == "" && arm.Tuple == nil {
+				p.unexpected(p.ts[p.i-1], "a match guard requires a type case or tuple case")
 			}
 			p.nl()
 			arm.Guard = p.headerExpr()
@@ -41,6 +41,9 @@ func (p *parser) valueMatch(s ast.Stmt) ast.Stmt {
 	} else {
 		hasEnumArm := false
 		for _, arm := range s.Cases {
+			if arm.Tuple != nil {
+				p.unexpected(p.cur(), "tuple match requires a final else arm")
+			}
 			hasEnumArm = hasEnumArm || arm.Variant != nil
 		}
 		if !hasEnumArm || !p.at("}") {
@@ -55,6 +58,34 @@ func (p *parser) valueMatch(s ast.Stmt) ast.Stmt {
 }
 
 func (p *parser) valuePattern() ast.ValueMatchArm {
+	if !p.eat("(") {
+		return p.valuePatternAtom(false)
+	}
+	p.markLast(TuplePatternOpen)
+	arm := ast.ValueMatchArm{Pattern: p.ts[p.i-1]}
+	p.nl()
+	for !p.at(")") {
+		if p.at(token.Identifier) && p.cur().Text == "_" && !p.peek(".") {
+			arm.Tuple = append(arm.Tuple, ast.TupleMatchSlot{Pattern: p.read(), Wildcard: true})
+		} else {
+			slot := p.valuePatternAtom(true)
+			arm.Tuple = append(arm.Tuple, ast.TupleMatchSlot{Pattern: slot.Pattern, Literal: slot.Literal, Variant: slot.Variant})
+		}
+		p.nl()
+		if !p.eat(",") {
+			break
+		}
+		p.nl()
+	}
+	end := p.need(")")
+	if len(arm.Tuple) < 2 {
+		p.unexpected(arm.Pattern, "a tuple case requires at least two slots")
+	}
+	arm.Pattern.End = end.End
+	return arm
+}
+
+func (p *parser) valuePatternAtom(tupleSlot bool) ast.ValueMatchArm {
 	t := p.read()
 	arm := ast.ValueMatchArm{Pattern: t}
 	sign := ""
@@ -78,6 +109,9 @@ func (p *parser) valuePattern() ast.ValueMatchArm {
 				arm.Pattern.End = name.End
 			}
 			return arm
+		}
+		if tupleSlot {
+			p.unexpected(t, "tuple case slots require a scalar literal, qualified enum variant, or _")
 		}
 		arm.Type = t.Text
 		if p.eat("(") {
@@ -106,7 +140,10 @@ func (p *parser) valuePattern() ast.ValueMatchArm {
 	case "null":
 		arm.Literal = nil
 	default:
-		p.unexpected(t, "expected a scalar literal or outer type after case")
+		if tupleSlot {
+			p.unexpected(t, "tuple case slots require a scalar literal, qualified enum variant, or _")
+		}
+		p.unexpected(t, "expected a scalar literal, enum variant, outer type, or tuple pattern after case")
 	}
 	return arm
 }

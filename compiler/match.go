@@ -17,9 +17,16 @@ func (m *machine) validateCases(fn *function, s ast.Stmt, known *enumType, visib
 	// same type-sensitive equality as ==, including signed Float zero.
 	literals := make(map[any]token.Pos)
 	var variants map[*enumValue]token.Pos
+	var tuples map[int]*tupleCoverage
 	covered := 0
 	invalidEnumArm := false
-	for _, arm := range arms {
+	var head *ast.ValueMatchArm
+	var first any
+	for i := range arms {
+		arm := &arms[i]
+		if arm.Tuple == nil {
+			head = nil
+		}
 		if m.diagnosticLimitReached() {
 			return
 		}
@@ -51,6 +58,49 @@ func (m *machine) validateCases(fn *function, s ast.Stmt, known *enumType, visib
 			variants[variant] = t.At
 			if variant.kind == known {
 				covered++
+			}
+			continue
+		}
+		if arm.Tuple != nil {
+			keys, valid := m.tupleCaseKeys(fn, arm.Tuple, visible, query)
+			if !valid {
+				head = nil
+				continue
+			}
+			// Group only adjacent arms with an equal, non-wildcard first
+			// predicate and the same arity. Guards remain on their arms.
+			if m.check == nil {
+				arm.TupleFollowers = 0
+				if _, wildcard := keys[0].(tupleWildcard); wildcard {
+					head = nil
+				} else if head != nil && len(head.Tuple) == len(keys) && first == keys[0] {
+					head.TupleFollowers++
+				} else {
+					head, first = arm, keys[0]
+				}
+			}
+			if known != nil {
+				report(fmt.Sprintf("unreachable case: a tuple cannot match %s", known.label()), "Use a qualified enum variant.")
+				continue
+			}
+			if prior, ok := types["Tuple"]; ok {
+				unreachable(prior, "Move this tuple case above the earlier Tuple case or remove it.")
+				continue
+			}
+			root := tuples[len(keys)]
+			if prior, ok := root.covers(keys); ok {
+				unreachable(prior, "Move this tuple case above the earlier case or remove it.")
+				continue
+			}
+			if arm.Guard == nil {
+				if root == nil {
+					if tuples == nil {
+						tuples = make(map[int]*tupleCoverage)
+					}
+					root = &tupleCoverage{}
+					tuples[len(keys)] = root
+				}
+				root.add(keys, t.At)
 			}
 			continue
 		}
@@ -105,25 +155,64 @@ func (m *machine) validateCases(fn *function, s ast.Stmt, known *enumType, visib
 }
 
 func (m *machine) matchValue(f *frame, s ast.Stmt) (any, flow) {
-	value := m.eval(f, s.Value)
-	if _, ok := value.(inputResult); ok {
-		m.fail(s.Value.At, "expected an ordinary value, got a Result; use ok and err arms")
+	var value any
+	var pair [2]any
+	var items []any
+	kind := "Tuple"
+	if s.Value.Kind == "tuple" && len(s.Value.Args) == len(pair) {
+		// A pair used immediately for matching need not allocate a tuple.
+		// Reify it only if an outer type case binds the whole value.
+		m.evalMatchPair(f, s.Value, &pair)
+		items = pair[:]
+	} else {
+		value = m.eval(f, s.Value)
+		if _, ok := value.(inputResult); ok {
+			m.fail(s.Value.At, "expected an ordinary value, got a Result; use ok and err arms")
+		}
+		kind = contractKind(value)
+		if t, ok := value.(*tupleValue); ok {
+			items = t.items
+		}
 	}
-	kind := contractKind(value)
-	for _, arm := range s.Cases {
+	for i := 0; i < len(s.Cases); {
+		arm := &s.Cases[i]
+		i++
 		m.step(arm.Pattern.At)
-		if arm.Variant != nil {
+		if arm.Tuple != nil {
+			end := i + arm.TupleFollowers
+			if len(items) != len(arm.Tuple) || !m.tupleSlotMatches(items[0], &arm.Tuple[0]) {
+				i = end
+				continue
+			}
+			for {
+				if m.tupleCaseMatches(items[1:], arm.Tuple[1:]) &&
+					(arm.Guard == nil || m.boolean(arm.Guard.At, m.eval(f, arm.Guard))) {
+					return m.block(f, arm.Body, nil)
+				}
+				if i == end {
+					break
+				}
+				arm = &s.Cases[i]
+				i++
+				m.step(arm.Pattern.At)
+			}
+		} else if arm.Variant != nil {
 			if variant, ok := value.(*enumValue); ok && variant == m.enumValues[arm.Variant] {
 				return m.block(f, arm.Body, nil)
 			}
 		} else if arm.Type != "" {
 			if kind == arm.Type {
+				if value == nil && items != nil && len(arm.Names) != 0 && arm.Names[0].Text != "_" {
+					t := newTupleValue(len(items))
+					copy(t.items, items)
+					value = t
+				}
 				result, outcome := m.blockWhen(f, arm.Body, armScope(arm.Names, []any{value}), arm.Guard)
 				if outcome != flowSkipArm {
 					return result, outcome
 				}
 			}
-		} else if m.binary(arm.Pattern.At, "==", value, arm.Literal).(bool) {
+		} else if items == nil && m.binary(arm.Pattern.At, "==", value, arm.Literal).(bool) {
 			return m.block(f, arm.Body, nil)
 		}
 	}

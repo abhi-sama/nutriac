@@ -137,3 +137,8 @@ func TestFormatReturnContracts(t *testing.T) {
 		t.Fatalf("Format = %q, %v; want %q", got, err, want)
 	}
 }
+
+func TestFormatTupleCase(t *testing.T) {
+	check(t, "pkg main\nfun Main(){\nmatch (1, -2){\ncase(1,-2) if true{ret}\nelse{}\n}\n}\n",
+		"pkg main\nfun Main() {\n    match (1, -2) {\n        case (1, -2) if true { ret }\n        else {}\n    }\n}\n")
+}

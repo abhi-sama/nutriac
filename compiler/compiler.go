@@ -1007,11 +1007,13 @@ func (m *machine) eval(f *frame, e *ast.Expr) any {
 	return m.evalArg(f, e, false)
 }
 
+const maxEvalNesting = 512
+
 func (m *machine) evalArg(f *frame, e *ast.Expr, borrowLine bool) any {
 	m.step(e.At)
 	m.nesting++
 	defer func() { m.nesting-- }()
-	if m.nesting > 512 {
+	if m.nesting > maxEvalNesting {
 		m.fail(e.At, "expression evaluation limit exceeded")
 	}
 	switch e.Kind {

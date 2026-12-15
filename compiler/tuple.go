@@ -27,12 +27,16 @@ func newTupleValue(n int) *tupleValue {
 
 func (m *machine) constructTuple(f *frame, e *ast.Expr) *tupleValue {
 	out := newTupleValue(len(e.Args))
+	m.fillTuple(f, e, out.items)
+	return out
+}
+
+func (m *machine) fillTuple(f *frame, e *ast.Expr, items []any) {
 	for i, item := range e.Args {
 		v := m.eval(f, item)
 		m.requireStorable(item.At, v)
-		out.items[i] = v
+		items[i] = v
 	}
-	return out
 }
 
 func (m *machine) unpackTuple(f *frame, s ast.Stmt) {

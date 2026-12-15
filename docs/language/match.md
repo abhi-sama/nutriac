@@ -71,6 +71,23 @@ are covered. Adding another variant requires a new case or an explicit
 `else`. An untyped local such as `let event = Event.Start` still needs
 `else`.
 
+## Tuple cases
+
+```nutria
+match (phase, event) {
+    case (Phase.Running, Event.Fail) if attempt < 3 { ret (Phase.Waiting, true) }
+    case (Phase.Running, Event.Fail) { ret (Phase.Failed, true) }
+    else { ret (phase, false) }
+}
+```
+
+A tuple pattern matches exactly its number of slots. Use scalar literals,
+qualified enum variants, or `_` to ignore one slot. Lists, tuples of other
+lengths, and wrong enum variants skip the arm. Guards run only after the
+pattern matches; a false guard continues to the next arm. Named bindings,
+nested patterns, and rest patterns aren't supported. Always include a final
+`else`. Put more specific cases before unguarded cases that cover them.
+
 [Runnable state-machine example](../../examples/enum_state_machine/main.nutria)
 
 A Result match uses the same keyword but still requires both `ok(value)` and
