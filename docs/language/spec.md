@@ -117,7 +117,7 @@ A tuple is a first-class ordered value with two or more read-only slots. Slots c
 
 `let (low, high) = bounds` evaluates its initializer once. It requires a tuple with exactly as many slots as the pattern, and checks before binding any names. Each `_` skips one slot. Ordinary lexical scope and redeclaration rules apply. Tuples can contain tuples, but unpacking patterns are one level only. Tuples are not indexable, iterable, dictionary keys, or set members.
 
-A `Tuple` contract or `case Tuple` checks only the outer type, not length or slot types. There are no tuple-shaped contracts or tuple patterns in `match`.
+A `Tuple` contract or `case Tuple` checks only the outer type, not length or slot types. There are no tuple-shaped contracts. For exact-length matching, see [tuple cases](#tuple-cases).
 
 Tuples of unequal length are unequal. For equal lengths, `==` compares slots in order using existing scalar equality and recursively compares tuples and records. A tuple and a non-tuple are unequal. Unsupported slot values stop with their zero-based path even if an earlier slot differs. Each visited slot pair charges one step; recursive comparison is bounded. `!=` negates a successful comparison. Tuples have no ordering or implicit JSON encoding.
 

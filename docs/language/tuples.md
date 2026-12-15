@@ -23,7 +23,12 @@ a tuple with exactly two slots. Use `_` to skip a slot without binding it.
 A wrong type or slot count stops at the declaration before introducing
 any names. The usual lexical scope and shadowing rules apply. Nested
 tuples are values, but a single unpacking declaration handles only one
-level. Indexing, iteration, and tuple patterns in `match` are not supported.
+level. Indexing and iteration are not supported.
+
+A [tuple case](match.md#tuple-cases) matches the exact number of slots.
+Unlike unpacking, a case skips non-tuples and the wrong length. Use scalar
+literals, qualified enum variants, or `_` for an ignored slot. Tuple cases
+can have a Boolean guard and require a final `else`.
 
 `Tuple` is an outer-type contract, like `List`. It does not check arity
 or element types. Contract failure at a function call points to the

@@ -52,13 +52,16 @@ WARN||request timed out|
 
 Download the [latest release](https://github.com/nutria-lang/nutriac/releases/latest)
 for macOS or Linux, then unpack it. The archive includes a standalone binary and
-the examples below. No Go installation is needed.
+the license. Download the source archive separately for the examples.
+No Go installation is needed.
 
 From the unpacked directory:
 
 ```sh
-./nutria examples/log_cleanup/main.nutria
-./nutria test examples/log_cleanup/main.nutria
+curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.34.0.tar.gz -o source.tar.gz
+tar -xzf source.tar.gz
+./nutria nutriac-0.34.0/examples/log_cleanup/main.nutria
+./nutria test nutriac-0.34.0/examples/log_cleanup/main.nutria
 ```
 
 Or build and test from a repository checkout with Go 1.21 or later:
@@ -85,6 +88,7 @@ go build -o ./nutria ./cmd/nutria
 
 | Try | What it shows |
 | --- | --- |
+| [Job state machine](examples/enum_state_machine) | Use enums and guarded tuple cases to express transitions. |
 | [Sales report](examples/sales_report) | Read JSON, use a local package, and emit a summary you can pipe to another tool. |
 | [Depth-first stack](examples/list_stack) | Use `list.Pop` and handle an empty stack with `list.TryPop`. |
 | [Deduplicate paths](examples/set_dedup) | Use `set.Add` to keep the first occurrence of each path. |
