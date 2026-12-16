@@ -41,6 +41,7 @@ type function struct {
 	returnEnum       *enumType
 	anonymous        bool
 	compactLocals    bool
+	noLocals         bool
 	captured         map[string]any
 }
 
@@ -737,6 +738,10 @@ func (m *machine) block(f *frame, stmts []ast.Stmt, scope map[string]any) (any, 
 }
 
 func (m *machine) blockWhen(f *frame, stmts []ast.Stmt, scope map[string]any, guard *ast.Expr) (any, flow) {
+	// Validated functions with no local bindings need no scope stack.
+	if f.fn != nil && f.fn.noLocals && scope == nil {
+		return m.runBlock(f, stmts, guard)
+	}
 	floor := 0
 	if f.compact == nil {
 		f.scopes = append(f.scopes, scope)
@@ -752,6 +757,10 @@ func (m *machine) blockWhen(f *frame, stmts []ast.Stmt, scope map[string]any, gu
 			f.scopes = f.scopes[:i]
 		}
 	}()
+	return m.runBlock(f, stmts, guard)
+}
+
+func (m *machine) runBlock(f *frame, stmts []ast.Stmt, guard *ast.Expr) (any, flow) {
 	if guard != nil && !m.boolean(guard.At, m.eval(f, guard)) {
 		return nil, flowSkipArm
 	}

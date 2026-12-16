@@ -454,6 +454,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 	}
 	checkBlock(fn.decl.Body, nil, nil)
 	fn.compactLocals = compactEligible && peakLocals > 0
+	fn.noLocals = compactEligible && peakLocals == 0
 }
 
 // An assignment's AST position may refer to the operator, not where the
