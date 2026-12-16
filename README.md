@@ -58,7 +58,7 @@ No Go installation is needed.
 From the unpacked directory:
 
 ```sh
-curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.34.0.tar.gz -o source.tar.gz
+curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.34.1.tar.gz -o source.tar.gz
 tar -xzf source.tar.gz
 ./nutria nutriac-0.34.0/examples/log_cleanup/main.nutria
 ./nutria test nutriac-0.34.0/examples/log_cleanup/main.nutria
