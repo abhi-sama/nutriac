@@ -71,6 +71,7 @@ const (
 )
 
 type machine struct {
+	stringIndex                    stringIndexCursor
 	embedded                       *embeddedRun
 	extension                      string
 	testing                        bool
