@@ -11,37 +11,41 @@ fun Initial() {
     ret Job { phase: Phase.Queued, attempt: 0 }
 }
 
+fun move(phase: Phase, attempt: Int) Tuple {
+    ret (Job { phase: phase, attempt: attempt }, true)
+}
+
+// Return the next job and whether the event was accepted.
 Job::Step(self, event: Event) Tuple {
     let n = self.attempt
     match (self.phase, event) {
-        case (Phase.Queued, Event.Start) {
-            ret (Job { phase: Phase.Running, attempt: 1 }, true)
-        }
-        case (Phase.Queued, Event.Cancel) {
-            ret (Job { phase: Phase.Cancelled, attempt: n }, true)
-        }
-        case (Phase.Running, Event.Fail) if n < 3 {
-            ret (Job { phase: Phase.Waiting, attempt: n }, true)
-        }
-        case (Phase.Running, Event.Fail) {
-            ret (Job { phase: Phase.Failed, attempt: n }, true)
-        }
-        case (Phase.Running, Event.Succeed) {
-            ret (Job { phase: Phase.Succeeded, attempt: n }, true)
-        }
-        case (Phase.Running, Event.Cancel) {
-            ret (Job { phase: Phase.Cancelled, attempt: n }, true)
-        }
-        case (Phase.Waiting, Event.Retry) {
-            ret (Job { phase: Phase.Running, attempt: n + 1 }, true)
-        }
-        case (Phase.Waiting, Event.Cancel) {
-            ret (Job { phase: Phase.Cancelled, attempt: n }, true)
-        }
+        case (Phase.Queued, Event.Start)           { ret move(Phase.Running, 1) }
+        case (Phase.Queued, Event.Cancel)          { ret move(Phase.Cancelled, n) }
+        case (Phase.Running, Event.Fail) if n < 3  { ret move(Phase.Waiting, n) }
+        case (Phase.Running, Event.Fail)           { ret move(Phase.Failed, n) }
+        case (Phase.Running, Event.Succeed)        { ret move(Phase.Succeeded, n) }
+        case (Phase.Running, Event.Cancel)         { ret move(Phase.Cancelled, n) }
+        case (Phase.Waiting, Event.Retry)          { ret move(Phase.Running, n + 1) }
+        case (Phase.Waiting, Event.Cancel)         { ret move(Phase.Cancelled, n) }
         else { ret (self, false) }
     }
 }
 
+fun RunEvents(events: List) {
+    let job = Initial()
+    for event := events {
+        let (next, _) = job.Step(event)
+        job = next
+    }
+    ret job
+}
+
+fun Main() {
+    let final = RunEvents([Event.Start, Event.Fail, Event.Retry, Event.Succeed])
+    Println(final.phase, final.attempt)
+}
+
+// Test helpers below. The runnable example uses enum values directly.
 fun StepFromText(job, event: String) Tuple {
     match event {
         case "start" { ret job.Step(Event.Start) }
@@ -70,20 +74,6 @@ fun States() List {
         Job { phase: Phase.Cancelled, attempt: 2 },
         Job { phase: Phase.Cancelled, attempt: 3 }
     ]
-}
-
-fun RunEvents(events: List) {
-    let job = Initial()
-    for event := events {
-        let (next, _) = StepFromText(job, event)
-        job = next
-    }
-    ret job
-}
-
-fun Main() {
-    let final = RunEvents(["start", "fail", "retry", "succeed"])
-    Println(final.phase, final.attempt)
 }
 
 test "all 84 state and event combinations: 15 accepted and 69 rejected" {
@@ -122,11 +112,11 @@ test "all 84 state and event combinations: 15 accepted and 69 rejected" {
 }
 
 test "three failures exhaust retries and later events cannot restart the job" {
-    let final = RunEvents(["start", "fail", "retry", "fail", "retry", "fail", "retry", "start"])
+    let final = RunEvents([Event.Start, Event.Fail, Event.Retry, Event.Fail, Event.Retry, Event.Fail, Event.Retry, Event.Start])
     test.Equal(final == Job { phase: Phase.Failed, attempt: 3 }, true)
 }
 
 test "cancelling a waiting job preserves its attempt and stops retries" {
-    let final = RunEvents(["start", "fail", "cancel", "retry", "succeed"])
+    let final = RunEvents([Event.Start, Event.Fail, Event.Cancel, Event.Retry, Event.Succeed])
     test.Equal(final == Job { phase: Phase.Cancelled, attempt: 1 }, true)
 }
