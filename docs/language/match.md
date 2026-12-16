@@ -83,7 +83,10 @@ match (phase, event) {
 
 A tuple pattern matches exactly its number of slots. Use scalar literals,
 qualified enum variants, or `_` to ignore one slot. Lists, tuples of other
-lengths, and wrong enum variants skip the arm. Guards run only after the
+lengths, and wrong enum variants skip the arm. For an inline tuple subject,
+if an explicit parameter or read-only field contract proves a slot's enum
+type, a variant of a different enum in that slot is diagnosed before
+execution. Guards run only after the
 pattern matches; a false guard continues to the next arm. Named bindings,
 nested patterns, and rest patterns aren't supported. Always include a final
 `else`. Put more specific cases before unguarded cases that cover them.

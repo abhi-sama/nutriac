@@ -416,7 +416,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				kind = "match arms that always exit"
 			case "matchValue":
 				compactEligible = false
-				m.validateCases(fn, s, enumSubject(s.Value), visible, query)
+				m.validateCases(fn, s, enumSubject, visible, query)
 				next = false
 				for _, arm := range s.Cases {
 					if stop() {

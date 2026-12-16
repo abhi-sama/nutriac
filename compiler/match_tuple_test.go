@@ -172,3 +172,82 @@ fun Main() {
 		t.Fatalf("run = %q, %v; want %q", out.String(), err, want)
 	}
 }
+
+func TestTupleCaseEnumContractDiagnostics(t *testing.T) {
+	for _, tc := range []struct {
+		name, decl, subject, pattern, offending, message string
+	}{
+		{"parameter", "fun Pick(p: Phase, e: Event)", "(p, e)", "Phase.Waiting, Phase.Running", "Phase.Running", "slot 2 expects a variant of main.Event, got Phase.Running"},
+		{"receiver field", "Job::Pick(self, e: Event)", "(self.phase, e)", "Event.Retry, _", "Event.Retry", "slot 1 expects a variant of main.Phase, got Event.Retry"},
+		{"imported nominal types", "fun Pick(e: one.Event)", "(0, e)", "0, two.Event.Retry", "two.Event.Retry", "slot 2 expects a variant of events.Event, got two.Event.Retry"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			for _, dir := range []string{"one", "two"} {
+				if err := os.Mkdir(filepath.Join(root, dir), 0700); err != nil {
+					t.Fatal(err)
+				}
+				source(t, root, dir+"/enum.nutria", "pkg events\nenum Event { Retry }\n")
+			}
+			body := "    case (" + tc.pattern + ") if true {}"
+			entry := source(t, root, "main.nutria", "pkg main\nimport one\nimport two\nenum Phase { Waiting, Running }\nenum Event { Retry }\nrec Job { phase: Phase }\n"+tc.decl+" {\n  match "+tc.subject+" {\n"+body+"\n    else {}\n  }\n}\nfun Main() { Println(\"must not run\") }\n")
+			column := int32(strings.Index(body, tc.offending) + 1)
+			verify := func(d *token.Diagnostic) {
+				t.Helper()
+				if d.Code != token.InvalidMatch || !strings.Contains(d.Message, tc.message) ||
+					d.Range != (token.Span{9, column, 9, column + int32(len(tc.offending))}) {
+					t.Fatalf("unexpected diagnostic: %+v (range %+v); want %q at column %d", d, d.Range, tc.message, column)
+				}
+			}
+			ds := Check(entry, nil).Diagnostics
+			if len(ds) != 1 {
+				t.Fatalf("check = %v; want one diagnostic", ds)
+			}
+			verify(ds[0])
+			var out bytes.Buffer
+			var d *token.Diagnostic
+			if err := Run(entry, &out); !errors.As(err, &d) || out.Len() != 0 {
+				t.Fatalf("run = %q, %v; want rejection before Main", out.String(), err)
+			}
+			verify(d)
+		})
+	}
+}
+
+func TestTupleCaseEnumProofDoesNotChangeDynamicMatching(t *testing.T) {
+	entry := source(t, t.TempDir(), "main.nutria", `pkg main
+enum Phase { Waiting, Running }
+enum Event { Retry }
+
+fun Dynamic(e) String {
+    match (Phase.Waiting, e) {
+        case (Phase.Waiting, Phase.Running) { ret "phase" }
+        else { ret "miss" }
+    }
+}
+fun Reassigned(e: Event) String {
+    e = Phase.Running
+    match (Phase.Waiting, e) {
+        case (Phase.Waiting, Phase.Running) { ret "assigned" }
+        else { ret "miss" }
+    }
+}
+fun Known(e: Event) String {
+    match (Phase.Waiting, e) {
+        case (Phase.Waiting, Phase.Running, _) { ret "wrong arity" }
+        case (_, Event.Retry) { ret "retry" }
+        else { ret "miss" }
+    }
+}
+fun Main() {
+    Println(Dynamic(Phase.Running), Dynamic(Event.Retry), Reassigned(Event.Retry), Known(Event.Retry))
+}
+`)
+	if ds := Check(entry, nil).Diagnostics; len(ds) != 0 {
+		t.Fatalf("check = %v", ds)
+	}
+	var out bytes.Buffer
+	if err := Run(entry, &out); err != nil || out.String() != "phase miss assigned retry\n" {
+		t.Fatalf("run = %q, %v", out.String(), err)
+	}
+}

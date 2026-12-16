@@ -183,8 +183,11 @@ scalar literal, a qualified enum variant, or `_` (match exactly one value withou
 binding it). A non-tuple or a tuple of a different length does not match. Slots
 are checked left to right, stopping at the first mismatch. Each slot uses the
 same rules as an ordinary literal or variant case; there is no tuple equality
-operation. A different enum is a mismatch, not an error. Nested patterns, rest
-patterns, and named bindings are not supported.
+operation. A different enum is ordinarily a mismatch. For an inline tuple
+subject and a pattern of the same length, a variant from another enum in a
+slot proved to have a specific enum type by an explicit parameter or read-only
+field contract is diagnosed before execution. Nested patterns, rest patterns,
+and named bindings are not supported.
 
 An optional Boolean guard runs only after all slots match. A false guard
 continues to the next arm. A match with any tuple case requires a final `else`,

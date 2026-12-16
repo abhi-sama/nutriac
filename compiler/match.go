@@ -7,10 +7,22 @@ import (
 	"github.com/nutria-lang/nutriac/token"
 )
 
-func (m *machine) validateCases(fn *function, s ast.Stmt, known *enumType, visible map[string]token.Pos, query *definitionQuery) {
+func (m *machine) validateCases(fn *function, s ast.Stmt, enumSubject func(*ast.Expr) *enumType, visible map[string]token.Pos, query *definitionQuery) {
 	arms := s.Cases
 	if len(arms) == 0 {
 		return
+	}
+	known := enumSubject(s.Value)
+	var tupleEnums []*enumType
+	if query == nil && m.hasEnums && s.Value.Kind == "tuple" {
+		for i, e := range s.Value.Args {
+			if kind := enumSubject(e); kind != nil {
+				if tupleEnums == nil {
+					tupleEnums = make([]*enumType, len(s.Value.Args))
+				}
+				tupleEnums[i] = kind
+			}
+		}
 	}
 	types := make(map[string]token.Pos)
 	// Only scalar literals enter this map. Interface keys preserve the
@@ -63,7 +75,7 @@ func (m *machine) validateCases(fn *function, s ast.Stmt, known *enumType, visib
 		}
 		if arm.Tuple != nil {
 			keys, valid := m.tupleCaseKeys(fn, arm.Tuple, visible, query)
-			if !valid {
+			if !valid || !m.validateTupleCaseEnums(arm.Tuple, keys, tupleEnums) {
 				head = nil
 				continue
 			}

@@ -1,6 +1,8 @@
 package compiler
 
 import (
+	"fmt"
+
 	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
 )
@@ -24,6 +26,33 @@ func (m *machine) tupleCaseKeys(fn *function, slots []ast.TupleMatchSlot, visibl
 		}
 	}
 	return keys, valid
+}
+
+// Only use explicit enum contracts for an inline subject of the same arity.
+func (m *machine) validateTupleCaseEnums(slots []ast.TupleMatchSlot, keys []any, expected []*enumType) bool {
+	if len(slots) != len(expected) {
+		return true
+	}
+	for i, kind := range expected {
+		if kind == nil {
+			continue
+		}
+		variant, ok := keys[i].(*enumValue)
+		if !ok || variant.kind == kind {
+			continue
+		}
+		slot := slots[i]
+		base := slot.Variant.Args[0]
+		name := base.Text + "." + variant.name.Text
+		if base.Kind == "member" {
+			name = base.Args[0].Text + "." + name
+		}
+		m.report(&token.Diagnostic{At: slot.Pattern.At, Range: slot.Pattern.Span(), Code: token.InvalidMatch,
+			Message: fmt.Sprintf("unreachable tuple case: slot %d expects a variant of %s, got %s", i+1, kind.label(), name),
+			Hint:    "Use a variant of the expected enum or _ to match any value in this slot."})
+		return false
+	}
+	return true
 }
 
 // Coverage only proves subsumption by one prior unguarded pattern. A trie
