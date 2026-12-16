@@ -59,9 +59,9 @@ From the unpacked directory:
 
 ```sh
 curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.34.1.tar.gz -o source.tar.gz
-tar -xzf source.tar.gz
-./nutria nutriac-0.34.0/examples/log_cleanup/main.nutria
-./nutria test nutriac-0.34.0/examples/log_cleanup/main.nutria
+mkdir -p nutriac-source && tar -xzf source.tar.gz -C nutriac-source --strip-components=1
+./nutria nutriac-source/examples/log_cleanup/main.nutria
+./nutria test nutriac-source/examples/log_cleanup/main.nutria
 ```
 
 Or build and test from a repository checkout with Go 1.21 or later:
