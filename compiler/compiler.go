@@ -1039,6 +1039,10 @@ func (m *machine) evalArg(f *frame, e *ast.Expr, borrowLine bool) any {
 	if m.nesting > maxEvalNesting {
 		m.fail(e.At, "expression evaluation limit exceeded")
 	}
+	return m.evalExpr(f, e, borrowLine)
+}
+
+func (m *machine) evalExpr(f *frame, e *ast.Expr, borrowLine bool) any {
 	switch e.Kind {
 	case "closure":
 		return m.closeFunction(f, e)
