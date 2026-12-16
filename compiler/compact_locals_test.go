@@ -132,3 +132,29 @@ fun Bad() {
 		t.Fatalf("expected one scratch table per active depth, got %d", count)
 	}
 }
+
+func TestNoLocalsNestedReturn(t *testing.T) {
+	entry := recordProject(t, map[string]string{"main.nutria": `pkg main
+fun Main() {}
+fun Before(a, b) {
+    if a != b { ret a < b }
+    ret false
+}
+fun Nested(a) {
+    if a { let x = 1; ret x }
+    ret 0
+}
+`})
+	m := machine{}
+	pkg, at := m.preparePackage(entry, io.Discard, false)
+	before := pkg.funcs["Before"]
+	if !before.noLocals || pkg.funcs["Nested"].noLocals {
+		t.Fatal("scope elision must account for nested declarations")
+	}
+	if got := m.call(before, at, []any{int64(1), int64(2)}); got != true {
+		t.Fatalf("nested return got %v", got)
+	}
+	if got := m.call(before, at, []any{int64(2), int64(2)}); got != false {
+		t.Fatalf("fallthrough got %v", got)
+	}
+}
