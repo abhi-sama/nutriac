@@ -971,6 +971,14 @@ func (m *machine) loop(f *frame, s ast.Stmt) (result any, returned bool) {
 	case *list:
 		v.iterating++
 		defer func() { v.iterating-- }()
+		if len(s.Names) == 1 {
+			for _, item := range v.items {
+				if each(nil, item) {
+					break
+				}
+			}
+			break
+		}
 		for i, item := range v.items {
 			if each(int64(i), item) {
 				break
