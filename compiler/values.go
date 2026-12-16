@@ -348,11 +348,8 @@ func (m *machine) index(at token.Pos, keyExpr *ast.Expr, container, key any) any
 			panic(&token.Diagnostic{At: at, Range: keyExpr.Range, Code: token.IndexBounds,
 				Message: fmt.Sprintf("string index %d out of bounds", i)})
 		}
-		for _, r := range v {
-			if i == 0 {
-				return string(r)
-			}
-			i--
+		if r, ok := m.stringIndex.at(v, i); ok {
+			return string(r)
 		}
 		panic(&token.Diagnostic{At: at, Range: keyExpr.Range, Code: token.IndexBounds, Message: "string index out of bounds"})
 	case *ordered:
