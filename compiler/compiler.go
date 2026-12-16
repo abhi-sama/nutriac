@@ -841,6 +841,15 @@ func (m *machine) blockWhen(f *frame, stmts []ast.Stmt, scope map[string]any, gu
 	}
 	return nil, flowNext
 }
+
+// Shared one-code-point values avoid allocating or retaining the input string.
+var asciiLoopValues = func() (values [128]any) {
+	for i := range values {
+		values[i] = string(rune(i))
+	}
+	return values
+}()
+
 func (m *machine) loop(f *frame, s ast.Stmt) (result any, returned bool) {
 	if s.Kind == "forCondition" {
 		for m.boolean(s.Value.At, m.eval(f, s.Value)) {
@@ -929,6 +938,20 @@ func (m *machine) loop(f *frame, s ast.Stmt) (result any, returned bool) {
 	case string:
 		// Keep positions consistent with Len and indexing, not byte offsets.
 		// Construct each one-code-point string without retaining the input.
+		if len(s.Names) == 1 {
+			for _, r := range v {
+				var value any
+				if r < rune(len(asciiLoopValues)) {
+					value = asciiLoopValues[r]
+				} else {
+					value = string(r)
+				}
+				if each(nil, value) {
+					break
+				}
+			}
+			break
+		}
 		var index int64
 		for _, r := range v {
 			if each(index, string(r)) {
