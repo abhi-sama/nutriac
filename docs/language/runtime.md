@@ -428,7 +428,8 @@ dictionary, or set. enc/json provides Load (relative file path), Loads
 (string), and Dumps (deterministic JSON with sorted object keys). JSON
 objects use string keys, reject duplicates, and preserve input member
 order for iteration. json.Load rejects paths resolving outside the entry
-directory; there are no command execution or network built-ins.
+directory. There is no command execution. Native HTTPS requires an explicit
+host grant; see [HTTPS](#read-only-https).
 JSON output rejects cyclic collections; sharing a nested object without
 a cycle remains valid.
 

@@ -7,7 +7,7 @@ import (
 
 fun Main() {
     let original = geometry.Point { x: 3, y: 4 }
-    let updated = original.WithX(5)
+    let updated = geometry.Point { ...original, x: 5 }
     Println("original:", original.Sum())
     Println("updated:", updated.Sum())
 }
