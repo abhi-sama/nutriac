@@ -297,12 +297,50 @@ func (p *parser) block() []ast.Stmt {
 		if p.at(token.EOF) {
 			p.need("}")
 		}
-		out = append(out, p.statement())
+		if !p.repl && p.at("let") && p.peek("(") && p.letGroupStart() {
+			out = p.letGroup(out)
+		} else {
+			out = append(out, p.statement())
+		}
 		p.end()
 	}
 	p.markLast(BlockBrace)
 	return out
 }
+
+// letGroupStart distinguishes a declaration group from tuple unpacking.
+func (p *parser) letGroupStart() bool {
+	i := p.i + 2 // skip let and (
+	for p.ts[i].Kind == token.NL {
+		i++
+	}
+	return p.ts[i].Kind == token.Identifier && p.ts[i+1].Kind == "="
+}
+
+// letGroup adds ordinary lets directly to the enclosing block: no new scope
+// or extra runtime step is needed for the grouping syntax.
+func (p *parser) letGroup(out []ast.Stmt) []ast.Stmt {
+	p.read() // let
+	p.read() // (
+	p.nl()
+	for {
+		name := p.need(token.Identifier)
+		p.need("=")
+		p.nl()
+		out = append(out, ast.Stmt{Kind: "let", At: name.At, Names: []token.Token{name}, Value: p.expr(1)})
+		if p.eat(")") {
+			return out
+		}
+		if !p.at(token.NL) {
+			p.unexpected(p.cur(), "expected a newline between grouped let bindings or a closing ')'")
+		}
+		p.nl()
+		if p.eat(")") {
+			return out
+		}
+	}
+}
+
 func compoundOperator(k token.Kind) string {
 	switch k {
 	case "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=":
@@ -409,9 +447,9 @@ func (p *parser) statement() ast.Stmt {
 		}
 		if left.Kind != "index" {
 			if compound != "" {
-				p.unexpected(op, "compound assignment target must be a name or indexed dictionary")
+				p.unexpected(op, "compound assignment target must be a name or indexed list or dictionary")
 			}
-			p.fail(op.At, "assignment target must be a name or indexed dictionary")
+			p.fail(op.At, "assignment target must be a name or indexed list or dictionary")
 		}
 		p.nl()
 		return ast.Stmt{Kind: "indexAssign", At: op.At, Target: left, Op: compound, Value: p.expr(1)}

@@ -5,7 +5,7 @@ import "github.com/nutria-lang/nutriac/token"
 func (m *machine) assignmentDict(at token.Pos, container any) *ordered {
 	d, ok := container.(*ordered)
 	if !ok || d.set {
-		m.fail(at, "indexed assignment requires a dictionary, got %s", typeName(container))
+		m.fail(at, "indexed assignment requires a list or dictionary, got %s", typeName(container))
 	}
 	return d
 }

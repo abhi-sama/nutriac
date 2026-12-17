@@ -55,7 +55,7 @@ Values have runtime types. `Int` is a checked signed 64-bit integer; `Float` is 
 
 Lists use `[a, b]`. Dictionaries use `{key: value}`, sets use `{a, b}`, and `{}` denotes an empty dictionary. Dictionary keys and set members are integers, Booleans, or strings. Dictionaries and sets iterate in insertion order. Duplicate dictionary literal keys are errors; duplicate set members collapse.
 
-String and list indices are zero-based; an invalid index is an error. String indexing returns a one-code-point string without normalization. A missing dictionary key is an error on indexed read; use `dict.Get` for an explicit fallback. List and dictionary assignments and arguments share the underlying collection. Indexed writes update dictionaries only. Inserting a new dictionary key or changing a list's length during iteration over that collection is an error, including through an alias; updating an existing dictionary entry is allowed.
+String and list indices are zero-based; an invalid index is an error. String indexing returns a one-code-point string without normalization. A missing dictionary key is an error on indexed read; use `dict.Get` for an explicit fallback. List and dictionary assignments and arguments share the underlying collection. Indexed writes replace an existing list slot or insert or replace a dictionary entry. List indexing never grows the list: index `Len(xs)` is out of bounds. Inserting a new dictionary key or changing a list's length during iteration over that collection is an error, including through an alias. Updating an existing entry is allowed and a collection loop reads the new value if it has not yet visited the entry.
 
 With `import collections/list`, `list.Pop(xs)` removes and returns the last item in place. It stops at the call site if the list is empty. `list.TryPop(xs)` makes the same change but returns a Result: `ok(item)` on success or `err("empty_list", message)` if empty. A removed null is `ok(null)`. Both operations reject popping from a list currently being iterated or sorted, including through an alias. See the [stack example](../../examples/list_stack) or [run it in the Playground](https://play.nutrialang.org/?example=list_stack).
 
@@ -76,7 +76,22 @@ ContractName = identifier [ "." identifier ] .
 
 A `let` requires an initializer. Its binding is visible after the initializer, through the end of its lexical block. Parameters, loop bindings, and match bindings are local to their scopes. Each loop iteration has a fresh block scope. A local declaration must not shadow a visible local or an import alias in that file; disjoint blocks can reuse names. Reads and writes of unresolved local names are rejected before ordinary execution.
 
-Plain `=` updates an existing local binding or inserts or replaces a dictionary entry. Compound assignments (`+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `|=`, `<<=`, `>>=`) require an existing target. For an indexed compound assignment, the dictionary and key are evaluated once, in that order. The old value is read before evaluating the right-hand side. If the operation fails, it writes no replacement; prior effects are not undone.
+In a source block, `let (...)` can group newline-separated declarations, one
+initialized name per entry:
+
+```nutria
+let (
+    start = 3
+    next = start + 1
+)
+```
+
+Entries behave like consecutive `let` statements. Initializers run once, top
+to bottom; declarations stay visible through the end of the enclosing block.
+The formatter preserves explicit groups and does not group separate declarations.
+Tuple unpacking remains a separate statement.
+
+Plain `=` updates an existing local binding, replaces an existing list slot, or inserts or replaces a dictionary entry. Compound assignments (`+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `|=`, `<<=`, `>>=`) require an existing target. For an indexed compound assignment, the collection and index or key are evaluated once, in that order. The old value is read before evaluating the right-hand side. For either kind of list assignment, the index must be in bounds before evaluating the right-hand side and again at the write. If the operation fails, it writes no replacement; prior effects are not undone.
 
 Calls require the declared arity. Optional parameter contracts accept `Int`, `Float`, `Bool`, `String`, `List`, `Dict`, `Set`, `Tuple`, or a declared enum. The contract applies to the incoming argument, before the body runs; it does not restrict later reassignment. Collection and tuple contracts check only the outer type. There is no implicit conversion or generic element contract.
 

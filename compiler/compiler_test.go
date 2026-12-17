@@ -202,10 +202,9 @@ func TestDictionaryAssignmentDiagnostics(t *testing.T) {
 	for _, tc := range []struct{ name, body, suffix, want string }{
 		{"alias insertion while iterating", `let d = {"start": 0}; let a = d; for k := d { Insert(a) }`, `fun Insert(d) { d["other"] = 1 }`, "cannot insert a new dictionary key during iteration"},
 		{"nested iteration retains outer guard", `let d = {"start": 0}; for k := d { for i := d { d[i] = 1 }; d["other"] = 2 }`, "", "cannot insert a new dictionary key during iteration"},
-		{"list target", `let a = [0]; a[0] = 1`, "", "indexed assignment requires a dictionary, got list"},
-		{"set target", `let a = {"x"}; a["x"] = 1`, "", "indexed assignment requires a dictionary, got set"},
-		{"string target", `let a = "x"; a[0] = "y"`, "", "indexed assignment requires a dictionary, got string"},
-		{"invalid target", `Len({}) = 1`, "", "assignment target must be a name or indexed dictionary"},
+		{"set target", `let a = {"x"}; a["x"] = 1`, "", "indexed assignment requires a list or dictionary, got set"},
+		{"string target", `let a = "x"; a[0] = "y"`, "", "indexed assignment requires a list or dictionary, got string"},
+		{"invalid target", `Len({}) = 1`, "", "assignment target must be a name or indexed list or dictionary"},
 		{"invalid key", `let a = {}; a[[]] = 1`, "", "dictionary keys and set elements must be strings, integers, or booleans"},
 		{"strict read", `let a = {}; a["b"] = 1; Print(a["missing"])`, "", "missing dictionary key"},
 		{"fallback arity", `dict.Get({}, "x")`, "", "dict.Get expects a dictionary, key, and fallback"},
