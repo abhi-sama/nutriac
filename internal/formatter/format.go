@@ -1,4 +1,4 @@
-// Package formatter rewrites horizontal layout without rewriting the program.
+// Package formatter rewrites whitespace without rewriting the program.
 package formatter
 
 import (
@@ -12,9 +12,9 @@ import (
 
 const MaxSourceBytes = 1 << 20
 
-// Format preserves physical line breaks, comments, and the raw spelling and
-// order of every token. It parses only this file; it neither resolves imports
-// or names nor runs user code.
+// Format preserves existing line breaks, comments, and raw token spelling.
+// It inserts new breaks only at parser-confirmed continuation boundaries.
+// It parses only this file; it does not resolve names or run user code.
 func Format(file, src string) (string, error) {
 	if len(src) > MaxSourceBytes {
 		return "", sizeError(file, "source")
@@ -23,11 +23,18 @@ func Format(file, src string) (string, error) {
 	if err != nil {
 		return "", locate(err, src)
 	}
-	roles, err := parser.Layout(tokens)
+	layout, err := parser.Layout(tokens)
 	if err != nil {
 		return "", locate(err, src)
 	}
 
+	roles := layout.Roles
+	wrap := plannedBreaks(pieces, layout)
+	var inserted map[int]bool
+	mixedEndings := strings.ContainsRune(src, '\r')
+	if mixedEndings && len(wrap) != 0 {
+		inserted = make(map[int]bool)
+	}
 	var out strings.Builder
 	out.Grow(len(src))
 	if strings.HasPrefix(src, "\ufeff") {
@@ -41,6 +48,13 @@ func Format(file, src string) (string, error) {
 			out.WriteByte('\n')
 			start = true
 			continue
+		}
+		if !start && wrap[i] {
+			if inserted != nil {
+				inserted[out.Len()] = true
+			}
+			out.WriteByte('\n')
+			start = true
 		}
 		if start {
 			indent := depth
@@ -65,17 +79,25 @@ func Format(file, src string) (string, error) {
 		}
 	}
 	result := out.String()
-	if strings.ContainsRune(src, '\r') {
-		result = keepLineEndings(result, src)
+	if mixedEndings {
+		result = keepLineEndings(result, src, inserted)
 	}
 	if len(result) > MaxSourceBytes {
 		return "", sizeError(file, "formatted source")
 	}
 	if result != src {
-		// A whitespace edit must not merge tokens or change a statement boundary.
-		// Lexical equivalence (including newline tokens) implies the same parse.
+		// Retain the original newline-sensitive check when not wrapping.
+		// When wrapping, check token spelling/order and parse the output too.
 		after, scanErr := lexer.Scan(file, result)
-		if scanErr != nil || !sameTokens(tokens, after) {
+		valid := scanErr == nil && sameTokens(tokens, after)
+		if scanErr == nil && len(wrap) != 0 {
+			valid = sameTokens(withoutNewlines(tokens), withoutNewlines(after))
+			if valid {
+				_, parseErr := parser.Parse(file, result)
+				valid = parseErr == nil
+			}
+		}
+		if !valid {
 			return "", &token.Diagnostic{At: token.Pos{File: file},
 				Message: "formatter could not preserve the source tokens; no output written"}
 		}
@@ -95,13 +117,13 @@ func space(a, b lexer.Lexeme, roles map[token.Point]parser.LayoutRole) bool {
 	case ")", "]", ",", ";", ":", "::", ".", "..", "..<":
 		return false
 	case "}":
-		return (br == parser.BlockBrace || br == parser.RecordBrace) && a.Kind != "{"
+		return (br == parser.BlockBrace || br == parser.RecordBrace || br == parser.EnumBrace) && a.Kind != "{"
 	}
 	switch a.Kind {
 	case "(", "[", ".", "::", "..", "..<", "...":
 		return false
 	case "{":
-		return ar == parser.BlockBrace || ar == parser.RecordBrace && b.Kind != "}"
+		return ar == parser.BlockBrace || (ar == parser.RecordBrace || ar == parser.EnumBrace) && b.Kind != "}"
 	}
 	if ar == parser.ImportSlash || br == parser.ImportSlash || ar == parser.UnaryOperator {
 		return false
@@ -137,9 +159,11 @@ func sameTokens(a, b []token.Token) bool {
 
 // The lexer normalizes physical line endings. Restore each original newline
 // sequence, including those in multiline comments and mixed-ending files.
-func keepLineEndings(formatted, src string) string {
+func keepLineEndings(formatted, src string, inserted map[int]bool) string {
 	var out strings.Builder
 	out.Grow(len(formatted))
+	offset := 0
+	last := "\n"
 	for {
 		n := strings.IndexByte(formatted, '\n')
 		if n < 0 {
@@ -147,14 +171,43 @@ func keepLineEndings(formatted, src string) string {
 			return out.String()
 		}
 		end := strings.IndexAny(src, "\r\n")
+		if inserted[offset+n] {
+			out.WriteString(formatted[:n])
+			if end >= 0 {
+				last = originalEnding(src[end:])
+			}
+			out.WriteString(last)
+			formatted = formatted[n+1:]
+			offset += n + 1
+			continue
+		}
 		size := 1
 		if src[end] == '\r' && end+1 < len(src) && src[end+1] == '\n' {
 			size = 2
 		}
 		out.WriteString(formatted[:n])
-		out.WriteString(src[end : end+size])
+		last = src[end : end+size]
+		out.WriteString(last)
 		formatted, src = formatted[n+1:], src[end+size:]
+		offset += n + 1
 	}
+}
+
+func originalEnding(src string) string {
+	if strings.HasPrefix(src, "\r\n") {
+		return "\r\n"
+	}
+	return src[:1]
+}
+
+func withoutNewlines(tokens []token.Token) []token.Token {
+	var out []token.Token
+	for _, t := range tokens {
+		if t.Kind != token.NL {
+			out = append(out, t)
+		}
+	}
+	return out
 }
 
 func locate(err error, src string) error {
