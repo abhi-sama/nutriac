@@ -86,16 +86,22 @@ func plannedBreaks(pieces []lexer.Lexeme, layout *parser.LayoutInfo) map[int]boo
 				expand = items >= 4 || items >= 2 && display > preferredWidth
 			case parser.ListLiteralOpen:
 				expand = items >= 5 || items >= 3 && display > preferredWidth
-				// Keep short, flat list elements readable as table rows. Apply
-				// this even before their parent wraps, so a second pass agrees.
-				if expand && !g.nested && depth > 0 && stack[depth-1].role == parser.ListLiteralOpen {
-					// Ignore space from an inline sibling: it disappears when
-					// the outer list puts this row on a line of its own.
-					rowWidth := display
+				if expand && !g.nested {
+					// Ignore whitespace from an inline sibling when measuring
+					// how wide the list would be on a line of its own.
+					listWidth := display
 					if start > lineStart && space(pieces[start-1], pieces[start], layout.Roles) {
-						rowWidth--
+						listWidth--
 					}
-					expand = !compactListRow(pieces, start, i, stack[depth-1].open, rowWidth)
+					// A short sequence of numbers is easier to scan inline,
+					// whether it is a standalone list or part of a table.
+					switch {
+					case listWidth <= preferredWidth && numericList(pieces[start+1:i]):
+						expand = false
+					case depth > 0 && stack[depth-1].role == parser.ListLiteralOpen:
+						// Apply before the outer list wraps too, for idempotence.
+						expand = !compactListRow(pieces, start, i, stack[depth-1].open, listWidth)
+					}
 				}
 			case parser.GroupParenOpen:
 				expand = items == 1 && g.logic >= 2 && width[i+1]-width[lineStart]+lineIndent > preferredWidth
@@ -152,4 +158,25 @@ func compactListRow(pieces []lexer.Lexeme, start, end, parent, display int) bool
 	default:
 		return false
 	}
+}
+
+// numericList recognizes only comma-separated numeric literals with optional
+// signs. Arithmetic expressions and mixed lists keep normal wrapping rules.
+func numericList(pieces []lexer.Lexeme) bool {
+	for len(pieces) > 0 {
+		if pieces[0].Kind == "-" || pieces[0].Kind == "+" {
+			pieces = pieces[1:]
+		}
+		if len(pieces) == 0 || (pieces[0].Kind != token.Integer && pieces[0].Kind != token.Float) {
+			return false
+		}
+		pieces = pieces[1:]
+		if len(pieces) > 0 {
+			if pieces[0].Kind != "," {
+				return false
+			}
+			pieces = pieces[1:]
+		}
+	}
+	return true
 }

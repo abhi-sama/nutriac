@@ -254,7 +254,7 @@ fun Main() {
         ]
     ]
     let standalone = [1,2,3,4,5]
-    let expression = [[1,2,3,4,5][0]]
+    let expression = [["a","b","c","d","e"][0]]
 }
 `
 	want := `pkg main
@@ -284,20 +284,51 @@ fun Main() {
             2
         ]
     ]
-    let standalone = [
+    let standalone = [1, 2, 3, 4, 5]
+    let expression = [[
+            "a",
+            "b",
+            "c",
+            "d",
+            "e"
+        ][0]]
+}
+`
+	check(t, in, want)
+	assertSameProgram(t, in, want)
+}
+
+func TestReadableNumericLists(t *testing.T) {
+	in := `pkg main
+fun Main() {
+    for expected := [2,2,1,1,5] {
+        Println(expected)
+    }
+    let signed = [-1,+2,-3.5,4,5,]
+    let wide = [123456789012345678,123456789012345678,123456789012345678,123456789012345678,123456789012345678]
+    let mixed = [1, 2, 3, 4, 5 + 6]
+}
+`
+	want := `pkg main
+fun Main() {
+    for expected := [2, 2, 1, 1, 5] {
+        Println(expected)
+    }
+    let signed = [-1, +2, -3.5, 4, 5,]
+    let wide = [
+        123456789012345678,
+        123456789012345678,
+        123456789012345678,
+        123456789012345678,
+        123456789012345678
+    ]
+    let mixed = [
         1,
         2,
         3,
         4,
-        5
+        5 + 6
     ]
-    let expression = [[
-            1,
-            2,
-            3,
-            4,
-            5
-        ][0]]
 }
 `
 	check(t, in, want)
