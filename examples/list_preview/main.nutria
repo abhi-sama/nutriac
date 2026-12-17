@@ -8,7 +8,16 @@ import (
 )
 
 fun Main() {
-    let words = ["tea", "coffee", "tea", "café", "coffee", "tea", "café", "water"]
+    let words = [
+        "tea",
+        "coffee",
+        "tea",
+        "café",
+        "coffee",
+        "tea",
+        "café",
+        "water"
+    ]
     Println(json.Dumps(previewWords(words)))
 }
 
@@ -39,7 +48,16 @@ fun ComesBefore(a, b) {
 }
 
 test "preview ranks by count, breaks ties by word, and counts omitted rows" {
-    let report = previewWords(["tea", "coffee", "tea", "café", "coffee", "tea", "café", "water"])
+    let report = previewWords([
+            "tea",
+            "coffee",
+            "tea",
+            "café",
+            "coffee",
+            "tea",
+            "café",
+            "water"
+    ])
     let rows = report["preview"]
     test.Equal(report["rows"], 4)
     test.Equal(rows[0]["word"], "tea")

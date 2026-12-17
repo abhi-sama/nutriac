@@ -6,7 +6,16 @@ import (
 )
 
 fun Main() {
-    for value := [-3, 0, 0.0, false, 7, true, [1, "two"], "unknown"] {
+    for value := [
+        -3,
+        0,
+        0.0,
+        false,
+        7,
+        true,
+        [1, "two"],
+        "unknown"
+    ] {
         Println(Describe(value))
     }
 }

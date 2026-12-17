@@ -19,7 +19,13 @@ fun roll(rng) {
 test "seeded dice rolls replay exactly" {
     let rng = random.New(42)
     let second = random.New(42)
-    for expected := [2, 2, 1, 1, 5] {
+    for expected := [
+        2,
+        2,
+        1,
+        1,
+        5
+    ] {
         test.Equal(roll(rng), expected)
         test.Equal(roll(second), expected)
     }

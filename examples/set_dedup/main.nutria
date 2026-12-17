@@ -16,7 +16,13 @@ fun UniquePaths(paths: List) {
 }
 
 test "first appearances keep their order" {
-    let paths = UniquePaths(["b", "a", "b", "c", "a"])
+    let paths = UniquePaths([
+            "b",
+            "a",
+            "b",
+            "c",
+            "a"
+    ])
     test.Equal(Len(paths), 3)
     test.Equal(paths[0], "b")
     test.Equal(paths[1], "a")
