@@ -120,3 +120,65 @@ func TestNutriaTestCLI(t *testing.T) {
 		}
 	})
 }
+
+func TestNutriaRejectsValueReturnsInTests(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		imports   string
+		header    string
+		statement string
+		column    int32
+		property  bool
+	}{
+		{"ordinary false", "", "test \"bad\" {", "    ret false", 5, false},
+		{"ordinary result", "import strconv\n", "test \"bad\" {", "    ret strconv.TryParseInt(\"oops\")", 5, false},
+		{"ordinary null", "", "test \"bad\" {", "    ret null", 5, false},
+		{"property result", "import strconv\n", "test \"bad\"(n: Int) {", "    if n > 0 { ret strconv.TryParseInt(\"oops\") }", 16, true},
+		{"unreached branch", "", "test \"bad\"(n: Int) {", "    if false { ret true }", 16, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			program := "pkg main\n" + tc.imports + tc.header + "\n" + tc.statement + "\n}\n"
+			path := writeFixture(t, program)
+			line := int32(3 + strings.Count(tc.imports, "\n"))
+			wantSpan := [4]int32{line, tc.column, line, tc.column + 3}
+			verify := func(exit int, args ...string) {
+				t.Helper()
+				var out, stderr bytes.Buffer
+				code := runCLI(append(args, path), &out, &stderr)
+				var d wireDiagnostic
+				if code != exit || out.Len() != 0 || json.Unmarshal(stderr.Bytes(), &d) != nil ||
+					d.Code != "N2007" || d.Span == nil || *d.Span != wantSpan {
+					t.Fatalf("%v: status=%d out=%q diag=%q", args, code, &out, &stderr)
+				}
+			}
+			verify(1, "--check", "--diagnostic-format=json")
+			verify(2, "test", "--diagnostic-format=json")
+			if tc.property {
+				verify(2, "test", "--diagnostic-format=json", "--match", "bad", "--replay=1")
+			}
+		})
+	}
+}
+
+func TestNutriaTestAllowsBareReturnAndValueReturningHelpers(t *testing.T) {
+	path := writeFixture(t, `pkg main
+import core/test
+fun answer() { ret 42 }
+test "early exit" {
+    let helper = fun() { ret answer() }
+    test.Equal(helper(), 42)
+    if true { ret }
+    test.Equal(false, true)
+}
+test "property"(n: Int) {
+    let helper = fun(x) { ret x }
+    test.Equal(helper(n), n)
+    ret
+}
+`)
+	var out, stderr bytes.Buffer
+	code := runCLI([]string{"test", path}, &out, &stderr)
+	if code != 0 || stderr.Len() != 0 || !strings.Contains(out.String(), "2 passed, 0 failed") {
+		t.Fatalf("status=%d out=%q diag=%q", code, &out, &stderr)
+	}
+}

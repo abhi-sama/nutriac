@@ -37,6 +37,7 @@ const (
 	UnreachableCode           = "N2004"
 	ImportShadow              = "N2005"
 	InvalidEnum               = "N2006"
+	InvalidTestReturn         = "N2007"
 	ContractMismatch          = "N3001"
 	IndexBounds               = "N3002"
 	NumericConversion         = "N3003"
