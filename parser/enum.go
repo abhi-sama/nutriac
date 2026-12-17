@@ -18,7 +18,7 @@ func (p *parser) contractName() token.Token {
 func (p *parser) enumDecl() ast.Enum {
 	out := ast.Enum{Name: p.need(token.Identifier)}
 	p.need("{")
-	p.markLast(RecordBrace)
+	p.markLast(EnumBrace)
 	p.nl()
 	if p.at("}") {
 		p.unexpected(p.cur(), "an enum must declare at least one variant")
@@ -31,6 +31,6 @@ func (p *parser) enumDecl() ast.Enum {
 			p.nl()
 		}
 	}
-	p.markLast(RecordBrace)
+	p.markLast(EnumBrace)
 	return out
 }

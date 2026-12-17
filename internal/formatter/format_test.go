@@ -1,6 +1,8 @@
 package formatter
 
 import (
+	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -92,8 +94,11 @@ func FuzzFormat(f *testing.F) {
 		}
 		before, _ := lexer.Scan("before", src)
 		after, err := lexer.Scan("after", got)
-		if err != nil || !sameTokens(before, after) {
-			t.Fatal("formatted output changed the token sequence")
+		if err != nil || !sameTokens(withoutNewlines(before), withoutNewlines(after)) {
+			t.Fatal("formatted output changed non-layout tokens")
+		}
+		if !sameTokens(before, after) {
+			assertSameProgram(t, src, got)
 		}
 		again, err := Format("fuzz.nutria", got)
 		if err != nil || got != again {
@@ -150,4 +155,124 @@ func TestFormatRecordUpdate(t *testing.T) {
 	if err != nil || got != want {
 		t.Fatalf("got %q, error %v; want %q", got, err, want)
 	}
+}
+
+// Equal syntax trees, ignoring positions whose line numbers are the point
+// of this change. This also covers grammar distinctions with identical tokens.
+func assertSameProgram(t *testing.T, before, after string) {
+	t.Helper()
+	canonical := func(src string) any {
+		prog, err := parser.Parse("main.nutria", src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		encoded, err := json.Marshal(prog)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var tree any
+		if err := json.Unmarshal(encoded, &tree); err != nil {
+			t.Fatal(err)
+		}
+		var strip func(any)
+		strip = func(node any) {
+			switch node := node.(type) {
+			case map[string]any:
+				for _, key := range []string{"At", "End", "Range", "Close"} {
+					delete(node, key)
+				}
+				for _, value := range node {
+					strip(value)
+				}
+			case []any:
+				for _, value := range node {
+					strip(value)
+				}
+			}
+		}
+		strip(tree)
+		return tree
+	}
+	if !reflect.DeepEqual(canonical(before), canonical(after)) {
+		t.Fatalf("formatting changed the syntax tree:\nbefore:\n%s\nafter:\n%s", before, after)
+	}
+}
+
+func TestReadableRecordAndListLayout(t *testing.T) {
+	in := `pkg main
+rec Options { format:String, count:Int, verbose:Bool, path }
+enum Kind { A, B, C, D }
+fun Main() {
+    let p = Options { format: "text", count: 1, verbose: false, path: null }
+    let lines = ["Usage:", "", "Options", "", "Flags:"]
+    Println(Options { ...p, count: 2 }, lines)
+}
+`
+	want := `pkg main
+rec Options {
+    format: String,
+    count: Int,
+    verbose: Bool,
+    path
+}
+enum Kind { A, B, C, D }
+fun Main() {
+    let p = Options {
+        format: "text",
+        count: 1,
+        verbose: false,
+        path: null
+    }
+    let lines = [
+        "Usage:",
+        "",
+        "Options",
+        "",
+        "Flags:"
+    ]
+    Println(Options { ...p, count: 2 }, lines)
+}
+`
+	check(t, in, want)
+	assertSameProgram(t, in, want)
+}
+
+func TestReadableBooleanContinuations(t *testing.T) {
+	in := `pkg main
+fun Main() {
+    if flagLike(value) && !(flag.kind == FlagKind.IntValue && Len(value) > 1 && value[1] >= "0" && value[1] <= "9") {
+        ret failure("missing_value", at, "flag needs a value: " + spelling)
+    }
+    if true && (false || true) { ret }
+}
+`
+	want := `pkg main
+fun Main() {
+    if flagLike(value) && !(
+        flag.kind == FlagKind.IntValue &&
+        Len(value) > 1 &&
+        value[1] >= "0" &&
+        value[1] <= "9"
+    ) {
+        ret failure("missing_value", at, "flag needs a value: " + spelling)
+    }
+    if true && (false || true) { ret }
+}
+`
+	check(t, in, want)
+	assertSameProgram(t, in, want)
+}
+
+func TestReadableRecordWithoutFinalNewline(t *testing.T) {
+	in := "pkg main\r\nrec Thing {a,b,c,d}"
+	want := "pkg main\r\nrec Thing {\r\n    a,\r\n    b,\r\n    c,\r\n    d\r\n}"
+	check(t, in, want)
+	assertSameProgram(t, in, want)
+}
+
+func TestReadableLayoutKeepsCommentsAndOriginalLineEndings(t *testing.T) {
+	in := "pkg main\r\nrec Thing { a,b,c,d }\r\nfun Main(){\nlet keep=[1,2,/* keep  here */ 3,4,5]\r\n\r\nPrintln(keep)\n}\r"
+	want := "pkg main\r\nrec Thing {\r\n    a,\r\n    b,\r\n    c,\r\n    d\r\n}\r\nfun Main() {\n    let keep = [1, 2, /* keep  here */ 3, 4, 5]\r\n\r\n    Println(keep)\n}\r"
+	check(t, in, want)
+	assertSameProgram(t, in, want)
 }

@@ -81,7 +81,10 @@ go build -o ./nutria ./cmd/nutria
 - **Predictable tests.** Co-located `test` blocks, seeded property tests, and
   declared HTTP fixtures let you reproduce failures without a live service.
 - **One formatting style.** `nutria fmt main.nutria` previews the result;
-  `nutria fmt --write main.nutria` writes it. The Playground and Zed also
+  `nutria fmt --write main.nutria` writes it. The formatter uses four spaces,
+  expands dense records and lists, and wraps long parenthesized Boolean chains
+  at operators. Short record updates and enums stay compact; authored blank
+  lines, comments, and string spelling are preserved. The Playground and Zed also
   expose the formatter.
 
 ## Where to go next

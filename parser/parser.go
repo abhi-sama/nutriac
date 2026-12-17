@@ -12,7 +12,7 @@ import (
 type parser struct {
 	ts                  []token.Token
 	i, depth, loopDepth int
-	layout              map[token.Point]LayoutRole
+	layout              *LayoutInfo
 	repl                bool
 	header              bool
 	testBody            bool // the innermost callable is a test block
@@ -31,23 +31,32 @@ type LayoutRole uint8
 const (
 	BlockBrace LayoutRole = iota + 1
 	RecordBrace
+	EnumBrace
 	ImportSlash
 	UnaryOperator
 	TuplePatternOpen
+	ListLiteralOpen
+	GroupParenOpen
 )
 
-// Layout validates syntax and describes the tokens whose spacing depends on
-// their grammatical role. Its input is the token stream from lexer.ScanLayout.
-func Layout(ts []token.Token) (map[token.Point]LayoutRole, error) {
-	roles := make(map[token.Point]LayoutRole)
-	if _, err := parseTokens(ts, roles); err != nil {
-		return nil, err
-	}
-	return roles, nil
+// LayoutInfo reports grammatical roles and boundaries where the parser
+// accepts an optional newline without ending the current statement.
+type LayoutInfo struct {
+	Roles      map[token.Point]LayoutRole
+	BreakAfter map[token.Point]bool
 }
 
-func parseTokens(ts []token.Token, roles map[token.Point]LayoutRole) (program *ast.Program, err error) {
-	p := parser{ts: ts, layout: roles}
+// Layout validates syntax and keeps formatting metadata out of runtime ASTs.
+func Layout(ts []token.Token) (*LayoutInfo, error) {
+	info := &LayoutInfo{make(map[token.Point]LayoutRole), make(map[token.Point]bool)}
+	if _, err := parseTokens(ts, info); err != nil {
+		return nil, err
+	}
+	return info, nil
+}
+
+func parseTokens(ts []token.Token, layout *LayoutInfo) (program *ast.Program, err error) {
+	p := parser{ts: ts, layout: layout}
 	defer func() {
 		if v := recover(); v != nil {
 			d, ok := v.(*token.Diagnostic)
@@ -88,6 +97,9 @@ func (p *parser) need(k token.Kind) token.Token {
 	return p.read()
 }
 func (p *parser) nl() {
+	if p.layout != nil && p.i > 0 {
+		p.layout.BreakAfter[p.ts[p.i-1].At.Point()] = true
+	}
 	for p.eat(token.NL) {
 	}
 }
@@ -267,7 +279,7 @@ func (p *parser) importSpec() ast.Import {
 }
 func (p *parser) markLast(role LayoutRole) {
 	if p.layout != nil {
-		p.layout[p.ts[p.i-1].At.Point()] = role
+		p.layout.Roles[p.ts[p.i-1].At.Point()] = role
 	}
 }
 
@@ -535,6 +547,7 @@ func (p *parser) expr(min int) *ast.Expr {
 		p.loopDepth = depth
 		x.Lambda = &decl
 	case "(":
+		p.markLast(GroupParenOpen)
 		p.nl()
 		if p.at(")") {
 			p.unexpected(p.cur(), "empty tuple is not supported")
@@ -557,6 +570,7 @@ func (p *parser) expr(min int) *ast.Expr {
 		x.Kind = "unary"
 		x.Args = []*ast.Expr{p.expr(unaryPrecedence)}
 	case "[":
+		p.markLast(ListLiteralOpen)
 		x.Kind = "list"
 		x.Args = p.items("]")
 	case "{":
