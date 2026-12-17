@@ -15,6 +15,7 @@ type parser struct {
 	layout              map[token.Point]LayoutRole
 	repl                bool
 	header              bool
+	testBody            bool // the innermost callable is a test block
 }
 
 func Parse(file, src string) (*ast.Program, error) {
@@ -156,7 +157,10 @@ func (p *parser) program() *ast.Program {
 				input = &param
 			}
 			p.nl()
-			out.Tests = append(out.Tests, ast.Test{Name: name, Input: input, Body: p.block()})
+			p.testBody = true
+			body := p.block()
+			p.testBody = false
+			out.Tests = append(out.Tests, ast.Test{Name: name, Input: input, Body: body})
 			p.end()
 			continue
 		}
@@ -229,7 +233,10 @@ func (p *parser) functionTail(name token.Token, allowReturnContract bool) ast.Fu
 		f.Return = &ast.ReturnContract{Type: p.contractName()}
 		p.nl()
 	}
+	outerTestBody := p.testBody
+	p.testBody = false
 	f.Body = p.block()
+	p.testBody = outerTestBody
 	if f.Return != nil {
 		f.Return.Close = p.ts[p.i-1].At
 	}
@@ -299,6 +306,15 @@ func (p *parser) statement() ast.Stmt {
 		p.read()
 		s := ast.Stmt{Kind: "ret", At: t.At}
 		if !p.at("}") && !p.at(";") && !p.at(token.NL) && !p.at(token.EOF) {
+			if p.testBody {
+				panic(&token.Diagnostic{
+					At:      t.At,
+					Range:   t.Span(),
+					Code:    token.InvalidTestReturn,
+					Message: "test blocks cannot return a value",
+					Hint:    "Use test.Equal or test.ExpectError to assert an outcome, or bare ret to exit early.",
+				})
+			}
 			s.Value = p.expr(1)
 		}
 		return s
