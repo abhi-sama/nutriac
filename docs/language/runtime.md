@@ -429,7 +429,7 @@ dictionary, or set. enc/json provides Load (relative file path), Loads
 objects use string keys, reject duplicates, and preserve input member
 order for iteration. json.Load rejects paths resolving outside the entry
 directory. There is no command execution. Native HTTPS requires an explicit
-host grant; see [HTTPS](#read-only-https).
+host grant; see [HTTPS](#https-json).
 JSON output rejects cyclic collections; sharing a nested object without
 a cycle remains valid.
 
