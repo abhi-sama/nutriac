@@ -237,6 +237,73 @@ fun Main() {
 	assertSameProgram(t, in, want)
 }
 
+func TestReadableListRows(t *testing.T) {
+	in := `pkg main
+fun Main() {
+    let table = [
+        [1,-1,-1,-1,10],
+        // Keep outcomes side by side.
+        [-1,-1,4,6,11],
+        ["a long label that takes up too much room to stay in one compact row", "start", "retry", "end", "unknown"]
+    ]
+    let inline = [[1,2,3,4,5], [6,7,8,9,10], [11,12,13,14,15], [16,17,18,19,20], [21,22,23,24,25]]
+    let existing = [
+        [
+            1,
+            2
+        ]
+    ]
+    let standalone = [1,2,3,4,5]
+    let expression = [[1,2,3,4,5][0]]
+}
+`
+	want := `pkg main
+fun Main() {
+    let table = [
+        [1, -1, -1, -1, 10],
+        // Keep outcomes side by side.
+        [-1, -1, 4, 6, 11],
+        [
+            "a long label that takes up too much room to stay in one compact row",
+            "start",
+            "retry",
+            "end",
+            "unknown"
+        ]
+    ]
+    let inline = [
+        [1, 2, 3, 4, 5],
+        [6, 7, 8, 9, 10],
+        [11, 12, 13, 14, 15],
+        [16, 17, 18, 19, 20],
+        [21, 22, 23, 24, 25]
+    ]
+    let existing = [
+        [
+            1,
+            2
+        ]
+    ]
+    let standalone = [
+        1,
+        2,
+        3,
+        4,
+        5
+    ]
+    let expression = [[
+            1,
+            2,
+            3,
+            4,
+            5
+        ][0]]
+}
+`
+	check(t, in, want)
+	assertSameProgram(t, in, want)
+}
+
 func TestReadableBooleanContinuations(t *testing.T) {
 	in := `pkg main
 fun Main() {

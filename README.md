@@ -83,9 +83,9 @@ go build -o ./nutria ./cmd/nutria
 - **One formatting style.** `nutria fmt main.nutria` previews the result;
   `nutria fmt --write main.nutria` writes it. The formatter uses four spaces,
   expands dense records and lists, and wraps long parenthesized Boolean chains
-  at operators. Short record updates and enums stay compact; authored blank
-  lines, comments, and string spelling are preserved. The Playground and Zed also
-  expose the formatter.
+  at operators. Short record updates, enums, and short flat rows inside lists
+  stay compact. The formatter preserves authored blank lines, comments, and
+  string spelling. The Playground and Zed also expose the formatter.
 
 From a project root, `nutria fmt --recursive .` lists the files that would
 change. Run `nutria fmt --recursive --write .` to apply those changes. It
