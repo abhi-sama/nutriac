@@ -16,11 +16,14 @@ import (
 func runFormat(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("nutria fmt", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	write := flags.Bool("write", false, "replace the original file")
+	write := flags.Bool("write", false, "replace the original files")
+	recursive := flags.Bool("recursive", false, "format .nutria files in the given directory tree")
 	format := flags.String("diagnostic-format", "text", "text or json")
 	color := flags.String("color", "auto", "auto, always, or never")
 	usage := func(out io.Writer) {
 		fmt.Fprintln(out, "usage: nutria fmt [--write] [--diagnostic-format=text|json] [--color=auto|always|never] <file.nutria>")
+		fmt.Fprintln(out, "       nutria fmt --recursive [--write] [--diagnostic-format=text|json] [--color=auto|always|never] <directory>")
+		fmt.Fprintln(out, "recursive preview lists changed .nutria paths; --write applies the changes")
 	}
 	if err := flags.Parse(args); err != nil {
 		if err == flag.ErrHelp {
@@ -37,16 +40,25 @@ func runFormat(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	path := flags.Arg(0)
-	err := formatFile(path, *write, stdout)
+	var err error
+	if *recursive {
+		err = formatTree(path, *write, stdout)
+	} else {
+		err = formatFile(path, *write, stdout)
+	}
 	if err != nil {
-		var d *token.Diagnostic
-		if !errors.As(err, &d) {
-			err = &token.Diagnostic{At: token.Pos{File: path}, Message: err.Error()}
-		}
-		writeDiagnostic(stderr, err, *format, useColor(stderr, *color))
+		writeDiagnostic(stderr, formatDiagnostic(path, err), *format, useColor(stderr, *color))
 		return 1
 	}
 	return 0
+}
+
+func formatDiagnostic(path string, err error) error {
+	var d *token.Diagnostic
+	if errors.As(err, &d) {
+		return err
+	}
+	return &token.Diagnostic{At: token.Pos{File: path}, Message: err.Error()}
 }
 
 func formatFile(path string, write bool, stdout io.Writer) error {

@@ -87,6 +87,13 @@ go build -o ./nutria ./cmd/nutria
   lines, comments, and string spelling are preserved. The Playground and Zed also
   expose the formatter.
 
+From a project root, `nutria fmt --recursive .` lists the files that would
+change. Run `nutria fmt --recursive --write .` to apply those changes. It
+walks regular `.nutria` files, skipping hidden entries and symlinks. It
+checks up to 4,096 source files and 64 MiB of input and validates the whole
+tree before making the first edit. Each file is replaced independently;
+an I/O error during writing can leave earlier edits in place.
+
 ## Where to go next
 
 | Try | What it shows |
