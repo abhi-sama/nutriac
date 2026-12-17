@@ -19,14 +19,14 @@ fun move(phase: Phase, attempt: Int) Tuple {
 Job::Step(self, event: Event) Tuple {
     let n = self.attempt
     match (self.phase, event) {
-        case (Phase.Queued, Event.Start)           { ret move(Phase.Running, 1) }
-        case (Phase.Queued, Event.Cancel)          { ret move(Phase.Cancelled, n) }
-        case (Phase.Running, Event.Fail) if n < 3  { ret move(Phase.Waiting, n) }
-        case (Phase.Running, Event.Fail)           { ret move(Phase.Failed, n) }
-        case (Phase.Running, Event.Succeed)        { ret move(Phase.Succeeded, n) }
-        case (Phase.Running, Event.Cancel)         { ret move(Phase.Cancelled, n) }
-        case (Phase.Waiting, Event.Retry)          { ret move(Phase.Running, n + 1) }
-        case (Phase.Waiting, Event.Cancel)         { ret move(Phase.Cancelled, n) }
+        case (Phase.Queued, Event.Start) { ret move(Phase.Running, 1) }
+        case (Phase.Queued, Event.Cancel) { ret move(Phase.Cancelled, n) }
+        case (Phase.Running, Event.Fail) if n < 3 { ret move(Phase.Waiting, n) }
+        case (Phase.Running, Event.Fail) { ret move(Phase.Failed, n) }
+        case (Phase.Running, Event.Succeed) { ret move(Phase.Succeeded, n) }
+        case (Phase.Running, Event.Cancel) { ret move(Phase.Cancelled, n) }
+        case (Phase.Waiting, Event.Retry) { ret move(Phase.Running, n + 1) }
+        case (Phase.Waiting, Event.Cancel) { ret move(Phase.Cancelled, n) }
         else { ret (self, false) }
     }
 }
@@ -78,7 +78,14 @@ fun States() List {
 
 test "all 84 state and event combinations: 15 accepted and 69 rejected" {
     let states = States()
-    let events = ["start", "retry", "fail", "succeed", "cancel", "unknown"]
+    let events = [
+        "start",
+        "retry",
+        "fail",
+        "succeed",
+        "cancel",
+        "unknown"
+    ]
     // Rows follow States(); columns follow events. -1 means reject.
     let destinations = [
         [1, -1, -1, -1, 10],
@@ -112,11 +119,26 @@ test "all 84 state and event combinations: 15 accepted and 69 rejected" {
 }
 
 test "three failures exhaust retries and later events cannot restart the job" {
-    let final = RunEvents([Event.Start, Event.Fail, Event.Retry, Event.Fail, Event.Retry, Event.Fail, Event.Retry, Event.Start])
+    let final = RunEvents([
+            Event.Start,
+            Event.Fail,
+            Event.Retry,
+            Event.Fail,
+            Event.Retry,
+            Event.Fail,
+            Event.Retry,
+            Event.Start
+    ])
     test.Equal(final == Job { phase: Phase.Failed, attempt: 3 }, true)
 }
 
 test "cancelling a waiting job preserves its attempt and stops retries" {
-    let final = RunEvents([Event.Start, Event.Fail, Event.Cancel, Event.Retry, Event.Succeed])
+    let final = RunEvents([
+            Event.Start,
+            Event.Fail,
+            Event.Cancel,
+            Event.Retry,
+            Event.Succeed
+    ])
     test.Equal(final == Job { phase: Phase.Cancelled, attempt: 1 }, true)
 }
