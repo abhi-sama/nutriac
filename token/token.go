@@ -67,6 +67,7 @@ const (
 	InvalidArithmeticOperands = "N3027"
 	ReturnContractMismatch    = "N3028"
 	DiscardedResult           = "N3029"
+	RecordUpdateBase          = "N3030"
 	ProgramFailure            = "N4001"
 	TestAssertion             = "N5001"
 	MissingHTTPFixture        = "N5002"

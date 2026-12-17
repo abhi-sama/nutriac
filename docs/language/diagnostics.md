@@ -49,6 +49,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N3027 | Arithmetic operator does not accept these operand types |
 | N3028 | Return contract mismatch or missing return value |
 | N3029 | Result discarded by a bare expression statement |
+| N3030 | A record update base does not belong to the named record declaration |
 | N4001 | Program reported failure with `cli.Fail` |
 | N5002 | An HTTP call has no fixture for that exact URL in the current test |
 | N0000 | Other error without a dedicated code yet |

@@ -56,7 +56,7 @@ func (p *parser) recordLiteralStart(x *ast.Expr) bool {
 	for p.ts[i].Kind == token.NL {
 		i++
 	}
-	return p.ts[i].Kind == token.Identifier && p.ts[i+1].Kind == ":"
+	return p.ts[i].Kind == "..." || p.ts[i].Kind == token.Identifier && p.ts[i+1].Kind == ":"
 }
 
 func (p *parser) recordLiteral(target *ast.Expr) *ast.Expr {
@@ -64,7 +64,25 @@ func (p *parser) recordLiteral(target *ast.Expr) *ast.Expr {
 	p.markLast(RecordBrace)
 	p.nl()
 	out := &ast.Expr{Kind: "record", At: target.At, Args: []*ast.Expr{target}}
+	if p.at("...") {
+		spread := p.read()
+		p.nl()
+		base := p.delimitedExpr()
+		out.Args = append(out.Args, &ast.Expr{Kind: "recordBase", At: spread.At, Range: spread.Span(), Args: []*ast.Expr{base}})
+		p.nl()
+		if p.at("}") {
+			p.unexpected(p.cur(), "record update requires at least one field override")
+		}
+		p.need(",")
+		p.nl()
+		if p.at("}") {
+			p.unexpected(p.cur(), "record update requires at least one field override")
+		}
+	}
 	for !p.eat("}") {
+		if p.at("...") {
+			p.unexpected(p.cur(), "record update accepts one base, before the field overrides")
+		}
 		field := p.need(token.Identifier)
 		p.need(":")
 		p.nl()

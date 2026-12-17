@@ -57,9 +57,10 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 	var facts map[string]localValueFact
 	if trackEnumProof {
 		enumParams = enumParameterProofs(fn)
-		if receiver := fn.pkg.records[fn.decl.Receiver.Text]; receiver != nil && receiver.fieldEnums != nil {
-			facts = map[string]localValueFact{"self": {record: receiver}}
-		}
+	}
+	if receiver := fn.pkg.records[fn.decl.Receiver.Text]; receiver != nil &&
+		(checkValueFacts || trackEnumProof && receiver.fieldEnums != nil) {
+		facts = map[string]localValueFact{"self": {record: receiver}}
 	}
 	var loopWrites map[string]bool
 	var loopDepth int
@@ -72,6 +73,16 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 		}
 		var rootRecord *recordType
 		var literalMembers map[*ast.Expr]*ast.Expr
+		type baseProof struct {
+			base *ast.Expr
+			want *recordType
+		}
+		var literalBases map[*ast.Expr]baseProof
+		checkBaseKind := func(proof baseProof, got *recordType) {
+			if got != nil && got != proof.want {
+				m.report(invalidRecordUpdateBase(proof.base, proof.want, "a different record declaration ("+got.updateLabel()+")"))
+			}
+		}
 		// The parser can build long left-associated chains. Walk expression
 		// nodes iteratively so validation doesn't recurse down those chains.
 		pending := []*ast.Expr{root}
@@ -116,6 +127,29 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				if checkValueFacts {
 					if member := literalMembers[e]; member != nil {
 						m.checkRecordMember(member, kind)
+					}
+					if proof, ok := literalBases[e]; ok {
+						checkBaseKind(proof, kind)
+					}
+					if base, _ := recordLiteralParts(e); base != nil && kind != nil {
+						source := base.Args[0]
+						proof := baseProof{base, kind}
+						switch source.Kind {
+						case "record":
+							if literalBases == nil {
+								literalBases = make(map[*ast.Expr]baseProof)
+							}
+							literalBases[source] = proof
+						case "identifier":
+							fact := facts[source.Text]
+							if !(fact.loopDepth < loopDepth && loopWrites[source.Text]) {
+								checkBaseKind(proof, fact.record)
+							}
+						default:
+							if label := knownNonRecordLiteral(source); label != "" {
+								m.report(invalidRecordUpdateBase(base, kind, label))
+							}
+						}
 					}
 				}
 				for i := len(e.Args) - 1; i >= 1; i-- {

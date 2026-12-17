@@ -91,7 +91,7 @@ An anonymous `fun(parameters) { … }` can be called locally or used as a callba
 ```ebnf
 RecordDecl    = "rec" identifier "{" [ Field { "," Field } [ "," ] ] "}" .
 Field         = identifier [ ":" ContractName ] .
-RecordLiteral = TypeName "{" [ FieldValue { "," FieldValue } [ "," ] ] "}" .
+RecordLiteral = TypeName "{" [ [ "..." Expression "," ] FieldValue { "," FieldValue } [ "," ] ] "}" .
 TypeName      = identifier [ "." identifier ] .
 FieldValue    = identifier ":" Expression .
 MethodDecl    = identifier "::" identifier "(" "self" { "," Parameter } [ "," ] ")" [ ContractName ] Block .
@@ -99,7 +99,20 @@ MethodDecl    = identifier "::" identifier "(" "self" { "," Parameter } [ "," ] 
 
 At package scope, `rec` introduces a named record; it remains a valid identifier elsewhere. `::` is one adjacent token used only to declare methods. Package and method selection still use `.`. A record name beginning with an uppercase Unicode letter is exported. For example, `Point { x: 3, y: 4 }` constructs a local record, and `geometry.Point { x: 3, y: 4 }` constructs an imported one.
 
-Each literal supplies every field exactly once. There are no defaults or positional constructors. Field expressions evaluate in the order written. A field annotation accepts the same outer types as a parameter contract and is checked during construction. Parenthesize an empty literal used directly in a control header, where its braces could otherwise start the body.
+Without a base, a literal supplies every field exactly once. There are no defaults or positional constructors. Field expressions evaluate in the order written. A field annotation accepts the same outer types as a parameter contract and is checked during construction. Parenthesize an empty literal used directly in a control header, where its braces could otherwise start the body.
+
+`Point { ...p, x: 10 }` creates a new `Point` without changing `p`. The type
+name is required. The single base expression comes first and is evaluated
+once. Its value must belong to the exact named record declaration, not just
+have the same fields. Then one or more overrides evaluate in source order
+and satisfy the ordinary field contracts. Fields not overridden keep their
+existing values, so mutable collections in them are still shared. Unknown
+and duplicate field names are rejected before execution. `--check` also
+rejects a provably wrong base (for example a different record literal or a
+local still known to hold one); uncertain types are checked at runtime
+before any override runs. The shallow copy charges one step per record
+field, in addition to the evaluated expressions. `...` is only available
+as a record base, not as a general spread operator.
 
 Fields are public and read-only even inside a method. Reassigning a local holding a record does not change the old record. Collections stored in fields are shared, not copied or frozen. Records are not dictionary keys or set members. Private fields and operator overloading are not supported by this slice.
 
