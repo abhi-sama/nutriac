@@ -138,10 +138,11 @@ func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *defini
 	if query != nil {
 		query.link(target.At, target.Text, kind.name.At, nil)
 	}
-	slots := make([]int, len(e.Args)-1)
+	base, fields := recordLiteralParts(e)
+	slots := make([]int, len(fields))
 	seen := make([]bool, len(kind.fields))
 	valid := true
-	for i, field := range e.Args[1:] {
+	for i, field := range fields {
 		slot, ok := kind.slots[field.Text]
 		if !ok {
 			m.bindingError(field.At, "%s has no field %s", kind.name.Text, field.Text)
@@ -159,13 +160,15 @@ func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *defini
 		seen[slot] = true
 		slots[i] = slot
 	}
-	for i, field := range kind.fields {
-		if m.diagnosticLimitReached() {
-			break
-		}
-		if !seen[i] {
-			m.bindingError(target.At, "%s requires field %s", kind.name.Text, field.Name.Text)
-			valid = false
+	if base == nil {
+		for i, field := range kind.fields {
+			if m.diagnosticLimitReached() {
+				break
+			}
+			if !seen[i] {
+				m.bindingError(target.At, "%s requires field %s", kind.name.Text, field.Name.Text)
+				valid = false
+			}
 		}
 	}
 	if valid && m.check == nil {
@@ -181,13 +184,78 @@ func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *defini
 	return kind
 }
 
+// A record update uses the ordinary literal layout with an optional first
+// entry for the base. Ordinary expression nodes keep their existing size.
+func recordLiteralParts(e *ast.Expr) (base *ast.Expr, fields []*ast.Expr) {
+	fields = e.Args[1:]
+	if len(fields) != 0 && fields[0].Kind == "recordBase" {
+		return fields[0], fields[1:]
+	}
+	return nil, fields
+}
+
+func (t *recordType) updateLabel() string { return t.pkg.name + "." + t.name.Text }
+
+// Literal kinds whose values cannot be records. Do not infer through
+// arbitrary expressions, calls, or reassigned locals here.
+func knownNonRecordLiteral(e *ast.Expr) string {
+	switch e.Kind {
+	case "string":
+		return "String"
+	case "integer":
+		return "Int"
+	case "float":
+		return "Float"
+	case "true", "false":
+		return "Bool"
+	case "null":
+		return "null"
+	case "list":
+		return "List"
+	case "dict":
+		return "Dict"
+	case "set":
+		return "Set"
+	case "tuple":
+		return "Tuple"
+	case "closure":
+		return "Function"
+	}
+	return ""
+}
+
+func invalidRecordUpdateBase(base *ast.Expr, want *recordType, got string) *token.Diagnostic {
+	return &token.Diagnostic{
+		At: base.At, Range: base.Range, Code: token.RecordUpdateBase,
+		Message: fmt.Sprintf("record update needs a base from the %s declaration, got %s", want.updateLabel(), got),
+	}
+}
+
 func (m *machine) constructRecord(f *frame, e *ast.Expr) *recordValue {
 	plan, ok := m.recordLiterals[e]
 	if !ok {
 		m.fail(e.At, "record literal was not resolved")
 	}
-	out := newRecordValue(plan.kind, len(plan.slots))
-	for i, field := range e.Args[1:] {
+	base, fields := recordLiteralParts(e)
+	var source *recordValue
+	if base != nil {
+		value := m.eval(f, base.Args[0])
+		if v, ok := value.(*recordValue); ok {
+			if v.kind != plan.kind {
+				panic(invalidRecordUpdateBase(base, plan.kind, "a different record declaration ("+v.kind.updateLabel()+")"))
+			}
+			source = v
+		} else {
+			panic(invalidRecordUpdateBase(base, plan.kind, typeName(value)))
+		}
+		// Charge the bounded copy before allocating, not once per element.
+		m.charge(base.At, len(plan.kind.fields))
+	}
+	out := newRecordValue(plan.kind, len(plan.kind.fields))
+	if source != nil {
+		copy(out.values, source.values)
+	}
+	for i, field := range fields {
 		slot := plan.slots[i]
 		value := m.eval(f, field.Args[0])
 		m.requireStorable(field.At, value)

@@ -142,3 +142,12 @@ func TestFormatTupleCase(t *testing.T) {
 	check(t, "pkg main\nfun Main(){\nmatch (1, -2){\ncase(1,-2) if true{ret}\nelse{}\n}\n}\n",
 		"pkg main\nfun Main() {\n    match (1, -2) {\n        case (1, -2) if true { ret }\n        else {}\n    }\n}\n")
 }
+
+func TestFormatRecordUpdate(t *testing.T) {
+	src := "pkg main\nfun Main(){let p=Point{... old,x:10};Println(p.x)}\n"
+	want := "pkg main\nfun Main() { let p = Point { ...old, x: 10 }; Println(p.x) }\n"
+	got, err := Format("main.nutria", src)
+	if err != nil || got != want {
+		t.Fatalf("got %q, error %v; want %q", got, err, want)
+	}
+}

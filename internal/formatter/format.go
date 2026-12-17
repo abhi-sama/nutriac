@@ -98,7 +98,7 @@ func space(a, b lexer.Lexeme, roles map[token.Point]parser.LayoutRole) bool {
 		return (br == parser.BlockBrace || br == parser.RecordBrace) && a.Kind != "{"
 	}
 	switch a.Kind {
-	case "(", "[", ".", "::", "..", "..<":
+	case "(", "[", ".", "::", "..", "..<", "...":
 		return false
 	case "{":
 		return ar == parser.BlockBrace || ar == parser.RecordBrace && b.Kind != "}"
