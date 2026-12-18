@@ -39,6 +39,7 @@ type function struct {
 	paramSlots       map[string]int
 	contracts        []parameterContract
 	returnEnum       *enumType
+	returnRecord     *recordType
 	anonymous        bool
 	compactLocals    bool
 	noLocals         bool
@@ -544,31 +545,38 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 			declarations = append(declarations, fn)
 		}
 	}
+	m.rejectRequiredRecordCycles(pkg, files)
 	for _, fn := range declarations {
 		m.validateBindings(fn)
 	}
 }
 func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string]*module, importSites map[string]token.Pos, ambiguousImports map[string]bool) *function {
 	var returnEnum *enumType
+	var returnRecord *recordType
 	if decl.Return != nil && !knownReturnContract(decl.Return.Type.Text) {
 		returnEnum = enumContract(pkg, imports, decl.Return.Type.Text)
-		if returnEnum == nil {
-			m.bindingError(decl.Return.Type.At, "unknown return contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, Result, or a declared enum", decl.Return.Type.Text)
+		returnRecord = recordContract(pkg, imports, decl.Return.Type.Text)
+		if returnEnum == nil && returnRecord == nil {
+			m.bindingError(decl.Return.Type.At, "unknown return contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, Result, or a declared enum or record", decl.Return.Type.Text)
 		}
+		m.linkRecordContractUse(decl.Return.Type, returnRecord)
 	}
 	var contracts []parameterContract
 	if len(decl.Contracts) != 0 {
 		contracts = make([]parameterContract, 0, len(decl.Contracts))
 		for _, c := range decl.Contracts {
 			var expected *enumType
+			var record *recordType
 			if !knownContract(c.Type.Text) {
 				expected = enumContract(pkg, imports, c.Type.Text)
-				if expected == nil {
-					m.bindingError(c.Type.At, "unknown parameter contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, or a declared enum", c.Type.Text)
+				record = recordContract(pkg, imports, c.Type.Text)
+				if expected == nil && record == nil {
+					m.bindingError(c.Type.At, "unknown parameter contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, or a declared enum or record", c.Type.Text)
 					continue
 				}
 			}
-			contracts = append(contracts, parameterContract{slot: c.Index, kind: c.Type.Text, enum: expected})
+			m.linkRecordContractUse(c.Type, record)
+			contracts = append(contracts, parameterContract{slot: c.Index, kind: c.Type.Text, enum: expected, record: record})
 		}
 	}
 	var paramSlots map[string]int
@@ -585,7 +593,7 @@ func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string
 		}
 		paramSlots[name.Text] = i
 	}
-	return &function{decl: decl, pkg: pkg, imports: imports, importSites: importSites, ambiguousImports: ambiguousImports, paramSlots: paramSlots, contracts: contracts, returnEnum: returnEnum}
+	return &function{decl: decl, pkg: pkg, imports: imports, importSites: importSites, ambiguousImports: ambiguousImports, paramSlots: paramSlots, contracts: contracts, returnEnum: returnEnum, returnRecord: returnRecord}
 }
 
 func exported(s string) bool { r, _ := utf8.DecodeRuneInString(s); return unicode.IsUpper(r) }

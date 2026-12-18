@@ -1,0 +1,129 @@
+package compiler
+
+import (
+	"fmt"
+
+	"github.com/nutria-lang/nutriac/ast"
+	"github.com/nutria-lang/nutriac/token"
+)
+
+// A shallow, proven value kind. An empty value carries no information; this
+// analysis never checks unannotated callees or executes an expression.
+type nominalProof struct {
+	record *recordType
+	enum   *enumType
+	other  string
+}
+
+func proofFromContract(record *recordType, enum *enumType, name string) nominalProof {
+	if record != nil || enum != nil {
+		return nominalProof{record: record, enum: enum}
+	}
+	if knownReturnContract(name) {
+		return nominalProof{other: name}
+	}
+	return nominalProof{}
+}
+
+func (p nominalProof) mismatch(got nominalProof) bool {
+	return (p.record != nil || p.enum != nil) && got != (nominalProof{}) &&
+		(p.record != got.record || p.enum != got.enum)
+}
+
+func (p nominalProof) label() string {
+	switch {
+	case p.record != nil:
+		return p.record.updateLabel()
+	case p.enum != nil:
+		return p.enum.label()
+	default:
+		return p.other
+	}
+}
+
+type nominalNode struct {
+	expr  *ast.Expr
+	proof nominalProof // validated literal kind, if there is one
+}
+
+// Bindings already validate expressions in parent-before-child order. Visit
+// just the nodes that need proof facts in reverse, so long member/call chains
+// take linear work without adding recursion or taxing normal execution.
+func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *function, visible map[string]token.Pos, local func(string) nominalProof) nominalProof {
+	var inferred map[*ast.Expr]nominalProof
+	proof := func(e *ast.Expr) nominalProof {
+		if e.Kind == "identifier" {
+			return local(e.Text)
+		}
+		if p, ok := inferred[e]; ok {
+			return p
+		}
+		return nominalProof{other: knownNonRecordLiteral(e)}
+	}
+	for i := len(nodes) - 1; i >= 0 && !m.diagnosticLimitReached(); i-- {
+		e, p := nodes[i].expr, nodes[i].proof
+		switch e.Kind {
+		case "record":
+			if r := p.record; r != nil {
+				_, fields := recordLiteralParts(e)
+				for _, field := range fields {
+					slot := r.slots[field.Text] // literal shape was already validated
+					want := nominalProof{record: r.fieldRecords[slot], enum: r.fieldEnums[slot]}
+					if got := proof(field.Args[0]); want.mismatch(got) {
+						m.report(&token.Diagnostic{At: field.At, Range: field.Range, Code: token.ContractMismatch,
+							Message: fmt.Sprintf("%s.%s expects %s, got %s", r.name.Text, field.Text, r.fields[slot].Contract.Text, got.label())})
+					}
+					if m.diagnosticLimitReached() {
+						break
+					}
+				}
+			}
+		case "member":
+			if p.enum == nil {
+				r := proof(e.Args[0]).record
+				m.checkRecordMember(e, r)
+				if r != nil {
+					if slot, ok := r.slots[e.Text]; ok {
+						p = proofFromContract(r.fieldRecords[slot], r.fieldEnums[slot], r.fields[slot].Contract.Text)
+					}
+				}
+			}
+		case "call":
+			callee := e.Args[0]
+			target := directCallTarget(callee, fn, visible)
+			offset := 0
+			if target == nil && callee.Kind == "member" {
+				if r := proof(callee.Args[0]).record; r != nil && (r.pkg == fn.pkg || exported(callee.Text)) {
+					target = r.methods[callee.Text]
+					offset = 1 // the declared self parameter is already the receiver
+				}
+			}
+			if target != nil && len(target.decl.Params) == len(e.Args)-1+offset {
+				for _, c := range target.contracts {
+					want := nominalProof{record: c.record, enum: c.enum}
+					if c.slot < offset || want == (nominalProof{}) {
+						continue
+					}
+					arg := e.Args[1+c.slot-offset]
+					if got := proof(arg); want.mismatch(got) {
+						m.report(&token.Diagnostic{At: e.At, Range: arg.Range, Code: token.ContractMismatch,
+							Message: fmt.Sprintf("%s: parameter %s expects %s, got %s", target.decl.Name.Text, target.decl.Params[c.slot].Text, c.kind, got.label())})
+					}
+					if m.diagnosticLimitReached() {
+						break
+					}
+				}
+				if target.decl.Return != nil {
+					p = proofFromContract(target.returnRecord, target.returnEnum, target.decl.Return.Type.Text)
+				}
+			}
+		}
+		if p != (nominalProof{}) {
+			if inferred == nil {
+				inferred = make(map[*ast.Expr]nominalProof)
+			}
+			inferred[e] = p
+		}
+	}
+	return proof(root)
+}

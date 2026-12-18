@@ -221,22 +221,39 @@ There are no labels, bare `for {}`, or three-part loops.
 A function without an
 explicit return returns null. Calling the wrong number of arguments fails.
 
-### Optional parameter contracts
+### Optional type contracts
 
-`fun gcd(a: Int, b: Int)` requires integer arguments at entry. Supported
-contract names are case-sensitive: `Int`, `Float`, `Bool`, `String`,
-`List`, `Dict`, and `Set`. Unannotated parameters remain dynamic. There is
-no implicit conversion: a `Float` or `String` does not satisfy `Int`.
-Collection contracts check only the container kind. Null satisfies none
-of these contracts. A discarded parameter may still carry a contract.
+Parameters and record fields accept `Int`, `Float`, `Bool`, `String`,
+`List`, `Dict`, `Set`, `Tuple`, and declared record and enum names.
+Named functions and record methods can use the same contracts plus
+`Result` after the parameter list, with no colon.
 
-Contracts are always enforced at runtime, including on indirect calls and
-callbacks. After the arguments are evaluated, a mismatch produces a fatal
-diagnostic at the call site before the body executes. An unknown contract
-name is diagnosed during package loading, even for an uncalled function.
-Assignments to a parameter inside the function remain dynamic; the contract
-does not constrain the local binding after entry. There are no return
-contracts, element types, unions, or static type inference.
+```nutria
+rec Point { x: Int, y: Int }
+rec Segment { start: Point, end: Point }
+
+fun MoveRight(p: Point, distance: Int) Point {
+    ret Point { ...p, x: p.x + distance }
+}
+```
+
+`Point` means that exact declaration, not a dictionary or another record
+with the same fields. An exported type from an imported package can be
+qualified, such as `geometry.Point`. Collection and tuple contracts check
+the outer kind only. There is no implicit conversion or element contract,
+and `null` does not satisfy a named record or enum.
+
+Contracts apply at the boundary: a parameter at function entry, a field
+during record construction or update, and a return when the function returns.
+A parameter can still be reassigned inside the function. `--check` rejects
+provable record and enum mismatches at those boundaries, and catches unknown
+members on a receiver whose record type is known. Unknown values are checked
+at runtime, including for indirect calls. For a return contract, a bare
+`ret` or reaching the closing brace without returning a value is an error.
+
+Required record-field cycles are rejected. For example, `rec Node { next: Node }`
+has no finite value. In contrast, `rec Node { children: List }` can represent
+a leaf with an empty list. See [Record contracts](../../examples/record_contracts).
 
 ### Numbers and operators
 

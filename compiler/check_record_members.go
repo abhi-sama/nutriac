@@ -4,6 +4,8 @@ import "github.com/nutria-lang/nutriac/ast"
 
 type localValueFact struct {
 	record    *recordType
+	enum      *enumType
+	other     string
 	closure   bool
 	loopDepth int
 }

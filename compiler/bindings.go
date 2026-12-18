@@ -55,6 +55,22 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 	trackFacts := checkValueFacts || trackEnumProof
 	var enumParams map[string]*enumType
 	var facts map[string]localValueFact
+	contractFn := fn
+	seedContractParameters := func(target *function) {
+		if !checkValueFacts {
+			return
+		}
+		for _, c := range target.contracts {
+			name := target.decl.Params[c.slot].Text
+			p := proofFromContract(c.record, c.enum, c.kind)
+			if p != (nominalProof{}) && name != "_" {
+				if facts == nil {
+					facts = make(map[string]localValueFact)
+				}
+				facts[name] = localValueFact{record: p.record, enum: p.enum, other: p.other}
+			}
+		}
+	}
 	if trackEnumProof {
 		enumParams = enumParameterProofs(fn)
 	}
@@ -62,17 +78,18 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 		(checkValueFacts || trackEnumProof && receiver.fieldEnums != nil) {
 		facts = map[string]localValueFact{"self": {record: receiver}}
 	}
+	seedContractParameters(fn)
 	var loopWrites map[string]bool
 	var loopDepth int
 	if trackFacts {
 		loopWrites = checkLoopWrites(fn.decl.Body)
 	}
-	checkExpr := func(root *ast.Expr) *recordType {
+	checkExpr := func(root *ast.Expr) nominalProof {
 		if root == nil || stop() {
-			return nil
+			return nominalProof{}
 		}
 		var rootRecord *recordType
-		var literalMembers map[*ast.Expr]*ast.Expr
+		var nominalNodes []nominalNode
 		type baseProof struct {
 			base *ast.Expr
 			want *recordType
@@ -108,11 +125,13 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				}
 				scopes = append(scopes, scope)
 				if trackFacts {
-					savedFacts, savedWrites, savedDepth, savedEnums := facts, loopWrites, loopDepth, enumParams
+					savedFacts, savedWrites, savedDepth, savedEnums, savedFn := facts, loopWrites, loopDepth, enumParams, contractFn
+					contractFn = template
 					enumParams = enumParameterProofs(template)
 					facts, loopWrites, loopDepth = nil, checkLoopWrites(e.Lambda.Body), 0
+					seedContractParameters(template)
 					checkBlock(e.Lambda.Body, e.Lambda.Params, nil)
-					facts, loopWrites, loopDepth, enumParams = savedFacts, savedWrites, savedDepth, savedEnums
+					facts, loopWrites, loopDepth, enumParams, contractFn = savedFacts, savedWrites, savedDepth, savedEnums, savedFn
 				} else {
 					checkBlock(e.Lambda.Body, e.Lambda.Params, nil)
 				}
@@ -125,9 +144,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					rootRecord = kind
 				}
 				if checkValueFacts {
-					if member := literalMembers[e]; member != nil {
-						m.checkRecordMember(member, kind)
-					}
+					nominalNodes = append(nominalNodes, nominalNode{e, nominalProof{record: kind}})
 					if proof, ok := literalBases[e]; ok {
 						checkBaseKind(proof, kind)
 					}
@@ -160,29 +177,18 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			if query != nil && query.completion != nil && e.Text == completionMarker &&
 				e.At.Point() == query.at {
 				query.completion.capture(e, fn, visible, ambiguous)
-				return nil
+				return nominalProof{}
 			}
 			if m.hasEnums && e.Kind == "member" {
-				if _, handled := m.resolveEnumVariant(fn, e, visible, query, false); handled {
+				if value, handled := m.resolveEnumVariant(fn, e, visible, query, false); handled {
+					if checkValueFacts && value != nil {
+						nominalNodes = append(nominalNodes, nominalNode{e, nominalProof{enum: value.kind}})
+					}
 					continue
 				}
 			}
-			if checkValueFacts && e.Kind == "member" {
-				base := e.Args[0]
-				switch base.Kind {
-				case "identifier":
-					fact := facts[base.Text]
-					if !(fact.loopDepth < loopDepth && loopWrites[base.Text]) {
-						m.checkRecordMember(e, fact.record)
-					}
-				case "record":
-					// Wait for the existing literal validator; don't issue
-					// a member error for a malformed receiver.
-					if literalMembers == nil {
-						literalMembers = make(map[*ast.Expr]*ast.Expr)
-					}
-					literalMembers[base] = e
-				}
+			if checkValueFacts && (e.Kind == "call" || e.Kind == "member") {
+				nominalNodes = append(nominalNodes, nominalNode{expr: e})
 			}
 			if m.check == nil && e.Kind == "call" {
 				callee := e.Args[0]
@@ -269,7 +275,20 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				pending = append(pending, e.Args[i])
 			}
 		}
-		return rootRecord
+		if checkValueFacts {
+			return m.checkNominalExpr(root, nominalNodes, contractFn, visible, func(name string) nominalProof {
+				fact := facts[name]
+				if fact.loopDepth < loopDepth && loopWrites[name] {
+					return nominalProof{}
+				}
+				kind := enumParams[name]
+				if kind == nil {
+					kind = fact.enum
+				}
+				return nominalProof{record: fact.record, enum: kind, other: fact.other}
+			})
+		}
+		return nominalProof{record: rootRecord}
 	}
 	// Only entry contracts and read-only field contracts qualify. Facts for
 	// mutable locals are discarded after writes and on potential loop backedges.
@@ -405,6 +424,10 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			switch s.Kind {
 			case "ret":
 				if checkValueFacts && s.Value != nil {
+					want := nominalProof{record: contractFn.returnRecord, enum: contractFn.returnEnum}
+					if kindOfValue.other != "Function" && want.mismatch(kindOfValue) {
+						m.report(returnContractDiagnostic(contractFn, s.At, "ret", "got "+kindOfValue.label()))
+					}
 					switch s.Value.Kind {
 					case "closure":
 						m.report(closureReturnDiagnostic(s.Value))
@@ -421,13 +444,15 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			case "let":
 				name := s.Names[0]
 				bind(name, bindings)
-				if trackFacts && (kindOfValue != nil || checkValueFacts && s.Value.Kind == "closure") &&
+				// Assignment to a new name is not type inference through aliases.
+				if trackFacts && s.Value.Kind != "identifier" &&
+					(kindOfValue.record != nil || kindOfValue.enum != nil || checkValueFacts && s.Value.Kind == "closure") &&
 					name.Text != "_" && visible[name.Text] == name.At && fn.imports[name.Text] == nil {
 					if facts == nil {
 						facts = make(map[string]localValueFact)
 					}
 					facts[name.Text] = localValueFact{
-						record: kindOfValue, closure: s.Value.Kind == "closure", loopDepth: loopDepth,
+						record: kindOfValue.record, enum: kindOfValue.enum, closure: s.Value.Kind == "closure", loopDepth: loopDepth,
 					}
 				}
 			case "letTuple":

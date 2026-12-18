@@ -14,37 +14,40 @@ func wrongArgumentCount(at token.Pos, name string, expected, actual int) *token.
 	}
 }
 
-// Check only direct calls to named Nutria functions. A native built-in
-// has no shared signature here. Locals, callbacks, and methods may resolve
-// to different values at runtime, so do not guess their arity.
-func (m *machine) checkCallArity(e *ast.Expr, fn *function, visible map[string]token.Pos) {
-	if e.Kind != "call" {
-		return
-	}
-	callee := e.Args[0]
+// A native builtin or a function stored in a local has no known declaration.
+func directCallTarget(callee *ast.Expr, fn *function, visible map[string]token.Pos) *function {
 	var pkg *module
 	switch callee.Kind {
 	case "identifier":
 		if _, local := visible[callee.Text]; local || fn.imports[callee.Text] != nil {
-			return
+			return nil
 		}
 		pkg = fn.pkg
 	case "member":
 		base := callee.Args[0]
 		if base.Kind != "identifier" || !exported(callee.Text) {
-			return
+			return nil
 		}
 		if _, local := visible[base.Text]; local || fn.ambiguousImports[base.Text] {
-			return
+			return nil
 		}
 		pkg = fn.imports[base.Text]
 	default:
-		return
+		return nil
 	}
 	if pkg == nil || pkg.partial || pkg.ambiguous[callee.Text] {
+		return nil
+	}
+	return pkg.funcs[callee.Text]
+}
+
+// Check only direct calls to named Nutria functions here. Method contracts
+// are checked separately when their receiver is proven.
+func (m *machine) checkCallArity(e *ast.Expr, fn *function, visible map[string]token.Pos) {
+	if e.Kind != "call" {
 		return
 	}
-	if target := pkg.funcs[callee.Text]; target != nil {
+	if target := directCallTarget(e.Args[0], fn, visible); target != nil {
 		expected, actual := len(target.decl.Params), len(e.Args)-1
 		if expected != actual {
 			m.report(wrongArgumentCount(e.At, target.decl.Name.Text, expected, actual))

@@ -8,9 +8,10 @@ import (
 )
 
 type parameterContract struct {
-	slot int
-	kind string
-	enum *enumType
+	slot   int
+	kind   string
+	enum   *enumType
+	record *recordType
 }
 
 func knownContract(kind string) bool {
@@ -33,6 +34,12 @@ func checkReturnContract(fn *function, at token.Pos, value any) {
 		}
 		failReturnContract(fn, at, "ret", "got "+contractActual(value))
 	}
+	if fn.returnRecord != nil {
+		if matchesRecordContract(fn.returnRecord, value) {
+			return
+		}
+		failReturnContract(fn, at, "ret", "got "+contractActual(value))
+	}
 	got := contractKind(value)
 	if _, ok := value.(inputResult); ok {
 		got = "Result"
@@ -47,12 +54,16 @@ func checkReturnContract(fn *function, at token.Pos, value any) {
 }
 
 func failReturnContract(fn *function, at token.Pos, site, detail string) {
+	panic(returnContractDiagnostic(fn, at, site, detail))
+}
+
+func returnContractDiagnostic(fn *function, at token.Pos, site, detail string) *token.Diagnostic {
 	name := fn.decl.Name.Text
 	if recv := fn.decl.Receiver.Text; recv != "" {
 		name = recv + "::" + name
 	}
-	panic(&token.Diagnostic{At: at, Range: token.WordSpan(at, site), Code: token.ReturnContractMismatch,
-		Message: fmt.Sprintf("%s: return contract expects %s, %s", name, fn.decl.Return.Type.Text, detail)})
+	return &token.Diagnostic{At: at, Range: token.WordSpan(at, site), Code: token.ReturnContractMismatch,
+		Message: fmt.Sprintf("%s: return contract expects %s, %s", name, fn.decl.Return.Type.Text, detail)}
 }
 
 func contractKind(value any) string {
@@ -87,6 +98,10 @@ func (m *machine) checkContracts(fn *function, at token.Pos, args []any, argExpr
 			if v, ok := value.(*enumValue); ok && v.kind == c.enum {
 				continue
 			}
+		} else if c.record != nil {
+			if matchesRecordContract(c.record, value) {
+				continue
+			}
 		} else if got == c.kind {
 			continue
 		}
@@ -106,7 +121,15 @@ func (m *machine) checkContracts(fn *function, at token.Pos, args []any, argExpr
 	}
 }
 
+func matchesRecordContract(expected *recordType, value any) bool {
+	v, ok := value.(*recordValue)
+	return ok && v.kind == expected
+}
+
 func contractActual(value any) string {
+	if v, ok := value.(*recordValue); ok {
+		return v.kind.updateLabel()
+	}
 	if got := contractKind(value); got != "" {
 		return got
 	}

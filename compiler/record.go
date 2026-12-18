@@ -2,6 +2,7 @@ package compiler
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
@@ -10,12 +11,13 @@ import (
 // Each resolved declaration has its own identity, even across packages
 // that happen to declare identically named and shaped records.
 type recordType struct {
-	pkg        *module
-	name       token.Token
-	fields     []ast.Field
-	slots      map[string]int
-	methods    map[string]*function
-	fieldEnums map[int]*enumType
+	pkg          *module
+	name         token.Token
+	fields       []ast.Field
+	slots        map[string]int
+	methods      map[string]*function
+	fieldEnums   map[int]*enumType
+	fieldRecords map[int]*recordType
 }
 
 type recordValue struct {
@@ -260,7 +262,7 @@ func (m *machine) constructRecord(f *frame, e *ast.Expr) *recordValue {
 		value := m.eval(f, field.Args[0])
 		m.requireStorable(field.At, value)
 		if expected := plan.kind.fields[slot].Contract.Text; expected != "" {
-			if plan.kind.fieldEnums == nil {
+			if plan.kind.fieldEnums == nil && plan.kind.fieldRecords == nil {
 				if contractKind(value) != expected {
 					failFieldContract(plan.kind, field, expected, value)
 				}
@@ -377,6 +379,21 @@ func (m *machine) callMember(f *frame, e *ast.Expr) (any, *recordValue) {
 	return m.member(f, e, m.eval(f, e.Args[0]), true)
 }
 
+func recordContract(pkg *module, imports map[string]*module, name string) *recordType {
+	if alias, member, qualified := strings.Cut(name, "."); qualified {
+		if imported := imports[alias]; imported != nil && exported(member) {
+			return imported.records[member]
+		}
+		return nil
+	}
+	// A pre-existing record named Result remains constructible, but the
+	// unqualified built-in contract always retains its original meaning.
+	if knownReturnContract(name) {
+		return nil
+	}
+	return pkg.records[name]
+}
+
 func (m *machine) linkRecordContracts(pkg *module, decls []ast.Record, imports map[string]*module) {
 	for _, decl := range decls {
 		kind := pkg.records[decl.Name.Text]
@@ -393,8 +410,14 @@ func (m *machine) linkRecordContracts(pkg *module, decls []ast.Record, imports m
 					kind.fieldEnums = make(map[int]*enumType)
 				}
 				kind.fieldEnums[slot] = expected
+			} else if expected := recordContract(pkg, imports, name); expected != nil {
+				if kind.fieldRecords == nil {
+					kind.fieldRecords = make(map[int]*recordType)
+				}
+				kind.fieldRecords[slot] = expected
+				m.linkRecordContractUse(field.Contract, expected)
 			} else {
-				m.bindingError(field.Contract.At, "unknown field contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, or a declared enum", name)
+				m.bindingError(field.Contract.At, "unknown field contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, or a declared enum or record", name)
 			}
 		}
 	}
@@ -405,10 +428,57 @@ func recordFieldMatches(kind *recordType, slot int, value any) bool {
 		v, ok := value.(*enumValue)
 		return ok && v.kind == expected
 	}
+	if expected := kind.fieldRecords[slot]; expected != nil {
+		return matchesRecordContract(expected, value)
+	}
 	return contractKind(value) == kind.fields[slot].Contract.Text
 }
 
 func failFieldContract(kind *recordType, field *ast.Expr, expected string, value any) {
 	panic(&token.Diagnostic{At: field.At, Range: field.Range, Code: token.ContractMismatch,
 		Message: fmt.Sprintf("%s.%s expects %s, got %s", kind.name.Text, field.Text, expected, contractActual(value))})
+}
+
+// Required record-valued fields cannot form cycles: immutable records must
+// be fully initialized, and no named record contract accepts null. Imports
+// already form an acyclic graph, so a cycle would stay within this package.
+func (m *machine) rejectRequiredRecordCycles(pkg *module, files []*ast.Program) {
+	const (
+		visiting = 1
+		done     = 2
+	)
+	var marks map[*recordType]uint8
+	var visit func(*recordType)
+	visit = func(kind *recordType) {
+		marks[kind] = visiting
+		for i, field := range kind.fields {
+			next := kind.fieldRecords[i]
+			if next == nil || next.pkg != pkg {
+				continue
+			}
+			switch marks[next] {
+			case visiting:
+				m.report(&token.Diagnostic{At: field.Contract.At, Range: field.Contract.Span(), Code: token.ContractMismatch,
+					Message: fmt.Sprintf("required record-field cycle: %s.%s requires %s", kind.name.Text, field.Name.Text, next.name.Text)})
+			case 0:
+				if len(next.fieldRecords) != 0 {
+					visit(next)
+				}
+			}
+		}
+		marks[kind] = done
+	}
+	// Walk source order so the diagnosed cycle edge is deterministic.
+	for _, file := range files {
+		for _, decl := range file.Records {
+			kind := pkg.records[decl.Name.Text]
+			if kind == nil || len(kind.fieldRecords) == 0 || marks[kind] != 0 {
+				continue
+			}
+			if marks == nil {
+				marks = make(map[*recordType]uint8)
+			}
+			visit(kind)
+		}
+	}
 }
