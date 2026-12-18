@@ -173,11 +173,17 @@ func (s *scanner) next() error {
 		if s.peek(0) == '"' && s.peek(1) == '"' {
 			return s.multiline(p)
 		}
+		var hasByteEscape bool
 		for s.i < len(s.runes) && s.peek(0) != '\n' {
 			if s.take() == '"' {
 				value, err := strconv.Unquote(string(s.runes[i:s.i]))
 				if err != nil {
 					return &token.Diagnostic{At: p, Message: "invalid string escape"}
+				}
+				// Only byte escapes can turn already-valid source into invalid UTF-8.
+				// Check after decoding so consecutive byte escapes can form one rune.
+				if hasByteEscape && !utf8.ValidString(value) {
+					return &token.Diagnostic{At: p, Range: token.Between(p, s.pos.Point()), Code: token.Unexpected, Message: "string escapes must decode to valid UTF-8"}
 				}
 				s.emit(token.String, value, p)
 				return nil
@@ -186,7 +192,8 @@ func (s *scanner) next() error {
 				if s.i == len(s.runes) || s.peek(0) == '\n' {
 					break
 				}
-				s.take()
+				escape := s.take()
+				hasByteEscape = hasByteEscape || escape == 'x' || ('0' <= escape && escape <= '7')
 			}
 		}
 		return &token.Diagnostic{At: p, Message: "unterminated string"}
