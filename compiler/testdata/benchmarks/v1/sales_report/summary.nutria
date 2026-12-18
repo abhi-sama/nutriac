@@ -1,0 +1,7 @@
+pkg main
+
+import report
+
+fun Report(orders: List, adjustment: Int) {
+    ret {"orders": Len(orders), "total_cents": report.Total(orders) + adjustment}
+}

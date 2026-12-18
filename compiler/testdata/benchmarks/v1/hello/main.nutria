@@ -1,0 +1,15 @@
+pkg main
+
+import core/test
+
+fun Main() {
+    Println(greeting())
+}
+
+fun greeting() {
+    ret "Hello, Nutria!"
+}
+
+test "greeting uses the Nutria name" {
+    test.Equal(greeting(), "Hello, Nutria!")
+}
