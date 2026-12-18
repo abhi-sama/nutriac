@@ -1,10 +1,54 @@
 package compiler
 
 import (
+	"fmt"
 	"sort"
 
+	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
 )
+
+func (m *machine) listIndex(at token.Pos, span token.Span, key any, length int) int64 {
+	i, ok := key.(int64)
+	if !ok {
+		m.fail(at, "list index must be an integer")
+	}
+	checkListIndex(at, span, i, length)
+	return i
+}
+
+func checkListIndex(at token.Pos, span token.Span, i int64, length int) {
+	if i < 0 || i >= int64(length) {
+		listIndexBounds(at, span, i, length)
+	}
+}
+
+func listIndexBounds(at token.Pos, span token.Span, i int64, length int) {
+	panic(&token.Diagnostic{At: at, Range: span, Code: token.IndexBounds,
+		Message: fmt.Sprintf("list index %d out of bounds (length %d)", i, length)})
+}
+
+func (m *machine) assignListIndex(f *frame, s ast.Stmt, xs *list, key any) {
+	span := s.Target.Args[1].Range
+	i := m.listIndex(s.At, span, key, len(xs.items))
+	if xs.sorting != 0 {
+		m.fail(s.At, "cannot replace an item in the input list during sorting")
+	}
+	var value any
+	if s.Op == "" {
+		value = m.eval(f, s.Value)
+	} else {
+		current := xs.items[i]
+		m.step(s.At)
+		value = m.binary(s.At, s.Op, current, m.eval(f, s.Value))
+	}
+	// The RHS may resize this list through an alias. Recheck the same
+	// numeric slot against the current length before storing.
+	checkListIndex(s.At, span, i, len(xs.items))
+	m.requireStorable(s.At, value)
+	// Active traversal permits replacement: length and index order stay fixed.
+	xs.items[i] = value
+}
 
 func listModule() *module {
 	return &module{name: "list", native: map[string]builtin{

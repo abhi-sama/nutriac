@@ -335,8 +335,7 @@ func (m *machine) index(at token.Pos, keyExpr *ast.Expr, container, key any) any
 			m.fail(at, "list index must be an integer")
 		}
 		if i < 0 || i >= int64(len(v.items)) {
-			panic(&token.Diagnostic{At: at, Range: keyExpr.Range, Code: token.IndexBounds,
-				Message: fmt.Sprintf("list index %d out of bounds (length %d)", i, len(v.items))})
+			listIndexBounds(at, keyExpr.Range, i, len(v.items))
 		}
 		return v.items[i]
 	case string:

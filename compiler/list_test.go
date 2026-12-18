@@ -101,7 +101,6 @@ func TestListDiagnostics(t *testing.T) {
 		{"reverse missing argument", `list.Reverse()`, "", "list.Reverse expects one list"},
 		{"reverse extra argument", `list.Reverse([], [])`, "", "list.Reverse expects one list"},
 		{"reverse work bounded", `let xs = []; for i := 1..1000 { list.Append(xs, i) }; for j := 1..2000 { list.Reverse(xs) }`, "", "execution step limit exceeded"},
-		{"only dictionary indexed writes", `let xs = [1]; xs[0] = 2`, "", "requires a dictionary, got list"},
 		{"self reference", `let xs = []; list.Append(xs, xs); json.Dumps(xs)`, "", "cannot encode cyclic collection as JSON"},
 		{"mixed cycle", `let xs = []; let d = {"list":xs}; list.Append(xs, d); json.Dumps(d)`, "", "cannot encode cyclic collection as JSON"},
 		{"copy work bounded", `let xs = []; for i := 1..1000 { list.Append(xs, i) }; for j := 1..2000 { list.Slice(xs, 0, Len(xs)) }`, "", "execution step limit exceeded"},

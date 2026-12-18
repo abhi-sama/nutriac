@@ -812,6 +812,10 @@ func (m *machine) runBlock(f *frame, stmts []ast.Stmt, guard *ast.Expr) (any, fl
 		case "indexAssign":
 			container := m.eval(f, s.Target.Args[0])
 			key := m.eval(f, s.Target.Args[1])
+			if xs, ok := container.(*list); ok {
+				m.assignListIndex(f, s, xs, key)
+				break
+			}
 			if s.Op == "" {
 				m.assignIndex(s.At, container, key, m.eval(f, s.Value))
 			} else {

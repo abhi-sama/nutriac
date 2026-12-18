@@ -57,6 +57,12 @@ func benchParseSalesReport(b *testing.B) {
 
 func benchRunner(b *testing.B, program string) func(...any) any {
 	b.Helper()
+	run, _ := benchRunnerWithMachine(b, program)
+	return run
+}
+
+func benchRunnerWithMachine(b *testing.B, program string) (func(...any) any, *machine) {
+	b.Helper()
 	root := b.TempDir()
 	path := filepath.Join(root, "main.nutria")
 	if err := os.WriteFile(path, []byte(program), 0600); err != nil {
@@ -71,7 +77,7 @@ func benchRunner(b *testing.B, program string) func(...any) any {
 	return func(args ...any) any {
 		m.steps, m.written = 0, 0
 		return m.call(fn, at, args)
-	}
+	}, &m
 }
 
 func benchEvalLoopCalls(b *testing.B) {

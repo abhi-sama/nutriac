@@ -129,6 +129,11 @@ are exported. Lowercase functions are private. pub is reserved.
 
 `let name = expression` declares an initialized, reassignable local.
 The name is visible after its initializer, up to the end of its block.
+To group related declarations in a source block, write `let (`, then one
+`name = expression` per line, then `)`. These act like consecutive
+declarations in the same scope. Later initializers can use earlier names,
+and the names remain in scope after the closing parenthesis. The formatter
+keeps explicit groups and leaves separate declarations separate.
 Ordinary `=` updates a visible local, parameter, or loop binding in the
 current function. It cannot introduce a name or rebind a package symbol.
 An import alias cannot be shadowed by a local declaration, parameter,
@@ -150,19 +155,19 @@ See [Testing](testing.md) for fixtures, assertions, and command options.
 
 ### Compound assignment
 
-`+=`, `-=`, `*=`, `/=`, and `%=` update an existing local or dictionary
-entry using the rules of the corresponding binary operator. They are
+`+=`, `-=`, `*=`, `/=`, and `%=` update an existing local, list slot, or
+dictionary entry using the rules of the corresponding binary operator. They are
 statements, not expressions, and never declare names or insert keys.
 For example, `total += 1` increments a local, and `counts[word] += 1` updates
 a count that already exists. Use an ordinary indexed assignment with
 `dict.Get(counts, word, 0)` when the key might be new.
 
-For an indexed target, the dictionary and key are evaluated once, in that
-order. The current value is read before the right-hand side runs. A missing
-key stops the assignment before the right-hand side runs; if evaluating the
-right-hand side or applying the operator fails, no new value is written by
-the assignment. Other effects that already happened are not rolled back.
-Updating existing dictionary entries remains allowed during iteration.
+For an indexed target, the collection and index or key are evaluated once,
+in that order. The old value is read before the right-hand side runs. An
+invalid list index or missing dictionary key stops before the right-hand
+side runs. A list index must still be valid when the replacement is written.
+If the assignment fails, it writes no new value. Other effects that already
+happened are not rolled back.
 
 ## Command-line arguments and failure
 
@@ -339,7 +344,14 @@ including through an alias. `list.Slice(xs, start, end)` makes an
 independent, shallow copy using integer bounds
 `0 <= start <= end <= Len(xs)`. The end is excluded; equal bounds
 yield an empty list. Nested objects stay shared. Copying entries counts
-against the execution budget. Indexed writes still apply only to dictionaries.
+against the execution budget.
+
+`xs[i] = value` replaces an existing slot in place. An index equal to the
+length fails instead of appending. The slot must exist both before the
+right-hand side runs and when the new value is stored. Aliases see replacements. Replacing a slot
+during iteration is allowed: the loop sees the updated value if it has not
+yet visited that slot. Replacing a slot of the input list during
+`list.Sorted` is an error.
 
 `list.Pop(xs)` removes and returns the last item in place. It takes one
 list, does not shift or copy the remaining items, and stops at the call

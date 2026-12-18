@@ -83,7 +83,7 @@ func TestCompoundDiagnostics(t *testing.T) {
 		column                        int
 	}{
 		{"missing key blocks RHS", `d["missing"] += rhs()`, "missing dictionary key", "start\n", 18},
-		{"list target blocks RHS", `xs[0] += rhs()`, "requires a dictionary", "start\n", 11},
+		{"invalid list index blocks RHS", `xs[1] += rhs()`, "list index 1 out of bounds", "start\n", 11},
 		{"bad key blocks RHS", `d[1.5] += rhs()`, "dictionary keys", "start\n", 12},
 		{"undeclared local fails before running", "oops += rhs()", "undeclared local", "", 5},
 		{"discard fails before running", "_ += rhs()", "discard _", "", 5},
