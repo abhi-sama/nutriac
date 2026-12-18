@@ -3,6 +3,18 @@
 Nutria is dynamically typed. These checks catch specific failures; they
 are not a substitute for a static type system or a sandbox for hostile code.
 
+## Host access by runtime
+
+| Capability | Native CLI | Embedded in Go | Browser Playground |
+| --- | --- | --- | --- |
+| Read data files | Exact-file `--allow-read=PATH` grants | Host supplies a restricted `ReadFS` | Only files supplied to the Playground's virtual filesystem |
+| Create files | No file-create grant | `text.TryCreate` with host-supplied `CreateFS` | No script file creation |
+| HTTPS JSON | `--allow-net=HOST` or `--allow-net=all` | Exact host names in `HTTPSHosts` | No live network access |
+| Host environment | Exact-name `--allow-env=NAME` grants | Not exposed by the embedding API | Not available |
+
+Native source and local imports are loaded separately from runtime data.
+The interpreter has no subprocess execution API.
+
 ## Glob matching
 
 `glob.Compile(pattern)` and `glob.TryCompile(pattern)` compile a pattern
@@ -114,15 +126,16 @@ loaded for that invocation. Files are read in lexical filename order.
 A package begins with pkg and a name matching [a-z][a-z0-9_]*.
 Each directory contains one package; an executable package is named main
 and has exactly one Main function with no parameters. Duplicate functions
-and parameters are errors. Top-level declarations are imports and functions;
-there is no global initialization or implicit execution on import.
+and parameters are errors. Alongside imports and functions, a package can
+declare records, enums, methods, and tests. There is no global initialization
+or implicit execution on import.
 
 Imports come after the package line, before functions. Use import helper,
 import enc/json, import helper as H, a quoted path, or grouped imports in
 parentheses. Import aliases are file-scoped. Named local paths resolve
 below the entry file's directory, not against the caller's working directory.
-enc/json, collections/dict, collections/list, collections/set, core/result, io/text, os/cli, core/test, math, random, regex, and strconv are reserved
-built-in packages. Absolute paths, parent
+Standard package paths such as `enc/json`, `io/text`, and `net/http` are reserved;
+see the [standard library reference](https://nutrialang.org/ref/stdlib/) for API guides. Absolute paths, parent
 segments, imports escaping the program root, and cycles are rejected.
 Package-level functions whose names begin with an uppercase Unicode letter
 are exported. Lowercase functions are private. pub is reserved.
@@ -439,9 +452,9 @@ arguments with spaces and ends with a newline. Len takes a string, list,
 dictionary, or set. enc/json provides Load (relative file path), Loads
 (string), and Dumps (deterministic JSON with sorted object keys). JSON
 objects use string keys, reject duplicates, and preserve input member
-order for iteration. json.Load rejects paths resolving outside the entry
-directory. There is no command execution. Native HTTPS requires an explicit
-host grant; see [HTTPS](#https-json).
+order for iteration. On the native CLI, `json.Load` follows the same exact-file
+[grants](#read-granted-files-in-native-scripts) as text reads. Go hosts supply
+a restricted filesystem instead.
 JSON output rejects cyclic collections; sharing a nested object without
 a cycle remains valid.
 
@@ -459,8 +472,8 @@ Wrong arguments, unsafe paths (including unverifiable symbolic links),
 and file-size, JSON depth, or execution limits still stop the run.
 This is opt-in file input recovery, not general exception handling.
 
-The experimental result-only `match` statement evaluates its operand once
-and runs exactly one arm:
+The `ok`/`err` form of `match` evaluates its Result once and runs exactly
+one arm:
 
 ```nutria
 match json.TryLoad(path) {
@@ -476,8 +489,9 @@ An `ok` arm also handles a successful null value. A non-result operand
 is a runtime error; fatal diagnostics from evaluating the operand propagate
 without entering either arm. Control flow inside an arm works as in an
 `if` block. `match` is a reserved keyword; `ok` and `err` are arm
-labels only in that context. There is no match expression or general
-pattern matching. The `result.*` helpers remain supported.
+labels only in that context. Other statement forms support value, enum,
+and restricted tuple cases; see the [language spec](spec.md). There is no
+match expression. The `result.*` helpers remain supported.
 
 A bare expression statement cannot silently discard a Result: either
 variant stops with N3029 at the statement. Use `match` to handle both
@@ -539,7 +553,20 @@ can leave already-emitted output on stdout; scripts are not transactions.
 
 ## HTTPS JSON
 
-See [HTTPS JSON](network.md) for `net/http.TryGetJSON` and per-run network grants.
+Import `net/http` and use `http.TryGetJSON(url)`. Native CLI scripts need
+`--allow-net`; embedded runs need exact host names in `HTTPSHosts`. The
+Playground has no live HTTPS. See [HTTPS JSON](network.md) for constraints,
+Result codes, and offline fixtures.
+
+## Create new text files in Go embedding
+
+`text.TryCreate(path, contents)` requires a trusted `CreateFS` adapter
+supplied by the Go host. It takes a relative slash path and up to 1 MiB of
+valid UTF-8 text. The adapter must enforce containment and create a complete
+new file without overwriting or appending; an existing file returns
+`err("already_exists", message)`. A missing grant is fatal. A later failure
+does not roll back a successful creation. Neither the standalone CLI nor
+the Playground has a create grant.
 
 ## Local closures
 

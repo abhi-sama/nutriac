@@ -14,6 +14,10 @@ environment proxies or follow redirects. REPL, tests and WebAssembly have
 no live networking. The [example](../../examples/https_json) has a bundled
 JSON response for offline runs.
 
+When embedding Nutria in Go, populate `RunOptions.HTTPSHosts` with exact host
+names. The default is no access, and embedding does not accept `all`.
+The same HTTPS destination and response limits apply.
+
 The request, including body transfer, has a 10-second deadline, and the
 decoded HTTP body may not exceed 1 MiB. No partial result is returned.
 
