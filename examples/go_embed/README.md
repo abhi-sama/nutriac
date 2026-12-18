@@ -18,7 +18,7 @@ agent would supply the source and arguments to the host, never the grants.
   `text.Load`, `text.TryLoad`, `text.Lines`, `text.TryLines`, `json.Load`
   and `json.TryLoad`. No grant stops at the call site. An omitted file on a
   granted filesystem is ordinary `not_found`, with no host fallback. The
-  prototype does not expose directory listing or creation. Do not use plain
+  read grant does not expose directory listing or grant creation. Do not use plain
   `os.DirFS` as a containment boundary for storage with untrusted symlinks.
 - **Create:** Only `text.TryCreate(path, contents)` can create files, and only
   with `CreateFS`. It returns `ok(true)` or a recoverable `err` (for example,

@@ -434,8 +434,9 @@ own iteration. An empty string yields nothing.
 Dictionaries iterate in insertion order. A missing key or duplicate literal key is an error.
 Sets keep first-insertion order and collapse duplicate members. Dictionary
 keys and set members are integers, strings, or booleans. The empty braces
-literal is an empty dictionary. Indexed assignment is supported only on
-dictionaries: `d[k] = v` evaluates the receiver, key, and value once, in
+literal is an empty dictionary. Indexed assignment updates an existing list
+slot or a dictionary entry. For dictionaries, `d[k] = v` evaluates the
+receiver, key, and value once, in
 that order, then updates the dictionary. A new key is appended; replacing a
 value does not move the key. Assignments and function calls share dictionary
 objects, not copies. During a loop over a dictionary, existing values may be
@@ -708,7 +709,8 @@ literal braces in the formatted result.
 
 The formatter preserves the literal body and its closing margin. Malformed
 multiline delimiters or indentation produce `N1002`. Multiline literals work
-in source files; the single-line REPL does not accept them. See the
+in source files and in the interactive terminal REPL. Piped REPL input
+is evaluated line by line and does not accept them. See the
 [runnable prompt example](../../examples/multiline_prompt).
 
 ### Formatting values as text
