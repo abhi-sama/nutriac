@@ -60,6 +60,12 @@ func literalOperandType(e *ast.Expr) (string, bool) {
 	return "", false
 }
 
+func (m *machine) checkBooleanLiteral(e *ast.Expr) {
+	if kind, known := literalOperandType(e); known && kind != "boolean" {
+		m.report(expectedBoolean(e.At, kind))
+	}
+}
+
 func (m *machine) checkLiteralArithmetic(e *ast.Expr) {
 	if e.Kind != "binary" || !arithmeticOperator(e.Text) {
 		return

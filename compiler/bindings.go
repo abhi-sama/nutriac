@@ -382,6 +382,9 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			bind(name, bindings)
 		}
 		checkExpr(guard)
+		if checkValueFacts && guard != nil {
+			m.checkBooleanLiteral(guard)
+		}
 		for _, s := range stmts {
 			if stop() {
 				break
@@ -415,6 +418,9 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				loopDepth++
 			}
 			kindOfValue := checkExpr(s.Value)
+			if checkValueFacts && (s.Kind == "if" || s.Kind == "forCondition") && s.Value != nil {
+				m.checkBooleanLiteral(s.Value)
+			}
 			if s.Kind == "forCondition" {
 				loopDepth--
 			}

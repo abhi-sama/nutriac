@@ -95,10 +95,15 @@ func typeName(v any) string {
 func (m *machine) boolean(at token.Pos, v any) bool {
 	b, ok := v.(bool)
 	if !ok {
-		m.fail(at, "expected boolean, got %s", typeName(v))
+		panic(expectedBoolean(at, typeName(v)))
 	}
 	return b
 }
+func expectedBoolean(at token.Pos, got string) *token.Diagnostic {
+	return &token.Diagnostic{At: at, Range: token.Between(at, at.Point()), Code: token.InvalidValueType,
+		Message: fmt.Sprintf("expected boolean, got %s", got)}
+}
+
 func (m *machine) key(at token.Pos, v any) any {
 	switch v.(type) {
 	case string, int64, bool:

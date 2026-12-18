@@ -75,12 +75,11 @@ rec Box { x }
 Box::Plus(self, n) { ret self.x + n }
 fun Main() { let b = Box { x: 1 }; b.Plus() }
 `)
-	if got := Check(entry, nil).Diagnostics; len(got) != 0 {
-		t.Fatalf("unexpected method preflight diagnostic: %v", got)
-	}
+	got := Check(entry, nil).Diagnostics
 	var d *token.Diagnostic
 	if err := Run(entry, io.Discard); !errors.As(err, &d) ||
-		d.Code != token.ArgumentCount || d.Message != "Plus expects 1 arguments, got 0" {
+		d.Code != token.ArgumentCount || d.Message != "Plus expects 1 arguments, got 0" ||
+		len(got) != 1 || got[0].Code != d.Code || got[0].Range != d.Range {
 		t.Fatalf("unexpected method count diagnostic: %v", err)
 	}
 }

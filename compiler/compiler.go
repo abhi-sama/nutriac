@@ -230,7 +230,9 @@ func (m *machine) mainEntry(pkg *module, at token.Pos) *function {
 		m.fail(at, "entry package needs exactly one Main function")
 	}
 	if len(entry.decl.Params) != 0 {
-		m.fail(entry.decl.Name.At, "Main must take no arguments")
+		m.report(&token.Diagnostic{At: entry.decl.Name.At, Range: entry.decl.Name.Span(), Code: token.ArgumentCount,
+			Message: "Main must take no arguments"})
+		return nil
 	}
 	if contract := entry.decl.Return; contract != nil {
 		m.report(&token.Diagnostic{
@@ -886,7 +888,7 @@ func (m *machine) runBlock(f *frame, stmts []ast.Stmt, guard *ast.Expr) (any, fl
 			}
 		case "if":
 			body := s.Else
-			if m.boolean(s.At, m.eval(f, s.Value)) {
+			if m.boolean(s.Value.At, m.eval(f, s.Value)) {
 				body = s.Body
 			}
 			if value, signal := m.block(f, body, nil); signal != flowNext {
@@ -1302,7 +1304,7 @@ var core = map[string]builtin{
 	},
 	"Len": func(m *machine, at token.Pos, args []any) any {
 		if len(args) != 1 {
-			m.fail(at, "Len expects one argument")
+			panic(wrongArgumentCount(at, "Len", 1, len(args)))
 		}
 		switch v := args[0].(type) {
 		case string:
@@ -1312,8 +1314,7 @@ var core = map[string]builtin{
 		case *ordered:
 			return int64(len(v.keys))
 		}
-		m.fail(at, "Len expects a string, list, dictionary, or set")
-		return nil
+		panic(invalidLenType(at))
 	},
 }
 

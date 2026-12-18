@@ -70,17 +70,16 @@ fun Main() {
 }
 `)
 	d := Check(p, nil).Diagnostics
-	var found int
+	var memberLines []int32
 	for _, e := range d {
 		if e.Code == token.UnknownRecordMember {
-			found++
-			if e.Range[0] != 6 {
-				t.Fatalf("wrong location or cascading error: %+v", e)
-			}
+			memberLines = append(memberLines, e.Range[0])
 		}
 	}
-	if found != 1 {
-		t.Fatalf("expected one member error, got %v", d)
+	// Only p.y before reassignment and the bad literal field are errors.
+	// The invalid literal must not cause a second member error at alsoMissing.
+	if len(memberLines) != 2 || memberLines[0] != 6 || memberLines[1] != 9 {
+		t.Fatalf("wrong member locations or cascading error: %v", d)
 	}
 }
 
