@@ -26,7 +26,7 @@ Numeric literals use ASCII decimal digits. Floats have a fractional part, a deci
 
 ### String literals
 
-An ordinary string uses double quotes with Go-style escapes; physical line breaks are not allowed in that form. A raw multiline string uses three double quotes and consumes whole content lines until the closing delimiter.
+An ordinary string uses double quotes with Go-style escapes; physical line breaks are not allowed in that form. The decoded string must be valid UTF-8. Byte escapes can form a multibyte code point together, but cannot produce an invalid string. A raw multiline string uses three double quotes and consumes whole content lines until the closing delimiter.
 
 ```ebnf
 RawMultiline = TripleQuote { HorizontalSpace } LF

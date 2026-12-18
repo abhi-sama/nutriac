@@ -16,15 +16,10 @@ fun equal(a, b) {
     }
 }
 fun Main() {
-    for s := ["", "ASCII", "éa🙂", "é", "👩‍💻", "a\xffb", "�"] {
+    for s := ["", "ASCII", "éa🙂", "é", "👩‍💻", "a\xc3\xa9b", "�"] {
         let rebuilt = ""
         let count = 0
         let expected = json.Dumps(s)
-        // Invalid bytes in a string literal become replacement code points,
-        // just like indexing the same string.
-        if s == "a\xffb" {
-            expected = json.Dumps("a�b")
-        }
         for i, ch := s {
             equal(i, count)
             equal(ch, s[i])
@@ -41,6 +36,9 @@ fun Main() {
         equal(oneBinding, rebuilt)
         Println(count)
     }
+    let decoded = json.Loads(json.Dumps({"\xc3\xa9": 1, "�": 2}))
+    equal(decoded["é"], 1)
+    equal(decoded["�"], 2)
 }
 `)
 	var out bytes.Buffer
