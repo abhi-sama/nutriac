@@ -14,6 +14,11 @@ func wrongArgumentCount(at token.Pos, name string, expected, actual int) *token.
 	}
 }
 
+func invalidLenType(at token.Pos) *token.Diagnostic {
+	return &token.Diagnostic{At: at, Range: token.WordSpan(at, "("), Code: token.InvalidValueType,
+		Message: "Len expects a string, list, dictionary, or set"}
+}
+
 // A native builtin or a function stored in a local has no known declaration.
 func directCallTarget(callee *ast.Expr, fn *function, visible map[string]token.Pos) *function {
 	var pkg *module
@@ -49,6 +54,21 @@ func (m *machine) checkCallArity(e *ast.Expr, fn *function, visible map[string]t
 		expected, actual := len(target.decl.Params), len(e.Args)-1
 		if expected != actual {
 			m.report(wrongArgumentCount(e.At, target.decl.Name.Text, expected, actual))
+		}
+	} else if callee := e.Args[0]; callee.Kind == "identifier" && callee.Text == "Len" {
+		// Do not infer arity for aliases or mistake a shadowing binding
+		// (even an unresolved or ambiguous declaration) for the builtin.
+		if _, local := visible[callee.Text]; !local && fn.imports[callee.Text] == nil &&
+			!fn.ambiguousImports[callee.Text] && !fn.pkg.partial && !fn.pkg.ambiguous[callee.Text] {
+			if len(e.Args) != 2 {
+				m.report(wrongArgumentCount(e.At, "Len", 1, len(e.Args)-1))
+			} else if kind, known := literalOperandType(e.Args[1]); known {
+				switch kind {
+				case "string", "list", "dictionary", "set":
+				default:
+					m.report(invalidLenType(e.At))
+				}
+			}
 		}
 	}
 	return target

@@ -36,6 +36,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N2006 | Invalid enum declaration or reference, incomplete enum match, or cross-enum equality |
 | N2007 | A test block tries to return a value |
 | N2008 | The entry function `Main` declares a return contract or tries to return a value |
+| N2009 | A record literal omits a required field or repeats a field |
 | N3001 | Argument contract mismatch |
 | N3002 | Index out of bounds |
 | N3008 | Invalid random-number call or system entropy unavailable |
@@ -45,12 +46,13 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N3012 | Invalid text join arguments, item type, or output limit |
 | N3013 | Standard input is unavailable, already in use, or could not supply the requested line |
 | N3024 | Native script data read denied or unsupported |
-| N3025 | Wrong argument count for a Nutria function or method |
+| N3025 | Wrong argument count for a Nutria function, method, or checked builtin |
 | N3026 | Record has no such field or method |
 | N3027 | Arithmetic operator does not accept these operand types |
 | N3028 | Return contract mismatch or missing return value |
 | N3029 | Result discarded by a bare expression statement |
 | N3030 | A record update base does not belong to the named record declaration |
+| N3031 | A condition, Boolean operator, or `Len` receives an unsupported value type |
 | N4001 | Program reported failure with `cli.Fail` |
 | N5002 | An HTTP call has no fixture for that exact URL in the current test |
 | N0000 | Other error without a dedicated code yet |

@@ -147,12 +147,14 @@ func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *defini
 	for i, field := range fields {
 		slot, ok := kind.slots[field.Text]
 		if !ok {
-			m.bindingError(field.At, "%s has no field %s", kind.name.Text, field.Text)
+			m.report(&token.Diagnostic{At: field.At, Range: token.WordSpan(field.At, field.Text), Code: token.UnknownRecordMember,
+				Message: fmt.Sprintf("%s has no field %s", kind.name.Text, field.Text)})
 			valid = false
 			continue
 		}
 		if seen[slot] {
-			m.bindingError(field.At, "duplicate field %s.%s", kind.name.Text, field.Text)
+			m.report(&token.Diagnostic{At: field.At, Range: token.WordSpan(field.At, field.Text), Code: token.InvalidRecordFields,
+				Message: fmt.Sprintf("duplicate field %s.%s", kind.name.Text, field.Text)})
 			valid = false
 			continue
 		}
@@ -168,7 +170,8 @@ func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *defini
 				break
 			}
 			if !seen[i] {
-				m.bindingError(target.At, "%s requires field %s", kind.name.Text, field.Name.Text)
+				m.report(&token.Diagnostic{At: target.At, Range: token.WordSpan(target.At, target.Text), Code: token.InvalidRecordFields,
+					Message: fmt.Sprintf("%s requires field %s", kind.name.Text, field.Name.Text)})
 				valid = false
 			}
 		}

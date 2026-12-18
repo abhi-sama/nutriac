@@ -102,6 +102,9 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 					offset = 1 // the declared self parameter is already the receiver
 				}
 			}
+			if target != nil && offset != 0 && len(target.decl.Params) != len(e.Args) {
+				m.report(wrongArgumentCount(e.At, target.decl.Name.Text, len(target.decl.Params)-offset, len(e.Args)-1))
+			}
 			if target != nil && len(target.decl.Params) == len(e.Args)-1+offset {
 				for _, c := range target.contracts {
 					want := nominalProof{record: c.record, enum: c.enum}
