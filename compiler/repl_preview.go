@@ -27,9 +27,9 @@ type replPreview struct {
 	path [replPreviewDepth]any
 }
 
-func (m *machine) writeREPLPreview(at token.Pos, v any) {
+func (m *machine) writeREPLPreview(at token.Pos, v any, marker string) {
 	p := replPreview{m: m, at: at, left: replPreviewNodes}
-	p.b.WriteString("=> ")
+	p.b.WriteString(marker)
 	p.value(v, 0)
 	p.b.WriteByte('\n')
 	m.step(at) // account for the terminating newline, as before

@@ -22,7 +22,7 @@ func TestREPLPreviewValueTypes(t *testing.T) {
 	dict.put("tuple", &tupleValue{items: []any{1.0, "1"}})
 	var out bytes.Buffer
 	m := machine{out: &out}
-	m.writeREPLPreview(token.Pos{}, dict)
+	m.writeREPLPreview(token.Pos{}, dict, "=> ")
 	const want = "=> {\"point\": Point { x: 3, y: 4 }, \"kind\": Event.Retry, \"tuple\": (1.0, \"1\")}\n"
 	if got := out.String(); got != want {
 		t.Fatalf("preview = %q, want %q", got, want)
@@ -66,7 +66,7 @@ func TestREPLPreviewBoundaries(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			out.Reset()
 			m := machine{out: &out}
-			m.writeREPLPreview(token.Pos{}, tc.v)
+			m.writeREPLPreview(token.Pos{}, tc.v, "=> ")
 			got := out.String()
 			if tc.want != "" {
 				if got != "=> "+tc.want {
@@ -93,7 +93,7 @@ func BenchmarkREPLPreviewLargeList(b *testing.B) {
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				m := machine{out: io.Discard}
-				m.writeREPLPreview(token.Pos{}, v)
+				m.writeREPLPreview(token.Pos{}, v, "=> ")
 			}
 		})
 	}
