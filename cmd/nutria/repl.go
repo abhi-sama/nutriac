@@ -90,6 +90,10 @@ func runREPLLoop(root string, readLine func() (string, error), stdout, stderr io
 		report(err)
 		return 1
 	}
+	eval := session.Eval
+	if prompt {
+		eval = session.EvalInteractive
+	}
 	for {
 		if prompt {
 			if err = view.finishLine(); err == nil {
@@ -116,7 +120,7 @@ func runREPLLoop(root string, readLine func() (string, error), stdout, stderr io
 			return 0
 		}
 		if line != "" {
-			if err = session.Eval(line); err != nil {
+			if err = eval(line); err != nil {
 				if prompt {
 					_ = view.finishLine()
 				}

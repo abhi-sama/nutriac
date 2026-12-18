@@ -92,7 +92,17 @@ func standardModule(path string) *module {
 // Eval executes one line. Ordinary diagnostics leave completed effects in
 // place and permit the next input. Each line gets fresh execution/output
 // limits; the retained-value limit applies to the whole session.
-func (r *REPL) Eval(src string) (err error) {
+func (r *REPL) Eval(src string) error {
+	return r.eval(src, false)
+}
+
+// EvalInteractive uses the same evaluation rules as Eval but marks an
+// expression preview so that it is distinct from explicit program output.
+func (r *REPL) EvalInteractive(src string) error {
+	return r.eval(src, true)
+}
+
+func (r *REPL) eval(src string, interactive bool) (err error) {
 	if r.closed {
 		return ErrREPLStateLimit
 	}
@@ -204,8 +214,7 @@ func (r *REPL) Eval(src string) (err error) {
 	if value == nil && m.written > 0 {
 		return nil
 	}
-	m.writeValue(stmt.At, value, true)
-	m.write(stmt.At, "\n")
+	m.writeREPLPreview(stmt.At, value, interactive)
 	return nil
 }
 

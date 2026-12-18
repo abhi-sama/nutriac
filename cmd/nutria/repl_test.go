@@ -124,7 +124,17 @@ func TestREPLPromptDoesNotRunIntoPrint(t *testing.T) {
 	var out, stderr bytes.Buffer
 	in := strings.NewReader("Print(\"hello\")\n12\n:quit\n")
 	code := runREPLFrom(t.TempDir(), in, &out, &stderr, "text", false, true)
-	if code != 0 || out.String() != "nutria> hello\nnutria> 12\nnutria> " || stderr.Len() != 0 {
+	if code != 0 || out.String() != "nutria> hello\nnutria> => 12\nnutria> " || stderr.Len() != 0 {
 		t.Fatalf("code %d: stdout %q, stderr %q", code, out.String(), stderr.String())
+	}
+}
+
+func TestREPLPreviewLeaveValuesAndExplicitOutputUnchanged(t *testing.T) {
+	var out, stderr bytes.Buffer
+	input := "let xs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]\nxs\nLen(xs)\nPrintln(xs)\n:quit\n"
+	want := "nutria> nutria> => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, ...]\nnutria> => 13\nnutria> [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]\nnutria> "
+	if code := runREPLFrom(t.TempDir(), strings.NewReader(input), &out, &stderr, "text", false, true); code != 0 ||
+		out.String() != want || stderr.Len() != 0 {
+		t.Fatalf("code %d, stdout %q, stderr %q; want %q", code, out.String(), stderr.String(), want)
 	}
 }
