@@ -50,6 +50,22 @@ WARN||request timed out|
 
 ## Run it locally
 
+### Homebrew
+
+Install with the [Nutria tap](https://github.com/nutria-lang/brew) on macOS or
+Linux (ARM64 and x86-64):
+
+```sh
+brew tap nutria-lang/brew https://github.com/nutria-lang/brew
+brew install nutria-lang/brew/nutria
+nutria --help
+```
+
+Use the fully qualified name on first install to trust only the Nutria formula.
+Afterward, `brew upgrade nutria` works when the name is unambiguous.
+
+### Standalone download
+
 Download the [latest release](https://github.com/nutria-lang/nutriac/releases/latest)
 for macOS or Linux, then unpack it. The archive includes a standalone binary and
 the license. Download the source archive separately for the examples.
@@ -58,7 +74,7 @@ No Go installation is needed.
 From the unpacked directory:
 
 ```sh
-curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.35.0.tar.gz -o source.tar.gz
+curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.38.0.tar.gz -o source.tar.gz
 mkdir -p nutriac-source && tar -xzf source.tar.gz -C nutriac-source --strip-components=1
 ./nutria nutriac-source/examples/log_cleanup/main.nutria
 ./nutria test nutriac-source/examples/log_cleanup/main.nutria
