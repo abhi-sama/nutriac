@@ -1,51 +1,32 @@
 # Nutria performance benchmarks
 
-The interpreter baseline is commit [0f35644](https://github.com/nutria-lang/nutriac/commit/0f35644911096d364b2eec96d207c9ad52624c30).
-The first snapshot measured the interpreter without changing its source.
+## Previously measured workloads
 
-## First measurement (2026-12-06 UTC)
-
-Apple Silicon: Apple M1; macOS 26.7.3; go version go1.27.4 darwin/arm64.
-Seven samples per workload, 250 ms target per sample, one Go execution
-slot (GOMAXPROCS=1), CGO disabled. These are warm-process or warm-filesystem measurements,
-not cold disk or battery/performance-mode characterizations. Range is the
-observed sample min/max, not a confidence interval. The original samples
-are in [baseline-0f35644.txt](baseline-0f35644.txt).
-
-| Workload | Median per operation | Sample range | Median bytes allocated/op | Median allocations/op |
+| Workload | Previous median | This run median | Allocations/op, previous → this run | Bytes allocated/op, previous → this run |
 | --- | ---: | ---: | ---: | ---: |
-| ParseSalesReport | 24.3 µs | 24.1 µs–25.7 µs | 52,480 | 433 |
-| EvalLoopCalls | 648.1 µs | 626.5 µs–772.9 µs | 717,264 | 8,610 |
-| EvalWordCount1001 | 738.2 µs | 730.6 µs–805.1 µs | 586,616 | 3,789 |
-| EvalRankRows1024 | 12.10 ms | 11.87 ms–12.90 ms | 6,087,248 | 114,506 |
-| RunSalesReport | 174.7 µs | 171.9 µs–177.0 µs | 79,604 | 756 |
-| CLIHello | 3.26 ms | 3.22 ms–3.46 ms | – | – |
+| ParseSalesReport (fixture changed) | 24.32 µs | 86.60 µs | 433 → 961 | 52,480 → 105,576 |
+| EvalLoopCalls | 648.13 µs | 400.99 µs | 8,610 → 2,605 | 717,264 → 20,856 |
+| EvalWordCount1001 | 738.24 µs | 761.24 µs | 3,789 → 35 | 586,616 → 195,576 |
+| EvalRankRows1024 | 12.10 ms | 8.45 ms | 114,506 → 6 | 6,087,248 → 18,584 |
+| RunSalesReport (fixture changed) | 174.75 µs | 361.32 µs | 756 → 1,296 | 79,604 → 140,742 |
+| CLIHello | 3.26 ms | 8.98 ms | – | – |
 
-## Second measurement (2026-12-18 UTC)
+The loop and sort were faster in this run and allocated less. Word count
+allocated far less, but its median time was slightly higher. The two
+sales-report rows use changed source fixtures, so they do not measure
+an interpreter regression. CLIHello includes process startup and output
+capture; it was slower in this snapshot, but this comparison does not
+identify why.
 
-Measured on [286b2b4](https://github.com/nutria-lang/nutriac/commit/286b2b4a8a87ca9e7af4c28cfd91c27f2cc11bea)
-(main after PR #24), on an Apple M1 with macOS 26.7.3 and Go 1.27.4
-(darwin/arm64). Same sample settings as above: seven samples per workload,
-250 ms target, one Go execution slot, CGO disabled. See the
-[raw samples](snapshot-286b2b4.txt).
+## First measured in this run
 
-| Workload | Median per operation | Sample range | Median bytes allocated/op | Median allocations/op |
-| --- | ---: | ---: | ---: | ---: |
-| ParseSalesReport | 86.60 µs | 85.24–87.20 µs | 105,576 | 961 |
-| EvalLoopCalls | 400.99 µs | 391.89–589.02 µs | 20,856 | 2,605 |
-| EvalFractal128 | 3.61 ms | 3.58–3.72 ms | 146,616 | 8,777 |
-| EvalWordCount1001 | 761.24 µs | 747.61–779.97 µs | 195,576 | 35 |
-| StreamGlobFilter25000 | 35.93 ms | 35.35–36.53 ms | 713,923 | 25,376 |
-| EvalRankRows1024 | 8.45 ms | 8.45–8.47 ms | 18,584 | 6 |
-| RunSalesReport | 361.32 µs | 351.04–364.42 µs | 140,742 | 1,296 |
-| CLIHello | 8.98 ms | 8.59–9.32 ms | – | – |
-| Enum state machine (TupleMatch) | 4.64 ms | 4.51–12.80 ms | 1,252,817 | 17,857 |
+These workloads have no result in the previous snapshot.
 
-This is a snapshot, not a matched before/after trial. In particular,
-the sales-report source fixture changed since the first measurement,
-so the two sales-report rows cannot isolate interpreter speed. Keep the
-observed ranges in view: the state-machine wall times varied while billed
-steps and allocations per operation stayed constant.
+| Workload | Median per operation | Observed time range | Median allocations/op | Median bytes allocated/op | Billed steps/op |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| EvalFractal128 | 3.61 ms | 3.58–3.72 ms | 8,777 | 146,616 | – |
+| StreamGlobFilter25000 | 35.93 ms | 35.35–36.53 ms | 25,376 | 713,923 | – |
+| Enum state machine (TupleMatch) | 4.64 ms | 4.51–12.80 ms | 17,857 | 1,252,817 | 101,825 |
 
 The **enum state machine** measures warm execution of a real Nutria
 program: 14 states × 5 enum events × 40 passes = 2,800 transitions per
@@ -64,6 +45,21 @@ GOMAXPROCS=1 CGO_ENABLED=0 go test ./compiler -run '^$' \
   -bench '^BenchmarkTupleMatchStateMachine$/^TupleMatch$' \
   -benchtime=250ms -count=7 -cpu=1
 ```
+
+## Measurement details
+
+- **Previous run (2026-12-06 UTC):**
+  [0f35644](https://github.com/nutria-lang/nutriac/commit/0f35644911096d364b2eec96d207c9ad52624c30),
+  [raw samples and ranges](baseline-0f35644.txt).
+- **This run (2026-12-18 UTC):**
+  [286b2b4](https://github.com/nutria-lang/nutriac/commit/286b2b4a8a87ca9e7af4c28cfd91c27f2cc11bea),
+  [raw samples and ranges](snapshot-286b2b4.txt).
+
+Both runs used an Apple M1, macOS 26.7.3, Go 1.27.4 (darwin/arm64),
+seven samples per workload, a 250 ms sample target, one Go execution
+slot, and CGO disabled. Ranges are observed minima and maxima, not
+confidence intervals. These are separate historical snapshots, not an
+interleaved before/after trial of a single change.
 
 ## What is measured
 
