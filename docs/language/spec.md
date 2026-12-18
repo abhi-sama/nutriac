@@ -1,6 +1,9 @@
 # The Nutria Language Specification
 
-**Language version: v0.37.0.** This reference describes the released language, not planned features. The [Quickstart](https://nutrialang.org/quickstart/) teaches the first program, and [Effective Nutria](https://nutrialang.org/effective-nutria/) covers idioms. The [runtime reference](runtime.md) covers library functions and resource limits. The organization of this page is inspired by the [Go language specification](https://go.dev/ref/spec).
+**Language version: v0.39.0.** This reference describes the released language, not planned features. The [Quickstart](https://nutrialang.org/quickstart/) teaches the first program, and [Effective Nutria](https://nutrialang.org/effective-nutria/) covers idioms. The [runtime reference](runtime.md) covers library functions and resource limits. The organization of this page is inspired by the [Go language specification](https://go.dev/ref/spec).
+
+Terminal input and display are documented in the [REPL guide](repl.md).
+The REPL is a native tool, not additional language syntax.
 
 ## Notation
 

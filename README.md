@@ -74,7 +74,7 @@ No Go installation is needed.
 From the unpacked directory:
 
 ```sh
-curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.38.0.tar.gz -o source.tar.gz
+curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.39.0.tar.gz -o source.tar.gz
 mkdir -p nutriac-source && tar -xzf source.tar.gz -C nutriac-source --strip-components=1
 ./nutria nutriac-source/examples/log_cleanup/main.nutria
 ./nutria test nutriac-source/examples/log_cleanup/main.nutria
@@ -86,6 +86,13 @@ Or build and test from a repository checkout with Go 1.21 or later:
 go test ./...
 go build -o ./nutria ./cmd/nutria
 ```
+
+### Interactive prompt
+
+Run `nutria --repl` to try one expression or statement at a time without
+creating a file. The prompt shows bounded value previews prefixed with `=>`;
+explicit `Println` output is unchanged. See the [REPL guide](docs/language/repl.md)
+for supported input, terminal controls, and color settings.
 
 ## What Nutria does differently
 

@@ -15,6 +15,13 @@ are not a substitute for a static type system or a sandbox for hostile code.
 Native source and local imports are loaded separately from runtime data.
 The interpreter has no subprocess execution API.
 
+## Terminal REPL
+
+Use `nutria --repl` for a native interactive prompt with session-local bindings,
+one operation per line, and bounded expression previews. Piped evaluation
+keeps full value output within the normal limits. The native REPL is not part
+of the browser Playground. See the [REPL guide](repl.md) for details.
+
 ## Glob matching
 
 `glob.Compile(pattern)` and `glob.TryCompile(pattern)` compile a pattern
