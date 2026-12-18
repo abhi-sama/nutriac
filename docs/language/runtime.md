@@ -17,10 +17,12 @@ The interpreter has no subprocess execution API.
 
 ## Terminal REPL
 
-Use `nutria --repl` for a native interactive prompt with session-local bindings,
-one operation per line, and bounded expression previews. Piped evaluation
-keeps full value output within the normal limits. The native REPL is not part
-of the browser Playground. See the [REPL guide](repl.md) for details.
+Use `nutria --repl` for a native interactive prompt with session-local
+functions, records, methods, and enums. Interactive input can span multiple
+lines, and supported terminals buffer bracketed paste until Enter. Piped
+evaluation still uses one operation per line and displays full values within
+the normal limits. This prompt is not part of the browser Playground. See
+the [REPL guide](repl.md) for controls and resource limits.
 
 ## Glob matching
 
