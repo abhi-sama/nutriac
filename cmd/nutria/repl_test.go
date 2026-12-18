@@ -138,3 +138,28 @@ func TestREPLPreviewLeaveValuesAndExplicitOutputUnchanged(t *testing.T) {
 		t.Fatalf("code %d, stdout %q, stderr %q; want %q", code, out.String(), stderr.String(), want)
 	}
 }
+
+func TestREPLPreviewPreservesPipedOutputAndSeparatesTerminalOutput(t *testing.T) {
+	const list = "[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]"
+	const source = "import collections/list\nlist\nlist.Append\n" + list + "\n"
+	long := strings.Repeat("é", 120)
+	for _, tc := range []struct {
+		name string
+		in   string
+		want string
+		tty  bool
+	}{
+		{"pipe", source + "\"" + long + "\"\n", "<package list>\n<builtin>\n" + list + "\n\"" + long + "\"\n", false},
+		{"terminal", source + "[Print(\"raw\"), 2]\n[Println(\"line\"), 2]\n:quit\n",
+			"nutria> nutria> => <package list>\nnutria> => <builtin>\nnutria> => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, ...]\n" +
+				"nutria> raw\n=> [null, 2]\nnutria> line\n=> [null, 2]\nnutria> ", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var out, stderr bytes.Buffer
+			code := runREPLFrom(t.TempDir(), strings.NewReader(tc.in), &out, &stderr, "text", false, tc.tty)
+			if code != 0 || out.String() != tc.want || stderr.Len() != 0 {
+				t.Fatalf("code %d, stdout %q, stderr %q; want %q", code, out.String(), stderr.String(), tc.want)
+			}
+		})
+	}
+}

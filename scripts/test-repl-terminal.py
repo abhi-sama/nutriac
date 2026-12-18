@@ -81,15 +81,20 @@ def main(binary):
             assert not flags & (termios.ICANON | termios.ISIG)
             assert term.exchange(b"let n = 7\n").endswith(PROMPT)
             assert term.exchange(b"n = 99\x03").endswith(b"^C\n" + PROMPT)
-            assert term.exchange(b"n\n") == b"n\n7\n" + PROMPT
+            assert term.exchange(b"n\n") == b"n\n=> 7\n" + PROMPT
             assert term.exchange(b'Print("hello")\n').endswith(b"hello\n" + PROMPT)
+            assert term.exchange(b'[Print("raw"), 2]\n').endswith(b"raw\n=> [null, 2]\n" + PROMPT)
+            probe = b"[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]"
+            assert term.exchange(probe + b"\n").endswith(
+                b"=> [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, ...]\n" + PROMPT
+            )
             p = b'Len("' + b"x" * 1500 + b'")\n'
-            assert term.exchange(p).endswith(b"1500\n" + PROMPT)
+            assert term.exchange(p).endswith(b"=> 1500\n" + PROMPT)
             p = b'Len("' + b"x" * (65536 - 7) + b'")\n'
-            assert term.exchange(p).endswith(b"65529\n" + PROMPT)
+            assert term.exchange(p).endswith(b"=> 65529\n" + PROMPT)
             p = b" " * 65537 + b"99\n"
             assert term.exchange(p).endswith(b"REPL input exceeds 64 KiB\n" + PROMPT)
-            assert term.exchange(b"n\n") == b"n\n7\n" + PROMPT
+            assert term.exchange(b"n\n") == b"n\n=> 7\n" + PROMPT
             os.write(term.master, b"\x04")
             assert term.process.wait(timeout=3) == 0
             term.assert_restored()
@@ -106,6 +111,11 @@ def main(binary):
                 capture_output=True, timeout=3, check=True,
             )
             assert not got.stdout and not got.stderr
+        got = subprocess.run(
+            [binary, "--repl"], cwd=cwd, input=probe + b"\n",
+            capture_output=True, timeout=3, check=True,
+        )
+        assert got.stdout == probe + b"\n" and not got.stderr
         assert not list(pathlib.Path(cwd).iterdir())
     print("REPL terminal checks passed")
 

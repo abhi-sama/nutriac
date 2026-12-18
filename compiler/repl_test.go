@@ -57,3 +57,42 @@ func TestREPLStateBudgetEndsOnlyTheOverLimitSession(t *testing.T) {
 		t.Fatalf("new session failed: %v, %s", err, out.String())
 	}
 }
+
+func TestREPLChecksRetainedStateAfterNestedMutationAndError(t *testing.T) {
+	var out bytes.Buffer
+	r, err := NewREPL(t.TempDir(), &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	xs := &list{}
+	locals := r.frame.scopes[0]
+	locals["xs"], locals["alias"] = xs, xs
+	locals["big"] = strings.Repeat("a", 9<<20)
+	if err := r.Eval("import collections/list"); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Eval("1 + 1"); err != nil || out.String() != "2\n" {
+		t.Fatalf("read-only expression: %v, %q", err, out.String())
+	}
+	if err := r.Eval("list.Append(alias, big) == (1 / 0)"); !errors.Is(err, ErrREPLStateLimit) {
+		t.Fatalf("nested mutation must enforce budget even on evaluation error, got %v", err)
+	}
+	if len(xs.items) != 1 || !r.closed {
+		t.Fatal("expected the append to have run and the exhausted session to close")
+	}
+}
+
+func TestREPLStateBudgetChargesOnlyDistinctContainers(t *testing.T) {
+	large := &list{items: make([]any, 0, replStateLimit/32)}
+	wrapped := &tupleValue{items: []any{inputResult{value: large}, large}}
+	dict := newOrdered(false)
+	dict.put("wrapped", wrapped)
+	dict.put("cycle", dict)
+	if !replStateFits(map[string]any{"dict": dict, "alias": large}, nil) {
+		t.Fatal("shared container capacity should be charged only once")
+	}
+	dict.put("distinct", &list{items: make([]any, 0, replStateLimit/32)})
+	if replStateFits(map[string]any{"dict": dict, "alias": large}, nil) {
+		t.Fatal("distinct retained capacity should exhaust the budget")
+	}
+}

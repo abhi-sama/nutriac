@@ -1,6 +1,7 @@
 package compiler
 
 import (
+	"io"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -26,18 +27,23 @@ type replPreview struct {
 	path [replPreviewDepth]any
 }
 
-func (m *machine) writeREPLPreview(at token.Pos, v any, interactive bool) {
+func (m *machine) writeREPLPreview(at token.Pos, v any) {
 	p := replPreview{m: m, at: at, left: replPreviewNodes}
-	if interactive {
-		p.b.WriteString("=> ")
-	}
+	p.b.WriteString("=> ")
 	p.value(v, 0)
 	p.b.WriteByte('\n')
 	m.step(at) // account for the terminating newline, as before
 	if m.written+p.b.Len() > 16*sourceLimit {
 		m.fail(at, "output size limit exceeded")
 	}
-	m.writeRendered(at, p.b.String())
+	n, err := io.WriteString(m.out, p.b.String())
+	m.written += n
+	if err != nil {
+		m.fail(at, "cannot write output: %v", err)
+	}
+	if n != p.b.Len() {
+		m.fail(at, "could not write complete output")
+	}
 }
 
 func (p *replPreview) value(v any, depth int) {
@@ -90,6 +96,16 @@ func (p *replPreview) value(v any, depth int) {
 		p.label(x.kind.name.Text)
 		p.b.WriteByte('.')
 		p.label(x.name.Text)
+	case *module:
+		p.b.WriteString("<package ")
+		p.label(x.name)
+		p.b.WriteByte('>')
+	case *function:
+		p.b.WriteString("<function ")
+		p.label(x.decl.Name.Text)
+		p.b.WriteByte('>')
+	case builtin, lineBuiltin:
+		p.b.WriteString("<builtin>")
 	case inputResult:
 		// Inspection does not run an ok/err arm or expose an error message.
 		if x.failure == nil {
@@ -113,13 +129,13 @@ func (p *replPreview) value(v any, depth int) {
 // All identities here are pointers. Track ancestors, not every value seen,
 // so a shared list that is not a cycle still renders at each occurrence.
 func (p *replPreview) collection(id any, depth int, open, close string, count int, item func(int)) {
-	if depth < replPreviewDepth {
-		for _, ancestor := range p.path[:depth] {
-			if id == ancestor {
-				p.b.WriteString("<cycle>")
-				return
-			}
+	for _, ancestor := range p.path[:depth] {
+		if id == ancestor {
+			p.b.WriteString("<cycle>")
+			return
 		}
+	}
+	if depth < replPreviewDepth {
 		p.path[depth] = id
 	}
 	p.b.WriteString(open)

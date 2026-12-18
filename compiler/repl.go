@@ -93,16 +93,17 @@ func standardModule(path string) *module {
 // place and permit the next input. Each line gets fresh execution/output
 // limits; the retained-value limit applies to the whole session.
 func (r *REPL) Eval(src string) error {
-	return r.eval(src, false)
+	return r.eval(src, false, nil)
 }
 
 // EvalInteractive uses the same evaluation rules as Eval but marks an
 // expression preview so that it is distinct from explicit program output.
-func (r *REPL) EvalInteractive(src string) error {
-	return r.eval(src, true)
+// If supplied, beforePreview prepares the terminal immediately before a preview.
+func (r *REPL) EvalInteractive(src string, beforePreview func() error) error {
+	return r.eval(src, true, beforePreview)
 }
 
-func (r *REPL) eval(src string, interactive bool) (err error) {
+func (r *REPL) eval(src string, interactive bool, beforePreview func() error) (err error) {
 	if r.closed {
 		return ErrREPLStateLimit
 	}
@@ -122,6 +123,7 @@ func (r *REPL) eval(src string, interactive bool) (err error) {
 	}
 	locals := r.frame.scopes[0]
 	m := machine{root: r.root, out: r.out}
+	checkRetained := stmt == nil || stmt.Kind != "expr" || !replReadOnly(stmt.Value, 0)
 	defer func() {
 		if v := recover(); v != nil {
 			switch d := v.(type) {
@@ -132,7 +134,7 @@ func (r *REPL) eval(src string, interactive bool) (err error) {
 				panic(v)
 			}
 		}
-		if !replStateFits(locals, r.frame.fn.imports) {
+		if checkRetained && !replStateFits(locals, r.frame.fn.imports) {
 			r.closed = true
 			r.frame = frame{} // release the exhausted session; never replay it
 			err = ErrREPLStateLimit
@@ -214,78 +216,37 @@ func (r *REPL) eval(src string, interactive bool) (err error) {
 	if value == nil && m.written > 0 {
 		return nil
 	}
-	m.writeREPLPreview(stmt.At, value, interactive)
+	if !interactive {
+		m.writeValue(stmt.At, value, true)
+		m.write(stmt.At, "\n")
+		return nil
+	}
+	if beforePreview != nil {
+		if err := beforePreview(); err != nil {
+			m.fail(stmt.At, "cannot write output: %v", err)
+		}
+	}
+	m.writeREPLPreview(stmt.At, value)
 	return nil
 }
 
-// Walk only live values, tracking identity for shared/cyclic collections.
-// Meter collection capacity and value slots before putting them on the stack.
-func replStateFits(locals map[string]any, imports map[string]*module) bool {
-	budget := replStateLimit
-	for name := range imports {
-		budget -= 1024 + len(name)
+// Only syntax that cannot call user or builtin code can skip the retained-size
+// walk. In particular a call nested inside arithmetic is not read-only.
+func replReadOnly(e *ast.Expr, depth int) bool {
+	if depth == 64 {
+		return false
 	}
-	pending := make([]any, 0, len(locals))
-	for name, v := range locals {
-		budget -= 32 + len(name)
-		pending = append(pending, v)
-	}
-	lists, dicts := make(map[*list]bool), make(map[*ordered]bool)
-	tuples := make(map[*tupleValue]bool)
-	for len(pending) > 0 && budget >= 0 {
-		i := len(pending) - 1
-		v := pending[i]
-		pending[i] = nil
-		pending = pending[:i]
-		switch v := v.(type) {
-		case string:
-			budget -= 16 + len(v)
-		case *regexPattern:
-			budget -= 256 + v.sourceBytes + 64*v.work
-		case *randomGenerator:
-			budget -= 16
-		case *globPattern:
-			budget -= 256 + v.sourceBytes + 64*v.work
-		case *textReplacer:
-			budget -= 2100 + 40*len(v.rules) + v.ruleBytes
-		case textLines:
-			budget -= 16 + len(v.path)
-		case textTryLines:
-			budget -= 64 + len(v.path)
-		case inputResult:
-			budget -= 32
-			if v.failure != nil {
-				budget -= len(v.failure.code) + len(v.failure.message)
-			} else {
-				pending = append(pending, v.value)
-			}
-		case *list:
-			if !lists[v] {
-				lists[v] = true
-				budget -= 32 + 24*cap(v.items)
-				if budget >= 0 {
-					pending = append(pending, v.items...)
-				}
-			}
-		case *tupleValue:
-			if !tuples[v] {
-				tuples[v] = true
-				budget -= 32 + 24*len(v.items)
-				if budget >= 0 {
-					pending = append(pending, v.items...)
-				}
-			}
-		case *ordered:
-			if !dicts[v] {
-				dicts[v] = true
-				budget -= 64 + 64*len(v.keys) + 16*cap(v.keys)
-				if budget >= 0 {
-					for _, k := range v.keys {
-						pending = append(pending, k, v.items[k])
-					}
-				}
+	switch e.Kind {
+	case "identifier", "integer", "float", "string", "true", "false", "null":
+		return true
+	case "unary", "binary":
+		for _, arg := range e.Args {
+			if !replReadOnly(arg, depth+1) {
+				return false
 			}
 		}
+		return true
+	default:
+		return false
 	}
-	return budget >= 0
 }

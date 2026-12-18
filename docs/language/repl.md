@@ -31,5 +31,6 @@ current input without clearing session variables. A one-line paste can use
 the full 64 KiB input limit. No history is saved. Standard-library file reads
 are confined to the directory where the REPL starts. Each input is bounded;
 if retained values exceed the session budget, start a new session.
-Piped input omits prompts and the `=>` marker, and `--diagnostic-format=json` gives the same
+Piped input omits prompts and uses the full value display within the normal
+output limits. `--diagnostic-format=json` gives the same
 structured errors as script mode.
