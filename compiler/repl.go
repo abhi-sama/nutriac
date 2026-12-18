@@ -93,17 +93,18 @@ func standardModule(path string) *module {
 // place and permit the next input. Each line gets fresh execution/output
 // limits; the retained-value limit applies to the whole session.
 func (r *REPL) Eval(src string) error {
-	return r.eval(src, false, nil)
+	return r.eval(src, false, "", nil)
 }
 
 // EvalInteractive uses the same evaluation rules as Eval but marks an
 // expression preview so that it is distinct from explicit program output.
-// If supplied, beforePreview prepares the terminal immediately before a preview.
-func (r *REPL) EvalInteractive(src string, beforePreview func() error) error {
-	return r.eval(src, true, beforePreview)
+// The caller supplies the display marker. If present, beforePreview prepares
+// the terminal immediately before a preview is written.
+func (r *REPL) EvalInteractive(src, marker string, beforePreview func() error) error {
+	return r.eval(src, true, marker, beforePreview)
 }
 
-func (r *REPL) eval(src string, interactive bool, beforePreview func() error) (err error) {
+func (r *REPL) eval(src string, interactive bool, marker string, beforePreview func() error) (err error) {
 	if r.closed {
 		return ErrREPLStateLimit
 	}
@@ -226,7 +227,7 @@ func (r *REPL) eval(src string, interactive bool, beforePreview func() error) (e
 			m.fail(stmt.At, "cannot write output: %v", err)
 		}
 	}
-	m.writeREPLPreview(stmt.At, value)
+	m.writeREPLPreview(stmt.At, value, marker)
 	return nil
 }
 

@@ -68,7 +68,7 @@ func TestREPLUsesExistingFileBoundaries(t *testing.T) {
 	}
 	var out, stderr bytes.Buffer
 	in := strings.NewReader("import io/text\ntext.Load(\"inside.txt\")\ntext.Load(\"../outside.txt\")\ntext.Load(\"escape.txt\")\nimport \"other\" as o\n7")
-	if code := runREPLFrom(root, in, &out, &stderr, "text", false, false); code != 0 || out.String() != "\"hello\"\n7\n" {
+	if code := runREPLFrom(root, in, &out, &stderr, "text", false, false, false); code != 0 || out.String() != "\"hello\"\n7\n" {
 		t.Fatalf("run = %d, %q, %q", code, out.String(), stderr.String())
 	}
 	for _, s := range []string{"must not contain", "escapes the program directory", "standard-library"} {
@@ -81,7 +81,7 @@ func TestREPLUsesExistingFileBoundaries(t *testing.T) {
 func TestREPLRecoversOversizedLineAndPreservesDiagnosticSpan(t *testing.T) {
 	var out, stderr bytes.Buffer
 	input := strings.Repeat(" ", compiler.REPLInputLimit+1) + "Println(999)\r\nPrintln(1\r\n5"
-	if code := runREPLFrom(t.TempDir(), strings.NewReader(input), &out, &stderr, "json", false, false); code != 0 || out.String() != "5\n" {
+	if code := runREPLFrom(t.TempDir(), strings.NewReader(input), &out, &stderr, "json", false, false, false); code != 0 || out.String() != "5\n" {
 		t.Fatalf("got %d, %s, %s", code, out.String(), stderr.String())
 	}
 	lines := strings.Split(strings.TrimSpace(stderr.String()), "\n")
@@ -114,7 +114,7 @@ Print("raw")
 1.0
 `
 	want := "[\"a, b\"]\n[\"a\", \"b\"]\n{\"x\": null, \"y\": \"null\", \"z\": [\"\\t\"]}\n[a, b]\nraw1.0\n"
-	if code := runREPLFrom(t.TempDir(), strings.NewReader(input), &out, &stderr, "text", false, false); code != 0 ||
+	if code := runREPLFrom(t.TempDir(), strings.NewReader(input), &out, &stderr, "text", false, false, false); code != 0 ||
 		out.String() != want || stderr.Len() != 0 {
 		t.Fatalf("code %d, stdout %q, stderr %q; want %q", code, out.String(), stderr.String(), want)
 	}
@@ -123,7 +123,7 @@ Print("raw")
 func TestREPLPromptDoesNotRunIntoPrint(t *testing.T) {
 	var out, stderr bytes.Buffer
 	in := strings.NewReader("Print(\"hello\")\n12\n:quit\n")
-	code := runREPLFrom(t.TempDir(), in, &out, &stderr, "text", false, true)
+	code := runREPLFrom(t.TempDir(), in, &out, &stderr, "text", false, true, false)
 	if code != 0 || out.String() != "nutria> hello\nnutria> => 12\nnutria> " || stderr.Len() != 0 {
 		t.Fatalf("code %d: stdout %q, stderr %q", code, out.String(), stderr.String())
 	}
@@ -133,7 +133,7 @@ func TestREPLPreviewLeaveValuesAndExplicitOutputUnchanged(t *testing.T) {
 	var out, stderr bytes.Buffer
 	input := "let xs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]\nxs\nLen(xs)\nPrintln(xs)\n:quit\n"
 	want := "nutria> nutria> => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, ...]\nnutria> => 13\nnutria> [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]\nnutria> "
-	if code := runREPLFrom(t.TempDir(), strings.NewReader(input), &out, &stderr, "text", false, true); code != 0 ||
+	if code := runREPLFrom(t.TempDir(), strings.NewReader(input), &out, &stderr, "text", false, true, false); code != 0 ||
 		out.String() != want || stderr.Len() != 0 {
 		t.Fatalf("code %d, stdout %q, stderr %q; want %q", code, out.String(), stderr.String(), want)
 	}
@@ -156,7 +156,7 @@ func TestREPLPreviewPreservesPipedOutputAndSeparatesTerminalOutput(t *testing.T)
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out, stderr bytes.Buffer
-			code := runREPLFrom(t.TempDir(), strings.NewReader(tc.in), &out, &stderr, "text", false, tc.tty)
+			code := runREPLFrom(t.TempDir(), strings.NewReader(tc.in), &out, &stderr, "text", false, tc.tty, false)
 			if code != 0 || out.String() != tc.want || stderr.Len() != 0 {
 				t.Fatalf("code %d, stdout %q, stderr %q; want %q", code, out.String(), stderr.String(), tc.want)
 			}
@@ -176,7 +176,7 @@ func TestREPLEmptyPrintIsQuietOnlyInTerminal(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out, stderr bytes.Buffer
-			code := runREPLFrom(t.TempDir(), strings.NewReader(in), &out, &stderr, "text", false, tc.tty)
+			code := runREPLFrom(t.TempDir(), strings.NewReader(in), &out, &stderr, "text", false, tc.tty, false)
 			if code != 0 || out.String() != tc.want || stderr.Len() != 0 {
 				t.Fatalf("code %d, stdout %q, stderr %q; want %q", code, out.String(), stderr.String(), tc.want)
 			}

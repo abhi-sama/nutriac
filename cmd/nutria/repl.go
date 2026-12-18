@@ -18,24 +18,25 @@ var (
 )
 
 func runREPL(stdin io.Reader, stdout, stderr io.Writer, format, color string) int {
-	paint := useColor(stderr, color)
+	diagnosticColor := useColor(stderr, color)
 	in, inputFile := stdin.(*os.File)
 	out, outputFile := stdout.(*os.File)
 	prompt := inputFile && outputFile && isREPLTerminal(in) && isREPLTerminal(out)
+	markerColor := prompt && useColor(stdout, color)
 	if replEditableTerminal && prompt {
 		cleanup, err := startREPLTerminal(in)
 		if err != nil {
-			writeDiagnostic(stderr, err, format, paint)
+			writeDiagnostic(stderr, err, format, diagnosticColor)
 			return 1
 		}
 		defer cleanup()
 		r := &replTerminalReader{r: bufio.NewReader(in), echo: out}
-		return runREPLLoop(".", r.line, out, stderr, format, paint, true)
+		return runREPLLoop(".", r.line, out, stderr, format, diagnosticColor, true, markerColor)
 	}
-	return runREPLFrom(".", stdin, stdout, stderr, format, paint, prompt)
+	return runREPLFrom(".", stdin, stdout, stderr, format, diagnosticColor, prompt, markerColor)
 }
 
-func runREPLFrom(root string, stdin io.Reader, stdout, stderr io.Writer, format string, color, prompt bool) int {
+func runREPLFrom(root string, stdin io.Reader, stdout, stderr io.Writer, format string, diagnosticColor, prompt, markerColor bool) int {
 	r := bufio.NewReaderSize(stdin, compiler.REPLInputLimit+2) // room for CRLF
 	return runREPLLoop(root, func() (string, error) {
 		line, err := r.ReadSlice('\n')
@@ -52,7 +53,7 @@ func runREPLFrom(root string, stdin io.Reader, stdout, stderr io.Writer, format 
 			return "", errREPLLineTooLong
 		}
 		return text, err
-	}, stdout, stderr, format, color, prompt)
+	}, stdout, stderr, format, diagnosticColor, prompt, markerColor)
 }
 
 // Only the interactive presenter separates output from the prompt. Explicit
@@ -78,8 +79,8 @@ func (w *replPromptWriter) finishLine() error {
 	return nil
 }
 
-func runREPLLoop(root string, readLine func() (string, error), stdout, stderr io.Writer, format string, color, prompt bool) int {
-	report := func(err error) { writeDiagnostic(stderr, err, format, color) }
+func runREPLLoop(root string, readLine func() (string, error), stdout, stderr io.Writer, format string, diagnosticColor, prompt, markerColor bool) int {
+	report := func(err error) { writeDiagnostic(stderr, err, format, diagnosticColor) }
 	var w io.Writer = stdout
 	view := &replPromptWriter{out: stdout}
 	if prompt {
@@ -91,13 +92,19 @@ func runREPLLoop(root string, readLine func() (string, error), stdout, stderr io
 		return 1
 	}
 	eval := session.Eval
+	promptText := "nutria> "
 	if prompt {
-		eval = func(line string) error { return session.EvalInteractive(line, view.finishLine) }
+		marker := "=> "
+		if markerColor {
+			promptText = "\x1b[1;36mnutria>\x1b[0m "
+			marker = "\x1b[36m=>\x1b[0m "
+		}
+		eval = func(line string) error { return session.EvalInteractive(line, marker, view.finishLine) }
 	}
 	for {
 		if prompt {
 			if err = view.finishLine(); err == nil {
-				_, err = io.WriteString(stdout, "nutria> ")
+				_, err = io.WriteString(stdout, promptText)
 			}
 			if err != nil {
 				report(err)

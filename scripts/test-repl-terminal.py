@@ -11,24 +11,27 @@ import termios
 import time
 
 PROMPT = b"nutria> "
+COLOR_PROMPT = b"\x1b[1;36mnutria>\x1b[0m "
+COLOR_PREVIEW = b"\x1b[36m=>\x1b[0m "
 
 
 class Terminal:
-    def __init__(self, binary, cwd):
+    def __init__(self, binary, cwd, color="never", prompt=PROMPT, env=None):
+        self.prompt = prompt
         self.master, self.slave = pty.openpty()
         self.original = termios.tcgetattr(self.slave)
         self.process = subprocess.Popen(
-            [binary, "--repl", "--color=never"], cwd=cwd,
+            [binary, "--repl", f"--color={color}"], cwd=cwd, env=env,
             stdin=self.slave, stdout=self.slave, stderr=self.slave,
         )
         os.set_blocking(self.master, False)
-        assert self.exchange(b"") == PROMPT
+        assert self.exchange(b"") == self.prompt
 
     def exchange(self, send):
         """Drive input and output together, even when a paste fills buffers."""
         out = bytearray()
         deadline = time.monotonic() + 8
-        while send or not out.endswith(PROMPT):
+        while send or not out.endswith(self.prompt):
             wait = deadline - time.monotonic()
             if wait <= 0:
                 raise AssertionError(f"missing prompt: tail={out[-160:]!r}")
@@ -107,6 +110,25 @@ def main(binary):
             assert term.process.wait(timeout=3) == 128 + signal.SIGTERM
             term.assert_restored()
 
+        color_env = dict(os.environ, TERM="xterm")
+        color_env.pop("NO_COLOR", None)
+        for mode, env, prompt, marker in [
+            ("auto", color_env, COLOR_PROMPT, COLOR_PREVIEW),
+            ("auto", dict(color_env, NO_COLOR="1"), PROMPT, b"=> "),
+            ("auto", dict(color_env, TERM="dumb"), PROMPT, b"=> "),
+            ("always", dict(color_env, NO_COLOR="1"), COLOR_PROMPT, COLOR_PREVIEW),
+            ("never", color_env, PROMPT, b"=> "),
+        ]:
+            with Terminal(binary, cwd, mode, prompt, env) as term:
+                assert term.exchange(b"7\n") == b"7\n" + marker + b"7\n" + prompt
+                command = b'Println("raw")\n'
+                assert term.exchange(command) == command + b"raw\n" + prompt
+                command = b'[Print("raw"), 2]\n'
+                assert term.exchange(command) == command + b"raw\n" + marker + b"[null, 2]\n" + prompt
+                os.write(term.master, b"\x04")
+                assert term.process.wait(timeout=3) == 0
+                term.assert_restored()
+
         # Character devices that aren't a TTY should not produce a prompt.
         with open(os.devnull, "rb") as devnull:
             got = subprocess.run(
@@ -115,7 +137,7 @@ def main(binary):
             )
             assert not got.stdout and not got.stderr
         got = subprocess.run(
-            [binary, "--repl"], cwd=cwd, input=probe + b"\n",
+            [binary, "--repl", "--color=always"], cwd=cwd, input=probe + b"\n",
             capture_output=True, timeout=3, check=True,
         )
         assert got.stdout == probe + b"\n" and not got.stderr
