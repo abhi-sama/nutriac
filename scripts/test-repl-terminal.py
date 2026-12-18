@@ -11,13 +11,16 @@ import termios
 import time
 
 PROMPT = b"nutria> "
+PASTE_ON = b"\x1b[?2004h"
+PASTE_OFF = b"\x1b[?2004l"
 COLOR_PROMPT = b"\x1b[1;36mnutria>\x1b[0m "
-COLOR_PREVIEW = b"\x1b[36m=>\x1b[0m "
 
 
 class Terminal:
     def __init__(self, binary, cwd, color="never", prompt=PROMPT, env=None):
         self.prompt = prompt
+        if env is None:
+            env = dict(os.environ, TERM="xterm")
         self.master, self.slave = pty.openpty()
         self.original = termios.tcgetattr(self.slave)
         self.process = subprocess.Popen(
@@ -47,7 +50,7 @@ class Terminal:
                 except BlockingIOError:
                     sent = 0
                 send = send[sent:]
-        return bytes(out).replace(b"\r\n", b"\n")
+        return bytes(out).replace(b"\r\n", b"\n").replace(PASTE_ON, b"")
 
     def assert_restored(self):
         # Darwin marks input as pending reprocessing when canonical mode is
@@ -85,48 +88,73 @@ def main(binary):
             assert not flags & (termios.ICANON | termios.ISIG)
             assert term.exchange(b"let n = 7\n").endswith(PROMPT)
             assert term.exchange(b"n = 99\x03").endswith(b"^C\n" + PROMPT)
-            assert term.exchange(b"n\n") == b"n\n=> 7\n" + PROMPT
+            assert term.exchange(b"n\n") == b"n\n7\n" + PROMPT
+            assert term.exchange(b"2 + 93\x1b[D\x7f\n").endswith(b"\n5\n" + PROMPT)
+            assert term.exchange(b"2 + 93\x1b[H\x1b[C\x1b[C\x1b[C\x1b[C\x1b[3~\n").endswith(b"\n5\n" + PROMPT)
+            os.write(term.master, b'\x1b[200~[\n  2,\n  3\n]\n\x1b[201~')
+            draft = bytearray()
+            while select.select([term.master], [], [], 0.2)[0]:
+                draft.extend(os.read(term.master, 65536))
+            assert b"[2, 3]" not in draft, draft
+            assert term.exchange(b"\n").endswith(b"[2, 3]\n" + PROMPT)
+            os.write(term.master, b'\x1b[200~99\n\x1b[201~')
+            assert term.exchange(b"\x03").endswith(b"^C\n" + PROMPT)
+            assert term.exchange(b"n\n") == b"n\n7\n" + PROMPT
+
+            for erase in (b"\x7f", b"\x08"):
+                assert term.exchange(b"2 + 39" + erase + b"\n").endswith(b"\n5\n" + PROMPT)
             more = b"... "
             assert term.exchange(b"fun Double(n: Int) Int {\n", more).endswith(more)
-            assert term.exchange(b"discard this\x15", more).endswith(b"^U\n" + more)
             assert term.exchange(b"    ret n * 2\n", more).endswith(more)
             assert term.exchange(b"}\n") == b"}\n" + PROMPT
-            assert term.exchange(b"Double(3)\n") == b"Double(3)\n=> 6\n" + PROMPT
+            assert term.exchange(b"Double(3)\n") == b"Double(3)\n6\n" + PROMPT
+            assert term.exchange(b"let values = [\n", more).endswith(more)
+            assert term.exchange(b"    1, 2\n", more).endswith(more)
+            assert term.exchange(b"]\n").endswith(PROMPT)
+            assert term.exchange(b"Len(values)\n") == b"Len(values)\n2\n" + PROMPT
             assert term.exchange(b"fun Aborted() {\n", more).endswith(more)
             assert term.exchange(b"    Println(99)\x03").endswith(b"^C\n" + PROMPT)
             assert b"undefined name Aborted" in term.exchange(b"Aborted()\n")
+            assert term.exchange(b"Double(n)\n") == b"Double(n)\n14\n" + PROMPT
+            assert term.exchange(b"enum Phase {\n", more).endswith(more)
+            assert term.exchange(b"    Ready, Done\n", more).endswith(more)
+            assert term.exchange(b"}\n") == b"}\n" + PROMPT
+            assert term.exchange(b"rec Job {\n", more).endswith(more)
+            assert term.exchange(b"    phase: Phase\n", more).endswith(more)
+            assert term.exchange(b"}\n") == b"}\n" + PROMPT
+            assert term.exchange(b"fun PhaseOf(job: Job) Phase {\n", more).endswith(more)
+            assert term.exchange(b"    ret job.phase\n", more).endswith(more)
+            assert term.exchange(b"}\n") == b"}\n" + PROMPT
+            command = b"PhaseOf(Job { phase: Phase.Ready })\n"
+            assert term.exchange(command) == command + b"Phase.Ready\n" + PROMPT
+            assert term.exchange(b"Job::PhaseNow(self) Phase {\n", more).endswith(more)
+            assert term.exchange(b"    ret self.phase\n", more).endswith(more)
+            assert term.exchange(b"}\n") == b"}\n" + PROMPT
+            command = b"Job { phase: Phase.Ready }.PhaseNow()\n"
+            assert term.exchange(command) == command + b"Phase.Ready\n" + PROMPT
             assert b"error" in term.exchange(b"let = 1\n")
-            assert term.exchange(b'let huge = """\n', more).endswith(more)
+            begin = b'let huge = """\n'
+            assert term.exchange(begin, more).endswith(more)
             assert term.exchange(b"x" * 33300 + b"\n", more).endswith(more)
             assert term.exchange(b"x" * 33300 + b"\n").endswith(b"REPL submission exceeds 64 KiB\n" + PROMPT)
-            assert term.exchange(b"Double(n)\n") == b"Double(n)\n=> 14\n" + PROMPT
-            for header, body in [
-                (b"enum Phase {\n", b"    Ready, Done\n"),
-                (b"rec Job {\n", b"    phase: Phase\n"),
-                (b"Job::PhaseNow(self) Phase {\n", b"    ret self.phase\n"),
-            ]:
-                assert term.exchange(header, more).endswith(more)
-                assert term.exchange(body, more).endswith(more)
-                assert term.exchange(b"}\n") == b"}\n" + PROMPT
-            command = b"Job { phase: Phase.Ready }.PhaseNow()\n"
-            assert term.exchange(command) == command + b"=> Phase.Ready\n" + PROMPT
+            assert term.exchange(b"n\n") == b"n\n7\n" + PROMPT
 
             assert term.exchange(b'Print("hello")\n').endswith(b"hello\n" + PROMPT)
             assert term.exchange(b'Print("")\n') == b'Print("")\n' + PROMPT
             assert term.exchange(b'Print()\n') == b'Print()\n' + PROMPT
-            assert term.exchange(b'null\n') == b'null\n=> null\n' + PROMPT
-            assert term.exchange(b'[Print("raw"), 2]\n').endswith(b"raw\n=> [null, 2]\n" + PROMPT)
+            assert term.exchange(b'null\n') == b'null\nnull\n' + PROMPT
+            assert term.exchange(b'[Print("raw"), 2]\n').endswith(b"raw\n[null, 2]\n" + PROMPT)
             probe = b"[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]"
             assert term.exchange(probe + b"\n").endswith(
-                b"=> [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, ...]\n" + PROMPT
+                b"[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, ...]\n" + PROMPT
             )
             p = b'Len("' + b"x" * 1500 + b'")\n'
-            assert term.exchange(p).endswith(b"=> 1500\n" + PROMPT)
+            assert term.exchange(p).endswith(b"1500\n" + PROMPT)
             p = b'Len("' + b"x" * (65536 - 7) + b'")\n'
-            assert term.exchange(p).endswith(b"=> 65529\n" + PROMPT)
+            assert term.exchange(p).endswith(b"65529\n" + PROMPT)
             p = b" " * 65537 + b"99\n"
             assert term.exchange(p).endswith(b"REPL input exceeds 64 KiB\n" + PROMPT)
-            assert term.exchange(b"n\n") == b"n\n=> 7\n" + PROMPT
+            assert term.exchange(b"n\n") == b"n\n7\n" + PROMPT
             os.write(term.master, b"\x04")
             assert term.process.wait(timeout=3) == 0
             term.assert_restored()
@@ -138,19 +166,19 @@ def main(binary):
 
         color_env = dict(os.environ, TERM="xterm")
         color_env.pop("NO_COLOR", None)
-        for mode, env, prompt, marker in [
-            ("auto", color_env, COLOR_PROMPT, COLOR_PREVIEW),
-            ("auto", dict(color_env, NO_COLOR="1"), PROMPT, b"=> "),
-            ("auto", dict(color_env, TERM="dumb"), PROMPT, b"=> "),
-            ("always", dict(color_env, NO_COLOR="1"), COLOR_PROMPT, COLOR_PREVIEW),
-            ("never", color_env, PROMPT, b"=> "),
+        for mode, env, prompt in [
+            ("auto", color_env, COLOR_PROMPT),
+            ("auto", dict(color_env, NO_COLOR="1"), PROMPT),
+            ("auto", dict(color_env, TERM="dumb"), PROMPT),
+            ("always", dict(color_env, NO_COLOR="1"), COLOR_PROMPT),
+            ("never", color_env, PROMPT),
         ]:
             with Terminal(binary, cwd, mode, prompt, env) as term:
-                assert term.exchange(b"7\n") == b"7\n" + marker + b"7\n" + prompt
+                assert term.exchange(b"7\n") == b"7\n" + b"7\n" + prompt
                 command = b'Println("raw")\n'
                 assert term.exchange(command) == command + b"raw\n" + prompt
                 command = b'[Print("raw"), 2]\n'
-                assert term.exchange(command) == command + b"raw\n" + marker + b"[null, 2]\n" + prompt
+                assert term.exchange(command) == command + b"raw\n" + b"[null, 2]\n" + prompt
                 os.write(term.master, b"\x04")
                 assert term.process.wait(timeout=3) == 0
                 term.assert_restored()

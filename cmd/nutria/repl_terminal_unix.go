@@ -32,7 +32,7 @@ func isREPLTerminal(f *os.File) bool {
 	return replTermios(f, replGetTermios, &t) == nil
 }
 
-func startREPLTerminal(f *os.File) (func(), error) {
+func startREPLTerminal(f *os.File, onRestore func()) (func(), error) {
 	var original syscall.Termios
 	if err := replTermios(f, replGetTermios, &original); err != nil {
 		return nil, fmt.Errorf("cannot read terminal settings: %w", err)
@@ -52,6 +52,9 @@ func startREPLTerminal(f *os.File) (func(), error) {
 	var once sync.Once
 	cleanup := func() {
 		once.Do(func() {
+			if onRestore != nil {
+				onRestore()
+			}
 			_ = replTermios(f, replSetTermios, &original)
 			signal.Stop(signals)
 			close(done)
@@ -66,4 +69,13 @@ func startREPLTerminal(f *os.File) (func(), error) {
 		}
 	}()
 	return cleanup, nil
+}
+
+func replTerminalColumns(f *os.File) int {
+	var size [4]uint16
+	_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), syscall.TIOCGWINSZ, uintptr(unsafe.Pointer(&size)))
+	if errno != 0 {
+		return 0
+	}
+	return int(size[1])
 }

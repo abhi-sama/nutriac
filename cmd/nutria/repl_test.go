@@ -124,7 +124,7 @@ func TestREPLPromptDoesNotRunIntoPrint(t *testing.T) {
 	var out, stderr bytes.Buffer
 	in := strings.NewReader("Print(\"hello\")\n12\n:quit\n")
 	code := runREPLFrom(t.TempDir(), in, &out, &stderr, "text", false, true, false)
-	if code != 0 || out.String() != "nutria> hello\nnutria> => 12\nnutria> " || stderr.Len() != 0 {
+	if code != 0 || out.String() != "nutria> hello\nnutria> 12\nnutria> " || stderr.Len() != 0 {
 		t.Fatalf("code %d: stdout %q, stderr %q", code, out.String(), stderr.String())
 	}
 }
@@ -132,7 +132,7 @@ func TestREPLPromptDoesNotRunIntoPrint(t *testing.T) {
 func TestREPLPreviewLeaveValuesAndExplicitOutputUnchanged(t *testing.T) {
 	var out, stderr bytes.Buffer
 	input := "let xs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]\nxs\nLen(xs)\nPrintln(xs)\n:quit\n"
-	want := "nutria> nutria> => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, ...]\nnutria> => 13\nnutria> [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]\nnutria> "
+	want := "nutria> nutria> [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, ...]\nnutria> 13\nnutria> [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]\nnutria> "
 	if code := runREPLFrom(t.TempDir(), strings.NewReader(input), &out, &stderr, "text", false, true, false); code != 0 ||
 		out.String() != want || stderr.Len() != 0 {
 		t.Fatalf("code %d, stdout %q, stderr %q; want %q", code, out.String(), stderr.String(), want)
@@ -151,8 +151,8 @@ func TestREPLPreviewPreservesPipedOutputAndSeparatesTerminalOutput(t *testing.T)
 	}{
 		{"pipe", source + "\"" + long + "\"\n", "<package list>\n<builtin>\n" + list + "\n\"" + long + "\"\n", false},
 		{"terminal", source + "[Print(\"raw\"), 2]\n[Println(\"line\"), 2]\n:quit\n",
-			"nutria> nutria> => <package list>\nnutria> => <builtin>\nnutria> => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, ...]\n" +
-				"nutria> raw\n=> [null, 2]\nnutria> line\n=> [null, 2]\nnutria> ", true},
+			"nutria> nutria> <package list>\nnutria> <builtin>\nnutria> [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, ...]\n" +
+				"nutria> raw\n[null, 2]\nnutria> line\n[null, 2]\nnutria> ", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out, stderr bytes.Buffer
@@ -171,7 +171,7 @@ func TestREPLEmptyPrintIsQuietOnlyInTerminal(t *testing.T) {
 		tty  bool
 		want string
 	}{
-		{"terminal", true, "nutria> nutria> nutria> => null\nnutria> => [null, 2]\nnutria> "},
+		{"terminal", true, "nutria> nutria> nutria> null\nnutria> [null, 2]\nnutria> "},
 		{"pipe", false, "null\nnull\nnull\n[null, 2]\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

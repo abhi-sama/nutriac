@@ -24,13 +24,29 @@ func runREPL(stdin io.Reader, stdout, stderr io.Writer, format, color string) in
 	prompt := inputFile && outputFile && isREPLTerminal(in) && isREPLTerminal(out)
 	promptColor := prompt && useColor(stdout, color)
 	if replEditableTerminal && prompt {
-		cleanup, err := startREPLTerminal(in)
+		bracketed := os.Getenv("TERM") != "dumb"
+		cleanup, err := startREPLTerminal(in, func() {
+			if bracketed {
+				_, _ = io.WriteString(out, "\x1b[?2004l")
+			}
+		})
 		if err != nil {
 			writeDiagnostic(stderr, err, format, diagnosticColor)
 			return 1
 		}
 		defer cleanup()
-		r := &replTerminalReader{r: bufio.NewReader(in), echo: out}
+		if bracketed {
+			if _, err := io.WriteString(out, "\x1b[?2004h"); err != nil {
+				writeDiagnostic(stderr, err, format, diagnosticColor)
+				return 1
+			}
+		}
+		r := &replTerminalReader{
+			r:       bufio.NewReader(in),
+			echo:    out,
+			columns: func() int { return replTerminalColumns(out) },
+			dumb:    !bracketed,
+		}
 		return runREPLLoop(".", func(prompt string) (string, error) {
 			r.prompt = prompt
 			return r.line()
@@ -95,11 +111,9 @@ func runREPLLoop(root string, readLine func(string) (string, error), stdout, std
 		return 1
 	}
 	promptText, continuationText := "nutria> ", "... "
-	marker := "=> "
 	if promptColor {
 		promptText = "\x1b[1;36mnutria>\x1b[0m "
 		continuationText = "\x1b[1;36m...\x1b[0m "
-		marker = "\x1b[36m=>\x1b[0m "
 	}
 	var pending strings.Builder
 	var unfinished error
@@ -159,7 +173,7 @@ func runREPLLoop(root string, readLine func(string) (string, error), stdout, std
 			}
 			pending.WriteString(line)
 			var more bool
-			more, err = session.SubmitInteractive(pending.String(), marker, view.finishLine)
+			more, err = session.SubmitInteractive(pending.String(), "", view.finishLine)
 			if more && readErr != io.EOF {
 				unfinished = err
 				err = nil
