@@ -1,7 +1,7 @@
-# Nutria performance baseline
+# Nutria performance benchmarks
 
 The interpreter baseline is commit [0f35644](https://github.com/nutria-lang/nutriac/commit/0f35644911096d364b2eec96d207c9ad52624c30).
-Interpreter source was unchanged while adding and running this harness.
+The first snapshot measured the interpreter without changing its source.
 
 ## First measurement (2026-12-06 UTC)
 
@@ -21,6 +21,50 @@ are in [baseline-0f35644.txt](baseline-0f35644.txt).
 | RunSalesReport | 174.7 µs | 171.9 µs–177.0 µs | 79,604 | 756 |
 | CLIHello | 3.26 ms | 3.22 ms–3.46 ms | – | – |
 
+## Second measurement (2026-12-18 UTC)
+
+Measured on [286b2b4](https://github.com/nutria-lang/nutriac/commit/286b2b4a8a87ca9e7af4c28cfd91c27f2cc11bea)
+(main after PR #24), on an Apple M1 with macOS 26.7.3 and Go 1.27.4
+(darwin/arm64). Same sample settings as above: seven samples per workload,
+250 ms target, one Go execution slot, CGO disabled. See the
+[raw samples](snapshot-286b2b4.txt).
+
+| Workload | Median per operation | Sample range | Median bytes allocated/op | Median allocations/op |
+| --- | ---: | ---: | ---: | ---: |
+| ParseSalesReport | 86.60 µs | 85.24–87.20 µs | 105,576 | 961 |
+| EvalLoopCalls | 400.99 µs | 391.89–589.02 µs | 20,856 | 2,605 |
+| EvalFractal128 | 3.61 ms | 3.58–3.72 ms | 146,616 | 8,777 |
+| EvalWordCount1001 | 761.24 µs | 747.61–779.97 µs | 195,576 | 35 |
+| StreamGlobFilter25000 | 35.93 ms | 35.35–36.53 ms | 713,923 | 25,376 |
+| EvalRankRows1024 | 8.45 ms | 8.45–8.47 ms | 18,584 | 6 |
+| RunSalesReport | 361.32 µs | 351.04–364.42 µs | 140,742 | 1,296 |
+| CLIHello | 8.98 ms | 8.59–9.32 ms | – | – |
+| Enum state machine (TupleMatch) | 4.64 ms | 4.51–12.80 ms | 1,252,817 | 17,857 |
+
+This is a snapshot, not a matched before/after trial. In particular,
+the sales-report source fixture changed since the first measurement,
+so the two sales-report rows cannot isolate interpreter speed. Keep the
+observed ranges in view: the state-machine wall times varied while billed
+steps and allocations per operation stayed constant.
+
+The **enum state machine** measures warm execution of a real Nutria
+program: 14 states × 5 enum events × 40 passes = 2,800 transitions per
+operation. The workload exercises record construction and reads, method
+calls, enum checks, guarded tuple matching, and tuple unpacking. Source
+loading and package preparation are outside the timer; construction of the
+state/event lists and the transition loop are inside it. The harness
+checks the checksum (5,520) before timing. It billed **101,825 steps/op**
+(36.4 steps per transition, including setup and loop overhead). Billed
+steps are interpreter budget units, not a substitute for wall time.
+
+Run the main suite as shown below. To repeat the state-machine sample:
+
+```sh
+GOMAXPROCS=1 CGO_ENABLED=0 go test ./compiler -run '^$' \
+  -bench '^BenchmarkTupleMatchStateMachine$/^TupleMatch$' \
+  -benchtime=250ms -count=7 -cpu=1
+```
+
 ## What is measured
 
 - `ParseSalesReport`: lex and parse three already-read source files. Counts
@@ -28,6 +72,10 @@ are in [baseline-0f35644.txt](baseline-0f35644.txt).
 - `EvalLoopCalls`: 1,000 loop iterations calling a Nutria function,
   doing integer arithmetic, and updating a local. Lexer, parser, and setup
   are outside the timer. Checks the returned sum.
+- `EvalFractal128`: render the fractal into a new in-memory output buffer.
+  Excludes startup, source loading, and filesystem I/O.
+- `StreamGlobFilter25000`: stream 25,000 in-memory input lines through
+  the glob-filter script. The input is prepared before timing.
 - `EvalWordCount1001`: count 1,001 distinct in-memory words with
   dictionary updates and explicit defaults. Checks all counts and order.
 - `EvalRankRows1024`: stable list copy and callback sorting using a
