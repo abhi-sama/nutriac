@@ -1,0 +1,23 @@
+pkg main
+
+import core/test
+
+rec Point { x: Int, y: Int }
+rec Segment { start: Point, end: Point }
+
+fun MoveRight(p: Point, distance: Int) Point {
+    ret Point { ...p, x: p.x + distance }
+}
+
+fun Main() {
+    let origin = Point { x: 0, y: 0 }
+    let segment = Segment { start: origin, end: MoveRight(origin, 3) }
+    Println(segment.end.x)
+}
+
+test "move returns a Point and preserves the original" {
+    let origin = Point { x: 0, y: 0 }
+    let end = MoveRight(origin, 3)
+    test.Equal(end.x, 3)
+    test.Equal(origin.x, 0)
+}

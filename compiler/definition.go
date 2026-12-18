@@ -4,6 +4,7 @@ import (
 	"io"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/nutria-lang/nutriac/token"
 )
@@ -72,7 +73,7 @@ func functionSignature(resolved *function) string {
 		signature.WriteString(p.Text)
 		if contract < len(fn.Contracts) && fn.Contracts[contract].Index == i {
 			kind := fn.Contracts[contract].Type.Text
-			if !knownContract(kind) && enumContract(resolved.pkg, resolved.imports, kind) == nil {
+			if !knownContract(kind) && enumContract(resolved.pkg, resolved.imports, kind) == nil && recordContract(resolved.pkg, resolved.imports, kind) == nil {
 				return ""
 			}
 			signature.WriteString(": ")
@@ -83,7 +84,7 @@ func functionSignature(resolved *function) string {
 	signature.WriteByte(')')
 	if fn.Return != nil {
 		kind := fn.Return.Type.Text
-		if !knownReturnContract(kind) && resolved.returnEnum == nil {
+		if !knownReturnContract(kind) && resolved.returnEnum == nil && resolved.returnRecord == nil {
 			return ""
 		}
 		signature.WriteByte(' ')
@@ -123,4 +124,17 @@ func (q *definitionQuery) link(use token.Pos, name string, declaration token.Pos
 	if q.at.Column >= word[1] && q.at.Column < word[3] {
 		q.target, q.name, q.function, q.useRange = declaration, name, fn, word
 	}
+}
+
+// Link the selected record name (not the package qualifier) in annotations.
+func (m *machine) linkRecordContractUse(use token.Token, record *recordType) {
+	if record == nil || m.check == nil || m.check.definition == nil {
+		return
+	}
+	at := use.At
+	member := record.name.Text
+	if strings.Contains(use.Text, ".") {
+		at.Column = int(use.End.Column) - utf8.RuneCountInString(member)
+	}
+	m.check.definition.link(at, member, record.name.At, nil)
 }
