@@ -53,6 +53,8 @@ type REPLSubmission struct {
 	Stmt     *ast.Stmt
 	Import   *ast.Import
 	Function *ast.Function
+	Record   *ast.Record
+	Enum     *ast.Enum
 }
 
 // ParseREPLSubmission parses one terminal operation. An incomplete submission
@@ -96,10 +98,26 @@ func ParseREPLSubmission(file, src string) (submission REPLSubmission, incomplet
 		f := p.functionTail(p.need(token.Identifier), true)
 		submission.Function = &f
 	case "pkg", "if", "match", "for", "ret", "break", "continue":
-		p.unexpected(start, "the REPL accepts expressions, let, assignments, named functions, and single standard-library imports")
+		p.unexpected(start, "the REPL accepts expressions, let, assignments, named functions, records, enums, methods, and single standard-library imports")
 	default:
-		stmt := p.statement()
-		submission.Stmt = &stmt
+		switch {
+		case start.Kind == token.Identifier && p.peek("::"):
+			p.repl = false
+			method := p.methodDecl()
+			submission.Function = &method
+		// Contextual declaration words still work as ordinary identifiers.
+		case start.Kind == token.Identifier && p.peek(token.Identifier) && start.Text == "rec":
+			p.read()
+			rec := p.recordDecl()
+			submission.Record = &rec
+		case start.Kind == token.Identifier && p.peek(token.Identifier) && start.Text == "enum":
+			p.read()
+			enum := p.enumDecl()
+			submission.Enum = &enum
+		default:
+			stmt := p.statement()
+			submission.Stmt = &stmt
+		}
 	}
 	p.sep()
 	if !p.at(token.EOF) {

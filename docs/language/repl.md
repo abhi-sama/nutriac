@@ -14,7 +14,8 @@ nutria> :quit
 ```
 
 In an interactive terminal, enter one expression, assignment, declaration,
-standard-library import, or named function at a time. Enter runs complete input and shows a `...` continuation prompt
+standard-library import, named function, enum, record, or record method at
+a time. Enter runs complete input and shows a `...` continuation prompt
 when the parser expects more.
 For example:
 
@@ -29,8 +30,22 @@ nutria> FullName("Ada", "Lovelace")
 Functions can call themselves and previously defined functions. They can
 use standard-library imports, but cannot read variables in the prompt
 frame unless passed as arguments. A definition is checked before it becomes
-visible. Duplicate names are rejected. Record, enum, and method declarations
-are not yet available at the prompt.
+visible. Session enums and records follow ordinary language rules and can
+be used as field, parameter, and return contracts. Duplicate names and
+required record-field cycles are rejected. Declare contract types before
+using them. Define a record before its methods. Methods retain the
+ordinary explicit `self` receiver and cannot replace existing members.
+
+```text
+nutria> enum Phase { Ready, Done }
+nutria> rec Job { phase: Phase, retries: Int }
+nutria> Job::PhaseNow(self) Phase {
+...     ret self.phase
+... }
+nutria> let job = Job { phase: Phase.Ready, retries: 0 }
+nutria> job.PhaseNow()
+=> Phase.Ready
+```
 
 The session retains up to 128 definitions and 256 KiB of definition source,
 with at most 64 KiB per submission.

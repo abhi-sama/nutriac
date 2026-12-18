@@ -100,6 +100,16 @@ def main(binary):
             assert term.exchange(b"x" * 33300 + b"\n", more).endswith(more)
             assert term.exchange(b"x" * 33300 + b"\n").endswith(b"REPL submission exceeds 64 KiB\n" + PROMPT)
             assert term.exchange(b"Double(n)\n") == b"Double(n)\n=> 14\n" + PROMPT
+            for header, body in [
+                (b"enum Phase {\n", b"    Ready, Done\n"),
+                (b"rec Job {\n", b"    phase: Phase\n"),
+                (b"Job::PhaseNow(self) Phase {\n", b"    ret self.phase\n"),
+            ]:
+                assert term.exchange(header, more).endswith(more)
+                assert term.exchange(body, more).endswith(more)
+                assert term.exchange(b"}\n") == b"}\n" + PROMPT
+            command = b"Job { phase: Phase.Ready }.PhaseNow()\n"
+            assert term.exchange(command) == command + b"=> Phase.Ready\n" + PROMPT
 
             assert term.exchange(b'Print("hello")\n').endswith(b"hello\n" + PROMPT)
             assert term.exchange(b'Print("")\n') == b'Print("")\n' + PROMPT

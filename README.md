@@ -89,8 +89,8 @@ go build -o ./nutria ./cmd/nutria
 
 ### Interactive prompt
 
-Run `nutria --repl` to try expressions and session-local functions without
-creating a file. Incomplete input shows a continuation prompt. See the
+Run `nutria --repl` to try expressions and session-local functions, enums,
+records, and methods without creating a file. Incomplete input shows a continuation prompt. See the
 [REPL guide](docs/language/repl.md) for terminal controls.
 
 
