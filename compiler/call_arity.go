@@ -43,14 +43,13 @@ func directCallTarget(callee *ast.Expr, fn *function, visible map[string]token.P
 
 // Check only direct calls to named Nutria functions here. Method contracts
 // are checked separately when their receiver is proven.
-func (m *machine) checkCallArity(e *ast.Expr, fn *function, visible map[string]token.Pos) {
-	if e.Kind != "call" {
-		return
-	}
-	if target := directCallTarget(e.Args[0], fn, visible); target != nil {
+func (m *machine) checkCallArity(e *ast.Expr, fn *function, visible map[string]token.Pos) *function {
+	target := directCallTarget(e.Args[0], fn, visible)
+	if target != nil {
 		expected, actual := len(target.decl.Params), len(e.Args)-1
 		if expected != actual {
 			m.report(wrongArgumentCount(e.At, target.decl.Name.Text, expected, actual))
 		}
 	}
+	return target
 }

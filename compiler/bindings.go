@@ -89,7 +89,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			return nominalProof{}
 		}
 		var rootRecord *recordType
-		var nominalNodes []nominalNode
+		nominalNodes := make([]nominalNode, 0, 4)
 		type baseProof struct {
 			base *ast.Expr
 			want *recordType
@@ -144,7 +144,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					rootRecord = kind
 				}
 				if checkValueFacts {
-					nominalNodes = append(nominalNodes, nominalNode{e, nominalProof{record: kind}})
+					nominalNodes = append(nominalNodes, nominalNode{expr: e, proof: nominalProof{record: kind}})
 					if proof, ok := literalBases[e]; ok {
 						checkBaseKind(proof, kind)
 					}
@@ -182,12 +182,12 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			if m.hasEnums && e.Kind == "member" {
 				if value, handled := m.resolveEnumVariant(fn, e, visible, query, false); handled {
 					if checkValueFacts && value != nil {
-						nominalNodes = append(nominalNodes, nominalNode{e, nominalProof{enum: value.kind}})
+						nominalNodes = append(nominalNodes, nominalNode{expr: e, proof: nominalProof{enum: value.kind}})
 					}
 					continue
 				}
 			}
-			if checkValueFacts && (e.Kind == "call" || e.Kind == "member") {
+			if checkValueFacts && e.Kind == "member" {
 				nominalNodes = append(nominalNodes, nominalNode{expr: e})
 			}
 			if m.check == nil && e.Kind == "call" {
@@ -216,7 +216,14 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				m.checkFormatLiteral(e, fn, visible)
 				if m.check != nil {
 					m.checkPatternLiteral(e, fn, visible)
-					m.checkCallArity(e, fn, visible)
+					if e.Kind == "call" {
+						target := m.checkCallArity(e, fn, visible)
+						// Only annotated calls and potential methods need a second visit.
+						if target != nil && (len(target.contracts) != 0 || target.decl.Return != nil) ||
+							target == nil && e.Args[0].Kind == "member" {
+							nominalNodes = append(nominalNodes, nominalNode{expr: e, target: target})
+						}
+					}
 					m.checkLiteralArithmetic(e)
 				}
 			}
@@ -276,7 +283,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			}
 		}
 		if checkValueFacts {
-			return m.checkNominalExpr(root, nominalNodes, contractFn, visible, func(name string) nominalProof {
+			return m.checkNominalExpr(root, nominalNodes, contractFn, func(name string) nominalProof {
 				fact := facts[name]
 				if fact.loopDepth < loopDepth && loopWrites[name] {
 					return nominalProof{}

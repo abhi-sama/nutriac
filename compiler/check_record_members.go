@@ -10,13 +10,16 @@ type localValueFact struct {
 	loopDepth int
 }
 
-func (m *machine) checkRecordMember(e *ast.Expr, kind *recordType) {
-	if kind == nil {
-		return
+func (m *machine) checkRecordMember(e *ast.Expr, kind *recordType) nominalProof {
+	if kind != nil {
+		if slot, ok := kind.slots[e.Text]; ok {
+			return proofFromContract(kind.fieldRecords[slot], kind.fieldEnums[slot], kind.fields[slot].Contract.Text)
+		}
+		if kind.methods[e.Text] == nil {
+			m.report(missingRecordMember(e, kind))
+		}
 	}
-	if _, field := kind.slots[e.Text]; !field && kind.methods[e.Text] == nil {
-		m.report(missingRecordMember(e, kind))
-	}
+	return nominalProof{}
 }
 
 // A loop may revisit an access after an assignment that occurs later in its

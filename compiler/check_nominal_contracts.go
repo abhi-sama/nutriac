@@ -42,15 +42,22 @@ func (p nominalProof) label() string {
 }
 
 type nominalNode struct {
-	expr  *ast.Expr
-	proof nominalProof // validated literal kind, if there is one
+	expr   *ast.Expr
+	proof  nominalProof // validated literal kind, if there is one
+	target *function    // direct target already resolved for arity checking
 }
 
 // Bindings already validate expressions in parent-before-child order. Visit
 // just the nodes that need proof facts in reverse, so long member/call chains
 // take linear work without adding recursion or taxing normal execution.
-func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *function, visible map[string]token.Pos, local func(string) nominalProof) nominalProof {
-	var inferred map[*ast.Expr]nominalProof
+func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *function, local func(string) nominalProof) nominalProof {
+	if len(nodes) == 0 {
+		if root.Kind == "identifier" {
+			return local(root.Text)
+		}
+		return nominalProof{other: knownNonRecordLiteral(root)}
+	}
+	inferred := make(map[*ast.Expr]nominalProof)
 	proof := func(e *ast.Expr) nominalProof {
 		if e.Kind == "identifier" {
 			return local(e.Text)
@@ -64,11 +71,14 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 		e, p := nodes[i].expr, nodes[i].proof
 		switch e.Kind {
 		case "record":
-			if r := p.record; r != nil {
+			if r := p.record; r != nil && (r.fieldRecords != nil || r.fieldEnums != nil) {
 				_, fields := recordLiteralParts(e)
 				for _, field := range fields {
 					slot := r.slots[field.Text] // literal shape was already validated
 					want := nominalProof{record: r.fieldRecords[slot], enum: r.fieldEnums[slot]}
+					if want == (nominalProof{}) {
+						continue
+					}
 					if got := proof(field.Args[0]); want.mismatch(got) {
 						m.report(&token.Diagnostic{At: field.At, Range: field.Range, Code: token.ContractMismatch,
 							Message: fmt.Sprintf("%s.%s expects %s, got %s", r.name.Text, field.Text, r.fields[slot].Contract.Text, got.label())})
@@ -80,17 +90,11 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 			}
 		case "member":
 			if p.enum == nil {
-				r := proof(e.Args[0]).record
-				m.checkRecordMember(e, r)
-				if r != nil {
-					if slot, ok := r.slots[e.Text]; ok {
-						p = proofFromContract(r.fieldRecords[slot], r.fieldEnums[slot], r.fields[slot].Contract.Text)
-					}
-				}
+				p = m.checkRecordMember(e, proof(e.Args[0]).record)
 			}
 		case "call":
 			callee := e.Args[0]
-			target := directCallTarget(callee, fn, visible)
+			target := nodes[i].target
 			offset := 0
 			if target == nil && callee.Kind == "member" {
 				if r := proof(callee.Args[0]).record; r != nil && (r.pkg == fn.pkg || exported(callee.Text)) {
@@ -118,10 +122,11 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 				}
 			}
 		}
+		// No parent will query the root, so avoid storing it.
+		if e == root {
+			return p
+		}
 		if p != (nominalProof{}) {
-			if inferred == nil {
-				inferred = make(map[*ast.Expr]nominalProof)
-			}
 			inferred[e] = p
 		}
 	}

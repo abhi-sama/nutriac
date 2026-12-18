@@ -94,3 +94,14 @@ fun Main() {
 		t.Fatalf("got %v; unannotated binding still requires else", diags)
 	}
 }
+
+func TestCheckNominalNestedCalls(t *testing.T) {
+	// Cross both the small node buffer and the first map bucket. Even an
+	// unannotated outer call must still check contracts inside its arguments.
+	expr := "Origin()" + strings.Repeat(".Join(Origin()).start", 12)
+	path := source(t, t.TempDir(), "main.nutria", nominalContractTypes+"fun Main() { Unknown(NeedPhase("+expr+")) }\n")
+	d := Check(path, nil).Diagnostics
+	if len(d) != 1 || d[0].Code != token.ContractMismatch || !strings.Contains(d[0].Message, "expects Phase, got main.Point") {
+		t.Fatalf("unexpected diagnostics: %v", d)
+	}
+}
