@@ -232,7 +232,51 @@ func (m *machine) mainEntry(pkg *module, at token.Pos) *function {
 	if len(entry.decl.Params) != 0 {
 		m.fail(entry.decl.Name.At, "Main must take no arguments")
 	}
+	if contract := entry.decl.Return; contract != nil {
+		m.report(&token.Diagnostic{
+			At: contract.Type.At, Range: contract.Type.Span(), Code: token.InvalidMainReturn,
+			Message: "Main cannot declare a return contract",
+			Hint:    "Remove the return type. Move any returned value to a helper, or use cli.Fail to report failure.",
+		})
+	} else if at, ok := firstValueReturn(entry.decl.Body); ok {
+		m.report(&token.Diagnostic{
+			At: at, Range: token.WordSpan(at, "ret"), Code: token.InvalidMainReturn,
+			Message: "Main cannot return a value",
+			Hint:    "Use bare ret to exit successfully, or cli.Fail to report failure.",
+		})
+	}
 	return entry
+}
+
+// Follow statement blocks only. A return in a nested closure belongs to
+// that closure, not Main.
+func firstValueReturn(body []ast.Stmt) (token.Pos, bool) {
+	for i := range body {
+		s := &body[i]
+		if s.Kind == "ret" && s.Value != nil {
+			return s.At, true
+		}
+		if at, ok := firstValueReturn(s.Body); ok {
+			return at, true
+		}
+		if s.Match != nil {
+			if at, ok := firstValueReturn(s.Match.Success.Body); ok {
+				return at, true
+			}
+			if at, ok := firstValueReturn(s.Match.Failure.Body); ok {
+				return at, true
+			}
+		}
+		for j := range s.Cases {
+			if at, ok := firstValueReturn(s.Cases[j].Body); ok {
+				return at, true
+			}
+		}
+		if at, ok := firstValueReturn(s.Else); ok {
+			return at, true
+		}
+	}
+	return token.Pos{}, false
 }
 
 func (m *machine) preparePackage(filename string, out io.Writer, includeSource bool) (*module, token.Pos) {
