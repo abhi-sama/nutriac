@@ -36,6 +36,8 @@ type REPL struct {
 	definitionSourceBytes int
 	closures              map[*ast.Expr]*closurePlan
 	knownCalls            map[*ast.Expr]any
+	recordLiterals        map[*ast.Expr]recordLiteralPlan
+	enumValues            map[*ast.Expr]*enumValue
 }
 
 func NewREPL(root string, out io.Writer) (*REPL, error) {
@@ -154,12 +156,13 @@ func (r *REPL) SubmitInteractive(src, marker string, beforePreview func() error)
 
 func (r *REPL) evalSubmission(src, file string, submission parser.REPLSubmission, interactive bool, marker string, beforePreview func() error) (err error) {
 	stmt, spec := submission.Stmt, submission.Import
-	definition := submission.Function != nil
+	definition := submission.Function != nil || submission.Record != nil || submission.Enum != nil
 	if stmt == nil && spec == nil && !definition {
 		return nil
 	}
 	locals := r.frame.scopes[0]
-	m := machine{root: r.root, out: r.out}
+	pkg := r.frame.fn.pkg
+	m := machine{root: r.root, out: r.out, hasEnums: len(pkg.enums) != 0}
 	checkRetained := !definition && (stmt == nil || stmt.Kind != "expr" || !replReadOnly(stmt.Value, 0))
 	defer func() {
 		if v := recover(); v != nil {
@@ -179,14 +182,16 @@ func (r *REPL) evalSubmission(src, file string, submission parser.REPLSubmission
 			r.closed = true
 			r.frame = frame{} // release the exhausted session; never replay it
 			r.definitionSources, r.closures, r.knownCalls = nil, nil, nil
+			r.recordLiterals, r.enumValues = nil, nil
 			err = ErrREPLStateLimit
 		}
 	}()
 	if definition {
-		r.declareFunction(&m, *submission.Function, file, src)
+		r.declare(&m, submission, file, src)
 		return nil
 	}
 	m.closures, m.knownCalls = r.closures, r.knownCalls
+	m.recordLiterals, m.enumValues = r.recordLiterals, r.enumValues
 	if spec != nil {
 		a := spec.Alias
 		if existing := r.definitionKind(a.Text); existing != "" {
@@ -256,12 +261,22 @@ func (r *REPL) evalSubmission(src, file string, submission parser.REPLSubmission
 	}
 	fn := *r.frame.fn
 	fn.decl.Body = []ast.Stmt{*stmt}
-	check := machine{check: &checkState{}}
+	check := machine{check: &checkState{}, hasEnums: m.hasEnums}
 	check.validateBindingsIn(&fn, visible)
 	if len(check.check.diagnostics) != 0 {
 		d := check.check.diagnostics[0]
 		d.SourceLine = diagnosticLine(src, d.At.Line)
 		return d
+	}
+	if (m.hasEnums || len(pkg.records) != 0) && checkRetained {
+		// --check-style validation does not lower variants or populate
+		// literal plans. Build just this submission's plans in isolation.
+		prep := machine{hasEnums: m.hasEnums}
+		prep.validateBindingsIn(&fn, visible)
+		m.recordLiterals = replTemporaryPlans(r.recordLiterals, prep.recordLiterals)
+		m.enumValues = replTemporaryPlans(r.enumValues, prep.enumValues)
+		defer replForgetPlans(r.recordLiterals, prep.recordLiterals)
+		defer replForgetPlans(r.enumValues, prep.enumValues)
 	}
 	if stmt.Kind != "expr" {
 		// The block owns a new scope slot but uses the same session map.

@@ -203,3 +203,155 @@ func TestREPLFunctionKeepsNormalBodyGrammarAcrossCalls(t *testing.T) {
 		t.Fatalf("unexpected result: %q", out.String())
 	}
 }
+
+func TestREPLEnumsAndRecordsKeepNominalContracts(t *testing.T) {
+	var out bytes.Buffer
+	r, err := NewREPL(t.TempDir(), &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	submit := func(src string) error {
+		t.Helper()
+		more, err := r.SubmitInteractive(src, "", nil)
+		if more {
+			t.Fatalf("unexpected incomplete %q: %v", src, err)
+		}
+		return err
+	}
+	for _, src := range []string{
+		"enum Phase {\n  Ready,\n  Done\n}",
+		"enum Other { Ready }",
+		"rec Job {\n  phase: Phase,\n  retries: Int\n}",
+		"rec OtherJob { phase: Phase, retries: Int }",
+		"rec Box { job: Job }",
+		`fun Make(phase: Phase) Job {
+    ret Job { phase: phase, retries: 1 }
+}`,
+		`fun IsReady(job: Job) Bool {
+    match job.phase {
+        case Phase.Ready { ret true }
+        else { ret false }
+    }
+}`,
+		"Phase.Ready",
+		"let job = Make(Phase.Ready)",
+		"let box = Box { job: job }",
+		"job",
+		"IsReady(box.job)",
+		"(Job { ...job, retries: 2 }).retries",
+		"Make(Phase.Done).phase",
+		"IsReady(job)",
+	} {
+		if err := submit(src); err != nil {
+			t.Fatalf("%s: %v", src, err)
+		}
+	}
+	const want = "Phase.Ready\nJob { phase: Phase.Ready, retries: 1 }\ntrue\n2\nPhase.Done\ntrue\n"
+	if out.String() != want {
+		t.Fatalf("got %q, want %q", out.String(), want)
+	}
+	if len(r.recordLiterals) != 1 || len(r.enumValues) != 1 {
+		t.Fatalf("prompt plans leaked into session: %d records, %d enums", len(r.recordLiterals), len(r.enumValues))
+	}
+	for _, tc := range []struct{ src, diagnostic string }{
+		{"Phase.Missing", "no variant"},
+		{"rec Phase { x }", "conflicts with a session enum"},
+		{"enum Phase { Other }", "duplicate session enum"},
+		{"let Phase = 7", "conflicts with a session enum"},
+		{"import math as Job", "conflicts with a session record"},
+		{"rec Missing { phase: Unknown }", "unknown field contract"},
+		{"rec Cycle { edge: Cycle }", "required record-field cycle"},
+		{"enum Broken { X, X }", "duplicate variant"},
+		{"IsReady(OtherJob { phase: Phase.Ready, retries: 1 })", "Job"},
+		{"Job { phase: Other.Ready, retries: 1 }", "Phase"},
+		{"fun InvalidReturn() Job { ret Phase.Ready }", ""},
+	} {
+		err := submit(tc.src)
+		if tc.diagnostic == "" {
+			if err != nil {
+				t.Fatalf("return contract is checked at runtime: %v", err)
+			}
+		} else if err == nil || !strings.Contains(err.Error(), tc.diagnostic) {
+			t.Errorf("%q: %v; want %q", tc.src, err, tc.diagnostic)
+		}
+	}
+	if err := submit("InvalidReturn()"); err == nil || !strings.Contains(err.Error(), "Job") {
+		t.Fatalf("invalid return contract: %v", err)
+	}
+	for _, src := range []string{"rec Cycle { edge: List }", "rec Missing { phase: Phase }", "enum Broken { X }"} {
+		if err := submit(src); err != nil {
+			t.Fatalf("invalid declaration reserved a name: %v", err)
+		}
+	}
+}
+
+func TestREPLStateBudgetTraversesRecordFields(t *testing.T) {
+	node := &recordValue{}
+	xs := &list{items: []any{node}}
+	node.values = []any{xs}
+	locals := map[string]any{"one": node, "two": node}
+	if !replStateFits(locals, nil) {
+		t.Fatal("record/list cycle should count each object once")
+	}
+	xs.items = append(xs.items, &list{items: make([]any, 0, replStateLimit/16)})
+	if replStateFits(locals, nil) {
+		t.Fatal("large retained list inside a record must count toward the limit")
+	}
+}
+
+func TestREPLRecordMethodsReuseOrdinaryDispatchAndContracts(t *testing.T) {
+	var out bytes.Buffer
+	r, err := NewREPL(t.TempDir(), &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	submit := func(source string) error {
+		t.Helper()
+		more, err := r.SubmitInteractive(source, "", nil)
+		if more {
+			t.Fatalf("unexpected incomplete %q: %v", source, err)
+		}
+		return err
+	}
+	for _, source := range []string{
+		"rec Point { x: Int }",
+		"let p = Point { x: 4 }",
+		"Point::Scale(self, n: Int) Int {\n    ret self.x * n\n}",
+		"p.Scale(3)",
+		"Point::Double(self) Int { ret self.Scale(2) }",
+		"fun Apply(q: Point) Int { ret q.Double() }",
+		"Apply(p)",
+		"rec OtherPoint { x: Int }",
+		"OtherPoint::Scale(self, n: Int) Int { ret self.x + n }",
+		"let q = OtherPoint { x: 4 }",
+		"q.Scale(3)",
+	} {
+		if err := submit(source); err != nil {
+			t.Fatalf("%q: %v", source, err)
+		}
+	}
+	if got := out.String(); got != "12\n8\n7\n" {
+		t.Fatalf("unexpected output %q", got)
+	}
+	for _, tc := range []struct{ src, diagnostic string }{
+		{"Point::Scale(self, n) { ret 99 }", "duplicate member"},
+		{"Point::x(self) { ret 99 }", "duplicate member"},
+		{"Missing::Scale(self) { ret 99 }", "require a record"},
+		{"Point::Broken(self) Int { ret absent }", "undefined name absent"},
+		{"p.Broken()", "no field or method Broken"},
+		{"p.Scale(\"x\")", "Int"},
+	} {
+		if err := submit(tc.src); err == nil || !strings.Contains(err.Error(), tc.diagnostic) {
+			t.Errorf("%q: %v; want %q", tc.src, err, tc.diagnostic)
+		}
+	}
+	if err := submit("Point::Broken(self) Int { ret self.x }"); err != nil {
+		t.Fatalf("failed definition retained its name: %v", err)
+	}
+	if err := submit("p.Broken()"); err != nil || !strings.HasSuffix(out.String(), "4\n") {
+		t.Fatalf("replacement call: %v, %q", err, out.String())
+	}
+	if err := r.Eval("Point::Other(self) { ret 1 }"); err == nil {
+		t.Fatal("one-line API must not accept a method declaration")
+	}
+}

@@ -7,9 +7,17 @@ func TestREPLSubmissionClassifiesInput(t *testing.T) {
 		src, want string
 	}{
 		{"", "empty"},
-		{"rec Point { x: Int }", "error"},
-		{"enum Status { Ok }", "error"},
-		{"Point::Move(self) {}", "error"},
+		{"rec Point {\n    x: Int,\n    y: Int\n}", "record"},
+		{"rec Point {", "incomplete"},
+		{"enum Status {\n    Ok,\n    Failed\n}", "enum"},
+		{"enum Status {", "incomplete"},
+		{"enum Status {}", "error"},
+		{"Point::Move() {}", "error"},
+		{"Point::Move(self: Point) {}", "error"},
+		{"Point::Move(other) {}", "error"},
+		{"Point::Move(self) {", "incomplete"},
+		{"Point::Move(self,\n    dx: Int\n) Int {\n    ret dx\n}", "method"},
+		{"Point::Move(self) {}; Point::Next(self) {}", "error"},
 		{"rec", "statement"},
 		{"enum = 1", "statement"},
 		{"fun Sum(a: Int, b: Int) Int {\n    ret a + b\n}", "function"},
@@ -50,6 +58,13 @@ func TestREPLSubmissionClassifiesInput(t *testing.T) {
 			got = "import"
 		case submission.Function != nil:
 			got = "function"
+			if submission.Function.Receiver.Text == "Point" {
+				got = "method"
+			}
+		case submission.Record != nil:
+			got = "record"
+		case submission.Enum != nil:
+			got = "enum"
 		}
 		if got != tc.want {
 			t.Errorf("%q: got %s (%v), want %s", tc.src, got, err, tc.want)
