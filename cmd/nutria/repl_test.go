@@ -163,3 +163,23 @@ func TestREPLPreviewPreservesPipedOutputAndSeparatesTerminalOutput(t *testing.T)
 		})
 	}
 }
+
+func TestREPLEmptyPrintIsQuietOnlyInTerminal(t *testing.T) {
+	const in = "Print(\"\")\nPrint()\nnull\n[Print(\"\"), 2]\n:quit\n"
+	for _, tc := range []struct {
+		name string
+		tty  bool
+		want string
+	}{
+		{"terminal", true, "nutria> nutria> nutria> => null\nnutria> => [null, 2]\nnutria> "},
+		{"pipe", false, "null\nnull\nnull\n[null, 2]\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var out, stderr bytes.Buffer
+			code := runREPLFrom(t.TempDir(), strings.NewReader(in), &out, &stderr, "text", false, tc.tty)
+			if code != 0 || out.String() != tc.want || stderr.Len() != 0 {
+				t.Fatalf("code %d, stdout %q, stderr %q; want %q", code, out.String(), stderr.String(), tc.want)
+			}
+		})
+	}
+}
