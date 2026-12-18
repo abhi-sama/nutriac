@@ -1,6 +1,7 @@
 package nutria_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"strings"
@@ -38,5 +39,17 @@ func TestEmbeddedTypedDiagnostics(t *testing.T) {
 				t.Fatalf("unexpected source position: %s", err)
 			}
 		})
+	}
+}
+
+func TestEmbeddedMainRejectsReturnBeforeOutput(t *testing.T) {
+	var out bytes.Buffer
+	err := nutria.Run(context.Background(), nutria.RunOptions{
+		Source: "pkg main\nimport strconv\nfun Main() { Println(42); ret strconv.TryParseInt(\"oops\") }",
+		Stdout: &out,
+	})
+	var d *nutria.Diagnostic
+	if !errors.As(err, &d) || d.Code != "N2008" || d.At.Line != 3 || out.Len() != 0 {
+		t.Fatalf("diagnostic %v, output %q", err, out.String())
 	}
 }

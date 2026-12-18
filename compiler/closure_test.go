@@ -79,7 +79,7 @@ func TestClosureDiagnostics(t *testing.T) {
 		{"contract", `let f = fun(x: Int) {}; f("not an int")`, token.ContractMismatch, "parameter x expects Int", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			entry := source(t, t.TempDir(), "main.nutria", "pkg main\nimport collections/list\nfun Main() { "+tc.body+" }\n")
+			entry := source(t, t.TempDir(), "main.nutria", "pkg main\nimport collections/list\nfun Probe() { "+tc.body+" }\nfun Main() { Probe() }\n")
 			var d *token.Diagnostic
 			if tc.static {
 				ds := Check(entry, nil).Diagnostics
@@ -140,7 +140,7 @@ func TestClosureReturnPreflightMatchesRuntime(t *testing.T) {
 		{"let outer = fun() { let f = fun() {}; ret f }\nouter()", "f", 3},
 	} {
 		t.Run(tc.body, func(t *testing.T) {
-			code := "pkg main\nfun Main() {\n" + tc.body + "\n}"
+			code := "pkg main\nfun Probe() {\n" + tc.body + "\n}\nfun Main() { Probe() }"
 			path := source(t, t.TempDir(), "main.nutria", code)
 			found := Check(path, nil).Diagnostics
 			var d *token.Diagnostic
@@ -172,7 +172,7 @@ func TestCheckClosureReturnDoesNotGuessThroughChangesOrAliases(t *testing.T) {
 		{"callback call", "let f = fun(x) { ret x + 1 }; Println(Apply(f, 2))", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			path := source(t, t.TempDir(), "main.nutria", "pkg main\nfun Named() {}\nfun Apply(f, x) { ret f(x) }\nfun Main() { "+tc.body+" }")
+			path := source(t, t.TempDir(), "main.nutria", "pkg main\nfun Named() {}\nfun Apply(f, x) { ret f(x) }\nfun Probe() { "+tc.body+" }\nfun Main() { Probe() }")
 			if found := Check(path, nil).Diagnostics; len(found) != 0 {
 				t.Fatalf("unexpected preflight diagnostic: %v", found)
 			}

@@ -134,8 +134,13 @@ files select legacy mode, and only sibling files of that extension are
 loaded for that invocation. Files are read in lexical filename order.
 A package begins with pkg and a name matching [a-z][a-z0-9_]*.
 Each directory contains one package; an executable package is named main
-and has exactly one Main function with no parameters. Duplicate functions
-and parameters are errors. Alongside imports and functions, a package can
+and has exactly one `Main` function with no parameters. `Main` has no
+return contract and cannot return a value, including `null`. Both
+`--check` and execution reject violations before running the body. Bare
+`ret` or reaching the closing brace exits normally; use `cli.Fail` from
+`os/cli` to report failure. To produce output, use `Print` or `Println`;
+to compute a value, return it from a helper and use it in `Main`.
+Duplicate functions and parameters are errors. Alongside imports and functions, a package can
 declare records, enums, methods, and tests. There is no global initialization
 or implicit execution on import.
 

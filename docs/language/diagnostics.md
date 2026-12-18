@@ -35,6 +35,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N2005 | A local binding would shadow an import alias |
 | N2006 | Invalid enum declaration or reference, incomplete enum match, or cross-enum equality |
 | N2007 | A test block tries to return a value |
+| N2008 | The entry function `Main` declares a return contract or tries to return a value |
 | N3001 | Argument contract mismatch |
 | N3002 | Index out of bounds |
 | N3008 | Invalid random-number call or system entropy unavailable |
