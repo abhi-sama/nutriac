@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nutria-lang/nutriac/token"
 )
 
 func TestREPLStateBudgetHandlesAliasesAndCycles(t *testing.T) {
@@ -94,5 +96,110 @@ func TestREPLStateBudgetChargesOnlyDistinctContainers(t *testing.T) {
 	dict.put("distinct", &list{items: make([]any, 0, replStateLimit/32)})
 	if replStateFits(map[string]any{"dict": dict, "alias": large}, nil) {
 		t.Fatal("distinct retained capacity should exhaust the budget")
+	}
+}
+
+func TestREPLNamedFunctionsUseSessionPackageScope(t *testing.T) {
+	var out bytes.Buffer
+	r, err := NewREPL(t.TempDir(), &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	submit := func(source string) error {
+		t.Helper()
+		more, err := r.SubmitInteractive(source, "", nil)
+		if more {
+			t.Fatalf("unexpected incomplete submission: %q, %v", source, err)
+		}
+		return err
+	}
+	for _, src := range []string{
+		"let name = \"prompt only\"",
+		"fun Double(n: Int) Int {\n  ret n * 2\n}",
+		"fun Sum(n: Int) Int {\n  if n == 0 { ret 0 }\n  ret Double(n) + Sum(n - 1)\n}",
+		"Sum(3)",
+	} {
+		if err := submit(src); err != nil {
+			t.Fatalf("%s: %v", src, err)
+		}
+	}
+	if out.String() != "12\n" {
+		t.Fatalf("got %q", out.String())
+	}
+	for _, tc := range []struct{ source, diagnostic string }{
+		{"fun Sum(n) { ret 99 }", "duplicate session function"},
+		{"let Sum = 1", "conflicts with a session function"},
+		{"let (a, Sum) = (1, 2)", "conflicts with a session function"},
+		{"import math as Sum", "conflicts with a session function"},
+		{"fun ReadName() { ret name }", "undefined name name"},
+		{"fun Bad(n: Nope) { ret n }", "unknown parameter contract"},
+		{"ReadName()", "undefined name ReadName"},
+		{"Bad(1)", "undefined name Bad"},
+		{"Double(\"bad\")", "Int"},
+	} {
+		if err := submit(tc.source); err == nil || !strings.Contains(err.Error(), tc.diagnostic) {
+			t.Errorf("%q: %v; want %q", tc.source, err, tc.diagnostic)
+		}
+	}
+	if err := submit("fun ReadName(name: String) String { ret name }"); err != nil {
+		t.Fatalf("a rejected declaration should not reserve its name: %v", err)
+	}
+	if err := submit("ReadName(name)"); err != nil || out.String() != "12\n\"prompt only\"\n" {
+		t.Fatalf("explicit argument should work: %q, %v", out.String(), err)
+	}
+}
+
+func TestREPLIncompleteAndFunctionRuntimeDiagnostics(t *testing.T) {
+	var out bytes.Buffer
+	r, err := NewREPL(t.TempDir(), &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if more, err := r.SubmitInteractive("fun Explode() Int {", "", nil); !more || err == nil {
+		t.Fatalf("open brace should continue: %t, %v", more, err)
+	}
+	if _, err := r.SubmitInteractive("Explode()", "", nil); err == nil ||
+		!strings.Contains(err.Error(), "undefined name Explode") {
+		t.Fatalf("unfinished function must not be visible: %v", err)
+	}
+	if more, err := r.SubmitInteractive("fun Explode() Int {\n    ret 1 / 0\n}", "", nil); more || err != nil {
+		t.Fatalf("definition failed: %t, %v", more, err)
+	}
+	var d *token.Diagnostic
+	if _, err := r.SubmitInteractive("Explode()", "", nil); !errors.As(err, &d) ||
+		d.At.File != "<repl:1>" || d.At.Line != 2 || d.SourceLine != "    ret 1 / 0" {
+		t.Fatalf("want saved definition error, got %#v (%v)", d, err)
+	}
+	if err := r.Eval("fun PipeOnly() { ret 1 }"); err == nil {
+		t.Fatal("one-line Eval unexpectedly accepted a new function declaration")
+	}
+}
+
+func TestREPLFunctionKeepsNormalBodyGrammarAcrossCalls(t *testing.T) {
+	var out bytes.Buffer
+	r, err := NewREPL(t.TempDir(), &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, src := range []string{
+		"import collections/list",
+		`fun Sorted() List {
+    let (
+        xs = [3, 1, 2]
+        direction = 1
+        less = fun(a, b) { ret a * direction < b * direction }
+    )
+    direction = -1
+    ret list.Sorted(xs, less)
+}`,
+		"Sorted()",
+		"Sorted()",
+	} {
+		if more, err := r.SubmitInteractive(src, "", nil); more || err != nil {
+			t.Fatalf("%s: incomplete=%t, err=%v", src, more, err)
+		}
+	}
+	if out.String() != "[1, 2, 3]\n[1, 2, 3]\n" {
+		t.Fatalf("unexpected result: %q", out.String())
 	}
 }

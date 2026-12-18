@@ -15,6 +15,7 @@ type replTerminalReader struct {
 	r      *bufio.Reader
 	echo   io.Writer
 	skipLF bool
+	prompt string
 }
 
 func (t *replTerminalReader) line() (text string, result error) {
@@ -48,7 +49,7 @@ func (t *replTerminalReader) line() (text string, result error) {
 			}
 		}
 		switch r {
-		case 3: // Ctrl-C cancels only the pending line.
+		case 3: // Ctrl-C cancels the pending submission.
 			if err = emit("^C\n"); err != nil {
 				return "", err
 			}
@@ -68,7 +69,7 @@ func (t *replTerminalReader) line() (text string, result error) {
 			}
 			return string(line), nil
 		case 21: // Ctrl-U clears the line, including an oversized paste.
-			if err = emit("^U\nnutria> "); err != nil {
+			if err = emit("^U\n" + t.prompt); err != nil {
 				return "", err
 			}
 			line, overflow, esc = line[:0], false, 0
