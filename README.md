@@ -5,7 +5,7 @@
     <img src="docs/assets/nutria-wordmark-light.svg" width="154" height="44" alt="Nutria">
   </picture>
 </h1>
-<p align="center"><strong>A small language that scales with your ideas.</strong></p>
+<p align="center"><strong>Build tools you can reason about.</strong></p>
 <p align="center">
   <a href="https://play.nutrialang.org/">Playground</a> ·
   <a href="https://github.com/nutria-lang/nutriac/releases/latest">Download</a> ·
@@ -13,9 +13,9 @@
   <a href="https://nutrialang.org/">Website</a>
 </p>
 
-Write clear, deterministic algorithms, command-line tools, and state machines.
-With no global variables, read-only record fields, explicit Result matching,
-and bounded execution, Nutria makes program behavior easier to reason about.
+Nutria is a programming language for command-line tools, CI checks, and state
+machines. Write readable logic with explicit errors, test it with reproducible
+inputs, and run it with bounded execution.
 
 Nutria pairs Python-style dynamic values with Go-style packages. Start with a
 script to clean logs or summarize a report, then use tests, diagnostics, and
