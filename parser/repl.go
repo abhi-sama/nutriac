@@ -47,3 +47,84 @@ func ParseREPLLine(file, src string) (stmt *ast.Stmt, spec *ast.Import, err erro
 	}
 	return stmt, spec, nil
 }
+
+// REPLSubmission holds at most one operation from an interactive prompt.
+type REPLSubmission struct {
+	Stmt     *ast.Stmt
+	Import   *ast.Import
+	Function *ast.Function
+	Record   *ast.Record
+	Enum     *ast.Enum
+}
+
+// ParseREPLSubmission parses one terminal operation. An incomplete submission
+// also returns its diagnostic, for use if the input stream ends before it is
+// completed. Ordinary string literals cannot cross physical line boundaries.
+func ParseREPLSubmission(file, src string) (submission REPLSubmission, incomplete bool, err error) {
+	// Enter adds a physical line break. A grammar position that rejects that
+	// break cannot become valid just by appending another physical line.
+	ts, lexIncomplete, lexErr := lexer.ScanInteractive(file, src+"\n")
+	if lexErr != nil && !lexIncomplete {
+		return REPLSubmission{}, false, lexErr
+	}
+	p := parser{ts: ts, repl: true}
+	defer func() {
+		if v := recover(); v != nil {
+			d, ok := v.(*token.Diagnostic)
+			if !ok {
+				panic(v)
+			}
+			submission, incomplete, err = REPLSubmission{}, p.incomplete, d
+			if incomplete && lexIncomplete {
+				err = lexErr
+			}
+		}
+	}()
+	p.sep()
+	start := p.cur()
+	switch start.Kind {
+	case token.EOF:
+	case "import":
+		p.read()
+		if p.at("(") {
+			p.unexpected(p.cur(), "the REPL accepts one import at a time")
+		}
+		i := p.importSpec()
+		submission.Import = &i
+	case "fun":
+		p.read()
+		// A named definition has an ordinary function body, not prompt grammar.
+		p.repl = false
+		f := p.functionTail(p.need(token.Identifier), true)
+		submission.Function = &f
+	case "pkg", "if", "match", "for", "ret", "break", "continue":
+		p.unexpected(start, "the REPL accepts expressions, let, assignments, named functions, records, enums, methods, and single standard-library imports")
+	default:
+		switch {
+		case start.Kind == token.Identifier && p.peek("::"):
+			p.repl = false
+			method := p.methodDecl()
+			submission.Function = &method
+		// Contextual declaration words still work as ordinary identifiers.
+		case start.Kind == token.Identifier && p.peek(token.Identifier) && start.Text == "rec":
+			p.read()
+			rec := p.recordDecl()
+			submission.Record = &rec
+		case start.Kind == token.Identifier && p.peek(token.Identifier) && start.Text == "enum":
+			p.read()
+			enum := p.enumDecl()
+			submission.Enum = &enum
+		default:
+			stmt := p.statement()
+			submission.Stmt = &stmt
+		}
+	}
+	p.sep()
+	if !p.at(token.EOF) {
+		p.unexpected(p.cur(), "the REPL accepts one operation per submission")
+	}
+	if lexIncomplete {
+		return REPLSubmission{}, true, lexErr
+	}
+	return submission, false, nil
+}

@@ -45,6 +45,7 @@ func (s *scanner) multiline(at token.Pos) error {
 		for s.i < len(s.runes) && s.take() != '\n' {
 		}
 	}
+	s.incomplete = true
 	return multilineError(at, 3, "unterminated multiline string; expected a closing triple quote at the start of a line")
 }
 

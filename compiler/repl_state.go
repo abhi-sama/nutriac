@@ -1,7 +1,7 @@
 package compiler
 
 type replStateFrame struct {
-	value any // a list, tuple, or ordered collection
+	value any // a list, tuple, record, or ordered collection
 	next  int
 }
 
@@ -41,6 +41,9 @@ func replStateFits(locals map[string]any, imports map[string]*module) bool {
 			case *tupleValue:
 				length = len(x.items)
 				item = x.items[f.next]
+			case *recordValue:
+				length = len(x.values)
+				item = x.values[f.next]
 			case *ordered:
 				length = len(x.keys)
 				key := x.keys[f.next]
@@ -86,6 +89,8 @@ func (m *replStateMeter) visit(value any) {
 			m.collection(v, len(v.items), 32+24*cap(v.items))
 		case *tupleValue:
 			m.collection(v, len(v.items), 32+24*len(v.items))
+		case *recordValue:
+			m.collection(v, len(v.values), 48+24*len(v.values))
 		case *ordered:
 			m.collection(v, len(v.keys), 64+64*len(v.keys)+16*cap(v.keys))
 		case inputResult:

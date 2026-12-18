@@ -14,6 +14,7 @@ type parser struct {
 	i, depth, loopDepth int
 	layout              *LayoutInfo
 	repl                bool
+	incomplete          bool
 	header              bool
 	testBody            bool // the innermost callable is a test block
 }
@@ -88,6 +89,7 @@ func (p *parser) eat(k token.Kind) bool {
 }
 func (p *parser) fail(at token.Pos, msg string) { panic(&token.Diagnostic{At: at, Message: msg}) }
 func (p *parser) unexpected(t token.Token, message string) {
+	p.incomplete = t.Kind == token.EOF
 	panic(&token.Diagnostic{At: t.At, Range: t.Span(), Code: token.Unexpected, Message: message})
 }
 func (p *parser) need(k token.Kind) token.Token {
@@ -177,20 +179,7 @@ func (p *parser) program() *ast.Program {
 			continue
 		}
 		if p.at(token.Identifier) && p.peek("::") {
-			receiver := p.read()
-			p.read()
-			decl := p.functionTail(p.need(token.Identifier), true)
-			decl.Receiver = receiver
-			if len(decl.Params) == 0 {
-				p.unexpected(decl.Name, "the first parameter of a method must be self")
-			}
-			if decl.Params[0].Text != "self" {
-				p.unexpected(decl.Params[0], "the first parameter of a method must be self")
-			}
-			if len(decl.Contracts) > 0 && decl.Contracts[0].Index == 0 {
-				p.unexpected(decl.Contracts[0].Type, "the self parameter cannot have a type contract")
-			}
-			out.Functions = append(out.Functions, decl)
+			out.Functions = append(out.Functions, p.methodDecl())
 			p.end()
 			continue
 		}
@@ -212,6 +201,24 @@ func (p *parser) program() *ast.Program {
 	}
 	return out
 }
+
+func (p *parser) methodDecl() ast.Function {
+	receiver := p.read()
+	p.need("::")
+	decl := p.functionTail(p.need(token.Identifier), true)
+	decl.Receiver = receiver
+	if len(decl.Params) == 0 {
+		p.unexpected(decl.Name, "the first parameter of a method must be self")
+	}
+	if decl.Params[0].Text != "self" {
+		p.unexpected(decl.Params[0], "the first parameter of a method must be self")
+	}
+	if len(decl.Contracts) > 0 && decl.Contracts[0].Index == 0 {
+		p.unexpected(decl.Contracts[0].Type, "the self parameter cannot have a type contract")
+	}
+	return decl
+}
+
 func (p *parser) functionTail(name token.Token, allowReturnContract bool) ast.Function {
 	f := ast.Function{Name: name}
 	p.need("(")
