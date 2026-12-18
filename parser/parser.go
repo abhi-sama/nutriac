@@ -14,6 +14,7 @@ type parser struct {
 	i, depth, loopDepth int
 	layout              *LayoutInfo
 	repl                bool
+	incomplete          bool
 	header              bool
 	testBody            bool // the innermost callable is a test block
 }
@@ -88,6 +89,7 @@ func (p *parser) eat(k token.Kind) bool {
 }
 func (p *parser) fail(at token.Pos, msg string) { panic(&token.Diagnostic{At: at, Message: msg}) }
 func (p *parser) unexpected(t token.Token, message string) {
+	p.incomplete = t.Kind == token.EOF
 	panic(&token.Diagnostic{At: t.At, Range: t.Span(), Code: token.Unexpected, Message: message})
 }
 func (p *parser) need(k token.Kind) token.Token {

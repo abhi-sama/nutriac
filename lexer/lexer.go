@@ -10,10 +10,11 @@ import (
 )
 
 type scanner struct {
-	runes []rune
-	i     int
-	pos   token.Pos
-	out   []token.Token
+	runes      []rune
+	i          int
+	pos        token.Pos
+	out        []token.Token
+	incomplete bool
 }
 
 var keywords = map[string]bool{
@@ -43,6 +44,25 @@ func Scan(file, src string) ([]token.Token, error) {
 	}
 	s.emit(token.EOF, "", s.pos)
 	return s.out, nil
+}
+
+// ScanInteractive reports recoverable EOF in block comments and raw
+// multiline strings, preserving the preceding tokens for syntax checks.
+func ScanInteractive(file, src string) ([]token.Token, bool, error) {
+	s, err := newScanner(file, src)
+	if err != nil {
+		return nil, false, err
+	}
+	for s.i < len(s.runes) {
+		if err = s.next(); err != nil {
+			if !s.incomplete {
+				return nil, false, err
+			}
+			break
+		}
+	}
+	s.emit(token.EOF, "", s.pos)
+	return s.out, s.incomplete, err
 }
 
 // Comment is trivia for tooling only; the parser never receives it.
@@ -132,6 +152,7 @@ func (s *scanner) next() error {
 				s.emit(token.NL, "\n", line)
 			}
 		}
+		s.incomplete = true
 		return &token.Diagnostic{At: p, Message: "unterminated block comment"}
 	case ident(r):
 		for ident(s.peek(0)) || unicode.IsDigit(s.peek(0)) {

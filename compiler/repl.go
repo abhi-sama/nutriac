@@ -2,6 +2,7 @@ package compiler
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -13,22 +14,28 @@ import (
 )
 
 const (
-	REPLInputLimit   = 64 << 10
-	replStateLimit   = 16 << 20 // approximate bytes of values reachable from the prompt
-	replBindingLimit = 1024
-	replFile         = "<repl>"
+	REPLInputLimit            = 64 << 10
+	replStateLimit            = 16 << 20 // approximate bytes of values reachable from the prompt
+	replBindingLimit          = 1024
+	replDefinitionLimit       = 128
+	replDefinitionSourceLimit = 4 * REPLInputLimit
+	replFile                  = "<repl>"
 )
 
 // ErrREPLStateLimit is fatal for this session, unlike an ordinary input error.
 var ErrREPLStateLimit = errors.New("REPL session exceeded its retained-value limit; start a new session")
 
-// REPL keeps a single frame of bindings without retaining source or replaying
-// earlier inputs. Like scripts, file-reading built-ins are confined to root.
+// REPL keeps one frame of prompt bindings and a bounded set of separately
+// validated definitions. Previously submitted inputs are never replayed.
 type REPL struct {
-	frame  frame
-	root   string
-	out    io.Writer
-	closed bool
+	frame                 frame
+	root                  string
+	out                   io.Writer
+	closed                bool
+	definitionSources     map[string]string
+	definitionSourceBytes int
+	closures              map[*ast.Expr]*closurePlan
+	knownCalls            map[*ast.Expr]any
 }
 
 func NewREPL(root string, out io.Writer) (*REPL, error) {
@@ -48,7 +55,7 @@ func NewREPL(root string, out io.Writer) (*REPL, error) {
 		return nil, errors.New("REPL root must be a directory")
 	}
 	return &REPL{root: root, out: out, frame: frame{
-		fn:     &function{pkg: &module{}, imports: make(map[string]*module), importSites: make(map[string]token.Pos)},
+		fn:     &function{pkg: &module{name: "repl", funcs: make(map[string]*function)}, imports: make(map[string]*module), importSites: make(map[string]token.Pos)},
 		scopes: []map[string]any{make(map[string]any)},
 	}}, nil
 }
@@ -104,7 +111,7 @@ func (r *REPL) EvalInteractive(src, marker string, beforePreview func() error) e
 	return r.eval(src, true, marker, beforePreview)
 }
 
-func (r *REPL) eval(src string, interactive bool, marker string, beforePreview func() error) (err error) {
+func (r *REPL) eval(src string, interactive bool, marker string, beforePreview func() error) error {
 	if r.closed {
 		return ErrREPLStateLimit
 	}
@@ -119,17 +126,50 @@ func (r *REPL) eval(src string, interactive bool, marker string, beforePreview f
 		}
 		return err
 	}
-	if stmt == nil && spec == nil {
+	return r.evalSubmission(src, replFile, parser.REPLSubmission{Stmt: stmt, Import: spec}, interactive, marker, beforePreview)
+}
+
+// SubmitInteractive evaluates a complete terminal submission. An incomplete
+// submission returns its diagnostic and makes no changes to session state.
+// Eval and EvalInteractive retain the older single-line API for embedders.
+func (r *REPL) SubmitInteractive(src, marker string, beforePreview func() error) (incomplete bool, err error) {
+	if r.closed {
+		return false, ErrREPLStateLimit
+	}
+	if len(src) > REPLInputLimit {
+		return false, &token.Diagnostic{At: token.Pos{File: replFile, Line: 1, Column: 1}, Message: "REPL submission exceeds 64 KiB"}
+	}
+	// A declaration keeps its virtual source identity so diagnostics in later
+	// calls point at the saved body, not at the text that invoked it.
+	file := fmt.Sprintf("<repl:%d>", len(r.definitionSources)+1)
+	submission, incomplete, err := parser.ParseREPLSubmission(file, src)
+	if d, ok := err.(*token.Diagnostic); ok {
+		d.SourceLine = diagnosticLine(src, d.At.Line)
+	}
+	if err != nil || incomplete {
+		return incomplete, err
+	}
+	return false, r.evalSubmission(src, file, submission, true, marker, beforePreview)
+}
+
+func (r *REPL) evalSubmission(src, file string, submission parser.REPLSubmission, interactive bool, marker string, beforePreview func() error) (err error) {
+	stmt, spec := submission.Stmt, submission.Import
+	definition := submission.Function != nil
+	if stmt == nil && spec == nil && !definition {
 		return nil
 	}
 	locals := r.frame.scopes[0]
 	m := machine{root: r.root, out: r.out}
-	checkRetained := stmt == nil || stmt.Kind != "expr" || !replReadOnly(stmt.Value, 0)
+	checkRetained := !definition && (stmt == nil || stmt.Kind != "expr" || !replReadOnly(stmt.Value, 0))
 	defer func() {
 		if v := recover(); v != nil {
 			switch d := v.(type) {
 			case *token.Diagnostic:
-				d.SourceLine = diagnosticLine(src, d.At.Line)
+				source := src
+				if saved, ok := r.definitionSources[d.At.File]; ok {
+					source = saved
+				}
+				d.SourceLine = diagnosticLine(source, d.At.Line)
 				err = d
 			default:
 				panic(v)
@@ -138,11 +178,23 @@ func (r *REPL) eval(src string, interactive bool, marker string, beforePreview f
 		if checkRetained && !replStateFits(locals, r.frame.fn.imports) {
 			r.closed = true
 			r.frame = frame{} // release the exhausted session; never replay it
+			r.definitionSources, r.closures, r.knownCalls = nil, nil, nil
 			err = ErrREPLStateLimit
 		}
 	}()
+	if definition {
+		r.declareFunction(&m, *submission.Function, file, src)
+		return nil
+	}
+	m.closures, m.knownCalls = r.closures, r.knownCalls
 	if spec != nil {
 		a := spec.Alias
+		if existing := r.definitionKind(a.Text); existing != "" {
+			m.fail(a.At, "import alias %s conflicts with a session %s", a.Text, existing)
+		}
+		if len(r.definitionSources) != 0 && core[a.Text] != nil {
+			m.fail(a.At, "import alias %s would shadow a builtin used by session functions", a.Text)
+		}
 		if _, exists := r.frame.fn.imports[a.Text]; exists {
 			m.fail(a.At, "duplicate import alias %s", a.Text)
 		}
@@ -169,6 +221,9 @@ func (r *REPL) eval(src string, interactive bool, marker string, beforePreview f
 		if name.Text != "_" {
 			_, declared := locals[name.Text]
 			if stmt.Kind == "let" {
+				if existing := r.definitionKind(name.Text); existing != "" {
+					m.fail(name.At, "binding %q conflicts with a session %s", name.Text, existing)
+				}
 				if declared {
 					m.fail(name.At, "binding %q already exists; use = to reassign it", name.Text)
 				}
@@ -184,6 +239,9 @@ func (r *REPL) eval(src string, interactive bool, marker string, beforePreview f
 		n := len(locals)
 		for _, name := range stmt.Names {
 			if name.Text != "_" {
+				if existing := r.definitionKind(name.Text); existing != "" {
+					m.fail(name.At, "binding %q conflicts with a session %s", name.Text, existing)
+				}
 				n++
 			}
 		}
@@ -194,7 +252,7 @@ func (r *REPL) eval(src string, interactive bool, marker string, beforePreview f
 	// As in a script, resolve names before evaluating any part of the line.
 	visible := make(map[string]token.Pos, len(locals))
 	for name := range locals {
-		visible[name] = origin
+		visible[name] = token.Pos{File: file, Line: 1, Column: 1}
 	}
 	fn := *r.frame.fn
 	fn.decl.Body = []ast.Stmt{*stmt}

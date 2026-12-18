@@ -16,7 +16,7 @@ func TestREPLTerminalReader(t *testing.T) {
 	in := "part\x03let\tcafé = 7\r\n" + long + "\n" + big +
 		"\n" + "café\x7fe\x1b[A\n" + "bad\x15" + "2\x04\x04"
 	var console bytes.Buffer
-	term := &replTerminalReader{r: bufio.NewReader(strings.NewReader(in)), echo: &console}
+	term := &replTerminalReader{r: bufio.NewReader(strings.NewReader(in)), echo: &console, prompt: "nutria> "}
 	check := func(value string, err error) {
 		t.Helper()
 		if line, actual := term.line(); line != value || actual != err {
@@ -38,7 +38,7 @@ func TestREPLTerminalReader(t *testing.T) {
 
 func TestREPLTerminalReaderDoesNotRewriteInvalidUTF8(t *testing.T) {
 	var console bytes.Buffer
-	term := &replTerminalReader{r: bufio.NewReader(strings.NewReader("\xff\n")), echo: &console}
+	term := &replTerminalReader{r: bufio.NewReader(strings.NewReader("\xff\n")), echo: &console, prompt: "nutria> "}
 	if line, err := term.line(); line != "\xff" || err != nil || console.String() != "�\n" {
 		t.Fatalf("line %q echo %q error %v", line, console.String(), err)
 	}

@@ -27,11 +27,12 @@ class Terminal:
         os.set_blocking(self.master, False)
         assert self.exchange(b"") == self.prompt
 
-    def exchange(self, send):
+    def exchange(self, send, expected_prompt=None):
         """Drive input and output together, even when a paste fills buffers."""
         out = bytearray()
         deadline = time.monotonic() + 8
-        while send or not out.endswith(self.prompt):
+        target = self.prompt if expected_prompt is None else expected_prompt
+        while send or not out.endswith(target):
             wait = deadline - time.monotonic()
             if wait <= 0:
                 raise AssertionError(f"missing prompt: tail={out[-160:]!r}")
@@ -85,6 +86,21 @@ def main(binary):
             assert term.exchange(b"let n = 7\n").endswith(PROMPT)
             assert term.exchange(b"n = 99\x03").endswith(b"^C\n" + PROMPT)
             assert term.exchange(b"n\n") == b"n\n=> 7\n" + PROMPT
+            more = b"... "
+            assert term.exchange(b"fun Double(n: Int) Int {\n", more).endswith(more)
+            assert term.exchange(b"discard this\x15", more).endswith(b"^U\n" + more)
+            assert term.exchange(b"    ret n * 2\n", more).endswith(more)
+            assert term.exchange(b"}\n") == b"}\n" + PROMPT
+            assert term.exchange(b"Double(3)\n") == b"Double(3)\n=> 6\n" + PROMPT
+            assert term.exchange(b"fun Aborted() {\n", more).endswith(more)
+            assert term.exchange(b"    Println(99)\x03").endswith(b"^C\n" + PROMPT)
+            assert b"undefined name Aborted" in term.exchange(b"Aborted()\n")
+            assert b"error" in term.exchange(b"let = 1\n")
+            assert term.exchange(b'let huge = """\n', more).endswith(more)
+            assert term.exchange(b"x" * 33300 + b"\n", more).endswith(more)
+            assert term.exchange(b"x" * 33300 + b"\n").endswith(b"REPL submission exceeds 64 KiB\n" + PROMPT)
+            assert term.exchange(b"Double(n)\n") == b"Double(n)\n=> 14\n" + PROMPT
+
             assert term.exchange(b'Print("hello")\n').endswith(b"hello\n" + PROMPT)
             assert term.exchange(b'Print("")\n') == b'Print("")\n' + PROMPT
             assert term.exchange(b'Print()\n') == b'Print()\n' + PROMPT

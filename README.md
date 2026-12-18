@@ -89,10 +89,10 @@ go build -o ./nutria ./cmd/nutria
 
 ### Interactive prompt
 
-Run `nutria --repl` to try one expression or statement at a time without
-creating a file. The prompt shows bounded value previews prefixed with `=>`;
-explicit `Println` output is unchanged. See the [REPL guide](docs/language/repl.md)
-for supported input, terminal controls, and color settings.
+Run `nutria --repl` to try expressions and session-local functions without
+creating a file. Incomplete input shows a continuation prompt. See the
+[REPL guide](docs/language/repl.md) for terminal controls.
+
 
 ## What Nutria does differently
 
