@@ -1,0 +1,9 @@
+pkg report
+
+fun Total(orders) {
+    let sum = 0
+    for order := orders {
+        sum = sum + order["cents"]
+    }
+    ret sum
+}

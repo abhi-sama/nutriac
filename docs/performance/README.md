@@ -9,14 +9,16 @@
 | EvalWordCount1001 | 738.24 µs | 761.24 µs | 3,789 → 35 | 586,616 → 195,576 |
 | EvalRankRows1024 | 12.10 ms | 8.45 ms | 114,506 → 6 | 6,087,248 → 18,584 |
 | RunSalesReport (fixture changed) | 174.75 µs | 361.32 µs | 756 → 1,296 | 79,604 → 140,742 |
-| CLIHello | 3.26 ms | 8.98 ms | – | – |
+| CLIHello (fixture changed) | 3.26 ms | 8.98 ms | – | – |
 
 The loop and sort were faster in this run and allocated less. Word count
 allocated far less, but its median time was slightly higher. The two
 sales-report rows use changed source fixtures, so they do not measure
-an interpreter regression. CLIHello includes process startup and output
-capture; it was slower in this snapshot, but this comparison does not
-identify why.
+an interpreter regression. CLIHello also changed: the newer example
+adds a helper, a test, and a `core/test` import. A separate Mac rerun
+with the same minimal Hello source for both builds still found a startup
+slowdown (5.32 ms on `0f35644`, 9.14 ms before PR #24, and 8.94 ms
+after PR #24; 75 shuffled samples per build).
 
 ## First measured in this run
 
@@ -86,8 +88,17 @@ interleaved before/after trial of a single change.
 
 ## Running and comparing
 
+File-backed benchmark programs and data are pinned in
+[`compiler/testdata/benchmarks/v1`](../../compiler/testdata/benchmarks/v1).
+Their contents are the exact inputs used for the second snapshot, not
+symlinks or generated copies of the current examples. The harness also
+uses fixed inline programs and deterministic generated data. Do not
+rewrite a pinned fixture when updating examples or formatting code.
+If the workload needs to change, add a separately named or versioned
+fixture and record a fresh baseline.
+
 ```sh
-# From the baseline checkout:
+# From a baseline checkout with the same benchmark harness and fixtures:
 scripts/bench.sh | tee /tmp/nutria-baseline.txt
 # From the candidate checkout, on the same machine:
 scripts/bench.sh | tee /tmp/nutria-candidate.txt

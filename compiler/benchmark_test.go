@@ -13,6 +13,8 @@ import (
 	"github.com/nutria-lang/nutriac/token"
 )
 
+const benchmarkFixtureDir = "testdata/benchmarks/v1"
+
 const saleOutput = "{\"orders\":3,\"total_cents\":1999}\n"
 
 func BenchmarkNutria(b *testing.B) {
@@ -30,7 +32,7 @@ func benchParseSalesReport(b *testing.B) {
 	files := []string{"main.nutria", "summary.nutria", "report/total.nutria"}
 	inputs := make([]string, len(files))
 	for i, name := range files {
-		src, err := os.ReadFile(filepath.Join("..", "examples", "sales_report", name))
+		src, err := os.ReadFile(filepath.Join(benchmarkFixtureDir, "sales_report", name))
 		if err != nil {
 			b.Fatal(err)
 		}
@@ -243,7 +245,7 @@ fun Before(a, b) {
 }
 
 func benchRunSalesReport(b *testing.B) {
-	original := filepath.Join("..", "examples", "sales_report")
+	original := filepath.Join(benchmarkFixtureDir, "sales_report")
 	root := b.TempDir()
 	// Copy exactly the expected files before timing. A developer's local
 	// settings JSON or extra source file must not change the workload.
@@ -288,7 +290,7 @@ func benchCLIHello(b *testing.B) {
 	if binary == "" {
 		b.Skip("use scripts/bench.sh to supply the CLI binary")
 	}
-	entry, err := filepath.Abs(filepath.Join("..", "examples", "hello", "main.nutria"))
+	entry, err := filepath.Abs(filepath.Join(benchmarkFixtureDir, "hello", "main.nutria"))
 	if err != nil {
 		b.Fatal(err)
 	}

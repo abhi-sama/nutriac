@@ -2,6 +2,7 @@ package compiler
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -69,7 +70,7 @@ fun Work() Int {
 
 func enumFSMBenchmarkSources(b *testing.B) (nested, tupleMatch string) {
 	b.Helper()
-	raw, err := os.ReadFile("../examples/enum_state_machine/main.nutria")
+	raw, err := os.ReadFile(filepath.Join(benchmarkFixtureDir, "enum_state_machine", "main.nutria"))
 	if err != nil {
 		b.Fatal(err)
 	}

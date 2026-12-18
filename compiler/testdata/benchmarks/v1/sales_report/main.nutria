@@ -1,0 +1,42 @@
+pkg main
+
+import (
+    enc/json
+    os/cli
+    core/test
+)
+
+fun Main() {
+    let args = cli.Args()
+    let path = "orders.json"
+    if Len(args) > 1 {
+        cli.Fail("usage: nutria main.nutria [orders-file.json]")
+    }
+    if Len(args) == 1 { path = args[0] }
+
+    let adjustment = 0
+    match json.TryLoad("settings.json") {
+        ok(settings) { adjustment = settings["adjustment_cents"] }
+        err(code, message) {
+            if code != "not_found" {
+                cli.Fail("settings.json: " + code + ": " + message)
+            }
+        }
+    }
+    match json.TryLoad(path) {
+        ok(orders) { Println(json.Dumps(Report(orders, adjustment))) }
+        err(code, message) { cli.Fail(path + ": " + code + ": " + message) }
+    }
+}
+
+test "the bundled default report has three orders and totals 1999 cents" {
+    let report = Report(json.Load("orders.json"), 0)
+    test.Equal(report["orders"], 3)
+    test.Equal(report["total_cents"], 1999)
+}
+
+test "January uses its own input and applies the adjustment once" {
+    let report = Report(json.Load("january.json"), -100)
+    test.Equal(report["orders"], 2)
+    test.Equal(report["total_cents"], 4500)
+}
