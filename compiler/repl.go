@@ -211,9 +211,9 @@ func (r *REPL) eval(src string, interactive bool, beforePreview func() error) (e
 	}
 	m.step(stmt.At)
 	value := m.eval(&r.frame, stmt.Value)
-	// Print/Println already emitted output. A null obtained by a pure
-	// expression (including a library call) is still a displayable value.
-	if value == nil && m.written > 0 {
+	// Print may emit zero bytes. Do not preview its null return in the
+	// terminal, but preserve the historical behavior of noninteractive Eval.
+	if value == nil && (m.written > 0 || interactive && m.printCalled) {
 		return nil
 	}
 	if !interactive {

@@ -83,6 +83,9 @@ def main(binary):
             assert term.exchange(b"n = 99\x03").endswith(b"^C\n" + PROMPT)
             assert term.exchange(b"n\n") == b"n\n=> 7\n" + PROMPT
             assert term.exchange(b'Print("hello")\n').endswith(b"hello\n" + PROMPT)
+            assert term.exchange(b'Print("")\n') == b'Print("")\n' + PROMPT
+            assert term.exchange(b'Print()\n') == b'Print()\n' + PROMPT
+            assert term.exchange(b'null\n') == b'null\n=> null\n' + PROMPT
             assert term.exchange(b'[Print("raw"), 2]\n').endswith(b"raw\n=> [null, 2]\n" + PROMPT)
             probe = b"[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]"
             assert term.exchange(probe + b"\n").endswith(

@@ -97,6 +97,7 @@ type machine struct {
 	knownCalls                     map[*ast.Expr]any
 	recordLiterals                 map[*ast.Expr]recordLiteralPlan
 	hasEnums                       bool
+	printCalled                    bool // Print can emit zero bytes; the REPL still treats it as output.
 	enumValues                     map[*ast.Expr]*enumValue
 	loaded                         map[string]*module
 	loading                        map[string]bool
@@ -1239,6 +1240,7 @@ func (m *machine) evalExpr(f *frame, e *ast.Expr, borrowLine bool) any {
 
 var core = map[string]builtin{
 	"Print": func(m *machine, at token.Pos, args []any) any {
+		m.printCalled = true
 		for _, v := range args {
 			m.write(at, v)
 		}

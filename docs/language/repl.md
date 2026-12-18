@@ -17,7 +17,8 @@ Enter one expression, assignment, declaration, or standard-library import
 per line. Names live in the current session; earlier inputs never rerun.
 Bare expressions display their values, while assignments and imports are
 quiet. In a terminal, previews start with `=>`; output from `Print` and
-`Println` does not. Strings are quoted and short collections stay on one
+`Println` does not. `Print("")` stays silent; a bare `null` still previews as
+`=> null`. Strings are quoted and short collections stay on one
 line. Previews show at most 12 entries per collection, four nested levels
 of items, and 64 visited values overall. Long strings and omitted entries
 use `...`; circular references use `<cycle>`. These markers describe the
