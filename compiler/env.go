@@ -103,7 +103,10 @@ func (m *machine) lookupEnvironment(at token.Pos, args []any) any {
 		if m.embedded != nil {
 			fail("environment access is unavailable in embedded runs")
 		}
-		fail("variable is not granted; use --allow-env=NAME on a native script run")
+		panic(&token.Diagnostic{
+			At: at, Code: token.InvalidEnvLookup, MissingGrant: true,
+			Message: fmt.Sprintf("env.Lookup: variable %q is not granted", name),
+		})
 	}
 	if !entry.present {
 		return inputResult{failure: &inputFailure{code: "not_found", message: "granted environment variable is not set"}}

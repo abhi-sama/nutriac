@@ -202,7 +202,7 @@ func (m *machine) captureDiagnostic(err *error) {
 			panic(v)
 		}
 		// A literal URL on this line may contain query credentials.
-		if src, found := m.sources[d.At.File]; found && d.Code != token.MissingHTTPFixture {
+		if src, found := m.sources[d.At.File]; found && d.Code != token.MissingHTTPFixture && d.Code != token.NetworkDenied {
 			line := d.At.Line
 			if d.Range.Valid() {
 				line = int(d.Range[0])

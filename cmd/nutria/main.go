@@ -9,6 +9,7 @@ import (
 
 	"github.com/nutria-lang/nutriac/compiler"
 	"github.com/nutria-lang/nutriac/internal/lsp"
+	"github.com/nutria-lang/nutriac/token"
 )
 
 func main() {
@@ -35,6 +36,11 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	}
 	parser := flag.NewFlagSet("nutria", flag.ContinueOnError)
 	parser.SetOutput(io.Discard)
+	var capabilities []string
+	parser.Func("capabilities", "load strict JSON grants for a native script", func(value string) error {
+		capabilities = append(capabilities, value)
+		return nil
+	})
 	var allowNet []string
 	parser.Func("allow-net", "allow an exact HTTPS host or all public hosts", func(value string) error {
 		allowNet = append(allowNet, value)
@@ -74,7 +80,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	format := parser.String("diagnostic-format", "text", "text or json")
 	color := parser.String("color", "auto", "auto, always, or never")
 	usage := func(out io.Writer) {
-		fmt.Fprintln(out, "usage: nutria [--check] [--allow-net=host|all] [--allow-env=NAME] [--allow-read=PATH] [--max-steps=N] [--diagnostic-format=text|json] [--color=auto|always|never] <file.nutria> [arg ...]")
+		fmt.Fprintln(out, "usage: nutria [--check] [--capabilities=FILE | --allow-net=host|all --allow-env=NAME --allow-read=PATH] [--max-steps=N] [--diagnostic-format=text|json] [--color=auto|always|never] <file.nutria> [arg ...]")
 		fmt.Fprintln(out, "       nutria test [--diagnostic-format=text|json] [--match name] <file.nutria>")
 		fmt.Fprintln(out, "       nutria fmt [--write] <file.nutria>")
 		fmt.Fprintln(out, "       nutria --repl  # interactive session")
@@ -89,7 +95,38 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		usage(stderr)
 		return 2
 	}
-	if len(allowRead) != 0 {
+	if len(capabilities) != 0 {
+		fail := func(path, message string) int {
+			writeDiagnostic(stderr, &token.Diagnostic{
+				At: token.Pos{File: path}, Code: token.InvalidCapabilities, Message: message,
+			}, *format, useColor(stderr, *color))
+			return 2
+		}
+		if len(capabilities) != 1 || capabilities[0] == "" {
+			return fail("", "specify --capabilities exactly once with a file path")
+		}
+		if len(allowNet)+len(allowEnv)+len(allowRead) != 0 {
+			return fail("", "--capabilities cannot be combined with --allow-net, --allow-env or --allow-read")
+		}
+		if *repl || *testFixture || parser.NArg() == 0 || (*check && parser.NArg() != 1) {
+			return fail("", "--capabilities requires a native script entry (run or --check)")
+		}
+		if (*format != "text" && *format != "json") || (*color != "auto" && *color != "always" && *color != "never") {
+			usage(stderr)
+			return 2
+		}
+		path := capabilities[0]
+		policy, err := loadCapabilities(path)
+		if err != nil {
+			return fail(path, err.Error())
+		}
+		if !*check {
+			allowRead = append(allowRead, policy.read...)
+			// The current network runtime only dispatches HTTPS GET.
+			// A future method must not interpret AllowNet as its grant.
+			allowEnv, allowNet = policy.env, policy.httpsGet
+		}
+	} else if len(allowRead) != 0 {
 		if *check || *repl {
 			fmt.Fprintln(stderr, "--allow-read is only available for native script runs")
 			return 2
@@ -99,7 +136,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 			return 2
 		}
 	}
-	if len(allowEnv) != 0 {
+	if len(capabilities) == 0 && len(allowEnv) != 0 {
 		if *check || *repl || *testFixture {
 			fmt.Fprintln(stderr, "--allow-env is only available for native script runs")
 			return 2
@@ -139,6 +176,9 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	})
 	if err == nil {
 		return 0
+	}
+	if !*testFixture {
+		err = withCLIMissingGrantHint(err, len(capabilities) != 0)
 	}
 	writeDiagnostic(stderr, err, *format, useColor(stderr, *color))
 	return 1
