@@ -1,0 +1,58 @@
+pkg main
+
+import (
+    core/test
+    datetime
+    enc/json
+    os/cli
+)
+
+fun readTimestamp(field: String, value: String) {
+    match datetime.TryParse(value) {
+        ok(timestamp) { ret timestamp }
+        err(code, message) { cli.Fail(field + ": " + code + ": " + message) }
+    }
+}
+
+fun Audit(expiresText: String, evaluatedText: String) Dict {
+    let expires = readTimestamp("expires_at", expiresText)
+    let evaluated = readTimestamp("evaluated_at", evaluatedText)
+    let decision = "expired"
+    if datetime.Compare(evaluated, expires) < 0 {
+        decision = "active"
+    }
+    ret {
+        "decision": decision,
+        "evaluated_at": datetime.FormatUTC(evaluated),
+        "expires_at": datetime.Format(expires)
+    }
+}
+
+fun Main() {
+    let waiver = json.Load("waiver.json")
+    let job = json.Load("job.json")
+    Println(json.Dumps(Audit(waiver["expires_at"], job["evaluated_at"])))
+}
+
+test "the waiver expires at the exact boundary supplied in the job file" {
+    let waiver = json.Load("waiver.json")
+    let job = json.Load("job.json")
+    let audit = Audit(waiver["expires_at"], job["evaluated_at"])
+    test.Equal(audit["decision"], "expired")
+    test.Equal(audit["expires_at"], waiver["expires_at"])
+    test.Equal(audit["evaluated_at"], job["evaluated_at"])
+}
+
+test "the two fall-back wall times are an hour apart" {
+    let first = datetime.Parse("2026-11-01T01:30:00-07:00[America/Los_Angeles]")
+    let second = datetime.Parse("2026-11-01T01:30:00-08:00[America/Los_Angeles]")
+    test.Equal(datetime.Compare(first, second), -1)
+    test.Equal(datetime.FormatUTC(second), "2026-11-01T09:30:00Z")
+}
+
+test "a skipped wall time is not repaired" {
+    test.ExpectError(
+        datetime.TryParse("2026-03-08T02:30:00-08:00[America/Los_Angeles]"),
+        "offset_zone_mismatch"
+    )
+}

@@ -142,9 +142,7 @@ func (m *machine) tupleSlotMatches(value any, slot *ast.TupleMatchSlot) bool {
 		variant, ok := value.(*enumValue)
 		return ok && variant == m.enumValues[slot.Variant]
 	}
-	// Scalar literal comparisons are strict. A non-scalar stored in a
-	// slot is a miss, not an invocation of tuple/record ==.
-	return value == slot.Literal
+	return scalarPatternMatches(value, slot.Literal)
 }
 
 // Keep the same evaluation, storable-value checks and budget as evalArg's

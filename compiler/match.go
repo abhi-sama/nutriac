@@ -166,6 +166,12 @@ func (m *machine) validateCases(fn *function, s ast.Stmt, enumSubject func(*ast.
 	}
 }
 
+// The parser admits only scalar literals (including null) here. Values
+// of another type simply miss; pattern matching does not invoke Nutria ==.
+func scalarPatternMatches(value, literal any) bool {
+	return value == literal
+}
+
 func (m *machine) matchValue(f *frame, s ast.Stmt) (any, flow) {
 	var value any
 	var pair [2]any
@@ -224,7 +230,7 @@ func (m *machine) matchValue(f *frame, s ast.Stmt) (any, flow) {
 					return result, outcome
 				}
 			}
-		} else if items == nil && m.binary(arm.Pattern.At, "==", value, arm.Literal).(bool) {
+		} else if items == nil && scalarPatternMatches(value, arm.Literal) {
 			return m.block(f, arm.Body, nil)
 		}
 	}

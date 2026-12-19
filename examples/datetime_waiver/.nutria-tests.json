@@ -1,0 +1,5 @@
+{
+  "fixtures": {
+    "the waiver expires at the exact boundary supplied in the job file": ["waiver.json", "job.json"]
+  }
+}

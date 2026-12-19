@@ -29,3 +29,19 @@ go run ./internal/cmd/checkbinaries -print-baseline "$out"
 ```
 
 This prints values for review and does not change the budget file. Do not replace or retag already published artifacts.
+
+## Datetime and bundled time-zone data
+
+The datetime change bundles pinned IANA 2026c zone rules so native and
+WASM runs need no host zone database. Under Go 1.27.4, the stripped
+executables grew by the amounts below relative to v0.41.0. The fixed
+baselines advance by only that measured change, not to the current
+binary sizes. This preserves pressure from prior growth and leaves
+the 5% threshold and the measurement procedure unchanged.
+
+| Target | v0.41.0 gzip bytes | Datetime gzip bytes | Accepted delta | Updated baseline |
+| --- | ---: | ---: | ---: | ---: |
+| darwin-amd64 | 3,552,815 | 3,623,430 | +70,615 | 3,488,500 |
+| darwin-arm64 | 3,264,808 | 3,329,255 | +64,447 | 3,205,460 |
+| linux-amd64 | 3,505,239 | 3,575,069 | +69,830 | 3,442,721 |
+| linux-arm64 | 3,155,006 | 3,225,484 | +70,478 | 3,107,323 |

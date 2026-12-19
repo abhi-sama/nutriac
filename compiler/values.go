@@ -72,6 +72,8 @@ func typeName(v any) string {
 		return "compiled glob"
 	case *textReplacer:
 		return "text replacer"
+	case *timestampValue:
+		return "timestamp"
 	case textLines:
 		return "text line stream"
 	case jsonStdinItems:
@@ -171,6 +173,11 @@ func (m *machine) binary(at token.Pos, op string, a, b any) any {
 		return m.bitwise(at, op, a, b)
 	}
 	if op == "==" || op == "!=" {
+		_, leftTimestamp := a.(*timestampValue)
+		_, rightTimestamp := b.(*timestampValue)
+		if leftTimestamp || rightTimestamp {
+			failDatetime(at, "timestamps do not support %s; use datetime.Compare", op)
+		}
 		eq := false
 		if left, ok := a.(*enumValue); ok {
 			if right, ok := b.(*enumValue); ok {
