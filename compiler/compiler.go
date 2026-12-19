@@ -28,6 +28,7 @@ type module struct {
 	lineArgs  map[string]bool // Only builtins that never retain stream bindings.
 	tests     []*function
 	partial   bool
+	datetime  bool            // The standard module, independent of its local import name.
 	ambiguous map[string]bool // populated only for navigation in invalid programs
 }
 type function struct {
@@ -40,6 +41,7 @@ type function struct {
 	contracts        []parameterContract
 	returnEnum       *enumType
 	returnRecord     *recordType
+	returnTimestamp  bool
 	anonymous        bool
 	compactLocals    bool
 	noLocals         bool
@@ -600,11 +602,12 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string]*module, importSites map[string]token.Pos, ambiguousImports map[string]bool) *function {
 	var returnEnum *enumType
 	var returnRecord *recordType
-	if decl.Return != nil && !knownReturnContract(decl.Return.Type.Text) {
+	returnTimestamp := decl.Return != nil && isTimestampContract(imports, decl.Return.Type.Text)
+	if decl.Return != nil && !returnTimestamp && !knownReturnContract(decl.Return.Type.Text) {
 		returnEnum = enumContract(pkg, imports, decl.Return.Type.Text)
 		returnRecord = recordContract(pkg, imports, decl.Return.Type.Text)
 		if returnEnum == nil && returnRecord == nil {
-			m.bindingError(decl.Return.Type.At, "unknown return contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, Result, or a declared enum or record", decl.Return.Type.Text)
+			m.bindingError(decl.Return.Type.At, "unknown return contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, Result, datetime.Timestamp, or a declared enum or record", decl.Return.Type.Text)
 		}
 		m.linkRecordContractUse(decl.Return.Type, returnRecord)
 	}
@@ -614,16 +617,17 @@ func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string
 		for _, c := range decl.Contracts {
 			var expected *enumType
 			var record *recordType
-			if !knownContract(c.Type.Text) {
+			timestamp := isTimestampContract(imports, c.Type.Text)
+			if !timestamp && !knownContract(c.Type.Text) {
 				expected = enumContract(pkg, imports, c.Type.Text)
 				record = recordContract(pkg, imports, c.Type.Text)
 				if expected == nil && record == nil {
-					m.bindingError(c.Type.At, "unknown parameter contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, or a declared enum or record", c.Type.Text)
+					m.bindingError(c.Type.At, "unknown parameter contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, datetime.Timestamp, or a declared enum or record", c.Type.Text)
 					continue
 				}
 			}
 			m.linkRecordContractUse(c.Type, record)
-			contracts = append(contracts, parameterContract{slot: c.Index, kind: c.Type.Text, enum: expected, record: record})
+			contracts = append(contracts, parameterContract{slot: c.Index, kind: c.Type.Text, enum: expected, record: record, timestamp: timestamp})
 		}
 	}
 	var paramSlots map[string]int
@@ -640,7 +644,7 @@ func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string
 		}
 		paramSlots[name.Text] = i
 	}
-	return &function{decl: decl, pkg: pkg, imports: imports, importSites: importSites, ambiguousImports: ambiguousImports, paramSlots: paramSlots, contracts: contracts, returnEnum: returnEnum, returnRecord: returnRecord}
+	return &function{decl: decl, pkg: pkg, imports: imports, importSites: importSites, ambiguousImports: ambiguousImports, paramSlots: paramSlots, contracts: contracts, returnEnum: returnEnum, returnRecord: returnRecord, returnTimestamp: returnTimestamp}
 }
 
 func exported(s string) bool { r, _ := utf8.DecodeRuneInString(s); return unicode.IsUpper(r) }

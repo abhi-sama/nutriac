@@ -15,7 +15,10 @@ type nominalProof struct {
 	other  string
 }
 
-func proofFromContract(record *recordType, enum *enumType, name string) nominalProof {
+func proofFromContract(record *recordType, enum *enumType, name string, timestamp bool) nominalProof {
+	if timestamp {
+		return nominalProof{other: timestampContractLabel}
+	}
 	if record != nil || enum != nil {
 		return nominalProof{record: record, enum: enum}
 	}
@@ -26,8 +29,13 @@ func proofFromContract(record *recordType, enum *enumType, name string) nominalP
 }
 
 func (p nominalProof) mismatch(got nominalProof) bool {
-	return (p.record != nil || p.enum != nil) && got != (nominalProof{}) &&
-		(p.record != got.record || p.enum != got.enum)
+	if got == (nominalProof{}) {
+		return false
+	}
+	if p.other == timestampContractLabel {
+		return got != p
+	}
+	return (p.record != nil || p.enum != nil) && (p.record != got.record || p.enum != got.enum)
 }
 
 func (p nominalProof) label() string {
@@ -38,6 +46,30 @@ func (p nominalProof) label() string {
 		return p.enum.label()
 	default:
 		return p.other
+	}
+}
+
+// Only direct calls to the standard module supply these facts. Nothing here
+// parses data or infers the payload of a Result.
+func datetimeCallProof(e *ast.Expr, fn *function, visible map[string]token.Pos) nominalProof {
+	callee := e.Args[0]
+	if callee.Kind != "member" || callee.Args[0].Kind != "identifier" {
+		return nominalProof{}
+	}
+	alias := callee.Args[0].Text
+	if _, local := visible[alias]; local || fn.ambiguousImports[alias] {
+		return nominalProof{}
+	}
+	if mod := fn.imports[alias]; mod == nil || !mod.datetime {
+		return nominalProof{}
+	}
+	switch callee.Text {
+	case "Parse":
+		return nominalProof{other: timestampContractLabel}
+	case "TryParse":
+		return nominalProof{other: "Result"}
+	default:
+		return nominalProof{}
 	}
 }
 
@@ -71,11 +103,14 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 		e, p := nodes[i].expr, nodes[i].proof
 		switch e.Kind {
 		case "record":
-			if r := p.record; r != nil && (r.fieldRecords != nil || r.fieldEnums != nil) {
+			if r := p.record; r != nil && (r.fieldRecords != nil || r.fieldEnums != nil || r.fieldTimestamps != nil) {
 				_, fields := recordLiteralParts(e)
 				for _, field := range fields {
 					slot := r.slots[field.Text] // literal shape was already validated
 					want := nominalProof{record: r.fieldRecords[slot], enum: r.fieldEnums[slot]}
+					if r.fieldTimestamps[slot] {
+						want.other = timestampContractLabel
+					}
 					if want == (nominalProof{}) {
 						continue
 					}
@@ -108,6 +143,9 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 			if target != nil && len(target.decl.Params) == len(e.Args)-1+offset {
 				for _, c := range target.contracts {
 					want := nominalProof{record: c.record, enum: c.enum}
+					if c.timestamp {
+						want.other = timestampContractLabel
+					}
 					if c.slot < offset || want == (nominalProof{}) {
 						continue
 					}
@@ -121,7 +159,7 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 					}
 				}
 				if target.decl.Return != nil {
-					p = proofFromContract(target.returnRecord, target.returnEnum, target.decl.Return.Type.Text)
+					p = proofFromContract(target.returnRecord, target.returnEnum, target.decl.Return.Type.Text, target.returnTimestamp)
 				}
 			}
 		}

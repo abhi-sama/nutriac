@@ -62,7 +62,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 		}
 		for _, c := range target.contracts {
 			name := target.decl.Params[c.slot].Text
-			p := proofFromContract(c.record, c.enum, c.kind)
+			p := proofFromContract(c.record, c.enum, c.kind, c.timestamp)
 			if p != (nominalProof{}) && name != "_" {
 				if facts == nil {
 					facts = make(map[string]localValueFact)
@@ -221,7 +221,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 						// Only annotated calls and potential methods need a second visit.
 						if target != nil && (len(target.contracts) != 0 || target.decl.Return != nil) ||
 							target == nil && e.Args[0].Kind == "member" {
-							nominalNodes = append(nominalNodes, nominalNode{expr: e, target: target})
+							nominalNodes = append(nominalNodes, nominalNode{expr: e, target: target, proof: datetimeCallProof(e, fn, visible)})
 						}
 					}
 					m.checkLiteralArithmetic(e)
@@ -438,6 +438,9 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			case "ret":
 				if checkValueFacts && s.Value != nil {
 					want := nominalProof{record: contractFn.returnRecord, enum: contractFn.returnEnum}
+					if contractFn.returnTimestamp {
+						want.other = timestampContractLabel
+					}
 					if kindOfValue.other != "Function" && want.mismatch(kindOfValue) {
 						m.report(returnContractDiagnostic(contractFn, s.At, "ret", "got "+kindOfValue.label()))
 					}
@@ -459,13 +462,14 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				bind(name, bindings)
 				// Assignment to a new name is not type inference through aliases.
 				if trackFacts && s.Value.Kind != "identifier" &&
-					(kindOfValue.record != nil || kindOfValue.enum != nil || checkValueFacts && s.Value.Kind == "closure") &&
+					(kindOfValue.record != nil || kindOfValue.enum != nil || checkValueFacts &&
+						(s.Value.Kind == "closure" || kindOfValue.other == timestampContractLabel || kindOfValue.other == "Result")) &&
 					name.Text != "_" && visible[name.Text] == name.At && fn.imports[name.Text] == nil {
 					if facts == nil {
 						facts = make(map[string]localValueFact)
 					}
 					facts[name.Text] = localValueFact{
-						record: kindOfValue.record, enum: kindOfValue.enum, closure: s.Value.Kind == "closure", loopDepth: loopDepth,
+						record: kindOfValue.record, enum: kindOfValue.enum, other: kindOfValue.other, closure: s.Value.Kind == "closure", loopDepth: loopDepth,
 					}
 				}
 			case "letTuple":

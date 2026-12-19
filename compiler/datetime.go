@@ -30,7 +30,7 @@ type timestampValue struct {
 }
 
 func datetimeModule() *module {
-	return &module{name: "datetime", native: map[string]builtin{
+	return &module{name: "datetime", datetime: true, native: map[string]builtin{
 		"Parse":     parseDatetimeBuiltin("Parse", false),
 		"TryParse":  parseDatetimeBuiltin("TryParse", true),
 		"Format":    formatDatetimeBuiltin("Format", false),

@@ -11,13 +11,14 @@ import (
 // Each resolved declaration has its own identity, even across packages
 // that happen to declare identically named and shaped records.
 type recordType struct {
-	pkg          *module
-	name         token.Token
-	fields       []ast.Field
-	slots        map[string]int
-	methods      map[string]*function
-	fieldEnums   map[int]*enumType
-	fieldRecords map[int]*recordType
+	pkg             *module
+	name            token.Token
+	fields          []ast.Field
+	slots           map[string]int
+	methods         map[string]*function
+	fieldEnums      map[int]*enumType
+	fieldRecords    map[int]*recordType
+	fieldTimestamps map[int]bool
 }
 
 type recordValue struct {
@@ -265,7 +266,7 @@ func (m *machine) constructRecord(f *frame, e *ast.Expr) *recordValue {
 		value := m.eval(f, field.Args[0])
 		m.requireStorable(field.At, value)
 		if expected := plan.kind.fields[slot].Contract.Text; expected != "" {
-			if plan.kind.fieldEnums == nil && plan.kind.fieldRecords == nil {
+			if plan.kind.fieldEnums == nil && plan.kind.fieldRecords == nil && plan.kind.fieldTimestamps == nil {
 				if contractKind(value) != expected {
 					failFieldContract(plan.kind, field, expected, value)
 				}
@@ -408,7 +409,12 @@ func (m *machine) linkRecordContracts(pkg *module, decls []ast.Record, imports m
 			if name == "" || knownContract(name) {
 				continue
 			}
-			if expected := enumContract(pkg, imports, name); expected != nil {
+			if isTimestampContract(imports, name) {
+				if kind.fieldTimestamps == nil {
+					kind.fieldTimestamps = make(map[int]bool)
+				}
+				kind.fieldTimestamps[slot] = true
+			} else if expected := enumContract(pkg, imports, name); expected != nil {
 				if kind.fieldEnums == nil {
 					kind.fieldEnums = make(map[int]*enumType)
 				}
@@ -420,13 +426,17 @@ func (m *machine) linkRecordContracts(pkg *module, decls []ast.Record, imports m
 				kind.fieldRecords[slot] = expected
 				m.linkRecordContractUse(field.Contract, expected)
 			} else {
-				m.bindingError(field.Contract.At, "unknown field contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, or a declared enum or record", name)
+				m.bindingError(field.Contract.At, "unknown field contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, datetime.Timestamp, or a declared enum or record", name)
 			}
 		}
 	}
 }
 
 func recordFieldMatches(kind *recordType, slot int, value any) bool {
+	if kind.fieldTimestamps[slot] {
+		_, ok := value.(*timestampValue)
+		return ok
+	}
 	if expected := kind.fieldEnums[slot]; expected != nil {
 		v, ok := value.(*enumValue)
 		return ok && v.kind == expected
