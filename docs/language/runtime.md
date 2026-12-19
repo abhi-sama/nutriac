@@ -406,6 +406,16 @@ junk after an overflowing prefix), or `out_of_range` for overflow to infinity.
 counts, wrong types, input over 1 MiB, and execution limits stay fatal even
 with `TryParseFloat`.
 
+## Deterministic timestamps
+
+The [`datetime` package](datetime.md) parses an RFC 9557 subset with an
+explicit offset and an optional named zone, using release-pinned IANA
+rules. It works in the CLI, the Playground, and Go embedding without
+additional grants. It does not expose a clock. Use `datetime.Compare`
+to compare instants, `datetime.Format` to retain the input offset and
+zone, and `datetime.FormatUTC` for explicit UTC output. Use the qualified
+`datetime.Timestamp` contract for parameters, returns, and record fields.
+
 ## Random numbers
 
 Import `random` and create a generator with `random.New(seed)`, where

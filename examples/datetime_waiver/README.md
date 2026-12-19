@@ -1,5 +1,7 @@
 # Compare a waiver expiry with a supplied timestamp
 
+[Run the datetime waiver in the Playground](https://play.nutrialang.org/?example=datetime_waiver). Try changing the evaluation time in `job.json` to a second before the expiry to see the decision change.
+
 The CI runner supplies two exact-file JSON inputs. `waiver.json` includes
 a named time zone, and `job.json` supplies the instant at which to evaluate
 the waiver. The example emits one JSON audit record. At the exact expiry
