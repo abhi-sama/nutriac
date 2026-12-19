@@ -13,7 +13,7 @@ type localValueFact struct {
 func (m *machine) checkRecordMember(e *ast.Expr, kind *recordType) nominalProof {
 	if kind != nil {
 		if slot, ok := kind.slots[e.Text]; ok {
-			return proofFromContract(kind.fieldRecords[slot], kind.fieldEnums[slot], kind.fields[slot].Contract.Text)
+			return proofFromContract(kind.fieldRecords[slot], kind.fieldEnums[slot], kind.fields[slot].Contract.Text, kind.fieldTimestamps[slot])
 		}
 		if kind.methods[e.Text] == nil {
 			m.report(missingRecordMember(e, kind))

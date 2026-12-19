@@ -7,7 +7,7 @@ import (
     os/cli
 )
 
-fun readTimestamp(field: String, value: String) {
+fun readTimestamp(field: String, value: String) datetime.Timestamp {
     match datetime.TryParse(value) {
         ok(timestamp) { ret timestamp }
         err(code, message) { cli.Fail(field + ": " + code + ": " + message) }

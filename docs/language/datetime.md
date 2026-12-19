@@ -19,9 +19,38 @@ different import path, such as `lib/datetime`, and update its imports.
 | `datetime.FormatUTC(timestamp)` | Equivalent UTC string ending in `Z`, with no named-zone suffix. |
 | `datetime.Compare(a, b)` | `-1`, `0`, or `1` by instant, ignoring the zone and display offset. |
 
-Timestamps are not records, cannot be constructed by scripts, and do not
-have a type annotation or built-in equality/ordering operator. Use
-`Compare` rather than `==`. Use explicit formatting before JSON encoding.
+Timestamps are opaque: scripts obtain them from `Parse` or from the
+`ok` arm of `TryParse`. They have no constructor, fields, or built-in
+equality or ordering. Use `Compare` rather than `==`, and format
+timestamps explicitly before JSON encoding.
+
+## Type contracts
+
+Use `datetime.Timestamp` on parameters, returns, and record fields. If
+the module was imported as `dt`, use `dt.Timestamp` instead. Such
+contracts require the actual opaque timestamp, not a String, a Result,
+or a user-defined record named `Timestamp`.
+
+```nutria
+import datetime
+
+rec Waiver { expiresAt: datetime.Timestamp }
+
+fun Expiry(waiver: Waiver) datetime.Timestamp {
+    ret waiver.expiresAt
+}
+
+fun IsActive(waiver: Waiver, now: datetime.Timestamp) Bool {
+    ret datetime.Compare(now, Expiry(waiver)) < 0
+}
+```
+
+`--check` rejects provable mismatches, such as passing a string literal
+or the Result from `TryParse` to a timestamp parameter. A successful
+`Parse` call is known to return a timestamp; checking does not execute
+the parser. The checker does not infer the type of the `ok` payload
+from `TryParse`. Runtime contracts still check values the checker
+cannot prove.
 
 ## Accepted subset
 

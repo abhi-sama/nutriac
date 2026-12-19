@@ -2,16 +2,29 @@ package compiler
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
 )
 
 type parameterContract struct {
-	slot   int
-	kind   string
-	enum   *enumType
-	record *recordType
+	slot      int
+	kind      string
+	enum      *enumType
+	record    *recordType
+	timestamp bool
+}
+
+const timestampContractLabel = "datetime.Timestamp"
+
+func isTimestampContract(imports map[string]*module, name string) bool {
+	alias, member, qualified := strings.Cut(name, ".")
+	if !qualified || member != "Timestamp" {
+		return false
+	}
+	mod := imports[alias]
+	return mod != nil && mod.datetime
 }
 
 func knownContract(kind string) bool {
@@ -28,6 +41,12 @@ func knownReturnContract(kind string) bool {
 }
 
 func checkReturnContract(fn *function, at token.Pos, value any) {
+	if fn.returnTimestamp {
+		if _, ok := value.(*timestampValue); ok {
+			return
+		}
+		failReturnContract(fn, at, "ret", "got "+contractActual(value))
+	}
 	if fn.returnEnum != nil {
 		if v, ok := value.(*enumValue); ok && v.kind == fn.returnEnum {
 			return
@@ -102,6 +121,10 @@ func (m *machine) checkContracts(fn *function, at token.Pos, args []any, argExpr
 			if matchesRecordContract(c.record, value) {
 				continue
 			}
+		} else if c.timestamp {
+			if _, ok := value.(*timestampValue); ok {
+				continue
+			}
 		} else if got == c.kind {
 			continue
 		}
@@ -127,6 +150,9 @@ func matchesRecordContract(expected *recordType, value any) bool {
 }
 
 func contractActual(value any) string {
+	if _, ok := value.(*timestampValue); ok {
+		return timestampContractLabel
+	}
 	if v, ok := value.(*recordValue); ok {
 		return v.kind.updateLabel()
 	}
