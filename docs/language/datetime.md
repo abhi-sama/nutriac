@@ -1,11 +1,15 @@
 # Timestamp handling with `datetime`
 
 `datetime` is a pure standard-library package in native execution, Go
-embedding, and the WebAssembly Playground. It does not read a clock,
-environment variable, host zone database, or file, and it does not perform
-network requests. The time-zone database is supplied by the Nutria build
-(currently IANA 2026c). Keep the Nutria release with audit inputs if you need
-to replay a decision under exactly the same rules.
+embedding, and the WebAssembly Playground. Results depend only on explicit
+inputs and the time-zone database pinned by the Nutria build (currently
+IANA 2026c), not on the current clock, environment variables, host zone data,
+files, or network access. Keep the Nutria release with audit inputs if you
+need to replay a decision under exactly the same rules.
+
+Bare `import datetime` now resolves to the standard library, even if your
+project has a local package at that path. Move a local package to a
+different import path, such as `lib/datetime`, and update its imports.
 
 | Function | Result |
 | --- | --- |

@@ -116,6 +116,30 @@ fun Main() {
 	}
 }
 
+func TestDatetimeScalarPatternsFallThrough(t *testing.T) {
+	entry := source(t, t.TempDir(), "main.nutria", `pkg main
+import datetime
+fun Main() {
+    let value = datetime.Parse("2026-12-19T00:00:00Z")
+    match value {
+        case null { Println("missing") }
+        case "2026-12-19T00:00:00Z" { Println("string") }
+        else { Println("present") }
+    }
+    match (value, 1) {
+        case (null, 1) { Println("missing tuple value") }
+        case (_, 1) { Println("present tuple value") }
+        else { Println("unexpected tuple") }
+    }
+}
+`)
+	var out bytes.Buffer
+	const want = "present\npresent tuple value\n"
+	if err := Run(entry, &out); err != nil || out.String() != want {
+		t.Fatalf("got %q, %v; want %q", out.String(), err, want)
+	}
+}
+
 func TestDatetimeBuiltinDiagnostics(t *testing.T) {
 	for _, tc := range []struct{ expr, code, message string }{
 		{"datetime.Parse(\"bad\")", token.InvalidDatetime, "invalid_timestamp"},
