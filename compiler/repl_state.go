@@ -77,6 +77,8 @@ func (m *replStateMeter) visit(value any) {
 			m.budget -= 256 + v.sourceBytes + 64*v.work
 		case *randomGenerator:
 			m.budget -= 16
+		case *timestampValue:
+			m.budget -= 64 + len(v.zone)
 		case *globPattern:
 			m.budget -= 256 + v.sourceBytes + 64*v.work
 		case *textReplacer:

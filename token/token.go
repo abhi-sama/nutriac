@@ -72,6 +72,7 @@ const (
 	DiscardedResult           = "N3029"
 	RecordUpdateBase          = "N3030"
 	InvalidValueType          = "N3031"
+	InvalidDatetime           = "N3032"
 	ProgramFailure            = "N4001"
 	TestAssertion             = "N5001"
 	MissingHTTPFixture        = "N5002"

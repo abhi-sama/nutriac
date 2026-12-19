@@ -90,6 +90,8 @@ func standardModule(path string) *module {
 		return globModule()
 	case "strconv":
 		return strconvModule()
+	case "datetime":
+		return datetimeModule()
 	case "os/cli":
 		return cliModule()
 	case "os/env":

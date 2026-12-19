@@ -63,6 +63,13 @@ change permissions on its own.
 The policy is not a sandbox for untrusted code. CI runners should select
 a policy they trust, not one controlled by the script or an untrusted PR.
 
+## Date and time
+
+Use `import datetime` for explicit timestamp parsing, formatting, and
+comparison. It supports named zones with a release-pinned database, but does
+not read a clock or perform calendar arithmetic. See the
+[datetime reference](datetime.md) for the supported RFC 9557 subset.
+
 ## Terminal REPL
 
 Use `nutria --repl` for a native interactive prompt with session-local

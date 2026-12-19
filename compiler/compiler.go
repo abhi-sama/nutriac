@@ -1413,6 +1413,8 @@ func (m *machine) writeValue(at token.Pos, v any, repr bool) {
 			appendText("<compiled glob>")
 		case *textReplacer:
 			appendText("<text replacer>")
+		case *timestampValue:
+			appendText("<timestamp>")
 		case inputResult:
 			if x.failure == nil {
 				appendText("<result ok>")

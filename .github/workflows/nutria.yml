@@ -45,6 +45,14 @@ jobs:
           fi
           test ! -s output.txt
           grep -F ':2:11: error[N1001]: expected identifier' diagnostic.txt
+      - name: Verify the datetime waiver example
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          example="$GITHUB_WORKSPACE/examples/datetime_waiver"
+          result=$(./nutria --capabilities="$example/capabilities.json" "$example/main.nutria")
+          test "$result" = '{"decision":"expired","evaluated_at":"2026-07-01T16:00:00Z","expires_at":"2026-07-01T09:00:00-07:00[America/Los_Angeles]"}'
+          ./nutria test "$example/main.nutria"
       - name: Verify the documented report save command
         shell: bash
         run: |
