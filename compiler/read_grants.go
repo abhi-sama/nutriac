@@ -30,7 +30,10 @@ func (m *machine) requireReadGrant(at token.Pos, name string) {
 		return
 	}
 	if _, ok := m.readGrants[name]; !ok {
-		readDenied(at, "runtime file read denied for %q; grant the exact path with --allow-read", name)
+		panic(&token.Diagnostic{
+			At: at, Code: token.FileReadDenied, MissingGrant: true,
+			Message: fmt.Sprintf("runtime file read denied for %q", name),
+		})
 	}
 }
 

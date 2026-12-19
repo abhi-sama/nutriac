@@ -12,8 +12,56 @@ are not a substitute for a static type system or a sandbox for hostile code.
 | HTTPS JSON | `--allow-net=HOST` or `--allow-net=all` | Exact host names in `HTTPSHosts` | No live network access |
 | Host environment | Exact-name `--allow-env=NAME` grants | Not exposed by the embedding API | Not available |
 
+For native CLI runs, a [capabilities file](#cli-capabilities-file) can supply
+exact read, HTTPS, and environment grants instead of command-line grant flags.
 Native source and local imports are loaded separately from runtime data.
 The interpreter has no subprocess execution API.
+
+## CLI capabilities file
+
+Pass a runner-owned JSON file before the script filename:
+
+```sh
+nutria --capabilities=ci/report.json tools/report.nutria
+```
+
+```json
+{
+  "version": 1,
+  "fs": { "read": ["inputs/findings.json"] },
+  "net": { "https": [{ "host": "api.github.com", "methods": ["GET"] }] },
+  "env": { "read": ["CI"] }
+}
+```
+
+The runner explicitly selects the policy; Nutria never searches for one.
+Resolve the policy filename from the caller's working directory. Resolve
+`fs.read` paths from the script directory, exactly as with `--allow-read`;
+the example grants `tools/inputs/findings.json`. Reading the policy as
+configuration does not make it a data file the script can read.
+
+Each HTTPS rule requires one exact host and an explicit `["GET"]`;
+all paths on that host are in scope, subject to the existing HTTPS
+destination and response limits. There is no `all`, wildcard, URL path
+rule, or other HTTP method in policy version 1. Environment names are
+listed without their values. Omitted sections or empty lists grant nothing.
+File creation, mutation, and subprocess execution are not available.
+
+The file must contain one UTF-8 JSON object, at most 64 KiB, with integer
+`"version": 1`. Unknown fields, duplicate keys, and malformed or unsupported
+grants reject the entire invocation before the script runs. Do not combine
+`--capabilities` with `--allow-read`, `--allow-net` or `--allow-env`.
+`--check --capabilities=FILE` validates the configuration and checks the
+script without using any grants. A policy error exits with status 2
+(`N2010`). The flag is not available in the REPL, `test`, or `fmt`.
+
+A missing grant names the file, environment variable, or HTTPS host and
+points the runner to the matching policy field. Without a policy file,
+the hint points to the matching CLI flag. Nutria does not prompt or
+change permissions on its own.
+
+The policy is not a sandbox for untrusted code. CI runners should select
+a policy they trust, not one controlled by the script or an untrusted PR.
 
 ## Terminal REPL
 

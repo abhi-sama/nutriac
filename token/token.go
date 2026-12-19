@@ -40,6 +40,7 @@ const (
 	InvalidTestReturn         = "N2007"
 	InvalidMainReturn         = "N2008"
 	InvalidRecordFields       = "N2009"
+	InvalidCapabilities       = "N2010"
 	ContractMismatch          = "N3001"
 	IndexBounds               = "N3002"
 	NumericConversion         = "N3003"
@@ -83,6 +84,8 @@ type Diagnostic struct {
 	Message    string
 	Hint       string
 	SourceLine string
+	// MissingGrant distinguishes a grant the runner can add from other denials.
+	MissingGrant bool
 }
 
 func (d *Diagnostic) Error() string {

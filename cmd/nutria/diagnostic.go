@@ -23,6 +23,35 @@ type wireDiagnostic struct {
 	Hint    string      `json:"hint,omitempty"`
 }
 
+// The runtime identifies missing grants; only the CLI knows the grant source.
+func withCLIMissingGrantHint(err error, policyFile bool) error {
+	var d *token.Diagnostic
+	if !errors.As(err, &d) || !d.MissingGrant {
+		return err
+	}
+	next := *d
+	switch d.Code {
+	case token.FileReadDenied:
+		next.Hint = "Pass --allow-read=PATH with the exact script-relative path shown above."
+		if policyFile {
+			next.Hint = "Add the exact script-relative path shown above to fs.read in the capabilities file."
+		}
+	case token.InvalidEnvLookup:
+		next.Hint = "Pass --allow-env=NAME with the exact variable name shown above."
+		if policyFile {
+			next.Hint = "Add the exact variable name shown above to env.read in the capabilities file."
+		}
+	case token.NetworkDenied:
+		next.Hint = "Pass --allow-net=HOST with the exact host shown above."
+		if policyFile {
+			next.Hint = "Add the exact host shown above with methods [\"GET\"] to net.https in the capabilities file."
+		}
+	default:
+		return err
+	}
+	return &next
+}
+
 func writeDiagnostic(w io.Writer, err error, format string, color bool) {
 	value := wireDiagnostic{Code: "N0000", Message: truncate(err.Error(), 240)}
 	var d *token.Diagnostic

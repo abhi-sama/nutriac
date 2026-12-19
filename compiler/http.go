@@ -43,27 +43,6 @@ func parseNetworkPolicy(grants []string) (networkPolicy, error) {
 	return p, nil
 }
 
-func normalizeNetHost(host string) string {
-	if addr, err := netip.ParseAddr(host); err == nil && addr.Zone() == "" {
-		return addr.String()
-	}
-	host = strings.ToLower(strings.TrimSuffix(host, "."))
-	if len(host) > 253 || !strings.Contains(host, ".") {
-		return ""
-	}
-	for _, label := range strings.Split(host, ".") {
-		if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
-			return ""
-		}
-		for _, c := range label {
-			if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-') {
-				return ""
-			}
-		}
-	}
-	return host
-}
-
 func (m *machine) requestJSON(at token.Pos, raw string) any {
 	return m.getJSON(at, raw, boundedHTTPTransport())
 }
@@ -80,13 +59,18 @@ func (m *machine) getJSON(at token.Pos, raw string, transport http.RoundTripper)
 	if host == "" {
 		failInput("invalid_url", "expected a fully qualified HTTPS hostname or IP address")
 	}
+	addr, ipErr := netip.ParseAddr(host)
+	nonPublic := (ipErr == nil && !publicNetIP(addr)) || localNetName(host)
 	if !m.network.all && !m.network.hosts[host] {
 		if m.embedded != nil {
 			networkDenied(at, "http.TryGetJSON: the Go host did not grant HTTPS access to "+host)
 		}
-		networkDenied(at, "http.TryGetJSON: network access to "+host+" is not allowed (use --allow-net="+host+")")
+		panic(&token.Diagnostic{
+			At: at, Code: token.NetworkDenied, MissingGrant: !nonPublic,
+			Message: "http.TryGetJSON: network access to " + host + " is not allowed",
+		})
 	}
-	if addr, err := netip.ParseAddr(host); (err == nil && !publicNetIP(addr)) || localNetName(host) {
+	if nonPublic {
 		networkDenied(at, "http.TryGetJSON: non-public network destinations are not allowed")
 	}
 	u.Scheme = "https"

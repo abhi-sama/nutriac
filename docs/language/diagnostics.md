@@ -37,6 +37,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N2007 | A test block tries to return a value |
 | N2008 | The entry function `Main` declares a return contract or tries to return a value |
 | N2009 | A record literal omits a required field or repeats a field |
+| N2010 | Invalid CLI capabilities file or incompatible capability options |
 | N3001 | Argument contract mismatch |
 | N3002 | Index out of bounds |
 | N3008 | Invalid random-number call or system entropy unavailable |
