@@ -1,7 +1,8 @@
 # Local Go bytecode spike
 
 Base: Nutria main `022648d` (property testing already merged). Apple M1,
-Darwin ARM64, Go 1.27.4. No release, deploy, or remote branch.
+Darwin ARM64, Go 1.27.4. This initial measurement was local; later measurements
+are labeled below.
 
 The candidate keeps the tree walker as default. Native script runs opt in
 with `--experimental-vm`. The VM lowers whole eligible functions once per
@@ -150,16 +151,21 @@ went from 72 to 18 bytes (source positions and meter sites are stored in
 side tables). For the budget parity fixture, Main went from 118 to 59
 instructions and Double from 7 to 3 with fusion.
 
-| Warm workload | Wide/tagged direct | Compact only | Compact + fused |
-|---|---:|---:|---:|
-| LoopCalls | 156.8 µs | 83.1 µs | 86.3 µs |
-| Fractal128 | 1.221 ms | 0.893 ms | 0.889 ms |
+The earlier compact-only versus fused timings are invalid: both runtime
+modes lowered fused plans. The wide-versus-fused CLI result below is
+historical and does not isolate the effects of encoding from fusion.
 
-Billed steps and allocated bytes were unchanged between VM variants.
-The gain was already present in the compact-only dispatch path;
-fusion cut dynamic dispatches but did not produce a clear additional
-warm speedup. Separating positions changes the dispatch path as well as
-footprint, so this is not an isolated claim about cache effects.
+After fixing mode selection and merging main at `b98e8f8`, seven warm
+samples per mode (180 ms each, one Go scheduler thread) gave these medians:
+
+| Warm workload | Tree | Compact only | Compact + fused | Billed steps, all modes |
+|---|---:|---:|---:|---:|
+| LoopCalls | 250 µs | 163 µs | 87 µs | 11,015 |
+| Fractal128 | 2.176 ms | 1.517 ms | 0.894 ms | 102,464 |
+
+Fusion reduced warm time by 47% and 41%, respectively, versus compact
+only, with identical billed steps and allocations between the VM modes.
+These measurements exclude startup and first-use lowering.
 
 Native CLI, 30 interleaved subprocesses: 50× LoopCalls was
 16.624 ms tree → 11.745 ms wide VM → 9.385 ms fused VM. The final
@@ -174,14 +180,14 @@ hit, it replays the exact original checks and source positions. Tests
 exercise both encodings at 200 budgets, and a separate native mixed
 caller/VM fixture matched stdout, diagnostic JSON, and exit status at
 70 budgets. Depth-versus-budget priority, full Go suite, and vet passed.
-Leave both modes opt-in and prefer compact-only for a minimal follow-up
-unless fusion shows a clear advantage on another workload.
+Keep both modes opt-in. The corrected results support keeping fusion in
+the experiment; they do not justify enabling the VM by default.
 
 ## Trying the experimental branch
 
-This branch starts from main after PR #40, so the dictionary-literal patch
-is in both sides of the binary-size comparison. Earlier measurements in
-this note are on their explicitly recorded base and fixtures.
+The branch includes main through v0.43.0. The dictionary-literal patch
+was already in both sides of the experimental branch size comparison.
+Earlier measurements in this note use the base and fixtures stated above.
 
 ```sh
 go build -tags nutria_experimental_vm -o /tmp/nutria-vm ./cmd/nutria

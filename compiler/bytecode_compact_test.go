@@ -90,3 +90,20 @@ func TestFusedMeterChecksBudgetBeforeDepth(t *testing.T) {
 		}
 	}
 }
+
+func TestBytecodeRuntimeOptionsSelectDifferentCachedPlans(t *testing.T) {
+	path := source(t, t.TempDir(), "main.nutria", vmBudgetProgram)
+	var m machine
+	entry := m.prepare(path, &bytes.Buffer{}, true)
+	target := entry.pkg.funcs["Double"]
+	m.enableBytecode(false)
+	compact := m.bytecodePlan(target)
+	if compact == nil || compact != m.bytecode.plans[target] || len(compact.ops) != 7 {
+		t.Fatalf("compact mode didn't cache the unfused Double plan")
+	}
+	m.enableBytecode(true)
+	fused := m.bytecodePlan(target)
+	if fused == nil || fused != m.bytecode.plans[target] || len(fused.ops) != 3 {
+		t.Fatalf("fused mode didn't cache the fused Double plan")
+	}
+}

@@ -115,7 +115,7 @@ func (m *machine) bytecodePlan(fn *function) *bytecodePlan {
 	if plan, known := m.bytecode.plans[fn]; known {
 		return plan
 	}
-	plan := lowerBytecode(fn)
+	plan := lowerBytecodeMode(fn, !m.bytecode.compactOnly)
 	m.bytecode.plans[fn] = plan
 	return plan
 }
