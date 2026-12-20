@@ -1,3 +1,9 @@
+// Copyright 2026 Naren Yellavula
+// SPDX-License-Identifier: Apache-2.0 AND MIT
+//
+// Original VM code is Apache-2.0. Portions adapted from Nutria's interpreter
+// retain their MIT notices and terms in the repository LICENSE.
+
 package compiler
 
 // This is a deliberately small native experiment. Compile whole functions or

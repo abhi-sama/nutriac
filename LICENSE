@@ -20,3 +20,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Experimental VM exception
+-------------------------
+The experimental bytecode VM implementation and its dedicated tests in
+compiler/bytecode_*.go use the Apache License, Version 2.0 (see LICENSE-APACHE).
+Existing MIT-licensed portions keep their original terms and notices. All
+other files remain under the MIT License above unless marked otherwise.

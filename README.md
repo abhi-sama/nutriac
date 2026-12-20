@@ -141,4 +141,11 @@ or [interactive prompt](docs/language/repl.md) for your workflow.
 
 Nutria is pre-1.0. See the [releases](https://github.com/nutria-lang/nutriac/releases)
 for changes and the [benchmark guide](docs/performance/README.md) for how to measure it.
-Licensed under [MIT](LICENSE).
+## License
+
+Nutria is licensed under the [MIT License](LICENSE), except for the
+experimental bytecode VM implementation and its dedicated tests in
+`compiler/bytecode_*.go`, which are licensed under
+[Apache License 2.0](LICENSE-APACHE). Existing MIT-licensed portions keep
+their original terms. A binary that includes the VM should be distributed
+with both license texts.

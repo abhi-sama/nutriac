@@ -1,3 +1,6 @@
+// Copyright 2026 Naren Yellavula
+// SPDX-License-Identifier: Apache-2.0
+
 package compiler
 
 import "github.com/nutria-lang/nutriac/token"
