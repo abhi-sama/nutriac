@@ -1,0 +1,24 @@
+pkg main
+
+import (
+    core/test
+    datetime
+)
+
+fun Main() {
+    let expiresAt = datetime.Parse("2026-07-01T12:00:00Z")
+    let evaluatedAt = datetime.Parse("2026-07-01T12:00:00.250Z")
+    let (seconds, remainder) = datetime.DurationParts(datetime.Between(expiresAt, evaluatedAt))
+    Println(seconds, remainder)
+}
+
+test "elapsed time reverses exactly" {
+    let first = datetime.Parse("2026-07-01T12:00:00Z")
+    let second = datetime.Parse("2026-07-01T12:00:00.250Z")
+    let (seconds, remainder) = datetime.DurationParts(datetime.Between(first, second))
+    let (reverseSeconds, reverseRemainder) = datetime.DurationParts(datetime.Between(second, first))
+    test.Equal(seconds, 0)
+    test.Equal(remainder, 250000000)
+    test.Equal(reverseSeconds, -seconds)
+    test.Equal(reverseRemainder, -remainder)
+}

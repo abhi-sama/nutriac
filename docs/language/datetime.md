@@ -1,4 +1,4 @@
-# Timestamp handling with `datetime`
+# Timestamps and elapsed time with `datetime`
 
 `datetime` is a pure standard-library package in native execution, Go
 embedding, and the WebAssembly Playground. Results depend only on explicit
@@ -18,6 +18,8 @@ different import path, such as `lib/datetime`, and update its imports.
 | `datetime.Format(timestamp)` | Timestamp string retaining the input offset form, named zone or alias, and its critical marker. |
 | `datetime.FormatUTC(timestamp)` | Equivalent UTC string ending in `Z`, with no named-zone suffix. |
 | `datetime.Compare(a, b)` | `-1`, `0`, or `1` by instant, ignoring the zone and display offset. |
+| `datetime.Between(start, end)` | Opaque, exact, signed Duration for the elapsed time from start to end. |
+| `datetime.DurationParts(duration)` | Pair of Ints: whole seconds and nanosecond remainder. |
 
 Timestamps are opaque: scripts obtain them from `Parse` or from the
 `ok` arm of `TryParse`. They have no constructor, fields, or built-in
@@ -51,6 +53,32 @@ or the Result from `TryParse` to a timestamp parameter. A successful
 the parser. The checker does not infer the type of the `ok` payload
 from `TryParse`. Runtime contracts still check values the checker
 cannot prove.
+
+## Elapsed time
+
+`Between(start, end)` subtracts instants, not local clock readings. It
+accepts the full supported timestamp range at nanosecond precision.
+Equal instants give zero even if they have different display offsets or
+zones. A reversed interval yields the negative of the forward interval.
+Across a daylight-saving change the elapsed time may differ from the
+difference between local clock readings.
+
+```nutria
+let start = datetime.Parse("2026-07-01T12:00:00.250Z")
+let end = datetime.Parse("2026-07-01T12:00:00Z")
+let (wholeSeconds, nanosecondRemainder) =
+    datetime.DurationParts(datetime.Between(start, end))
+Println(wholeSeconds, nanosecondRemainder) // 0 -250000000
+```
+
+`DurationParts` returns whole seconds truncated toward zero and the
+signed nanosecond remainder, whose magnitude is less than one billion.
+For example, −1.25 seconds is `(-1, -250000000)`; neither part is a
+floating-point number. A Duration has no constructor, implicit JSON
+conversion, arithmetic, or comparison operators. Use the two parts
+for a report and `datetime.Compare` on timestamps for deadline
+decisions. This API does not read a clock, perform calendar arithmetic,
+or expose rounded unit conversions.
 
 ## Accepted subset
 
