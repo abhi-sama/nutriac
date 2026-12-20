@@ -46,6 +46,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		allowNet = append(allowNet, value)
 		return nil
 	})
+	allowClock := parser.Bool("allow-clock", false, "grant wall-clock reads to a native script")
 	var allowEnv []string
 	parser.Func("allow-env", "allow an exact environment variable name (repeatable)", func(value string) error {
 		allowEnv = append(allowEnv, value)
@@ -80,7 +81,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	format := parser.String("diagnostic-format", "text", "text or json")
 	color := parser.String("color", "auto", "auto, always, or never")
 	usage := func(out io.Writer) {
-		fmt.Fprintln(out, "usage: nutria [--check] [--capabilities=FILE | --allow-net=host|all --allow-env=NAME --allow-read=PATH] [--max-steps=N] [--diagnostic-format=text|json] [--color=auto|always|never] <file.nutria> [arg ...]")
+		fmt.Fprintln(out, "usage: nutria [--check] [--capabilities=FILE | --allow-net=host|all --allow-env=NAME --allow-read=PATH --allow-clock] [--max-steps=N] [--diagnostic-format=text|json] [--color=auto|always|never] <file.nutria> [arg ...]")
 		fmt.Fprintln(out, "       nutria test [--diagnostic-format=text|json] [--match name] <file.nutria>")
 		fmt.Fprintln(out, "       nutria fmt [--write] <file.nutria>")
 		fmt.Fprintln(out, "       nutria --repl  # interactive session")
@@ -95,6 +96,8 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		usage(stderr)
 		return 2
 	}
+	clockFlag := false
+	parser.Visit(func(f *flag.Flag) { clockFlag = clockFlag || f.Name == "allow-clock" })
 	if len(capabilities) != 0 {
 		fail := func(path, message string) int {
 			writeDiagnostic(stderr, &token.Diagnostic{
@@ -105,8 +108,8 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		if len(capabilities) != 1 || capabilities[0] == "" {
 			return fail("", "specify --capabilities exactly once with a file path")
 		}
-		if len(allowNet)+len(allowEnv)+len(allowRead) != 0 {
-			return fail("", "--capabilities cannot be combined with --allow-net, --allow-env or --allow-read")
+		if len(allowNet)+len(allowEnv)+len(allowRead) != 0 || clockFlag {
+			return fail("", "--capabilities cannot be combined with --allow-net, --allow-env, --allow-read or --allow-clock")
 		}
 		if *repl || *testFixture || parser.NArg() == 0 || (*check && parser.NArg() != 1) {
 			return fail("", "--capabilities requires a native script entry (run or --check)")
@@ -125,6 +128,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 			// The current network runtime only dispatches HTTPS GET.
 			// A future method must not interpret AllowNet as its grant.
 			allowEnv, allowNet = policy.env, policy.httpsGet
+			*allowClock = policy.clock
 		}
 	} else if len(allowRead) != 0 {
 		if *check || *repl {
@@ -145,6 +149,10 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 			fmt.Fprintln(stderr, err)
 			return 2
 		}
+	}
+	if clockFlag && (*check || *repl || *testFixture) {
+		fmt.Fprintln(stderr, "--allow-clock is only available for native script runs")
+		return 2
 	}
 	if maxSteps != 0 && (*check || *repl || *testFixture) {
 		fmt.Fprintln(stderr, "--max-steps is only available for native script runs")
@@ -172,7 +180,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		return 0
 	}
 	err := compiler.RunWithOptions(parser.Arg(0), stdout, compiler.RunOptions{
-		Args: parser.Args()[1:], Input: stdin, AllowNet: allowNet, AllowEnv: allowEnv, AllowRead: allowRead, IncludeSource: *format == "text", TestFixture: *testFixture, MaxSteps: maxSteps,
+		Args: parser.Args()[1:], Input: stdin, AllowNet: allowNet, AllowEnv: allowEnv, AllowClock: *allowClock, AllowRead: allowRead, IncludeSource: *format == "text", TestFixture: *testFixture, MaxSteps: maxSteps,
 	})
 	if err == nil {
 		return 0

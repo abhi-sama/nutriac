@@ -16,6 +16,7 @@ const capabilitiesLimit = 64 << 10
 
 type cliCapabilities struct {
 	read, env, httpsGet []string
+	clock               bool
 }
 
 func loadCapabilities(path string) (cliCapabilities, error) {
@@ -81,6 +82,21 @@ func parseCapabilities(data []byte) (cliCapabilities, error) {
 					return fmt.Errorf("env.read requires at most 64 portable environment variable names")
 				}
 				return err
+			})
+		case "clock":
+			return policyObject(value, "clock", func(key string, value json.RawMessage) error {
+				if key != "read" {
+					return unknownPolicyField("clock", key)
+				}
+				switch string(value) {
+				case "true":
+					p.clock = true
+				case "false":
+					p.clock = false
+				default:
+					return fmt.Errorf("clock.read must be a Boolean")
+				}
+				return nil
 			})
 		case "net":
 			return policyObject(value, "net", func(key string, value json.RawMessage) error {

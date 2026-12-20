@@ -56,6 +56,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N3030 | A record update base does not belong to the named record declaration |
 | N3031 | A condition, Boolean operator, or `Len` receives an unsupported value type |
 | N3032 | An invalid datetime operation or timestamp |
+| N3033 | The current run does not grant wall-clock access |
 | N4001 | Program reported failure with `cli.Fail` |
 | N5002 | An HTTP call has no fixture for that exact URL in the current test |
 | N5003 | No property input reached a test assertion |

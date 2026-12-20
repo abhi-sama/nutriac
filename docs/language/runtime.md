@@ -11,9 +11,10 @@ are not a substitute for a static type system or a sandbox for hostile code.
 | Create files | No file-create grant | `text.TryCreate` with host-supplied `CreateFS` | No script file creation |
 | HTTPS JSON | `--allow-net=HOST` or `--allow-net=all` | Exact host names in `HTTPSHosts` | No live network access |
 | Host environment | Exact-name `--allow-env=NAME` grants | Not exposed by the embedding API | Not available |
+| Wall-clock time | `--allow-clock` or `clock.read` policy grant | Host supplies a `Clock` callback | Not available |
 
 For native CLI runs, a [capabilities file](#cli-capabilities-file) can supply
-exact read, HTTPS, and environment grants instead of command-line grant flags.
+exact file reads, HTTPS, environment reads, and wall-clock grants instead of command-line grant flags.
 Native source and local imports are loaded separately from runtime data.
 The interpreter has no subprocess execution API.
 
@@ -30,7 +31,8 @@ nutria --capabilities=ci/report.json tools/report.nutria
   "version": 1,
   "fs": { "read": ["inputs/findings.json"] },
   "net": { "https": [{ "host": "api.github.com", "methods": ["GET"] }] },
-  "env": { "read": ["CI"] }
+  "env": { "read": ["CI"] },
+  "clock": { "read": false }
 }
 ```
 
@@ -44,19 +46,20 @@ Each HTTPS rule requires one exact host and an explicit `["GET"]`;
 all paths on that host are in scope, subject to the existing HTTPS
 destination and response limits. There is no `all`, wildcard, URL path
 rule, or other HTTP method in policy version 1. Environment names are
-listed without their values. Omitted sections or empty lists grant nothing.
+listed without their values. `clock.read` must be a Boolean; omitted or
+false leaves the clock unavailable. Omitted sections or empty lists grant nothing.
 File creation, mutation, and subprocess execution are not available.
 
 The file must contain one UTF-8 JSON object, at most 64 KiB, with integer
 `"version": 1`. Unknown fields, duplicate keys, and malformed or unsupported
 grants reject the entire invocation before the script runs. Do not combine
-`--capabilities` with `--allow-read`, `--allow-net` or `--allow-env`.
+`--capabilities` with `--allow-read`, `--allow-net`, `--allow-env`, or `--allow-clock`.
 `--check --capabilities=FILE` validates the configuration and checks the
 script without using any grants. A policy error exits with status 2
 (`N2010`). The flag is not available in the REPL, `test`, or `fmt`.
 
-A missing grant names the file, environment variable, or HTTPS host and
-points the runner to the matching policy field. Without a policy file,
+A missing grant points the runner to the matching policy field, naming
+the file, variable, or HTTPS host when applicable. Without a policy file,
 the hint points to the matching CLI flag. Nutria does not prompt or
 change permissions on its own.
 
@@ -66,8 +69,9 @@ a policy they trust, not one controlled by the script or an untrusted PR.
 ## Date and time
 
 Use `import datetime` for explicit timestamp parsing, formatting, and
-comparison. It supports named zones with a release-pinned database, but does
-not read a clock or perform calendar arithmetic. See the
+comparison. It supports named zones with a release-pinned database.
+`datetime.Now()` requires a clock grant, and calendar arithmetic is not
+supported. See the
 [datetime reference](datetime.md) for the supported RFC 9557 subset.
 
 ## Terminal REPL
@@ -411,13 +415,14 @@ with `TryParseFloat`.
 The [`datetime` package](datetime.md) parses an RFC 9557 subset with an
 explicit offset and an optional named zone, using release-pinned IANA
 rules. It works in the CLI, the Playground, and Go embedding without
-additional grants. It does not expose a clock. Use `datetime.Compare`
+additional grants for these operations. Use `datetime.Compare`
 to compare instants, `datetime.Format` to retain the input offset and
 zone, and `datetime.FormatUTC` for explicit UTC output. Use the qualified
 `datetime.Timestamp` contract for parameters, returns, and record fields.
 Use `datetime.Between(start, end)` for an exact signed elapsed duration
 and `datetime.DurationParts(duration)` for its whole seconds and signed
-nanosecond remainder. Neither operation accesses the clock.
+nanosecond remainder. Neither operation accesses the clock. The separate
+`datetime.Now()` operation requires an explicit clock grant.
 
 ## Random numbers
 

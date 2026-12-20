@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -93,6 +94,7 @@ type machine struct {
 	stdinJSONUsed                  bool
 	network                        networkPolicy
 	env                            map[string]envValue
+	clock                          func() time.Time
 	readGrants                     map[string]struct{}
 	httpTests                      HTTPTestResponses
 	callScratch                    *[callScratchDepth][callScratchWidth]any
@@ -144,6 +146,8 @@ type RunOptions struct {
 	AllowNet []string
 	// AllowEnv contains exact environment names to snapshot before a native run.
 	AllowEnv []string
+	// AllowClock grants wall-clock reads for native script runs only.
+	AllowClock bool
 	// AllowRead enables exact runtime data-file grants relative to the entry
 	// script directory. A non-nil empty slice denies every data file. Nil
 	// preserves the legacy compiler API; the native CLI always supplies a slice.
@@ -163,6 +167,12 @@ func RunWithOptions(filename string, out io.Writer, options RunOptions) (err err
 		return err
 	}
 	m := machine{network: policy, testFixture: options.TestFixture, input: options.Input}
+	if options.AllowClock {
+		if options.TestFixture || runtime.GOOS == "js" || runtime.GOOS == "wasip1" {
+			return fmt.Errorf("clock access is only available for native script runs")
+		}
+		m.clock = time.Now
+	}
 	if options.AllowRead != nil {
 		if err := ValidateReadGrants(options.AllowRead); err != nil {
 			return err

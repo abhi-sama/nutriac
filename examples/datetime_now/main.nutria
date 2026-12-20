@@ -1,0 +1,25 @@
+pkg main
+
+import (
+    core/test
+    datetime
+    os/cli
+)
+
+fun AuditTime(at: datetime.Timestamp) String {
+    ret datetime.Format(at)
+}
+
+fun Main() {
+    let args = cli.Args()
+    let at = datetime.Parse("2026-07-01T12:00:00.250Z")
+    if Len(args) > 0 && args[0] == "--live" {
+        at = datetime.Now()
+    }
+    Println(AuditTime(at))
+}
+
+test "audit time is identical when replayed" {
+    let fixed = datetime.Parse("2026-07-01T12:00:00.250Z")
+    test.Equal(AuditTime(fixed), "2026-07-01T12:00:00.25Z")
+}

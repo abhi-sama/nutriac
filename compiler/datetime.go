@@ -38,6 +38,7 @@ func datetimeModule() *module {
 		"Compare":       compareDatetimes,
 		"Between":       betweenDatetimes,
 		"DurationParts": datetimeDurationParts,
+		"Now":           datetimeNow,
 	}}
 }
 
