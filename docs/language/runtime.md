@@ -3,6 +3,10 @@
 Nutria is dynamically typed. These checks catch specific failures; they
 are not a substitute for a static type system or a sandbox for hostile code.
 
+The native CLI also supports [source-only effect inspection](effects.md).
+This summarizes possible effects; it does not grant access or replace
+runtime capability checks.
+
 ## Host access by runtime
 
 | Capability | Native CLI | Embedded in Go | Browser Playground |

@@ -1,0 +1,29 @@
+pkg main
+
+import (
+    io/text,
+    collections/list
+    core/test
+)
+
+fun Normalize(value: String) String {
+    ret text.TrimSpace(value)
+}
+
+fun Accumulate(values: List, value: String) {
+    list.Append(values, Normalize(value))
+}
+
+fun ReadConfig() String {
+    ret text.Load("config.txt")
+}
+
+fun Main() {
+    let values = []
+    Accumulate(values, "  Nutria  ")
+    Println(values)
+}
+
+test "normalize" {
+    test.Equal(Normalize("  Nutria  "), "Nutria")
+}

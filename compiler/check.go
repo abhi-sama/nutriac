@@ -45,6 +45,10 @@ func Check(filename string, overlay map[string]string) CheckResult {
 	state := newCheckState(overlay)
 	m := machine{check: state}
 	m.tryCheck(func() { m.prepare(filename, io.Discard, true) })
+	return finishCheckResult(&m, state)
+}
+
+func finishCheckResult(m *machine, state *checkState) CheckResult {
 	diags := state.diagnostics
 	sort.SliceStable(diags, func(i, j int) bool {
 		a, b := diags[i].At, diags[j].At

@@ -137,6 +137,7 @@ timestamps, explicit instant comparison, and qualified
 Read [Effective Nutria](https://nutrialang.org/effective-nutria/) for idioms,
 the [language specification](docs/language/spec.md) for semantics, and the
 [runtime reference](docs/language/runtime.md) for library APIs and limits.
+Use [effect inspection](docs/language/effects.md) to examine possible program effects without running it.
 See the [testing guide](docs/language/testing.md), [Zed setup](editors/zed),
 or [interactive prompt](docs/language/repl.md) for your workflow.
 
