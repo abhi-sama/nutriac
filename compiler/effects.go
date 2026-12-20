@@ -21,14 +21,15 @@ type EffectReport struct {
 }
 
 type EffectSummary struct {
-	Package string   `json:"package"`
-	Name    string   `json:"name"`
-	File    string   `json:"file"`
-	Line    int      `json:"line"`
-	Effects []string `json:"effects"`
-	Unknown bool     `json:"unknown"`
-	MayFail bool     `json:"may_fail"`
-	Pure    bool     `json:"pure"`
+	Package   string               `json:"package"`
+	Name      string               `json:"name"`
+	File      string               `json:"file"`
+	Line      int                  `json:"line"`
+	Effects   []string             `json:"effects"`
+	Unknown   bool                 `json:"unknown"`
+	MayFail   bool                 `json:"may_fail"`
+	Pure      bool                 `json:"pure"`
+	Resources *CollectionResources `json:"resources,omitempty"`
 }
 
 type effectSet uint16
@@ -69,6 +70,15 @@ var effectLabels = []struct {
 // InspectEffects validates and links the same source graph as --check but
 // never executes it. An invalid program produces diagnostics, not a report.
 func InspectEffects(filename string) (EffectReport, CheckResult) {
+	return inspect(filename, false)
+}
+
+// InspectResources adds source-only cumulative collection growth bounds.
+func InspectResources(filename string) (EffectReport, CheckResult) {
+	return inspect(filename, true)
+}
+
+func inspect(filename string, resources bool) (EffectReport, CheckResult) {
 	state := newCheckState(nil)
 	m := machine{check: state}
 	var entry *function
@@ -78,6 +88,9 @@ func InspectEffects(filename string) (EffectReport, CheckResult) {
 		return EffectReport{}, checked
 	}
 	a := effectAnalysis{m: &m, named: make(map[*function]*effectNode), closures: make(map[*ast.Expr]*effectNode)}
+	if resources {
+		a.resourceStable = make(map[*ast.Expr]bool)
+	}
 	for _, pkg := range m.loaded {
 		for _, f := range pkg.funcs {
 			a.addNamed(f)
@@ -105,8 +118,16 @@ func InspectEffects(filename string) (EffectReport, CheckResult) {
 	}
 	a.propagate()
 	report := EffectReport{SchemaVersion: 2, Functions: make([]EffectSummary, 0, namedCount)}
+	var resource *resourceAnalysis
+	if resources {
+		report.SchemaVersion = 3
+		resource = &resourceAnalysis{effects: &a, cache: make(map[*effectNode]resourceCosts), active: make(map[*effectNode]bool)}
+	}
 	for _, n := range a.nodes[:namedCount] {
 		summary := n.summary(m.root)
+		if resource != nil {
+			summary.Resources = resource.analyze(n, 0).report()
+		}
 		report.Functions = append(report.Functions, summary)
 		if n.fn == entry {
 			report.Entry = summary
@@ -170,6 +191,9 @@ type effectAnalysis struct {
 	named    map[*function]*effectNode
 	closures map[*ast.Expr]*effectNode
 	nodes    []*effectNode
+	// Only populated for resource inspection. A fresh outer collection
+	// which never escaped or mutated retains its length across statements.
+	resourceStable map[*ast.Expr]bool
 }
 
 func (a *effectAnalysis) addNamed(fn *function) *effectNode {
@@ -199,11 +223,12 @@ type privateMutation struct {
 	escaped bool
 }
 type effectScanner struct {
-	a        *effectAnalysis
-	n        *effectNode
-	locals   map[string]effectValue
-	assigned map[string]bool
-	owned    []privateMutation
+	a                *effectAnalysis
+	n                *effectNode
+	locals           map[string]effectValue
+	assigned         map[string]bool
+	owned            []privateMutation
+	resourceBindings map[*ast.Expr]uint32
 }
 
 // Nutria forbids shadowing visible locals. A binding assigned anywhere in
@@ -245,6 +270,12 @@ func (a *effectAnalysis) scan(n *effectNode, captured map[string]effectValue) {
 		n.effects |= effectFailure
 	}
 	s.block(n.fn.decl.Body, nil, nil)
+	for e, index := range s.resourceBindings {
+		proof := s.owned[index-1]
+		if !proof.escaped && !proof.mutated {
+			a.resourceStable[e] = true
+		}
+	}
 	for _, proof := range s.owned {
 		if proof.mutated {
 			if proof.escaped {
@@ -508,6 +539,13 @@ func (s *effectScanner) block(body []ast.Stmt, bindings []token.Token, guard *as
 			if stmt.Names[0].Text != "_" && !s.assigned[stmt.Names[0].Text] && v.owner == freshObject {
 				s.owned = append(s.owned, privateMutation{})
 				v.owner = uint32(len(s.owned))
+			}
+			if s.a.resourceStable != nil && v.owner != 0 && v.owner != freshObject &&
+				stmt.Names[0].Text != "_" && !s.assigned[stmt.Names[0].Text] {
+				if s.resourceBindings == nil {
+					s.resourceBindings = make(map[*ast.Expr]uint32)
+				}
+				s.resourceBindings[stmt.Value] = v.owner
 			}
 			add(stmt.Names[0], v)
 		case "letTuple":

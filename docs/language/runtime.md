@@ -3,7 +3,7 @@
 Nutria is dynamically typed. These checks catch specific failures; they
 are not a substitute for a static type system or a sandbox for hostile code.
 
-The native CLI also supports [source-only effect inspection](effects.md).
+The native CLI also supports [source-only effect inspection](effects.md) and opt-in [collection growth analysis](resources.md).
 This summarizes possible effects; it does not grant access or replace
 runtime capability checks. The [experimental parallel collection APIs](experimental-parallel.md)
 are not available in the default runtime and are not part of this reference's

@@ -1,0 +1,37 @@
+pkg main
+
+import (
+    collections/list
+    core/test
+)
+
+fun Sieve(n: Int) List {
+    let composite = []
+    for _ := 0..n {
+        list.Append(composite, false)
+    }
+
+    let primes = []
+    for p := 2..n {
+        if !composite[p] {
+            list.Append(primes, p)
+            let m = p * p
+            for m <= n {
+                composite[m] = true
+                m += p
+            }
+        }
+    }
+    ret primes
+}
+
+fun Main() {
+    Println(Sieve(30))
+}
+
+test "sieve returns ten primes through thirty" {
+    let primes = Sieve(30)
+    test.Equal(Len(primes), 10)
+    test.Equal(primes[0], 2)
+    test.Equal(primes[9], 29)
+}

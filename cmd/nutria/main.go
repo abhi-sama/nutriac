@@ -87,7 +87,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		fmt.Fprintln(out, "usage: nutria [--check] [--capabilities=FILE | --allow-net=host|all --allow-env=NAME --allow-read=PATH --allow-clock] [--max-steps=N] [--diagnostic-format=text|json] [--color=auto|always|never] <file.nutria> [arg ...]")
 		fmt.Fprintln(out, "       nutria test [--diagnostic-format=text|json] [--match name] <file.nutria>")
 		fmt.Fprintln(out, "       nutria fmt [--write] <file.nutria>")
-		fmt.Fprintln(out, "       nutria inspect [--format=text|json] <file.nutria>")
+		fmt.Fprintln(out, "       nutria inspect [--resources] [--format=text|json] <file.nutria>")
 		fmt.Fprintln(out, "       nutria --repl  # interactive session")
 		fmt.Fprintln(out, "       nutria --lsp  # diagnostics server over stdio")
 	}

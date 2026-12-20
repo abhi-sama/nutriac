@@ -98,3 +98,5 @@ checks remain authoritative; this report tracks categories, not exact hosts,
 file paths or environment variable names. Effect contracts and automatic parallelism are not available. The
 [experimental parallel collection APIs](experimental-parallel.md) use
 this analysis in a separately tagged native build.
+
+For optional cumulative collection growth bounds, use `nutria inspect --resources`. See [resource inspection](resources.md).

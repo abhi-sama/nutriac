@@ -68,3 +68,41 @@ func TestInspectCLIUsage(t *testing.T) {
 		t.Fatalf("help: rc=%d out=%q err=%q", rc, out.String(), errOut.String())
 	}
 }
+
+func TestInspectResourcesCLI(t *testing.T) {
+	path := writeFixture(t, `pkg main
+import (collections/list,io/text)
+fun Main() {
+    let xs = [1,2]
+    list.Append(xs,3)
+    let _ = text.TryCreate("untouched.txt", "never write")
+    Println("never execute")
+}
+`)
+	for _, format := range []string{"text", "json"} {
+		var out, errOut bytes.Buffer
+		rc := runCLIWithInput([]string{"inspect", "--resources", "--format=" + format, path}, forbiddenInspectInput{}, &out, &errOut)
+		if rc != 0 || errOut.Len() != 0 || strings.Contains(out.String(), "never execute") {
+			t.Fatalf("rc=%d out=%s err=%s", rc, &out, &errOut)
+		}
+		if format == "text" {
+			if !strings.Contains(out.String(), "list_elements <= 3") {
+				t.Fatal(&out)
+			}
+		} else {
+			var report compiler.EffectReport
+			if err := json.Unmarshal(out.Bytes(), &report); err != nil || report.SchemaVersion != 3 || report.Entry.Resources == nil ||
+				report.Entry.Resources.ListElements == nil || *report.Entry.Resources.ListElements != "3" {
+				t.Fatalf("%s %v", &out, err)
+			}
+		}
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(path), "untouched.txt")); !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	invalid := writeFixture(t, "pkg main\nfun Main() { missing() }")
+	if rc := runCLI([]string{"inspect", "--resources", "--format=json", invalid}, &out, &errOut); rc != 1 || out.Len() != 0 {
+		t.Fatalf("invalid resource inspection rc=%d out=%q err=%q", rc, &out, &errOut)
+	}
+}

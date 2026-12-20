@@ -278,7 +278,7 @@ fun Main() {
 ## Tests, diagnostics, and host effects
 
 The native CLI can use [effect inspection](effects.md) to summarize
-possible program effects without executing it. The
+possible program effects without executing it, with optional [collection growth bounds](resources.md). The
 [experimental parallel collection APIs](experimental-parallel.md)
 are explicitly outside the released language specification.
 
