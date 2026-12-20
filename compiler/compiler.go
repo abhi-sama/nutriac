@@ -1239,7 +1239,17 @@ func (m *machine) evalExpr(f *frame, e *ast.Expr, borrowLine bool) any {
 		}
 		return &list{items: out}
 	case "set", "dict":
-		v := newOrdered(e.Kind == "set")
+		isSet := e.Kind == "set"
+		size := len(e.Args) / 2
+		var v *ordered
+		// Dictionary literals know their final cardinality if they succeed.
+		// Cap eager allocation, since a large literal can fail or stop on a
+		// small execution budget before reaching most of its entries.
+		if !isSet && size >= 2 && size <= 64 {
+			v = newOrderedSized(false, size)
+		} else {
+			v = newOrdered(isSet)
+		}
 		for i := 0; i < len(e.Args); i++ {
 			key := m.key(e.Args[i].At, m.eval(f, e.Args[i]))
 			if v.set {

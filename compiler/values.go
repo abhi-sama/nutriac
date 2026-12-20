@@ -35,6 +35,12 @@ type ordered struct {
 }
 
 func newOrdered(set bool) *ordered { return &ordered{set: set, items: map[any]any{}} }
+
+// Only callers with a known number of entries should use this. Do not
+// mistake input length for distinct-key count in streaming tally code.
+func newOrderedSized(set bool, size int) *ordered {
+	return &ordered{set: set, keys: make([]any, 0, size), items: make(map[any]any, size)}
+}
 func (o *ordered) put(key, value any) {
 	if _, ok := o.items[key]; !ok {
 		o.keys = append(o.keys, key)
