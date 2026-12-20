@@ -141,4 +141,10 @@ or [interactive prompt](docs/language/repl.md) for your workflow.
 
 Nutria is pre-1.0. See the [releases](https://github.com/nutria-lang/nutriac/releases)
 for changes and the [benchmark guide](docs/performance/README.md) for how to measure it.
-Licensed under [MIT](LICENSE).
+
+## License
+
+Nutria-owned code is licensed under the [Apache License, Version 2.0](LICENSE),
+including the experimental VM where present. [NOTICE](NOTICE) records copyright
+and third-party terms. Versions already distributed under MIT keep those
+terms; see the [historical MIT notice](licenses/MIT-historical.txt).
