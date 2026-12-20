@@ -75,6 +75,7 @@ const (
 )
 
 type machine struct {
+	bytecode                       *bytecodeState
 	stringIndex                    stringIndexCursor
 	embedded                       *embeddedRun
 	extension                      string
@@ -135,6 +136,10 @@ const MaxRunSteps = 10_000_000
 
 // RunOptions controls script arguments, host permissions, and runtime options.
 type RunOptions struct {
+	// ExperimentalBytecode enables the local native VM spike.
+	ExperimentalBytecode bool
+	// ExperimentalBytecodeFusion also bundles contiguous source charges.
+	ExperimentalBytecodeFusion bool
 	// Args contains only tokens after the program path.
 	Args []string
 	// Input supplies stdin for a native script run. A nil Input disables it.
@@ -163,6 +168,10 @@ func RunWithOptions(filename string, out io.Writer, options RunOptions) (err err
 		return err
 	}
 	m := machine{network: policy, testFixture: options.TestFixture, input: options.Input}
+	if options.ExperimentalBytecode && !options.TestFixture && runtime.GOOS != "js" && runtime.GOOS != "wasip1" {
+		m.bytecode = newBytecodeState()
+		m.bytecode.compactOnly = !options.ExperimentalBytecodeFusion
+	}
 	if options.AllowRead != nil {
 		if err := ValidateReadGrants(options.AllowRead); err != nil {
 			return err
@@ -696,7 +705,9 @@ func (m *machine) call(fn *function, at token.Pos, args []any, argExprs ...*ast.
 	}
 	var value any
 	var outcome flow
-	if fn.compactLocals {
+	if code := m.bytecodePlan(fn); code != nil {
+		value, outcome = m.executeBytecode(fn, code, args)
+	} else if fn.compactLocals {
 		value, outcome = m.callCompact(&f)
 	} else {
 		value, outcome = m.block(&f, fn.decl.Body, nil)

@@ -76,6 +76,8 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	// The test runner starts fatal fixtures in script mode with entropy disabled.
 	testFixture := parser.Bool("test-fixture", false, "run a subprocess test fixture")
 	check := parser.Bool("check", false, "check source without running it")
+	vm := parser.Bool("experimental-vm", false, "run eligible functions through the local bytecode experiment")
+	vmFusion := parser.Bool("experimental-vm-fusion", false, "also test fused VM metering")
 	repl := parser.Bool("repl", false, "start a one-line interactive session")
 	format := parser.String("diagnostic-format", "text", "text or json")
 	color := parser.String("color", "auto", "auto, always, or never")
@@ -85,6 +87,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		fmt.Fprintln(out, "       nutria fmt [--write] <file.nutria>")
 		fmt.Fprintln(out, "       nutria --repl  # interactive session")
 		fmt.Fprintln(out, "       nutria --lsp  # diagnostics server over stdio")
+		fmt.Fprintln(out, "       nutria --experimental-vm [--experimental-vm-fusion] <file.nutria>")
 	}
 	if err := parser.Parse(args); err != nil {
 		if err == flag.ErrHelp {
@@ -158,6 +161,14 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		usage(stderr)
 		return 2
 	}
+	if *vmFusion && !*vm {
+		fmt.Fprintln(stderr, "--experimental-vm-fusion requires --experimental-vm")
+		return 2
+	}
+	if *vm && (*repl || *check || *testFixture) {
+		fmt.Fprintln(stderr, "--experimental-vm requires a native script run")
+		return 2
+	}
 	if *repl {
 		return runREPL(stdin, stdout, stderr, *format, *color)
 	}
@@ -172,7 +183,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		return 0
 	}
 	err := compiler.RunWithOptions(parser.Arg(0), stdout, compiler.RunOptions{
-		Args: parser.Args()[1:], Input: stdin, AllowNet: allowNet, AllowEnv: allowEnv, AllowRead: allowRead, IncludeSource: *format == "text", TestFixture: *testFixture, MaxSteps: maxSteps,
+		Args: parser.Args()[1:], Input: stdin, AllowNet: allowNet, AllowEnv: allowEnv, AllowRead: allowRead, IncludeSource: *format == "text", TestFixture: *testFixture, MaxSteps: maxSteps, ExperimentalBytecode: *vm, ExperimentalBytecodeFusion: *vmFusion,
 	})
 	if err == nil {
 		return 0

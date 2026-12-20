@@ -144,7 +144,9 @@ func (m *machine) unary(f *frame, e *ast.Expr) any {
 	if e.Text == "-" && e.Args[0].Kind == "integer" && e.Args[0].Text == "9223372036854775808" {
 		return int64(math.MinInt64)
 	}
-	v := m.eval(f, e.Args[0])
+	return m.unaryValue(e, m.eval(f, e.Args[0]))
+}
+func (m *machine) unaryValue(e *ast.Expr, v any) any {
 	if e.Text == "!" {
 		return !m.boolean(e.At, v)
 	}
@@ -267,40 +269,8 @@ func (m *machine) binary(at token.Pos, op string, a, b any) any {
 	switch x := a.(type) {
 	case int64:
 		if y, ok := b.(int64); ok {
-			switch op {
-			case "+":
-				if result, ok := addInt(x, y); ok {
-					return result
-				}
-				m.fail(at, "integer overflow")
-			case "-":
-				if y > 0 && x < math.MinInt64+y || y < 0 && x > math.MaxInt64+y {
-					m.fail(at, "integer overflow")
-				}
-				return x - y
-			case "*":
-				if x == 0 || y == 0 {
-					return int64(0)
-				}
-				if x == math.MinInt64 && y == -1 || y == math.MinInt64 && x == -1 {
-					m.fail(at, "integer overflow")
-				}
-				result := x * y
-				if result/y != x {
-					m.fail(at, "integer overflow")
-				}
-				return result
-			case "/", "%":
-				if y == 0 {
-					m.fail(at, "division by zero")
-				}
-				if op == "%" {
-					return x % y
-				}
-				if x == math.MinInt64 && y == -1 {
-					m.fail(at, "integer overflow")
-				}
-				return x / y
+			if op := decodeIntArithmetic(op); op != intNotArithmetic {
+				return m.intArithmetic(at, op, x, y)
 			}
 		}
 	case float64:
@@ -345,6 +315,71 @@ func (m *machine) binary(at token.Pos, op string, a, b any) any {
 	m.fail(at, "%s is not defined for %s and %s", op, typeName(a), typeName(b))
 	return nil
 }
+
+type intArithmeticOp uint8
+
+const (
+	intNotArithmetic intArithmeticOp = iota
+	intAdd
+	intSub
+	intMul
+	intDiv
+	intRem
+)
+
+func decodeIntArithmetic(op string) intArithmeticOp {
+	switch op {
+	case "+":
+		return intAdd
+	case "-":
+		return intSub
+	case "*":
+		return intMul
+	case "/":
+		return intDiv
+	case "%":
+		return intRem
+	}
+	return intNotArithmetic
+}
+
+func (m *machine) intArithmetic(at token.Pos, op intArithmeticOp, x, y int64) int64 {
+	switch op {
+	case intAdd:
+		if n, ok := addInt(x, y); ok {
+			return n
+		}
+	case intSub:
+		if !(y > 0 && x < math.MinInt64+y || y < 0 && x > math.MaxInt64+y) {
+			return x - y
+		}
+	case intMul:
+		if x == 0 || y == 0 {
+			return 0
+		}
+		if !(x == math.MinInt64 && y == -1 || y == math.MinInt64 && x == -1) {
+			n := x * y
+			if n/y == x {
+				return n
+			}
+		}
+	case intDiv, intRem:
+		if y == 0 {
+			m.fail(at, "division by zero")
+		}
+		if op == intRem {
+			return x % y
+		}
+		if x != math.MinInt64 || y != -1 {
+			return x / y
+		}
+	default:
+		panic("not an integer arithmetic operator")
+	}
+	m.fail(at, "integer overflow")
+	return 0
+}
+
 func (m *machine) index(at token.Pos, keyExpr *ast.Expr, container, key any) any {
 	switch v := container.(type) {
 	case *list:
