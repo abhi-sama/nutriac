@@ -66,7 +66,7 @@ signed 64-bit integers. Each input gets a fresh runtime and, in the CLI,
 a fresh copy of its declared test files. The default seed is 1. Pass
 `--seed 42` to sample a different sequence without skipping the edge cases.
 
-For small domains, declare the range beside the parameter instead:
+Since v0.43.0, you can declare a small exhaustive domain beside the parameter:
 
 ```nutria
 test "available stock ships up to the limit"(n := 1..100) {
