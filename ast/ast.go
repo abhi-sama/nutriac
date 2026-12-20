@@ -11,10 +11,19 @@ type Program struct {
 	Tests     []Test
 }
 type Test struct {
-	Name  token.Token
-	Input *token.Token // a generated Int for parameterized tests
-	Body  []Stmt
+	Name   token.Token
+	Input  *token.Token // one Int for parameterized tests
+	Domain *TestDomain  // nil selects seeded generation
+	Body   []Stmt
 }
+
+// TestDomain is a nonempty integer interval in source order, both ends included.
+type TestDomain struct {
+	First, Last int64
+}
+
+const MaxPropertyCases = 256
+
 type Import struct {
 	Path  string
 	Alias token.Token

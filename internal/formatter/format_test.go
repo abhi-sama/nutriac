@@ -374,3 +374,8 @@ func TestReadableLayoutKeepsCommentsAndOriginalLineEndings(t *testing.T) {
 	check(t, in, want)
 	assertSameProgram(t, in, want)
 }
+
+func TestPropertyRangeFormatting(t *testing.T) {
+	check(t, "pkg main\ntest \"signed\"(n:=-2..<-1){ret}\n",
+		"pkg main\ntest \"signed\"(n := -2..<-1) { ret }\n")
+}

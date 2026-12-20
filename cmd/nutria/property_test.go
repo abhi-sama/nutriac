@@ -72,8 +72,10 @@ test "ordinary" { test.Equal(1, 1) }
 		!strings.Contains(diag, "main.nutria:11:") || !strings.Contains(out, "0 passed, 1 failed") {
 		t.Fatalf("exact replay diagnostic: rc=%d out=%q diag=%q", rc, out, diag)
 	}
-	if rc, out, diag := run("--match", "exact input", "--replay=-9223372036854775808"); rc != 0 || diag != "" || !strings.Contains(out, "1 passed, 0 failed") {
-		t.Fatalf("replay must skip other inputs: rc=%d out=%q diag=%q", rc, out, diag)
+	if rc, out, diag := run("--match", "exact input", "--replay=-9223372036854775808"); rc != 1 || !strings.Contains(diag, "N5003") ||
+		!strings.Contains(diag, "replayed input -9223372036854775808 did not reach an assertion") ||
+		strings.Contains(diag, "counterexample") || !strings.Contains(out, "0 passed, 1 failed") {
+		t.Fatalf("skipped replay is not a pass or counterexample: rc=%d out=%q diag=%q", rc, out, diag)
 	}
 	for _, args := range [][]string{
 		{"--replay=0"}, {"--match", "ordinary", "--replay=0"},

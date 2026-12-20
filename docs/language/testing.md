@@ -66,7 +66,27 @@ signed 64-bit integers. Each input gets a fresh runtime and, in the CLI,
 a fresh copy of its declared test files. The default seed is 1. Pass
 `--seed 42` to sample a different sequence without skipping the edge cases.
 
-A property counts as one test. The runner stops that property at the first
+For small domains, declare the range beside the parameter instead:
+
+```nutria
+test "available stock ships up to the limit"(n := 1..100) {
+    test.Equal(shippable(100, 100 - n, 100), n)
+}
+```
+
+This runs all 100 integers, in order and in isolation, until the first failure.
+Ranges take signed decimal Int literals with an implicit unit step. Like
+`for`, `..` includes both bounds and can count down, while `..<` excludes the
+upper bound and only counts up. Empty ranges and ranges over 256 cases are
+rejected (`N2011`), never sampled. `--seed` only affects seeded properties.
+
+A property counts as one test. It fails with `N5003` if no input reaches
+`test.Equal` or `test.ExpectError`, including through a helper or an import
+alias. Returning early for individual inputs is allowed: reports count inputs
+that reached an assertion, not assertion calls. A replay of a skipped input
+is not a pass or a counterexample. Ordinary tests are unchanged.
+
+The runner stops a property at the first
 failing input, reports the original diagnostic, and prints a replay command.
 Replaying runs just that input, without requiring the original seed:
 
@@ -74,13 +94,19 @@ Replaying runs just that input, without requiring the original seed:
 nutria test --match "absolute value is exact unless it overflows" --replay=-9223372036854775808 examples/numeric_bounds/main.nutria
 ```
 
-For a seeded run, a JSON property failure includes `property.input` and
-`property.seed` as exact decimal strings. A failing exact replay instead
-includes `property.input` and `property.mode: "replay"`, with no `seed`
-field. In text, it reports `Replayed input:` followed by the exact integer.
-Ordinary test records are unchanged.
-This version generates only one Int per property; it doesn't shrink failures
-or simulate I/O.
+An exhaustive replay must be inside the declared range. A seeded assertion
+mismatch can additionally report a smaller input. The runner makes up to
+64 isolated attempts toward zero, accepting only the same kind of mismatch
+at the same assertion. It does not guarantee a global minimum. The original
+diagnostic, input, seed, and replay command remain available. Exact replays,
+exhaustive runs, and other runtime errors are not shrunk.
+
+In JSON, `property.input`, `property.seed` (seeded only), and optional
+`property.shrunkInput` are exact decimal strings. An exhaustive failure or
+exact replay has `property.mode` of `"exhaustive"` or `"replay"` with no
+`seed`. The `coverage` object reports `mode`, `attempts`, and `exercised`
+without counting shrink probes. A setup or no-assertion failure has no
+counterexample. Ordinary test records are unchanged.
 
 ## Declared fixtures and fatal diagnostics
 

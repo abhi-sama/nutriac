@@ -13,9 +13,10 @@ import (
 // TestPlan describes declared tests and the loaded source graph. Inputs
 // other than those source files are supplied separately by the test runner.
 type TestPlan struct {
-	Cases      []string
-	Properties map[string]bool // cases with one generated Int input
-	Sources    []string        // paths relative to the entry package directory
+	Cases         []string
+	Properties    map[string]bool // cases with one Int input
+	PropertySpecs map[string]PropertySpec
+	Sources       []string // paths relative to the entry package directory
 }
 
 func DiscoverTests(filename string) (plan TestPlan, err error) {
@@ -28,8 +29,10 @@ func DiscoverTests(filename string) (plan TestPlan, err error) {
 		if len(t.decl.Params) != 0 {
 			if plan.Properties == nil {
 				plan.Properties = make(map[string]bool)
+				plan.PropertySpecs = make(map[string]PropertySpec)
 			}
 			plan.Properties[name] = true
+			plan.PropertySpecs[name] = t.propertySpec()
 		}
 	}
 	for source := range m.sources {
@@ -45,7 +48,7 @@ func DiscoverTests(filename string) (plan TestPlan, err error) {
 
 // RunTest runs one declaration in a new machine. It does not call Main.
 func RunTest(filename, name string, out io.Writer) error {
-	return runTestInput(filename, name, out, nil, true, HTTPTestResponses{})
+	return runTestInput(filename, name, out, nil, true, HTTPTestResponses{}, nil)
 }
 
 // RunTestInput runs one test or one concrete property input in a fresh machine.
@@ -56,10 +59,21 @@ func RunTestInput(filename, name string, out io.Writer, input *int64) error {
 // RunTestInputWithHTTP runs one test or concrete property input with its own
 // offline responses. Each call constructs a fresh interpreter.
 func RunTestInputWithHTTP(filename, name string, out io.Writer, input *int64, responses HTTPTestResponses) error {
-	return runTestInput(filename, name, out, input, false, responses)
+	return runTestInput(filename, name, out, input, false, responses, nil)
 }
 
-func runTestInput(filename, name string, out io.Writer, input *int64, generate bool, responses HTTPTestResponses) (err error) {
+// ObserveTestInput runs one isolated invocation and reports whether it reached
+// an assertion. CheckProperty diagnoses missing assertions across invocations.
+func ObserveTestInput(filename, name string, out io.Writer, input *int64, responses HTTPTestResponses) (observed TestObservation, err error) {
+	err = runTestInput(filename, name, out, input, false, responses, &observed)
+	return
+}
+
+func (f *function) propertySpec() PropertySpec {
+	return PropertySpec{At: f.decl.Name.At, Domain: f.testDomain}
+}
+
+func runTestInput(filename, name string, out io.Writer, input *int64, generate bool, responses HTTPTestResponses, observed *TestObservation) (err error) {
 	m := machine{testing: true, httpTests: responses}
 	defer m.captureDiagnostic(&err)
 	pkg, at := m.preparePackage(filename, out, true)
@@ -71,13 +85,16 @@ func runTestInput(filename, name string, out io.Writer, input *int64, generate b
 					if !generate {
 						m.fail(t.decl.Name.At, "property test %q requires an Int input", name)
 					}
-					failure, err := CheckIntProperty(DefaultPropertySeed, nil, func(n int64) error {
-						return RunTestInputWithHTTP(filename, name, out, &n, responses)
+					_, failure, err := CheckProperty(t.propertySpec(), DefaultPropertySeed, nil, func(n int64) (TestObservation, error) {
+						return ObserveTestInput(filename, name, out, &n, responses)
 					})
 					if failure == nil {
 						return err
 					}
-					suffix := fmt.Sprintf(" (counterexample: %s, seed: %s)", failure.Input, failure.Seed)
+					suffix := " (" + failure.String() + ")"
+					if failure.ShrunkInput != "" {
+						suffix += " (smaller input: " + failure.ShrunkInput + ")"
+					}
 					var diag *token.Diagnostic
 					if errors.As(err, &diag) {
 						d := *diag
@@ -91,7 +108,20 @@ func runTestInput(filename, name string, out io.Writer, input *int64, generate b
 				if len(t.decl.Params) == 0 {
 					m.fail(t.decl.Name.At, "ordinary test %q does not take a replay input", name)
 				}
+				if err := t.propertySpec().ValidateReplay(*input); err != nil {
+					return err
+				}
+				single := observed == nil
+				if single {
+					observed = &TestObservation{}
+				}
+				m.propertyCase = observed
+				observed.Executed = true
 				m.call(t, t.decl.Name.At, []any{*input})
+				if single && !observed.Asserted {
+					return &token.Diagnostic{At: t.decl.Name.At, Code: token.PropertyNotExercised,
+						Message: fmt.Sprintf("replayed input %d did not reach an assertion", *input)}
+				}
 			}
 			return nil
 		}
@@ -108,7 +138,7 @@ func testModule() *module {
 				testFailure(at, "test.Equal expects two scalar values")
 			}
 			if args[0] != args[1] {
-				testFailure(at, "expected %v (%s), got %v (%s)", args[1], typeName(args[1]), args[0], typeName(args[0]))
+				m.assertionMismatch(at, "equal", "expected %v (%s), got %v (%s)", args[1], typeName(args[1]), args[0], typeName(args[0]))
 			}
 			return nil
 		},
@@ -120,10 +150,10 @@ func testModule() *module {
 				testFailure(at, "test.ExpectError expects a Result and a nonempty error code")
 			}
 			if r.failure == nil {
-				testFailure(at, "expected error %q, got success", code)
+				m.assertionMismatch(at, "expected-error-got-success", "expected error %q, got success", code)
 			}
 			if r.failure.code != code {
-				testFailure(at, "expected error %q, got %q", code, r.failure.code)
+				m.assertionMismatch(at, "wrong-error-code", "expected error %q, got %q", code, r.failure.code)
 			}
 			return nil
 		},
@@ -136,6 +166,16 @@ func requireTest(m *machine, at token.Pos, name string, args []any) {
 	if len(args) != 2 {
 		testFailure(at, "test.%s expects two arguments", name)
 	}
+	if m.propertyCase != nil {
+		m.propertyCase.Asserted = true
+	}
+}
+
+func (m *machine) assertionMismatch(at token.Pos, kind, format string, args ...any) {
+	if m.propertyCase != nil {
+		m.propertyCase.assertionFailure = kind
+	}
+	testFailure(at, format, args...)
 }
 func testScalar(v any) bool {
 	switch v.(type) {

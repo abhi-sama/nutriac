@@ -41,6 +41,7 @@ const (
 	InvalidMainReturn         = "N2008"
 	InvalidRecordFields       = "N2009"
 	InvalidCapabilities       = "N2010"
+	InvalidPropertyDomain     = "N2011"
 	ContractMismatch          = "N3001"
 	IndexBounds               = "N3002"
 	NumericConversion         = "N3003"
@@ -76,6 +77,7 @@ const (
 	ProgramFailure            = "N4001"
 	TestAssertion             = "N5001"
 	MissingHTTPFixture        = "N5002"
+	PropertyNotExercised      = "N5003"
 )
 
 type Diagnostic struct {
