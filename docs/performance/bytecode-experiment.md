@@ -64,8 +64,8 @@ slice measure one real compute-heavy workload and add coverage for a useful
 collection path before expanding the engine or making it a default.
 
 ```sh
-go test ./compiler -run TestBytecode -v
-go test ./compiler -run '^$' -bench '^BenchmarkBytecode(Lowering|Experiment)$' \
+go test -tags nutria_experimental_vm ./compiler -run TestBytecode -v
+go test -tags nutria_experimental_vm ./compiler -run '^$' -bench '^BenchmarkBytecode(Lowering|Experiment)$' \
   -benchmem -benchtime=180ms -count=7
 ```
 
@@ -107,7 +107,7 @@ To rerun warm timings, put the four pinned Scharf workflow YAML files in
 `benchmark-fixtures/` inside an isolated copy of the pinned YAML package:
 
 ```sh
-NUTRIA_VM_YAML_DIR=/path/to/pinned/yaml-copy go test ./compiler -run '^$' \
+NUTRIA_VM_YAML_DIR=/path/to/pinned/yaml-copy go test -tags nutria_experimental_vm ./compiler -run '^$' \
   -bench '^BenchmarkBytecodeYAML$' -benchmem -benchtime=250ms -count=7
 ```
 
@@ -184,13 +184,14 @@ is in both sides of the binary-size comparison. Earlier measurements in
 this note are on their explicitly recorded base and fixtures.
 
 ```sh
-go build -o /tmp/nutria-vm ./cmd/nutria
+go build -tags nutria_experimental_vm -o /tmp/nutria-vm ./cmd/nutria
 /tmp/nutria-vm examples/numeric_bounds/main.nutria
 /tmp/nutria-vm --experimental-vm examples/numeric_bounds/main.nutria
 /tmp/nutria-vm --experimental-vm --experimental-vm-fusion examples/numeric_bounds/main.nutria
 ```
 
-No flag selects the existing tree walker. The first flag opts into compact
+An ordinary build omits the VM; the build tag includes it for local tests.
+No runtime flag selects the existing tree walker. The first flag opts into compact
 bytecode for eligible functions; the second additionally tests fused
 metering. Unsupported functions are interpreted from entry. The switches
 are limited to native script execution. Test runner, embedding, REPL and

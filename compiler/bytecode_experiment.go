@@ -1,3 +1,5 @@
+//go:build nutria_experimental_vm && !js && !wasip1
+
 // Copyright 2026 Naren Yellavula
 // SPDX-License-Identifier: Apache-2.0 AND MIT
 //
@@ -16,6 +18,21 @@ import (
 	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
 )
+
+// ExperimentalVMAvailable reports whether native bytecode was linked.
+const ExperimentalVMAvailable = true
+
+func (m *machine) enableBytecode(fuse bool) {
+	m.bytecode = newBytecodeState()
+	m.bytecode.compactOnly = !fuse
+}
+func (m *machine) tryBytecode(fn *function, args []any) (any, flow, bool) {
+	if code := m.bytecodePlan(fn); code != nil {
+		value, outcome := m.executeBytecode(fn, code, args)
+		return value, outcome, true
+	}
+	return nil, flowNext, false
+}
 
 type bytecodeState struct {
 	plans        map[*function]*bytecodePlan

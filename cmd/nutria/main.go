@@ -87,7 +87,9 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		fmt.Fprintln(out, "       nutria fmt [--write] <file.nutria>")
 		fmt.Fprintln(out, "       nutria --repl  # interactive session")
 		fmt.Fprintln(out, "       nutria --lsp  # diagnostics server over stdio")
-		fmt.Fprintln(out, "       nutria --experimental-vm [--experimental-vm-fusion] <file.nutria>")
+		if compiler.ExperimentalVMAvailable {
+			fmt.Fprintln(out, "       nutria --experimental-vm [--experimental-vm-fusion] <file.nutria>")
+		}
 	}
 	if err := parser.Parse(args); err != nil {
 		if err == flag.ErrHelp {
@@ -96,6 +98,10 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		}
 		fmt.Fprintln(stderr, safeText(err.Error(), 240))
 		usage(stderr)
+		return 2
+	}
+	if (*vm || *vmFusion) && !compiler.ExperimentalVMAvailable {
+		fmt.Fprintln(stderr, "experimental VM is not included; build with -tags nutria_experimental_vm")
 		return 2
 	}
 	if len(capabilities) != 0 {

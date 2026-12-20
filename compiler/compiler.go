@@ -168,9 +168,17 @@ func RunWithOptions(filename string, out io.Writer, options RunOptions) (err err
 		return err
 	}
 	m := machine{network: policy, testFixture: options.TestFixture, input: options.Input}
-	if options.ExperimentalBytecode && !options.TestFixture && runtime.GOOS != "js" && runtime.GOOS != "wasip1" {
-		m.bytecode = newBytecodeState()
-		m.bytecode.compactOnly = !options.ExperimentalBytecodeFusion
+	if options.ExperimentalBytecodeFusion && !options.ExperimentalBytecode {
+		return fmt.Errorf("experimental VM fusion requires the experimental VM")
+	}
+	if options.ExperimentalBytecode {
+		if !ExperimentalVMAvailable {
+			return fmt.Errorf("experimental VM is not included; build with -tags nutria_experimental_vm")
+		}
+		if options.TestFixture {
+			return fmt.Errorf("experimental VM is only available for native script runs")
+		}
+		m.enableBytecode(options.ExperimentalBytecodeFusion)
 	}
 	if options.AllowRead != nil {
 		if err := ValidateReadGrants(options.AllowRead); err != nil {
@@ -703,14 +711,13 @@ func (m *machine) call(fn *function, at token.Pos, args []any, argExprs ...*ast.
 	if len(args) > len(f.params) {
 		f.extraParams = append([]any(nil), args[len(f.params):]...)
 	}
-	var value any
-	var outcome flow
-	if code := m.bytecodePlan(fn); code != nil {
-		value, outcome = m.executeBytecode(fn, code, args)
-	} else if fn.compactLocals {
-		value, outcome = m.callCompact(&f)
-	} else {
-		value, outcome = m.block(&f, fn.decl.Body, nil)
+	value, outcome, ranVM := m.tryBytecode(fn, args)
+	if !ranVM {
+		if fn.compactLocals {
+			value, outcome = m.callCompact(&f)
+		} else {
+			value, outcome = m.block(&f, fn.decl.Body, nil)
+		}
 	}
 	if fn.decl.Return != nil && outcome != flowReturn {
 		failReturnContract(fn, fn.decl.Return.Close, "}", "no value returned")

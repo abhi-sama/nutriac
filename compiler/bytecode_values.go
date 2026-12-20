@@ -1,3 +1,5 @@
+//go:build nutria_experimental_vm && !js && !wasip1
+
 // Copyright 2026 Naren Yellavula
 // SPDX-License-Identifier: Apache-2.0 AND MIT
 //
