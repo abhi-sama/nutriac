@@ -74,7 +74,7 @@ No Go installation is needed.
 From the unpacked directory:
 
 ```sh
-curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.42.0.tar.gz -o source.tar.gz
+curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.43.0.tar.gz -o source.tar.gz
 mkdir -p nutriac-source && tar -xzf source.tar.gz -C nutriac-source --strip-components=1
 ./nutria nutriac-source/examples/log_cleanup/main.nutria
 ./nutria test nutriac-source/examples/log_cleanup/main.nutria
@@ -102,7 +102,7 @@ for supported input, terminal controls, and color settings.
 - **Explicit permissions.** Scripts need runner-granted access to reach the
   network or read named environment variables. The Playground makes no live
   network requests on behalf of scripts.
-- **Predictable tests.** Co-located `test` blocks, seeded property tests, and
+- **Predictable tests.** Co-located `test` blocks, seeded and exhaustive property tests, and
   declared HTTP fixtures let you reproduce failures without a live service.
 - **One formatting style.** `nutria fmt main.nutria` previews the result;
   `nutria fmt --write main.nutria` writes it. The formatter uses four spaces,
@@ -128,6 +128,7 @@ timestamps, explicit instant comparison, and qualified
 | --- | --- |
 | [Job state machine](examples/enum_state_machine) | Use enums and guarded tuple cases to express transitions. |
 | [Datetime waiver](examples/datetime_waiver) | Parse named-zone timestamps, compare instants, and replay a CI expiry decision. |
+| [Page-size properties](examples/property_testing) | Run every value in a bounded range and test wide integer inputs with a seed. |
 | [Sales report](examples/sales_report) | Read JSON, use a local package, and emit a summary you can pipe to another tool. |
 | [Depth-first stack](examples/list_stack) | Use `list.Pop` and handle an empty stack with `list.TryPop`. |
 | [Deduplicate paths](examples/set_dedup) | Use `set.Add` to keep the first occurrence of each path. |

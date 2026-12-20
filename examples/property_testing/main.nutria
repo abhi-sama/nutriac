@@ -1,0 +1,26 @@
+pkg main
+
+import core/test
+
+fun pageSize(n: Int) Int {
+    if n < 2 {
+        ret 2
+    }
+    if n > 100 {
+        ret 100
+    }
+    ret n
+}
+
+fun Main() {
+    Println(pageSize(200))
+}
+
+test "valid page sizes survive"(n := 2..100) {
+    test.Equal(pageSize(n), n)
+}
+
+test "page size stays within limits"(n: Int) {
+    let size = pageSize(n)
+    test.Equal(size >= 2 && size <= 100, true)
+}
