@@ -17,7 +17,7 @@ type closurePlan struct {
 	names []captureRef
 }
 
-// Only a copy of each referenced scalar is retained. No frame, collection or
+// Only snapshots and approved immutable handles are retained. No frame, collection or
 // parent closure is retained by an anonymous function.
 func (m *machine) closeFunction(f *frame, expr *ast.Expr) *function {
 	plan := m.closures[expr]
@@ -37,6 +37,10 @@ func (m *machine) closeFunction(f *frame, expr *ast.Expr) *function {
 			case nil, bool, int64, float64, string, *enumValue:
 				fn.captured[name.name] = value
 			default:
+				if parallelExperimentEnabled && parallelImmutableCapture(value) {
+					fn.captured[name.name] = value
+					continue
+				}
 				m.report(&token.Diagnostic{At: name.at, Range: token.WordSpan(name.at, name.name), Code: token.InvalidClosure,
 					Message: fmt.Sprintf("cannot capture %s %q; only scalar values can be captured", typeName(value), name.name),
 					Hint:    "Extract the scalar before creating the closure, or pass the value as an argument."})

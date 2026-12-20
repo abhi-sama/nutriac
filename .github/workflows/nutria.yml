@@ -21,6 +21,10 @@ jobs:
           cache: false
       - run: go vet ./...
       - run: go test ./...
+      - name: Verify opt-in data parallel experiment
+        run: go test -tags nutria_experimental_parallel ./...
+      - name: Race-check the parallel experiment
+        run: go test -race -tags nutria_experimental_parallel ./compiler -run 'TestParallel|TestMapFilter'
       - name: Verify the CLI from outside the repository
         shell: bash
         run: |

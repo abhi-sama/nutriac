@@ -31,6 +31,9 @@ func listIndexBounds(at token.Pos, span token.Span, i int64, length int) {
 func (m *machine) assignListIndex(f *frame, s ast.Stmt, xs *list, key any) {
 	span := s.Target.Args[1].Range
 	i := m.listIndex(s.At, span, key, len(xs.items))
+	if parallelExperimentEnabled && xs.mappingActive() {
+		m.fail(s.At, "cannot replace an item in the source list during Map/Filter")
+	}
 	if xs.sorting != 0 {
 		m.fail(s.At, "cannot replace an item in the input list during sorting")
 	}
@@ -51,12 +54,15 @@ func (m *machine) assignListIndex(f *frame, s ast.Stmt, xs *list, key any) {
 }
 
 func listModule() *module {
-	return &module{name: "list", native: map[string]builtin{
+	mod := &module{name: "list", native: map[string]builtin{
 		"Append": func(m *machine, at token.Pos, args []any) any {
 			if len(args) != 2 {
 				m.fail(at, "list.Append expects a list and one item")
 			}
 			xs := m.requireList(at, "list.Append", args[0])
+			if parallelExperimentEnabled && xs.mappingActive() {
+				m.fail(at, "cannot append to the source list during Map/Filter")
+			}
 			if xs.iterating != 0 {
 				m.fail(at, "cannot append to a list during iteration")
 			}
@@ -125,6 +131,10 @@ func listModule() *module {
 			return &list{items: items}
 		},
 	}}
+	if parallelExperimentEnabled {
+		registerParallelBuiltins(mod)
+	}
+	return mod
 }
 
 func popList(name string, recoverEmpty bool) builtin {
@@ -133,6 +143,9 @@ func popList(name string, recoverEmpty bool) builtin {
 			m.fail(at, "%s expects one list", name)
 		}
 		xs := m.requireList(at, name, args[0])
+		if parallelExperimentEnabled && xs.mappingActive() {
+			m.fail(at, "cannot pop from the source list during Map/Filter")
+		}
 		if xs.iterating != 0 {
 			m.fail(at, "cannot pop from a list during iteration")
 		}

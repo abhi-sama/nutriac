@@ -11,6 +11,7 @@ import (
 )
 
 type list struct {
+	parallelListState
 	items     []any
 	iterating int
 	sorting   int

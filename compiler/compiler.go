@@ -76,6 +76,7 @@ const (
 )
 
 type machine struct {
+	parallelState
 	stringIndex                    stringIndexCursor
 	embedded                       *embeddedRun
 	extension                      string
@@ -673,7 +674,7 @@ func (m *machine) charge(at token.Pos, n int) {
 		}
 	}
 	limit := DefaultRunSteps + m.stepBudgetDelta
-	if n > limit-m.steps {
+	if n > limit-m.steps && !(parallelExperimentEnabled && replenishParallelBudget(m, n)) {
 		if m.embedded != nil {
 			failEmbedded(at, token.EmbeddedStepLimit, fmt.Sprintf("execution step limit exceeded (configured limit: %d)", limit))
 		}
@@ -682,6 +683,9 @@ func (m *machine) charge(at token.Pos, n int) {
 	m.steps += n
 }
 func (m *machine) call(fn *function, at token.Pos, args []any, argExprs ...*ast.Expr) any {
+	if parallelExperimentEnabled {
+		m.guardParallelFunction(fn, at)
+	}
 	if len(args) != len(fn.decl.Params) {
 		offset := 0
 		if fn.decl.Receiver.Text != "" {
@@ -1233,8 +1237,14 @@ func (m *machine) evalExpr(f *frame, e *ast.Expr, borrowLine bool) any {
 		case *function:
 			return m.call(v, e.At, args, e.Args[1:]...)
 		case builtin:
+			if parallelExperimentEnabled {
+				m.guardParallelNative(v, e.At)
+			}
 			return v(m, e.At, args)
 		case lineBuiltin:
+			if parallelExperimentEnabled {
+				m.guardParallelNative(v, e.At)
+			}
 			return v(m, e.At, args)
 		}
 		m.fail(e.At, "cannot call %s", typeName(target))

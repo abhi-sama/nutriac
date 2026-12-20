@@ -1,0 +1,20 @@
+pkg main
+import (collections/list, os/cli)
+fun Compute(x: Int) Int {
+    let n = x
+    for i := 0..<128 {
+        n = (n * 3 + i) % 997
+    }
+    ret n
+}
+fun Keep(x: Int) Bool { ret Compute(x) % 2 == 0 }
+fun Summary(xs: List) { Println(Len(xs), xs[0], xs[Len(xs) - 1]) }
+fun Main() {
+    let input = []
+    for i := 0..<2048 { list.Append(input, i) }
+    let mode = cli.Args()[0]
+    if mode == "seq-map" { Summary(list.Map(input, Compute)); ret }
+    if mode == "par-map" { Summary(list.ParallelMap(input, Compute)); ret }
+    if mode == "seq-filter" { Summary(list.Filter(input, Keep)); ret }
+    if mode == "par-filter" { Summary(list.ParallelFilter(input, Keep)); ret }
+}
