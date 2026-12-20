@@ -2,6 +2,7 @@ package parser
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/nutria-lang/nutriac/ast"
@@ -154,17 +155,23 @@ func (p *parser) program() *ast.Program {
 			p.read()
 			name := p.need(token.String)
 			var input *token.Token
+			var domain *ast.TestDomain
 			if p.eat("(") {
 				p.nl()
 				param := p.need(token.Identifier)
 				if param.Text == "_" {
 					p.fail(param.At, "property test input must have a name")
 				}
-				p.need(":")
-				p.nl()
-				kind := p.need(token.Identifier)
-				if kind.Text != "Int" {
-					p.fail(kind.At, "property tests currently generate Int inputs only")
+				if p.eat(":=") {
+					p.nl()
+					domain = p.propertyDomain()
+				} else {
+					p.need(":")
+					p.nl()
+					kind := p.need(token.Identifier)
+					if kind.Text != "Int" {
+						p.fail(kind.At, "property tests currently generate Int inputs only")
+					}
 				}
 				p.nl()
 				p.need(")")
@@ -174,7 +181,7 @@ func (p *parser) program() *ast.Program {
 			p.testBody = true
 			body := p.block()
 			p.testBody = false
-			out.Tests = append(out.Tests, ast.Test{Name: name, Input: input, Body: body})
+			out.Tests = append(out.Tests, ast.Test{Name: name, Input: input, Domain: domain, Body: body})
 			p.end()
 			continue
 		}
@@ -200,6 +207,54 @@ func (p *parser) program() *ast.Program {
 		p.end()
 	}
 	return out
+}
+
+// A test domain must be known before any case runs. Only signed Int
+// literals are accepted, not calls, references, or a custom step.
+func (p *parser) propertyDomain() *ast.TestDomain {
+	start, first := p.propertyBound()
+	p.nl()
+	op := p.cur()
+	if !p.eat("..<") {
+		p.need("..")
+	}
+	p.nl()
+	_, last := p.propertyBound()
+	fail := func(message string) {
+		panic(&token.Diagnostic{At: start.At, Range: token.Between(start.At, p.ts[p.i-1].End),
+			Code: token.InvalidPropertyDomain, Message: message})
+	}
+	if op.Kind == "..<" {
+		if first >= last {
+			fail("exhaustive property range must not be empty")
+		}
+		last--
+	}
+	// Unsigned subtraction gives the exact distance even across zero.
+	lo, hi := first, last
+	if lo > hi {
+		lo, hi = hi, lo
+	}
+	if uint64(hi)-uint64(lo) >= ast.MaxPropertyCases {
+		fail(fmt.Sprintf("exhaustive property range exceeds %d cases", ast.MaxPropertyCases))
+	}
+	return &ast.TestDomain{First: first, Last: last}
+}
+
+func (p *parser) propertyBound() (token.Token, int64) {
+	start := p.cur()
+	sign := ""
+	if p.eat("-") {
+		p.markLast(UnaryOperator)
+		sign = "-"
+	}
+	literal := p.need(token.Integer)
+	n, err := strconv.ParseInt(sign+literal.Text, 10, 64)
+	if err != nil {
+		panic(&token.Diagnostic{At: start.At, Range: token.Between(start.At, literal.End),
+			Code: token.InvalidPropertyDomain, Message: "property range bound is outside the Int range"})
+	}
+	return start, n
 }
 
 func (p *parser) methodDecl() ast.Function {

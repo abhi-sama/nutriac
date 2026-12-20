@@ -40,8 +40,8 @@ type fatalFixture struct {
 
 type suiteCase struct {
 	name     string
-	property bool
-	run      func(*int64) (executed bool, err error)
+	property *compiler.PropertySpec
+	run      func(*int64) (compiler.TestObservation, error)
 }
 
 func runTestSuite(args []string, stdout, stderr io.Writer) int {
@@ -93,16 +93,21 @@ func runTestSuite(args []string, stdout, stderr io.Writer) int {
 			continue
 		}
 		var failure *compiler.PropertyFailure
+		var coverage *compiler.PropertyCoverage
 		var err error
-		if test.property {
-			var executed bool
-			failure, err = compiler.CheckIntProperty(seed, exact, func(input int64) error {
-				var runErr error
-				executed, runErr = test.run(&input)
-				return runErr
+		if test.property != nil {
+			if exact != nil {
+				if err := test.property.ValidateReplay(*exact); err != nil {
+					writeDiagnostic(stderr, err, *format, false)
+					return 2
+				}
+			}
+			var counts compiler.PropertyCoverage
+			counts, failure, err = compiler.CheckProperty(*test.property, seed, exact, func(input int64) (compiler.TestObservation, error) {
+				return test.run(&input)
 			})
-			if !executed {
-				failure = nil // Fixture setup is not a counterexample.
+			if counts.Attempts != 0 {
+				coverage = &counts
 			}
 		} else {
 			if exact != nil {
@@ -118,11 +123,12 @@ func runTestSuite(args []string, stdout, stderr io.Writer) int {
 		}
 		if *format == "json" {
 			report := struct {
-				Case       string                    `json:"test"`
-				Status     string                    `json:"status"`
-				Diagnostic json.RawMessage           `json:"diagnostic,omitempty"`
-				Property   *compiler.PropertyFailure `json:"property,omitempty"`
-			}{Case: test.name, Status: "pass", Property: failure}
+				Case       string                     `json:"test"`
+				Status     string                     `json:"status"`
+				Diagnostic json.RawMessage            `json:"diagnostic,omitempty"`
+				Property   *compiler.PropertyFailure  `json:"property,omitempty"`
+				Coverage   *compiler.PropertyCoverage `json:"coverage,omitempty"`
+			}{Case: test.name, Status: "pass", Property: failure, Coverage: coverage}
 			if err != nil {
 				report.Status = "fail"
 				var buf bytes.Buffer
@@ -133,17 +139,31 @@ func runTestSuite(args []string, stdout, stderr io.Writer) int {
 				return 2
 			}
 		} else if err == nil {
-			fmt.Fprintln(stdout, "PASS", safeText(test.name, 128))
+			fmt.Fprint(stdout, "PASS ", safeText(test.name, 128))
+			if coverage != nil {
+				fmt.Fprintf(stdout, " (%s)", coverage)
+			}
+			fmt.Fprintln(stdout)
 		} else {
 			fmt.Fprintln(stderr, "FAIL", safeText(test.name, 128))
 			writeDiagnostic(stderr, err, "text", useColor(stderr, "auto"))
+			if coverage != nil {
+				fmt.Fprintln(stderr, coverage)
+			}
 			if failure != nil && exact != nil {
 				fmt.Fprintf(stderr, "Replayed input: %s\n", failure.Input)
 			} else if failure != nil {
-				fmt.Fprintf(stderr, "counterexample: %s (seed %s)\n", failure.Input, failure.Seed)
+				fmt.Fprintln(stderr, failure)
+				if failure.ShrunkInput != "" {
+					fmt.Fprintf(stderr, "smaller input: %s\n", failure.ShrunkInput)
+				}
 				if strings.IndexFunc(test.name+flags.Arg(0), unicode.IsControl) < 0 {
 					fmt.Fprintf(stderr, "replay: nutria test --match %s --replay=%s -- %s\n",
 						testShellQuote(test.name), failure.Input, testShellQuote(flags.Arg(0)))
+					if failure.ShrunkInput != "" {
+						fmt.Fprintf(stderr, "replay smaller: nutria test --match %s --replay=%s -- %s\n",
+							testShellQuote(test.name), failure.ShrunkInput, testShellQuote(flags.Arg(0)))
+					}
 				}
 			}
 		}
@@ -204,13 +224,18 @@ func prepareTestSuite(entry string) ([]suiteCase, error) {
 			return nil, fmt.Errorf("test %q: %w", n, err)
 		}
 		names[n] = true
-		cases = append(cases, suiteCase{name: n, property: plan.Properties[n], run: func(input *int64) (bool, error) {
-			executed := false
+		var property *compiler.PropertySpec
+		if spec, ok := plan.PropertySpecs[n]; ok {
+			property = &spec
+		}
+		cases = append(cases, suiteCase{name: n, property: property, run: func(input *int64) (compiler.TestObservation, error) {
+			var observed compiler.TestObservation
 			err := withTestFiles(root, files, func(tmp string) error {
-				executed = true
-				return testDiagnosticPath(compiler.RunTestInputWithHTTP(filepath.Join(tmp, filename), n, io.Discard, input, responses), tmp, root)
+				var err error
+				observed, err = compiler.ObserveTestInput(filepath.Join(tmp, filename), n, io.Discard, input, responses)
+				return testDiagnosticPath(err, tmp, root)
 			})
-			return executed, err
+			return observed, err
 		}})
 	}
 	for name := range manifest.Fixtures {
@@ -242,8 +267,8 @@ func prepareTestSuite(entry string) ([]suiteCase, error) {
 			return nil, fmt.Errorf("invalid report fixture path %q", f.Report)
 		}
 		names[f.Name] = true
-		cases = append(cases, suiteCase{name: f.Name, run: func(_ *int64) (bool, error) {
-			return true, runFatalFixture(exe, root, fixture)
+		cases = append(cases, suiteCase{name: f.Name, run: func(_ *int64) (compiler.TestObservation, error) {
+			return compiler.TestObservation{}, runFatalFixture(exe, root, fixture)
 		}})
 	}
 	return cases, nil

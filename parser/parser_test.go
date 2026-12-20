@@ -99,3 +99,31 @@ func TestTupleUnpackingRequiresParentheses(t *testing.T) {
 		t.Fatalf("missing assignment should keep its original diagnostic: %v", err)
 	}
 }
+
+func TestPropertyDomains(t *testing.T) {
+	for _, tt := range []struct {
+		input       string
+		first, last int64
+	}{
+		{"2..100", 2, 100},
+		{"0..<256", 0, 255},
+		{"-1..-256", -1, -256},
+		{"-9223372036854775808..-9223372036854775808", -9223372036854775808, -9223372036854775808},
+		{"9223372036854775807..9223372036854775807", 9223372036854775807, 9223372036854775807},
+	} {
+		p, err := Parse("main.nutria", "pkg main\ntest \"range\"(n := "+tt.input+") {}\n")
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := p.Tests[0].Domain
+		if d == nil || d.First != tt.first || d.Last != tt.last {
+			t.Fatalf("parsed %s as %+v", tt.input, d)
+		}
+	}
+	for _, input := range []string{"0..256", "0..<257", "10..<10", "10..<0", "9223372036854775808..9223372036854775808",
+		"-9223372036854775809..0", "-9223372036854775808..9223372036854775807", "limit()..100", "1..100 by 2"} {
+		if _, err := Parse("main.nutria", "pkg main\ntest \"range\"(n := "+input+") {}\n"); err == nil {
+			t.Fatalf("accepted invalid domain %q", input)
+		}
+	}
+}

@@ -5,6 +5,9 @@ import (
 	"math"
 	"reflect"
 	"testing"
+
+	"github.com/nutria-lang/nutriac/ast"
+	"github.com/nutria-lang/nutriac/token"
 )
 
 func TestIntPropertyGenerationAndReplay(t *testing.T) {
@@ -49,5 +52,54 @@ func TestIntPropertyGenerationAndReplay(t *testing.T) {
 	})
 	if count != 1 || !errors.Is(err, want) || failure == nil || failure.Input != "-9223372036854775808" || failure.Seed != "1" || failure.Mode != "" {
 		t.Fatalf("expected failure to stop generation: %d calls, failure=%+v, err=%v", count, failure, err)
+	}
+}
+
+func TestExhaustiveIntTraversalAndBound(t *testing.T) {
+	for _, tc := range []struct {
+		want []int64
+	}{
+		{[]int64{math.MinInt64, math.MinInt64 + 1}},
+		{[]int64{math.MaxInt64 - 1, math.MaxInt64}},
+		{[]int64{2, 1, 0, -1}},
+		{[]int64{0}},
+	} {
+		var seen []int64
+		spec := PropertySpec{Domain: &ast.TestDomain{First: tc.want[0], Last: tc.want[len(tc.want)-1]}}
+		coverage, failure, err := CheckProperty(spec, 9, nil, func(n int64) (TestObservation, error) {
+			seen = append(seen, n)
+			return TestObservation{Executed: true, Asserted: true}, nil
+		})
+		if err != nil || failure != nil || !reflect.DeepEqual(seen, tc.want) || coverage.Attempts != len(tc.want) || coverage.Attempts != coverage.Exercised {
+			t.Fatalf("values=%v want=%v coverage=%v err=%v failure=%v", seen, tc.want, coverage, err, failure)
+		}
+	}
+	spec := PropertySpec{Domain: &ast.TestDomain{First: math.MinInt64, Last: math.MaxInt64}}
+	_, failure, err := CheckProperty(spec, 1, nil, func(int64) (TestObservation, error) {
+		t.Fatal("invalid domain must not execute any input")
+		return TestObservation{}, nil
+	})
+	var d *token.Diagnostic
+	if failure != nil || !errors.As(err, &d) || d.Code != token.InvalidPropertyDomain {
+		t.Fatalf("oversized test: %v %v", failure, err)
+	}
+}
+
+func TestShrinkMinIntBound(t *testing.T) {
+	diag := &token.Diagnostic{Code: token.TestAssertion, At: token.Pos{Line: 1, Column: 1}}
+	calls := 0
+	coverage, failure, err := CheckProperty(PropertySpec{}, 22, nil, func(n int64) (TestObservation, error) {
+		calls++
+		obs := TestObservation{Executed: true}
+		if n <= -4 {
+			obs.Asserted = true
+			obs.assertionFailure = "equal"
+			return obs, diag
+		}
+		return obs, nil
+	})
+	if err != diag || failure == nil || failure.ShrunkInput != "-4" || failure.Input != "-9223372036854775808" ||
+		failure.Seed != "22" || calls > 65 || coverage.Attempts != 1 || coverage.Exercised != 1 {
+		t.Fatalf("wrong shrink: coverage=%v failure=%+v calls=%d err=%v", coverage, failure, calls, err)
 	}
 }

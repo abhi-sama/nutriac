@@ -43,3 +43,7 @@ test "absolute value is exact unless it overflows"(n: Int) {
         test.Equal(result.Value(magnitude), n)
     }
 }
+
+test "available stock ships up to the limit"(n := 1..100) {
+    test.Equal(shippable(100, 100 - n, 100), n)
+}

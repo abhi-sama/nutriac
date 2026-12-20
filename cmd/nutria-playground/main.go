@@ -134,28 +134,37 @@ func testExample() map[string]any {
 			paths = append(paths, "/lesson/"+local)
 		}
 		install := js.Global().Get("installIsolatedTestFiles")
-		run := func(input *int64) error {
+		run := func(input *int64) (compiler.TestObservation, error) {
 			if message := install.Invoke(paths).String(); message != "" {
-				return errors.New(message)
+				return compiler.TestObservation{}, errors.New(message)
 			}
-			return compiler.RunTestInputWithHTTP(entry, name, io.Discard, input, responses[name])
+			return compiler.ObserveTestInput(entry, name, io.Discard, input, responses[name])
 		}
 		status, message := "pass", ""
-		if plan.Properties[name] {
-			// Reject missing fixtures before claiming a generated counterexample.
-			if missing := install.Invoke(paths).String(); missing != "" {
-				err = errors.New(missing)
-			} else {
-				var failure *compiler.PropertyFailure
-				failure, err = compiler.CheckIntProperty(compiler.DefaultPropertySeed, nil, func(input int64) error {
-					return run(&input)
-				})
-				if failure != nil {
-					err = fmt.Errorf("%w (counterexample: %s, seed: %s)", err, failure.Input, failure.Seed)
+		row := map[string]any{"name": name}
+		if spec, ok := plan.PropertySpecs[name]; ok {
+			var failure *compiler.PropertyFailure
+			var counts compiler.PropertyCoverage
+			counts, failure, err = compiler.CheckProperty(spec, compiler.DefaultPropertySeed, nil, func(input int64) (compiler.TestObservation, error) {
+				return run(&input)
+			})
+			if counts.Attempts != 0 {
+				row["coverage"] = map[string]any{"mode": counts.Mode, "attempts": counts.Attempts, "exercised": counts.Exercised}
+			}
+			if failure != nil {
+				err = fmt.Errorf("%w (%s)", err, failure)
+				details := map[string]any{"input": failure.Input, "mode": counts.Mode}
+				row["property"] = details
+				if failure.Seed != "" {
+					details["seed"] = failure.Seed
+				}
+				if failure.ShrunkInput != "" {
+					err = fmt.Errorf("%w (smaller input: %s)", err, failure.ShrunkInput)
+					details["shrunkInput"] = failure.ShrunkInput
 				}
 			}
 		} else {
-			err = run(nil)
+			_, err = run(nil)
 		}
 		if err == nil {
 			passed++
@@ -167,7 +176,8 @@ func testExample() map[string]any {
 				message = diag.Code + " · " + message
 			}
 		}
-		rows = append(rows, map[string]any{"name": name, "status": status, "error": message})
+		row["status"], row["error"] = status, message
+		rows = append(rows, row)
 	}
 	for _, fixture := range manifest.Fatal {
 		rows = append(rows, map[string]any{"name": fixture.Name, "status": "skip", "error": "Process fixtures require the native CLI."})

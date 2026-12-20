@@ -42,6 +42,7 @@ type function struct {
 	returnEnum       *enumType
 	returnRecord     *recordType
 	returnTimestamp  bool
+	testDomain       *ast.TestDomain
 	anonymous        bool
 	compactLocals    bool
 	noLocals         bool
@@ -78,6 +79,7 @@ type machine struct {
 	embedded                       *embeddedRun
 	extension                      string
 	testing                        bool
+	propertyCase                   *TestObservation
 	testFixture                    bool
 	sourceBytes                    int
 	sources                        map[string]string
@@ -557,7 +559,9 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 				if decl.Input != nil {
 					testFunc.Params = []token.Token{*decl.Input}
 				}
-				pkg.tests = append(pkg.tests, m.newFunction(testFunc, pkg, imports, importSites, ambiguousImports))
+				fn := m.newFunction(testFunc, pkg, imports, importSites, ambiguousImports)
+				fn.testDomain = decl.Domain
+				pkg.tests = append(pkg.tests, fn)
 			}
 		}
 		for _, decl := range file.Functions {
