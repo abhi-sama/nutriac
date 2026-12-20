@@ -31,11 +31,13 @@ type timestampValue struct {
 
 func datetimeModule() *module {
 	return &module{name: "datetime", datetime: true, native: map[string]builtin{
-		"Parse":     parseDatetimeBuiltin("Parse", false),
-		"TryParse":  parseDatetimeBuiltin("TryParse", true),
-		"Format":    formatDatetimeBuiltin("Format", false),
-		"FormatUTC": formatDatetimeBuiltin("FormatUTC", true),
-		"Compare":   compareDatetimes,
+		"Parse":         parseDatetimeBuiltin("Parse", false),
+		"TryParse":      parseDatetimeBuiltin("TryParse", true),
+		"Format":        formatDatetimeBuiltin("Format", false),
+		"FormatUTC":     formatDatetimeBuiltin("FormatUTC", true),
+		"Compare":       compareDatetimes,
+		"Between":       betweenDatetimes,
+		"DurationParts": datetimeDurationParts,
 	}}
 }
 

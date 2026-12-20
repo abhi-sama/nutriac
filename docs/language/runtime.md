@@ -415,6 +415,9 @@ additional grants. It does not expose a clock. Use `datetime.Compare`
 to compare instants, `datetime.Format` to retain the input offset and
 zone, and `datetime.FormatUTC` for explicit UTC output. Use the qualified
 `datetime.Timestamp` contract for parameters, returns, and record fields.
+Use `datetime.Between(start, end)` for an exact signed elapsed duration
+and `datetime.DurationParts(duration)` for its whole seconds and signed
+nanosecond remainder. Neither operation accesses the clock.
 
 ## Random numbers
 

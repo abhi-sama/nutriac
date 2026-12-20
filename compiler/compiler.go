@@ -1433,6 +1433,8 @@ func (m *machine) writeValue(at token.Pos, v any, repr bool) {
 			appendText("<text replacer>")
 		case *timestampValue:
 			appendText("<timestamp>")
+		case durationValue:
+			appendText("<duration>")
 		case inputResult:
 			if x.failure == nil {
 				appendText("<result ok>")
