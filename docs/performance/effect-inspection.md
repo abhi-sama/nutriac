@@ -3,7 +3,7 @@
 The following are local development measurements, not release claims.
 The pinned workload in `compiler/effects_test.go` generates chains of
 20, 200 and 1,000 functions, each passing an incremented argument to the
-next function, with a console effect at the end of the chain. These
+next function, with a stdout effect at the end of the chain. These
 fixtures are independent of changing example programs.
 
 ## Before vs newly added

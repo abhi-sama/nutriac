@@ -27,7 +27,6 @@ conservative summary; conditional branches are not evaluated.
 | --- | --- |
 | `args.read` | Read the invocation arguments. |
 | `clock.read` | Read the wall clock. |
-| `console.write` | Print to the program's output. |
 | `env.read` | Access a granted environment variable. |
 | `fs.create` | Request creation through the filesystem adapter. Native CLI creation is not available yet. |
 | `fs.read` | Read or request a file-backed stream. |
@@ -35,6 +34,7 @@ conservative summary; conditional branches are not evaluated.
 | `net.https` | Request HTTPS data. |
 | `random.read` | Obtain system entropy. Creating a seeded generator is not an entropy read. |
 | `stdin.read` | Read or request a stdin-backed stream. |
+| `stdout.write` | Write to the program's logical stdout stream, including redirected or host-captured output. |
 | `test.assert` | Invoke a test assertion. |
 
 Local scalar reassignment, fresh allocation and internal bookkeeping in

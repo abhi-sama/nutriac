@@ -34,7 +34,7 @@ type EffectSummary struct {
 type effectSet uint16
 
 const (
-	effectConsole effectSet = 1 << iota
+	effectStdout effectSet = 1 << iota
 	effectStdin
 	effectRead
 	effectCreate
@@ -54,10 +54,11 @@ var effectLabels = []struct {
 	name string
 }{
 	{effectArgs, "args.read"}, {effectClock, "clock.read"},
-	{effectConsole, "console.write"}, {effectEnv, "env.read"},
+	{effectEnv, "env.read"},
 	{effectCreate, "fs.create"}, {effectRead, "fs.read"},
 	{effectMutation, "mutation"}, {effectNetwork, "net.https"},
 	{effectEntropy, "random.read"}, {effectStdin, "stdin.read"},
+	{effectStdout, "stdout.write"},
 	{effectAssert, "test.assert"},
 }
 
@@ -476,7 +477,7 @@ var nativeEffectGroups = []struct {
 	effect effectSet
 	names  string
 }{
-	{effectConsole, "|core.Print|core.Println|"},
+	{effectStdout, "|core.Print|core.Println|"},
 	{effectRead, "|text.Load|text.TryLoad|text.Lines|text.TryLines|json.Load|json.TryLoad|"},
 	{effectCreate, "|text.TryCreate|"},
 	{effectStdin, "|text.ReadLine|text.StdinLines|json.TryStdinItems|"},

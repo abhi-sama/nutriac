@@ -30,7 +30,7 @@ fun Main() {
 	for _, format := range []string{"text", "json"} {
 		var out, errOut bytes.Buffer
 		rc := runCLIWithInput([]string{"inspect", "--format=" + format, path}, forbiddenInspectInput{}, &out, &errOut)
-		if rc != 0 || errOut.Len() != 0 || strings.Contains(out.String(), "do not execute") {
+		if rc != 0 || errOut.Len() != 0 || strings.Contains(out.String(), "do not execute") || !strings.Contains(out.String(), "stdout.write") || strings.Contains(out.String(), "console.write") {
 			t.Fatalf("rc=%d stdout=%s stderr=%s", rc, out.String(), errOut.String())
 		}
 		if format == "json" {

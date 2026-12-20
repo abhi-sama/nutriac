@@ -63,7 +63,7 @@ fun B(n) {
 	wantEffect(t, r.Entry, false, "net.https")
 	wantEffect(t, findEffect(t, r, "A"), false, "net.https")
 	wantEffect(t, findEffect(t, r, "B"), false, "net.https")
-	wantEffect(t, findEffect(t, r, "Unused"), false, "console.write", "fs.read")
+	wantEffect(t, findEffect(t, r, "Unused"), false, "fs.read", "stdout.write")
 	wantEffect(t, findEffect(t, r, "Pure"), false)
 	if !findEffect(t, r, "Pure").MayFail || findEffect(t, r, "Nothing").MayFail {
 		t.Fatal("may_fail not independent")
@@ -100,12 +100,12 @@ fun Direct() { let f = Noisy; f(1) }
 fun Pure(x) { ret x }
 fun Noisy(x) { Println(x) }
 `)
-	wantEffect(t, findEffect(t, r, "Known"), false, "console.write")
+	wantEffect(t, findEffect(t, r, "Known"), false, "stdout.write")
 	wantEffect(t, findEffect(t, r, "Uncalled"), false)
 	wantEffect(t, findEffect(t, r, "Dynamic"), true)
 	wantEffect(t, findEffect(t, r, "Reassigned"), true)
-	wantEffect(t, findEffect(t, r, "Direct"), false, "console.write")
-	wantEffect(t, r.Entry, false, "console.write")
+	wantEffect(t, findEffect(t, r, "Direct"), false, "stdout.write")
+	wantEffect(t, r.Entry, false, "stdout.write")
 }
 
 func TestEffectsMutationAndMethods(t *testing.T) {
@@ -155,8 +155,8 @@ fun Count() { let lines = text.StdinLines(); let counts = text.WordCounts(lines)
 fun Consume(stream) { for line := stream { let x = line } }
 fun Loop(xs: List) { for x := xs { let a = x } }
 `)
-	wantEffect(t, r.Entry, false, "args.read", "clock.read", "console.write", "env.read", "fs.create", "fs.read", "net.https", "random.read", "stdin.read")
-	wantEffect(t, findEffect(t, r, "Scan"), false, "console.write", "fs.read")
+	wantEffect(t, r.Entry, false, "args.read", "clock.read", "env.read", "fs.create", "fs.read", "net.https", "random.read", "stdin.read", "stdout.write")
+	wantEffect(t, findEffect(t, r, "Scan"), false, "fs.read", "stdout.write")
 	wantEffect(t, findEffect(t, r, "Count"), false, "stdin.read")
 	wantEffect(t, findEffect(t, r, "Consume"), true)
 	wantEffect(t, findEffect(t, r, "Loop"), false)
