@@ -53,8 +53,12 @@ includes a `resources` object with three fields. A mathematical integer
 formula is a string; an unproven bound is JSON `null`. Text reports
 `unknown`. No result is presented as zero merely because analysis is
 incomplete. Numeric constants that overflow the internal representation,
-excessively large formulas, recursive call cycles and unsupported dynamic
-expressions become unknown where needed.
+excessively large formulas and unsupported dynamic expressions become
+unknown where needed. Recursive calls with no possible growth in a
+category retain a zero bound: the proof follows known callees, including
+native-invoked callbacks, independently of purity or termination.
+Other recursive resource categories remain unknown unless a numerical
+bound is proven.
 
 This is **not a bound on heap bytes, peak live storage, execution time,
 stack usage, or all allocations**. Strings, tuples, records, interpreter

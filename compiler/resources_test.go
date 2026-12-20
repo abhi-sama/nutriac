@@ -148,7 +148,7 @@ fun Reassigned(n: Int) {
 	wantResources(t, findEffect(t, r, "Branch"), "3", "2", "0")
 	wantResources(t, findEffect(t, r, "DynamicList"), "unknown", "1", "0")
 	wantResources(t, findEffect(t, r, "Invoke"), "unknown", "unknown", "unknown")
-	wantResources(t, findEffect(t, r, "Recursive"), "unknown", "unknown", "unknown")
+	wantResources(t, findEffect(t, r, "Recursive"), "unknown", "0", "0")
 	wantResources(t, findEffect(t, r, "Changed"), "unknown", "0", "0")
 	wantResources(t, findEffect(t, r, "Alias"), "unknown", "0", "0")
 	wantResources(t, findEffect(t, r, "Reassigned"), "unknown", "0", "0")
@@ -351,4 +351,81 @@ func BenchmarkResourceInspection(b *testing.B) {
 			}
 		})
 	}
+}
+
+func TestResourceScalarRecursion(t *testing.T) {
+	r := inspectResourceFixture(t, `pkg main
+
+fun Helper(sum, n){
+  if n > 10 { ret sum }
+  ret Helper(sum + (n * n), n + 1)
+}
+
+fun sumToTenSquares() {
+    ret Helper(0, 1)
+}
+fun Main() {
+    Println(sumToTenSquares())
+}
+`)
+	for _, f := range r.Functions {
+		wantResources(t, f, "0", "0", "0")
+	}
+	wantResources(t, r.Entry, "0", "0", "0")
+}
+
+func TestResourceRecursiveGrowthCategories(t *testing.T) {
+	r := inspectResourceFixture(t, `pkg main
+import collections/list
+fun Main() { A(1) }
+fun A(n: Int) {
+    if n > 0 { B(n-1) }
+}
+fun B(n: Int) {
+    Leaf()
+    if n > 0 { A(n-1) }
+}
+fun Leaf() { let xs = [1] }
+fun DictCycle(n: Int) {
+    if n > 0 { DictCycle(n-1) }
+    let d = {"value":n}
+}
+fun CallbackCycle(n: Int) {
+    if n > 0 { CallbackCycle(n-1) }
+    let cmp = fun(a,b) {
+        let d = {"x":a}
+        ret a < b
+    }
+    let _ = list.Sorted([1,2],cmp)
+}
+fun UnusedClosureCycle(n: Int) {
+    let unused = fun() { let xs = [1] }
+    if n > 0 { UnusedClosureCycle(n-1) }
+}
+fun UnresolvedCycle(n: Int,f) {
+    if n > 0 { UnresolvedCycle(n-1,f) }
+    f()
+}
+`)
+	for _, name := range []string{"A", "B", "Main"} {
+		wantResources(t, findEffect(t, r, name), "unknown", "0", "0")
+	}
+	wantResources(t, findEffect(t, r, "Leaf"), "1", "0", "0")
+	wantResources(t, findEffect(t, r, "DictCycle"), "0", "unknown", "0")
+	wantResources(t, findEffect(t, r, "CallbackCycle"), "unknown", "unknown", "0")
+	wantResources(t, findEffect(t, r, "UnusedClosureCycle"), "0", "0", "0")
+	wantResources(t, findEffect(t, r, "UnresolvedCycle"), "unknown", "unknown", "unknown")
+}
+
+func TestResourceExtremeRangeStaticOnly(t *testing.T) {
+	r := inspectResourceFixture(t, `pkg main
+import collections/list
+fun Main() {
+    let xs = []
+    for i := -9223372036854775808..9223372036854775807 {
+        list.Append(xs,i)
+    }
+}
+`)
+	wantResources(t, r.Entry, "unknown", "0", "0")
 }

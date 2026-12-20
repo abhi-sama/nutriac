@@ -14,6 +14,12 @@ type resourceAnalysis struct {
 	effects *effectAnalysis
 	cache   map[*effectNode]resourceCosts
 	active  map[*effectNode]bool
+
+	// Lazily built only when a recursive call or a call-depth cutoff
+	// prevents ordinary numerical analysis. Separate growth bits are
+	// deliberately independent of the effect/purity lattice.
+	zeroProof  map[*effectNode]*resourceGrowthProof
+	collecting *resourceGrowthProof
 }
 
 type resourceValue struct {
@@ -30,14 +36,34 @@ type resourceValue struct {
 }
 
 func (a *resourceAnalysis) analyze(n *effectNode, depth int) resourceCosts {
-	if n == nil || depth > 64 || a.active[n] {
+	if n == nil {
 		return resourceCosts{}
 	}
+	if a.collecting != nil {
+		// During the zero-proof scan, omit a resolved callee's cost
+		// locally but record the dependency. The worklist below
+		// restores all categories that the callee may grow.
+		if target := a.zeroProof[n]; target != nil {
+			target.callers = append(target.callers, a.collecting)
+			return noResourceGrowth()
+		}
+		return resourceCosts{}
+	}
+	if depth > 64 || a.active[n] {
+		a.proveZero()
+		return a.applyZero(n, resourceCosts{})
+	}
 	if c, ok := a.cache[n]; ok {
-		return c
+		return a.applyZero(n, c)
 	}
 	a.active[n] = true
 	defer delete(a.active, n)
+	c := a.applyZero(n, a.scan(n, depth))
+	a.cache[n] = c
+	return c
+}
+
+func (a *resourceAnalysis) scan(n *effectNode, depth int) resourceCosts {
 	s := resourceScan{a: a, node: n, locals: make(map[string]resourceValue), assigned: make(map[string]bool), depth: depth}
 	effectWrites(n.fn.decl.Body, s.assigned)
 	for i, p := range n.fn.decl.Params {
@@ -69,8 +95,59 @@ func (a *resourceAnalysis) analyze(n *effectNode, depth int) resourceCosts {
 		}
 		s.bind(p.Text, v)
 	}
-	c := s.block(n.fn.decl.Body, nil)
-	a.cache[n] = c
+	return s.block(n.fn.decl.Body, nil)
+}
+
+// A clear bit certifies zero logical growth on every execution prefix,
+// including nonterminating or budget-limited recursion. A set bit says
+// only that zero was not established; it does not imply positive growth.
+type resourceGrowthProof struct {
+	mayGrow uint8
+	callers []*resourceGrowthProof
+}
+
+func (a *resourceAnalysis) proveZero() {
+	if a.zeroProof != nil {
+		return
+	}
+	a.zeroProof = make(map[*effectNode]*resourceGrowthProof, len(a.effects.nodes))
+	for _, n := range a.effects.nodes {
+		a.zeroProof[n] = &resourceGrowthProof{}
+	}
+	queue := make([]*resourceGrowthProof, 0, len(a.effects.nodes))
+	for _, n := range a.effects.nodes {
+		proof := a.zeroProof[n]
+		a.collecting = proof
+		for i, bound := range a.scan(n, 0) {
+			if !bound.zero() {
+				proof.mayGrow |= 1 << i
+			}
+		}
+		if proof.mayGrow != 0 {
+			queue = append(queue, proof)
+		}
+	}
+	a.collecting = nil
+	// Bits only increase, so even mutually recursive groups converge.
+	for head := 0; head < len(queue); head++ {
+		node := queue[head]
+		for _, caller := range node.callers {
+			if combined := caller.mayGrow | node.mayGrow; combined != caller.mayGrow {
+				caller.mayGrow = combined
+				queue = append(queue, caller)
+			}
+		}
+	}
+}
+
+func (a *resourceAnalysis) applyZero(n *effectNode, c resourceCosts) resourceCosts {
+	if proof := a.zeroProof[n]; proof != nil {
+		for i := range c {
+			if proof.mayGrow&(1<<i) == 0 {
+				c[i] = resourceZero
+			}
+		}
+	}
 	return c
 }
 
