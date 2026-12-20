@@ -1,6 +1,6 @@
 # The Nutria Language Specification
 
-**Language version: v0.44.0.** This reference describes the released language, not planned features. The [Quickstart](https://nutrialang.org/quickstart/) teaches the first program, and [Effective Nutria](https://nutrialang.org/effective-nutria/) covers idioms. The [runtime reference](runtime.md) covers library functions and resource limits. The organization of this page is inspired by the [Go language specification](https://go.dev/ref/spec).
+**Language version: v0.45.0.** This reference describes the released language, not planned features. The [Quickstart](https://nutrialang.org/quickstart/) teaches the first program, and [Effective Nutria](https://nutrialang.org/effective-nutria/) covers idioms. The [runtime reference](runtime.md) covers library functions and resource limits. The organization of this page is inspired by the [Go language specification](https://go.dev/ref/spec).
 
 Terminal input and display are documented in the [REPL guide](repl.md).
 The REPL is a native tool, not additional language syntax.
@@ -276,6 +276,11 @@ fun Main() {
 ```
 
 ## Tests, diagnostics, and host effects
+
+The native CLI can use [effect inspection](effects.md) to summarize
+possible program effects without executing it. The
+[experimental parallel collection APIs](experimental-parallel.md)
+are explicitly outside the released language specification.
 
 A package may declare `test "description" { … }` blocks. A property test takes one `Int` input: `(n: Int)` generates seeded inputs; `(n := 2..100)` enumerates the declared range in source order. Exhaustive ranges use literal bounds, contain 1–256 cases, and never fall back to sampling. A property fails with `N5003` if no input reaches an assertion. Seeded assertion failures can report a smaller input without replacing the original replay. An ordinary run parses but does not execute tests. `nutria test` discovers tests in the entry package, not its imports. See [testing](testing.md) for isolation, declared fixtures, and exact replay.
 
