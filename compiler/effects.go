@@ -103,12 +103,24 @@ func InspectEffects(filename string) (EffectReport, CheckResult) {
 		node := a.nodes[i]
 		a.scan(node, nil)
 	}
+	a.propagate()
+	report := EffectReport{SchemaVersion: 2, Functions: make([]EffectSummary, 0, namedCount)}
+	for _, n := range a.nodes[:namedCount] {
+		summary := n.summary(m.root)
+		report.Functions = append(report.Functions, summary)
+		if n.fn == entry {
+			report.Entry = summary
+		}
+	}
+	return report, checked
+}
+
+func (a *effectAnalysis) propagate() {
 	// Propagate only new bits along reverse edges. Recursive components
 	// converge without repeated whole-program scans or recursive graph walks.
-	queue := append([]*effectNode(nil), a.nodes...)
-	for _, n := range queue {
-		n.queued = true
-	}
+	// The discovery slice is finished; extending this local queue cannot
+	// change the original slice length or any of its existing entries.
+	queue := a.nodes
 	for head := 0; head < len(queue); head++ {
 		n := queue[head]
 		n.queued = false
@@ -123,15 +135,6 @@ func InspectEffects(filename string) (EffectReport, CheckResult) {
 			}
 		}
 	}
-	report := EffectReport{SchemaVersion: 2, Functions: make([]EffectSummary, 0, namedCount)}
-	for _, n := range a.nodes[:namedCount] {
-		summary := n.summary(m.root)
-		report.Functions = append(report.Functions, summary)
-		if n.fn == entry {
-			report.Entry = summary
-		}
-	}
-	return report, checked
 }
 
 type effectNode struct {
@@ -170,7 +173,7 @@ type effectAnalysis struct {
 }
 
 func (a *effectAnalysis) addNamed(fn *function) *effectNode {
-	n := &effectNode{fn: fn}
+	n := &effectNode{fn: fn, queued: true}
 	a.named[fn] = n
 	a.nodes = append(a.nodes, n)
 	return n
@@ -275,8 +278,16 @@ func (s *effectScanner) closure(e *ast.Expr) *effectNode {
 		return n
 	}
 	parent := s.n.fn
-	f := s.a.m.newFunction(*e.Lambda, parent.pkg, parent.imports, parent.importSites, parent.ambiguousImports)
-	n := &effectNode{fn: f}
+	var f *function
+	if parallelExperimentEnabled {
+		if plan := s.a.m.closures[e]; plan != nil {
+			f = plan.fn
+		}
+	}
+	if f == nil {
+		f = s.a.m.newFunction(*e.Lambda, parent.pkg, parent.imports, parent.importSites, parent.ambiguousImports)
+	}
+	n := &effectNode{fn: f, queued: true}
 	s.a.closures[e] = n
 	s.a.nodes = append(s.a.nodes, n)
 	s.a.scan(n, s.locals)
@@ -344,7 +355,7 @@ func (s *effectScanner) value(e *ast.Expr, depth int) effectValue {
 		case "text.Load", "json.Load", "json.Loads":
 			return effectValue{nonstream: true}
 		default:
-			if strings.Contains("|set.New|set.FromList|random.New|list.Reverse|list.Slice|list.Sorted|text.Split|text.Words|text.WordCounts|cli.Args|", "|"+c.native+"|") {
+			if (parallelExperimentEnabled && isParallelTransform(c.native)) || strings.Contains("|set.New|set.FromList|random.New|list.Reverse|list.Slice|list.Sorted|text.Split|text.Words|text.WordCounts|cli.Args|", "|"+c.native+"|") {
 				return effectValue{nonstream: true, owner: freshObject}
 			}
 		}
@@ -436,6 +447,10 @@ func (s *effectScanner) expr(root *ast.Expr, borrowed bool) {
 				case "text.WordCounts":
 					if len(e.Args) > 1 {
 						s.streamEffects(s.value(e.Args[1], 0))
+					}
+				default:
+					if parallelExperimentEnabled && isParallelTransform(c.native) && len(e.Args) == 3 {
+						s.edge(s.value(e.Args[2], 0))
 					}
 				}
 			}
@@ -544,6 +559,9 @@ func (s *effectScanner) block(body []ast.Stmt, bindings []token.Token, guard *as
 // Native functions are classified explicitly, never by an import alias.
 // Unclassified exports are unknown until reviewed. All calls may fail.
 func nativeEffect(name string) (effectSet, bool) {
+	if parallelExperimentEnabled && isParallelTransform(name) {
+		return effectBorrowFirst, true
+	}
 	// Delimit names to match only complete module-qualified exports.
 	// Tables avoid a large generated string switch in every native binary.
 	key := "|" + name + "|"
