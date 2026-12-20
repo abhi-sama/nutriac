@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"time"
 	"unicode/utf8"
 
 	"github.com/nutria-lang/nutriac/ast"
@@ -35,6 +36,10 @@ type EmbeddedOptions struct {
 	CreateFS CreateFS
 	// HTTPSHosts contains exact hosts. Wildcard grants, including "all", are not allowed.
 	HTTPSHosts []string
+	// Clock supplies wall time per datetime.Now call. Nil denies access.
+	// Use a fixed function for replay or a trusted, nonblocking host clock.
+	// The runtime cannot interrupt a blocked callback.
+	Clock func() time.Time
 }
 
 type embeddedRun struct {
@@ -78,6 +83,7 @@ func RunEmbedded(ctx context.Context, options EmbeddedOptions) (err error) {
 		out:        options.Stdout,
 		scriptArgs: append([]string(nil), options.Args...),
 		network:    policy,
+		clock:      options.Clock,
 		embedded:   &embeddedRun{ctx: ctx, done: ctx.Done(), read: options.ReadFS, create: options.CreateFS},
 	}
 	if m.out == nil {

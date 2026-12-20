@@ -64,7 +64,7 @@ func datetimeCallProof(e *ast.Expr, fn *function, visible map[string]token.Pos) 
 		return nominalProof{}
 	}
 	switch callee.Text {
-	case "Parse":
+	case "Parse", "Now":
 		return nominalProof{other: timestampContractLabel}
 	case "TryParse":
 		return nominalProof{other: "Result"}

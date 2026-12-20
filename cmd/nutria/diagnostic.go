@@ -41,6 +41,11 @@ func withCLIMissingGrantHint(err error, policyFile bool) error {
 		if policyFile {
 			next.Hint = "Add the exact variable name shown above to env.read in the capabilities file."
 		}
+	case token.ClockDenied:
+		next.Hint = "Pass --allow-clock before the script path to grant wall-clock reads."
+		if policyFile {
+			next.Hint = "Set clock.read to true in the capabilities file."
+		}
 	case token.NetworkDenied:
 		next.Hint = "Pass --allow-net=HOST with the exact host shown above."
 		if policyFile {
