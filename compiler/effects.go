@@ -43,10 +43,14 @@ const (
 	effectClock
 	effectEntropy
 	effectArgs
-	effectMutation
+	effectSharedMutation
+	effectLocalMutation
 	effectAssert
 	effectUnknown
 	effectFailure
+	// Internal native-call metadata, never propagated into the report.
+	effectBorrowFirst
+	effectBorrowAll
 )
 
 var effectLabels = []struct {
@@ -56,7 +60,7 @@ var effectLabels = []struct {
 	{effectArgs, "args.read"}, {effectClock, "clock.read"},
 	{effectEnv, "env.read"},
 	{effectCreate, "fs.create"}, {effectRead, "fs.read"},
-	{effectMutation, "mutation"}, {effectNetwork, "net.https"},
+	{effectLocalMutation, "mutation.local"}, {effectSharedMutation, "mutation.shared"}, {effectNetwork, "net.https"},
 	{effectEntropy, "random.read"}, {effectStdin, "stdin.read"},
 	{effectStdout, "stdout.write"},
 	{effectAssert, "test.assert"},
@@ -119,7 +123,7 @@ func InspectEffects(filename string) (EffectReport, CheckResult) {
 			}
 		}
 	}
-	report := EffectReport{SchemaVersion: 1, Functions: make([]EffectSummary, 0, namedCount)}
+	report := EffectReport{SchemaVersion: 2, Functions: make([]EffectSummary, 0, namedCount)}
 	for _, n := range a.nodes[:namedCount] {
 		summary := n.summary(m.root)
 		report.Functions = append(report.Functions, summary)
@@ -149,7 +153,7 @@ func (n *effectNode) summary(root string) EffectSummary {
 	}
 	s := EffectSummary{Package: n.fn.pkg.name, Name: name, File: filepath.ToSlash(file), Line: d.Name.At.Line,
 		Effects: make([]string, 0), Unknown: n.effects&effectUnknown != 0, MayFail: n.effects&effectFailure != 0,
-		Pure: n.effects&^effectFailure == 0}
+		Pure: n.effects&^(effectFailure|effectLocalMutation) == 0}
 	for _, e := range effectLabels {
 		if n.effects&e.bit != 0 {
 			s.Effects = append(s.Effects, e.name)
@@ -180,12 +184,23 @@ type effectValue struct {
 	// nonstream excludes deferred file or stdin consumption when iterating.
 	nonstream bool
 	stream    effectSet
+	owner     uint32 // one-based proof index, or freshObject for a new expression
+}
+
+// A proof refers to the outer mutable object, not its nested elements.
+// All aliases tracked by this scanner share the same proof.
+const freshObject = ^uint32(0)
+
+type privateMutation struct {
+	mutated bool
+	escaped bool
 }
 type effectScanner struct {
 	a        *effectAnalysis
 	n        *effectNode
 	locals   map[string]effectValue
 	assigned map[string]bool
+	owned    []privateMutation
 }
 
 // Nutria forbids shadowing visible locals. A binding assigned anywhere in
@@ -227,6 +242,15 @@ func (a *effectAnalysis) scan(n *effectNode, captured map[string]effectValue) {
 		n.effects |= effectFailure
 	}
 	s.block(n.fn.decl.Body, nil, nil)
+	for _, proof := range s.owned {
+		if proof.mutated {
+			if proof.escaped {
+				n.effects |= effectSharedMutation
+			} else {
+				n.effects |= effectLocalMutation
+			}
+		}
+	}
 }
 func (s *effectScanner) bind(name string, v effectValue) {
 	if name == "_" {
@@ -317,10 +341,16 @@ func (s *effectScanner) value(e *ast.Expr, depth int) effectValue {
 		case "text.StdinLines", "json.TryStdinItems":
 			return effectValue{stream: effectStdin}
 		// These return collections or scalars, not deferred streams.
-		case "text.Load", "text.Split", "text.Words", "text.WordCounts", "cli.Args", "list.Reverse", "list.Sorted", "list.Slice", "set.New", "set.FromList", "json.Load", "json.Loads":
+		case "text.Load", "json.Load", "json.Loads":
 			return effectValue{nonstream: true}
+		default:
+			if strings.Contains("|set.New|set.FromList|random.New|list.Reverse|list.Slice|list.Sorted|text.Split|text.Words|text.WordCounts|cli.Args|", "|"+c.native+"|") {
+				return effectValue{nonstream: true, owner: freshObject}
+			}
 		}
-	case "integer", "float", "string", "true", "false", "null", "tuple", "list", "set", "dict", "range", "halfOpenRange", "enumVariant", "binary", "unary":
+	case "list", "set", "dict":
+		return effectValue{nonstream: true, owner: freshObject}
+	case "integer", "float", "string", "true", "false", "null", "tuple", "range", "halfOpenRange", "enumVariant", "binary", "unary":
 		return effectValue{nonstream: true}
 	}
 	return effectValue{}
@@ -333,9 +363,37 @@ func (s *effectScanner) streamEffects(v effectValue) {
 		s.n.effects |= effectUnknown
 	}
 }
-func (s *effectScanner) expr(root *ast.Expr) {
+
+func (s *effectScanner) mutate(e *ast.Expr) {
+	v := s.value(e, 0)
+	switch v.owner {
+	case 0:
+		s.n.effects |= effectSharedMutation
+	case freshObject:
+		s.n.effects |= effectLocalMutation
+	default:
+		s.owned[v.owner-1].mutated = true
+	}
+}
+
+// Borrowing a known outer object for an operation that cannot retain it
+// preserves its proof. Every other use (including passing it to a user
+// function, storing it in an aggregate or assigning it to a mutable binding)
+// conservatively invalidates the proof for the entire function.
+func (s *effectScanner) escape(e *ast.Expr) {
+	if e != nil && e.Kind == "identifier" {
+		if v := s.locals[e.Text]; v.owner != 0 {
+			s.owned[v.owner-1].escaped = true
+		}
+	}
+}
+
+func (s *effectScanner) expr(root *ast.Expr, borrowed bool) {
 	if root == nil {
 		return
+	}
+	if !borrowed {
+		s.escape(root)
 	}
 	pending := []*ast.Expr{root}
 	for len(pending) > 0 {
@@ -345,6 +403,8 @@ func (s *effectScanner) expr(root *ast.Expr) {
 		if e == nil {
 			continue
 		}
+		var borrowFirst bool
+		var borrowCallArgs bool
 		switch e.Kind {
 		case "closure":
 			s.n.effects |= effectFailure // capture validation may fail
@@ -360,7 +420,14 @@ func (s *effectScanner) expr(root *ast.Expr) {
 				if !known {
 					effects |= effectUnknown
 				}
-				s.n.effects |= effects
+				borrowFirst = effects&effectBorrowFirst != 0
+				borrowCallArgs = effects&effectBorrowAll != 0
+				if effects&effectSharedMutation != 0 && len(e.Args) > 1 {
+					s.mutate(e.Args[1])
+					effects &^= effectSharedMutation
+					borrowFirst = true
+				}
+				s.n.effects |= effects &^ (effectBorrowFirst | effectBorrowAll)
 				switch c.native {
 				case "list.Sorted":
 					if len(e.Args) == 3 {
@@ -389,6 +456,13 @@ func (s *effectScanner) expr(root *ast.Expr) {
 		}
 		// Iterative walk avoids stack growth on long left-folded expressions.
 		for j := len(e.Args) - 1; j >= 0; j-- {
+			// An index operation borrows the container, not the value
+			// at that index; nested references are never proven private.
+			childBorrow := (e.Kind == "index" && j == 0) ||
+				(e.Kind == "call" && j > 0 && (borrowCallArgs || (j == 1 && borrowFirst)))
+			if !childBorrow {
+				s.escape(e.Args[j])
+			}
 			pending = append(pending, e.Args[j])
 		}
 	}
@@ -406,21 +480,29 @@ func (s *effectScanner) block(body []ast.Stmt, bindings []token.Token, guard *as
 	}
 	if guard != nil {
 		s.n.effects |= effectFailure
-		s.expr(guard)
+		s.expr(guard, false)
 	}
 	for _, stmt := range body {
-		s.expr(stmt.Target)
-		s.expr(stmt.Value)
+		s.expr(stmt.Target, false)
+		borrowValue := stmt.Kind == "ret" || stmt.Kind == "for" ||
+			(stmt.Kind == "let" && !s.assigned[stmt.Names[0].Text])
+		s.expr(stmt.Value, borrowValue)
 		switch stmt.Kind {
 		case "let":
-			add(stmt.Names[0], s.value(stmt.Value, 0))
+			v := s.value(stmt.Value, 0)
+			if stmt.Names[0].Text != "_" && !s.assigned[stmt.Names[0].Text] && v.owner == freshObject {
+				s.owned = append(s.owned, privateMutation{})
+				v.owner = uint32(len(s.owned))
+			}
+			add(stmt.Names[0], v)
 		case "letTuple":
 			s.n.effects |= effectFailure
 			for _, b := range stmt.Names {
 				add(b, effectValue{})
 			}
 		case "indexAssign":
-			s.n.effects |= effectMutation | effectFailure
+			s.mutate(stmt.Target.Args[0])
+			s.n.effects |= effectFailure
 		case "assign":
 			if stmt.Op != "" {
 				s.n.effects |= effectFailure
@@ -477,7 +559,7 @@ var nativeEffectGroups = []struct {
 	effect effectSet
 	names  string
 }{
-	{effectStdout, "|core.Print|core.Println|"},
+	{effectStdout | effectBorrowAll, "|core.Print|core.Println|"},
 	{effectRead, "|text.Load|text.TryLoad|text.Lines|text.TryLines|json.Load|json.TryLoad|"},
 	{effectCreate, "|text.TryCreate|"},
 	{effectStdin, "|text.ReadLine|text.StdinLines|json.TryStdinItems|"},
@@ -486,9 +568,11 @@ var nativeEffectGroups = []struct {
 	{effectClock, "|datetime.Now|"},
 	{effectEntropy, "|random.SystemSeed|"},
 	{effectArgs, "|cli.Args|"},
-	{effectMutation, "|list.Append|list.Pop|list.TryPop|set.Add|random.IntN|"},
+	{effectSharedMutation, "|list.Append|list.Pop|list.TryPop|set.Add|random.IntN|"},
 	{effectAssert, "|test.Equal|test.ExpectError|"},
-	{0, "|core.Len|list.Reverse|list.Sorted|list.Slice|dict.Get|set.New|set.FromList|set.Contains|"},
+	{effectBorrowAll, "|core.Len|"},
+	{effectBorrowFirst, "|list.Reverse|list.Sorted|list.Slice|dict.Get|set.FromList|set.Contains|"},
+	{0, "|set.New|"},
 	{0, "|text.WordCounts|text.Repeat|text.Split|text.TrimSpace|text.Join|text.Format|text.HasPrefix|text.HasAnySuffix|text.IsBlank|text.HasSuffix|text.Contains|text.NewReplacer|text.TryNewReplacer|text.Replace|text.Words|text.Lower|"},
 	{0, "|json.Loads|json.Dumps|random.New|datetime.Parse|datetime.TryParse|datetime.Format|datetime.FormatUTC|datetime.Compare|datetime.Between|datetime.DurationParts|"},
 	{0, "|cli.Fail|result.Ok|result.Value|result.Code|result.Error|glob.Compile|glob.TryCompile|glob.Match|regex.Compile|regex.TryCompile|regex.Match|regex.FindFirst|"},

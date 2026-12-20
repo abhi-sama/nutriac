@@ -14,6 +14,12 @@ fun Accumulate(values: List, value: String) {
     list.Append(values, Normalize(value))
 }
 
+fun Build() List {
+    let values = []
+    list.Append(values, Normalize("  Nutria  "))
+    ret values
+}
+
 fun ReadConfig() String {
     ret text.Load("config.txt")
 }
