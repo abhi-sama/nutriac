@@ -1,0 +1,17 @@
+Nutria
+Copyright (c) 2025 nutria-lang
+Copyright (c) 2026 Naren Yellavula
+
+Nutria-owned code in this revision is licensed under the Apache License,
+Version 2.0. See LICENSE. Previously distributed versions retain the
+licenses under which they were distributed. licenses/MIT-historical.txt
+preserves the earlier Nutria copyright and permission notice; it is not
+an alternate license offer for new work.
+
+Third-party components keep their terms:
+- Go runtime and standard library, and golang.org/x/sys v0.30.0:
+  see licenses/Go-BSD.txt and licenses/Go-PATENTS.txt. The respective
+  upstream license and patent-grant texts were identical for these versions.
+- IANA time zone data: public domain. See compiler/tzdata/README.md.
+
+Include applicable license and notice files with source or binary distributions.
