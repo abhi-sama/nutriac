@@ -48,3 +48,25 @@ speedup. Map and Filter parallelism is not implemented yet.
 All four stripped release targets passed the existing 5% size guard.
 The closest, Darwin ARM64, was 3,365,045 bytes against a 3,365,733-byte
 limit (688 bytes remaining); reassess on the final signed commit.
+
+## Private versus shared mutation
+
+Comparison against merged effect inspection (908e025) on the same Apple
+M1 and Go 1.27.4, with the same pinned chains. Three samples per
+configuration, 150 ms each; medians below.
+
+| Chain | Before inspect | Refined inspect | Change | Allocations before → after |
+| ---: | ---: | ---: | ---: | ---: |
+| 20 | 103.948 µs | 104.870 µs | +0.9% | 1,140 → 1,140 |
+| 200 | 660.254 µs | 671.289 µs | +1.7% | 9,992 → 9,992 |
+| 1,000 | 3.789 ms | 3.858 ms | +1.8% | 49,229 → 49,229 |
+
+These chains contain no collection mutation; they measure the incremental
+analysis overhead, not a mutation-heavy program. The ordinary checker
+allocation counts remain unchanged. Ownership proof storage is allocated
+only when inspecting functions with fresh mutable objects. Normal execution
+does not run the inspector.
+
+All four local candidate release-size checks passed. Darwin ARM64 was
+3,365,672 compressed bytes against 3,365,733 (61 bytes remaining).
+Recheck the exact signed commit before publication; no size budget changed.

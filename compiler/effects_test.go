@@ -32,7 +32,7 @@ func findEffect(t *testing.T, report EffectReport, name string) EffectSummary {
 
 func wantEffect(t *testing.T, s EffectSummary, unknown bool, effects ...string) {
 	t.Helper()
-	if s.Unknown != unknown || len(s.Effects) != len(effects) || strings.Join(s.Effects, ",") != strings.Join(effects, ",") || s.Pure != (len(effects) == 0 && !unknown) {
+	if s.Unknown != unknown || len(s.Effects) != len(effects) || strings.Join(s.Effects, ",") != strings.Join(effects, ",") || s.Pure != (!unknown && (len(effects) == 0 || len(effects) == 1 && effects[0] == "mutation.local")) {
 		t.Fatalf("unexpected effects for %s: %+v; want %v, unknown=%v", s.Name, s, effects, unknown)
 	}
 }
@@ -128,10 +128,144 @@ fun Scalar(x) { x += 1; ret x }
 fun Draw() { let rng = random.New(2); ret random.IntN(rng, 100) }
 fun SetChange() { let s = set.New(); set.Add(s, "a") }
 `)
-	for _, name := range []string{"Main", "Job::Update", "Local", "Draw", "SetChange"} {
-		wantEffect(t, findEffect(t, r, name), false, "mutation")
+	for _, name := range []string{"Main", "Job::Update"} {
+		wantEffect(t, findEffect(t, r, name), false, "mutation.shared")
+	}
+	for _, name := range []string{"Local", "Draw", "SetChange"} {
+		wantEffect(t, findEffect(t, r, name), false, "mutation.local")
 	}
 	wantEffect(t, findEffect(t, r, "Scalar"), false)
+}
+
+func TestEffectsPrivateMutationDoesNotImplySharedMutation(t *testing.T) {
+	r := inspectFixture(t, `pkg main
+import (collections/list, collections/set, random)
+fun Main() { Build(); Change([0]) }
+fun Build() List {
+    let xs = []
+    let alias = xs
+    list.Append(alias, 1)
+    alias[0] += 1
+    ret xs
+}
+fun Change(xs: List) { xs[0] = 10 }
+fun Both(input: List) {
+    let scratch = [0]
+    scratch[0] = 2
+    input[0] = 3
+}
+fun LocalDict() Dict {
+    let counts = {}
+    counts["a"] = 1
+    counts["a"] += 1
+    ret counts
+}
+fun LocalLoop(input: List) List {
+    let output = []
+    for item := input {
+        list.Append(output, item)
+    }
+    ret output
+}
+fun BothViaCalls(input: List) { Build(); Change(input) }
+fun FreshCopy(input: List) List {
+    let copy = list.Slice(input, 0, Len(input))
+    list.Append(copy, 2)
+    ret copy
+}
+fun NestedBorrow(input: List) {
+    let wrapper = [input]
+    wrapper[0][0] = 7
+}
+fun ShallowCopy(input: List) {
+    let copy = list.Slice(input, 0, Len(input))
+    copy[0][0] = 7
+}
+fun LocalRandom() Int {
+    let gen = random.New(42)
+    ret random.IntN(gen, 10)
+}
+fun SharedRandom(gen) { ret random.IntN(gen, 10) }
+fun DirectTemporary() { list.Append([], 7) }
+`)
+	for _, name := range []string{"Build", "LocalDict", "LocalLoop", "FreshCopy", "LocalRandom", "DirectTemporary"} {
+		wantEffect(t, findEffect(t, r, name), false, "mutation.local")
+	}
+	for _, name := range []string{"Change", "NestedBorrow", "ShallowCopy", "SharedRandom"} {
+		wantEffect(t, findEffect(t, r, name), false, "mutation.shared")
+	}
+	for _, name := range []string{"Main", "Both", "BothViaCalls"} {
+		wantEffect(t, findEffect(t, r, name), false, "mutation.local", "mutation.shared")
+	}
+}
+
+func TestEffectsMutationOwnershipConservativeOnEscape(t *testing.T) {
+	r := inspectFixture(t, `pkg main
+import collections/list
+rec Wrap { xs: List }
+fun Main() {}
+fun EscapeToIncoming(out: Dict) {
+    let xs = []
+    out["leaked"] = xs
+    list.Append(xs, 1)
+}
+fun EscapeThroughCall(out: Dict) {
+    let xs = []
+    Publish(out, xs)
+    list.Append(xs, 1)
+}
+fun Publish(out: Dict, xs: List) { out["leaked"] = xs }
+fun EscapedAlias(out: Dict) {
+    let xs = []
+    let alias = xs
+    out["leaked"] = alias
+    list.Append(xs, 1)
+}
+fun Reassigned(input: List, choose: Bool) {
+    let xs = []
+    if choose { xs = input }
+    list.Append(xs, 1)
+}
+fun AliasReassigned(input: List, choose: Bool) {
+    let xs = []
+    let alias = xs
+    if choose { alias = input }
+    list.Append(xs, 1)
+    list.Append(alias, 2)
+}
+fun EscapeThroughRecord(out: Dict) {
+    let xs = []
+    let r = Wrap { xs: xs }
+    out["leaked"] = r
+    list.Append(xs, 1)
+}
+fun EscapeThroughUnknown(fn) {
+    let xs = []
+    fn(xs)
+    list.Append(xs, 1)
+}
+fun EscapeThroughLoop(out: Dict) {
+    let xs = []
+    for i := 0..<2 {
+        list.Append(xs, i)
+        out["leaked"] = xs
+    }
+}
+fun BeforeEscape(out: Dict) {
+    let xs = []
+    list.Append(xs, 1)
+    out["leaked"] = xs
+}
+fun ScopeIsolation() {
+    if true { let xs = []; list.Append(xs, 1) }
+    if false { let xs = []; list.Append(xs, 1) }
+}
+`)
+	for _, name := range []string{"EscapeToIncoming", "EscapeThroughCall", "EscapedAlias", "Reassigned", "AliasReassigned", "EscapeThroughRecord", "EscapeThroughLoop", "BeforeEscape"} {
+		wantEffect(t, findEffect(t, r, name), false, "mutation.shared")
+	}
+	wantEffect(t, findEffect(t, r, "EscapeThroughUnknown"), true, "mutation.shared")
+	wantEffect(t, findEffect(t, r, "ScopeIsolation"), false, "mutation.local")
 }
 
 func TestEffectsExternalCategoriesAndStreams(t *testing.T) {

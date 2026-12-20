@@ -35,7 +35,7 @@ fun Main() {
 		}
 		if format == "json" {
 			var r compiler.EffectReport
-			if e := json.Unmarshal(out.Bytes(), &r); e != nil || r.SchemaVersion != 1 || len(r.Entry.Effects) != 6 {
+			if e := json.Unmarshal(out.Bytes(), &r); e != nil || r.SchemaVersion != 2 || len(r.Entry.Effects) != 6 {
 				t.Fatalf("report=%+v err=%v", r, e)
 			}
 		} else if !strings.Contains(out.String(), "fs.create") || !strings.Contains(out.String(), "stdin.read") {

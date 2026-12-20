@@ -30,7 +30,8 @@ conservative summary; conditional branches are not evaluated.
 | `env.read` | Access a granted environment variable. |
 | `fs.create` | Request creation through the filesystem adapter. Native CLI creation is not available yet. |
 | `fs.read` | Read or request a file-backed stream. |
-| `mutation` | Replace a collection element, mutate a List/Dict/Set, or advance a random generator. |
+| `mutation.local` | Mutate an outer collection or seeded generator proven private to this invocation. |
+| `mutation.shared` | Mutate a collection or generator that is incoming, shared, or not proven private. |
 | `net.https` | Request HTTPS data. |
 | `random.read` | Obtain system entropy. Creating a seeded generator is not an entropy read. |
 | `stdin.read` | Read or request a stdin-backed stream. |
@@ -38,12 +39,36 @@ conservative summary; conditional branches are not evaluated.
 | `test.assert` | Invoke a test assertion. |
 
 Local scalar reassignment, fresh allocation and internal bookkeeping in
-a standard operation do not count as collection mutation. Mutating even
-a locally created collection is reported in v1. No ownership or escape
-analysis is attempted.
+a standard operation do not count as collection mutation. The inspector
+distinguishes private mutation from potentially shared mutation. For example:
 
-A row reports `pure` only when it has no classified effects and no unknown
-effects. `may_fail` is independent: deterministic operations can fail
+```nutria
+fun Build() List {
+    let xs = []
+    list.Append(xs, 10)
+    ret xs
+}
+
+fun Change(xs: List) {
+    xs[0] = 10
+}
+```
+
+With `collections/list` imported, Build reports `mutation.local` and
+`pure: true`; Change reports `mutation.shared` and `pure: false`.
+Fresh outer literals and selected standard-library constructors/copies
+provide a private-object proof for a non-reassigned binding. Direct aliases
+share that proof. A direct return is not treated as publication before the
+function completes. Storing an object in an aggregate, assigning it to a
+reassignable binding, or passing it to an unresolved or user-defined
+function conservatively invalidates the proof across all branches.
+The analysis does not prove ownership of nested elements or specialize a
+callee for a particular caller's fresh argument: those mutations remain
+shared until a stronger proof exists.
+
+A row reports `pure` only when it has no effects other than private
+mutation, and no unknown effects. `may_fail` is independent: deterministic
+operations can fail
 (e.g. division by zero, invalid dynamic operands, runtime contracts).
 It is a conservative indicator of possible ordinary runtime failures,
 not a termination proof or a guarantee against execution limits.
@@ -60,8 +85,9 @@ function are retained. The inspector does not infer precise effects through
 arbitrary higher-order parameter bindings. A collection method using a
 callback, such as Sorted, also includes the callback's inferred effects.
 
-The JSON report has `schema_version: 1`, an `entry` summary and a
-`functions` array in stable source order. Categories are sorted. A consumer
+The JSON report has `schema_version: 2`, an `entry` summary and a
+`functions` array in stable source order. Categories are sorted. Schema 2 replaces the original
+undifferentiated mutation category with the two categories above. A consumer
 should reject an unknown schema version and treat `unknown: true` as an
 incomplete analysis, not as authorization to execute. A structurally valid
 program with unknown effects still produces a report and a successful
