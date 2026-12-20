@@ -14,3 +14,7 @@ func registerParallelBuiltins(*module)                      {}
 func isParallelTransform(string) bool                       { return false }
 func (*machine) guardParallelFunction(*function, token.Pos) {}
 func (*machine) guardParallelNative(any, token.Pos)         {}
+
+func replenishParallelBudget(*machine, int) bool { return false }
+
+func parallelImmutableCapture(any) bool { return false }

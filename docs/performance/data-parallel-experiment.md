@@ -15,8 +15,11 @@ The normal tree-walking interpreter is used, not the experimental VM.
 - Experimental `list.ParallelMap` and `list.ParallelFilter` reject
   unproven or impure callbacks before executing them, using inference
   over the already-linked runtime declarations rather than rereading
-  source. Inputs, captures and Map outputs are scalars (including
-  immutable enums); local collection mutation and seeded random
+  source. Inputs and Map outputs are scalars (including immutable enums).
+  Captures may also be a compiled regex, whose matching API is
+  read-only and concurrency-safe; all other non-scalar captures remain
+  rejected. The regex exception is opt-in with this build tag, even for
+  ordinary closures. Local collection mutation and seeded random
   generators are permitted if proven private. Effects are not permissions.
 - Workers are isolated interpreter machines with immutable linked plans,
   separate mutable scratch state and no I/O grants. A secondary
@@ -25,9 +28,12 @@ The normal tree-walking interpreter is used, not the experimental VM.
   Native scripts only; embedded, REPL and WASM parallel execution is
   out of scope. Nested parallel calls run sequentially in the worker.
 - Both ordered results and billed steps equal sequential execution.
-  Workers own disjoint contiguous chunks and share a partition of the
-  remaining step budget. If any worker encounters a language diagnostic
-  or quota exhaustion, results are discarded and the original machine
+  Workers acquire disjoint contiguous chunks dynamically, sharing a
+  bounded pool of step credits. Each worker consumes local credits and
+  returns unused credits at chunk boundaries. Near exhaustion it releases
+  unspent credits and waits only while another active worker can make
+  progress. If any worker encounters a language diagnostic
+  or aggregate budget exhaustion, results are discarded and the original machine
   replays sequentially with the same safety guard; the exact serial
   diagnostic location and steps win. Successful speculation can consume
   at most the remaining budget, and a replay at most that much again.
@@ -79,6 +85,49 @@ sequential versus 22.685 µs in parallel, so blindly parallelizing small
 work would be counterproductive. Prefer a conservative workload-based
 selective policy after more platforms and workloads are measured.
 
+## Real-world workloads: fixed partitions vs dynamic scheduling
+
+Baseline is the original PR #47 prototype (commit `4c39b94`), measured
+with seven warm samples per mode. The revised scheduler and capture
+implementation uses 14 warm samples per mode on the same M1, Go 1.27.4,
+GOMAXPROCS=4 and four workers. These are separate runs, not paired
+wall-time measurements; input creation and linking are excluded.
+The previous warm table above remains the historical first experiment.
+
+| Workload | Before (ms) | New (ms) | Change |
+|---|---:|---:|---:|
+| Log filter, compile regex per callback, 4 workers | 102.436 | 100.270 | approximately unchanged |
+| Log filter, compile once, 4 workers | unavailable | 9.061 | 11.3× vs previous compile-each parallel path |
+| Balanced 2,048 items, 4 workers | 4.578 | 4.814 | 5.2% slower |
+| Skewed items, generous budget, 4 workers | 17.201 | 4.863 | 3.54× |
+| Skewed items, exact serial budget, 4 workers | 22.088 | 4.864 | 4.54× |
+
+The synthetic log input contains 100,000 lines (20,000 matches).
+The new callback captures a compiled regex in a read-only snapshot.
+Sequential captured filtering was 26.628 ms; parallel captured filtering
+was 9.061 ms (2.94×). Allocated bytes fell from 323.5 MB in the old
+parallel compile-each path to 2.57 MB. Both captured modes bill
+2,200,027 steps; per-line compilation bills 4,200,000. A hand-written
+sequential compile-once loop took 28.108 ms, with 1.57 MB allocated.
+All output lists were compared in source order.
+
+Both skew and balanced workloads execute 262,144 loop iterations and
+bill exactly 1,069,056 steps. The skewed list places all heavy callbacks
+in the last quarter. The old exact-budget path replayed 280,576 charged
+steps; the new exact-budget path had zero replay or discarded steps in
+all 14 timed runs. Sequential skew median was 17.975 ms. The scheduler
+incurs modest overhead on balanced work but avoids the fixed-partition
+bottleneck. Automatic parallelism remains deferred. All four local default release
+builds pass unchanged compressed-size caps; Darwin ARM64 has just 15 bytes
+of headroom, so the exact signed commit must be rechecked before pushing.
+
+Reproduce the standalone benchmark (no source generation or data
+downloads needed):
+
+```sh
+NUTRIA_REAL_BENCH=1 go test -tags nutria_experimental_parallel ./compiler -run '^TestRealWorldParallelExperiment$' -count=2 -v
+```
+
 ## End-to-end CLI (cold process)
 
 Pinned fixture: `compiler/testdata/benchmarks/parallel_v1/main.nutria`.
@@ -120,7 +169,7 @@ general speedup or regression outside the parallel APIs.
   per line vs threshold 1.5). No detected race.
 - Exact result, step and complete diagnostic parity checked across 190
   budgets × four worker counts × four different callbacks. Tested
-  successful replay under imbalanced quotas, failures in different
+  successful execution at exact budgets under imbalanced workloads, failures in different
   chunks, source alias mutation, scalar capture, recursive imports,
   nested calls, private mutation and native runtime guard.
 - Native CLI example at `experiments/data-parallelism/main.nutria`, check, formatter, test runner, and inspection pass.

@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"runtime"
 	"sync"
+	"sync/atomic"
 
 	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
@@ -19,6 +20,8 @@ type parallelState struct {
 	parallelWorker                bool
 	parallelWorkers               int
 	parallelRuns, parallelReplays int
+	parallelDiscardedSteps        int
+	parallelBudget                *parallelBudget
 }
 
 type parallelListState struct{ mapping int }
@@ -55,6 +58,13 @@ type parallelProofs struct {
 }
 
 type parallelUnsafe struct{ at token.Pos }
+
+// The regexp handle cannot be mutated through Nutria. Go regex matching
+// is safe concurrently; only the immutable compiled pattern is shared.
+func parallelImmutableCapture(v any) bool {
+	p, ok := v.(*regexPattern)
+	return ok && p != nil && p.compiled != nil
+}
 
 func scalarParallelValue(v any) bool {
 	switch v.(type) {
@@ -158,8 +168,8 @@ func transformList(filter, parallel bool) builtin {
 				m.fail(at, "%s requires a provably pure callback", name)
 			}
 			for _, v := range fn.captured {
-				if !scalarParallelValue(v) {
-					m.fail(at, "%s requires scalar captures", name)
+				if !scalarParallelValue(v) && !parallelImmutableCapture(v) {
+					m.fail(at, "%s requires scalar or approved immutable captures", name)
 				}
 			}
 			for _, v := range xs.items {
@@ -214,6 +224,92 @@ type parallelChunk struct {
 	failure any
 }
 
+// The shared pool holds unreserved credits. Workers consume reserved
+// credits locally; only refills and chunk boundaries synchronize.
+type parallelBudget struct {
+	available       atomic.Int64
+	mu              sync.Mutex
+	cond            *sync.Cond
+	active, waiting int
+	exhausted       bool
+}
+
+func (b *parallelBudget) grant(need, batch int) int {
+	for {
+		available := b.available.Load()
+		if available < int64(need) {
+			return 0
+		}
+		grant := max(int64(need), min(int64(batch), available))
+		if b.available.CompareAndSwap(available, available-grant) {
+			return int(grant)
+		}
+	}
+}
+
+func replenishParallelBudget(m *machine, n int) bool {
+	b := m.parallelBudget
+	if b == nil {
+		return false
+	}
+	unused := DefaultRunSteps + m.stepBudgetDelta - m.steps
+	if grant := b.grant(n-unused, 256); grant > 0 {
+		m.stepBudgetDelta += grant
+		return true
+	}
+
+	// Near the limit, another worker may have credits we need. Return
+	// our unused credits and request precisely the next charge. Wait
+	// only while another active worker can make progress. If every
+	// active worker is waiting and this charge cannot fit, the aggregate
+	// budget really is insufficient; the serial oracle chooses the error.
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	m.releaseParallelCreditsLocked()
+	b.waiting++
+	defer func() { b.waiting-- }()
+	for {
+		if b.exhausted {
+			return false
+		}
+		if grant := b.grant(n, n); grant > 0 {
+			m.stepBudgetDelta += grant
+			return true
+		}
+		if b.waiting == b.active {
+			b.exhausted = true
+			b.cond.Broadcast()
+			return false
+		}
+		b.cond.Wait()
+	}
+}
+
+func (m *machine) releaseParallelCreditsLocked() {
+	unused := DefaultRunSteps + m.stepBudgetDelta - m.steps
+	if unused > 0 {
+		m.parallelBudget.available.Add(int64(unused))
+		m.stepBudgetDelta -= unused
+		m.parallelBudget.cond.Broadcast()
+	}
+}
+
+func (m *machine) releaseParallelCredits() {
+	b := m.parallelBudget
+	b.mu.Lock()
+	m.releaseParallelCreditsLocked()
+	b.mu.Unlock()
+}
+
+func (m *machine) retireParallelWorker() {
+	b := m.parallelBudget
+	b.mu.Lock()
+	m.releaseParallelCreditsLocked()
+	b.active--
+	b.cond.Broadcast()
+	b.mu.Unlock()
+}
+
 func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter bool) *list {
 	workers := m.parallelWorkers
 	if workers == 0 {
@@ -233,35 +329,45 @@ func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter
 	chunks := make([]parallelChunk, workers)
 	remaining := DefaultRunSteps + m.stepBudgetDelta - m.steps
 	var wg sync.WaitGroup
-	// A disjoint contiguous chunk per worker. Divide remaining budget among
-	// workers; combined speculative billed work can never exceed the serial
-	// remaining budget. If any chunk fails, discard its results and replay
-	// on the original machine, preserving error, source location and steps.
+	var next atomic.Int64
+	budget := parallelBudget{active: workers}
+	budget.cond = sync.NewCond(&budget.mu)
+	budget.available.Store(int64(remaining))
+	// More chunks than workers let idle workers pick up expensive items.
+	// Workers reserve nonoverlapping index ranges, preserving source order.
+	// Credits are shared, but the total charged speculation never exceeds
+	// the original remaining budget. Near exhaustion workers return unused
+	// credits; the serial replay remains the exact correctness oracle.
+	chunkSize := max(1, min(256, (len(xs.items)+workers*16-1)/(workers*16)))
 	for i := 0; i < workers; i++ {
-		start, end := i*len(xs.items)/workers, (i+1)*len(xs.items)/workers
-		quota := remaining / workers
-		if i < remaining%workers {
-			quota++
-		}
 		w := &machine{
-			parallelState: parallelState{parallelProof: m.parallelProof, parallelWorker: true},
+			parallelState: parallelState{parallelProof: m.parallelProof, parallelWorker: true, parallelBudget: &budget},
 			closures:      m.closures, knownCalls: m.knownCalls,
 			recordLiterals: m.recordLiterals, enumValues: m.enumValues,
 			hasEnums: m.hasEnums, calls: m.calls, nesting: m.nesting,
-			stepBudgetDelta: quota - DefaultRunSteps,
+			stepBudgetDelta: -DefaultRunSteps,
 			out:             io.Discard, readGrants: map[string]struct{}{},
 			testing: m.testing, testFixture: m.testFixture,
 		}
 		wg.Add(1)
-		go func(i, start, end int, w *machine) {
+		go func(i int, w *machine) {
 			defer wg.Done()
 			defer func() {
+				w.retireParallelWorker()
 				chunks[i] = parallelChunk{steps: w.steps, failure: recover()}
 			}()
-			for j := start; j < end; j++ {
-				out[j] = w.transformItem(at, fn, xs.items[j], filter, true)
+			for {
+				start := int(next.Add(int64(chunkSize))) - chunkSize
+				if start >= len(xs.items) {
+					return
+				}
+				end := min(start+chunkSize, len(xs.items))
+				for j := start; j < end; j++ {
+					out[j] = w.transformItem(at, fn, xs.items[j], filter, true)
+				}
+				w.releaseParallelCredits()
 			}
-		}(i, start, end, w)
+		}(i, w)
 	}
 	wg.Wait()
 	total, replay := 0, false
@@ -277,8 +383,12 @@ func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter
 			panic(v)
 		}
 	}
+	if total > remaining || budget.available.Load() != int64(remaining-total) {
+		panic("parallel budget accounting invariant violated")
+	}
 	if replay {
 		m.parallelReplays++
+		m.parallelDiscardedSteps += total
 		return m.replayTransform(at, xs, fn, filter)
 	}
 	m.charge(at, total)

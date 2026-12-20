@@ -280,7 +280,7 @@ fun Predicate(x: Int) Bool {
 	}
 }
 
-func TestParallelBudgetReplaySuccess(t *testing.T) {
+func TestParallelSharedBudgetSuccess(t *testing.T) {
 	m, pkg, at := parallelMachine(t, parallelFixture)
 	args := []any{&list{items: []any{int64(80), int64(0), int64(0), int64(0)}}, pkg.funcs["Uneven"]}
 	want, err := attemptTransform(m, at, args, false, false)
@@ -290,7 +290,7 @@ func TestParallelBudgetReplaySuccess(t *testing.T) {
 	steps := m.steps
 	m.steps, m.stepBudgetDelta, m.parallelWorkers = 0, steps-DefaultRunSteps, 4
 	got, err := attemptTransform(m, at, args, false, true)
-	if err != nil || !reflect.DeepEqual(want, got) || m.steps != steps || m.parallelReplays != 1 {
+	if err != nil || !reflect.DeepEqual(want, got) || m.steps != steps || m.parallelReplays != 0 {
 		t.Fatalf("got=%v err=%v steps=%d/%d replays=%d", got, err, m.steps, steps, m.parallelReplays)
 	}
 }
@@ -349,5 +349,88 @@ test "parallel" {
 `)
 	if err := RunTest(path, "parallel", io.Discard); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestParallelImmutableRegexCapture(t *testing.T) {
+	path := source(t, t.TempDir(), "main.nutria", `pkg main
+import (collections/list, regex)
+fun Main() {
+    let pattern = regex.Compile("^ERR")
+    let predicate = fun(s) { ret regex.Match(pattern, s) }
+    pattern = regex.Compile("^INFO")
+    let lines = ["ERR a", "INFO b", "ERR c", "INFO d", "ERR e"]
+    Println(list.Filter(lines, predicate))
+    Println(list.ParallelFilter(lines, predicate))
+}
+`)
+	if diagnostics := Check(path, nil).Diagnostics; len(diagnostics) != 0 {
+		t.Fatalf("check diagnostics: %v", diagnostics)
+	}
+	var out bytes.Buffer
+	if err := Run(path, &out); err != nil {
+		t.Fatal(err)
+	}
+	if lines := strings.Split(strings.TrimSpace(out.String()), "\n"); len(lines) != 2 || lines[0] != lines[1] || !strings.Contains(lines[0], "ERR e") || strings.Contains(lines[0], "INFO") {
+		t.Fatalf("unexpected result: %q", out.String())
+	}
+}
+
+func TestParallelExactBudgetSkew(t *testing.T) {
+	m, pkg, at := parallelMachine(t, parallelFixture)
+	input := &list{items: make([]any, 128)}
+	for i := range input.items {
+		input.items[i] = int64(0)
+		if i >= 96 {
+			input.items[i] = int64(512)
+		}
+	}
+	args := []any{input, pkg.funcs["Uneven"]}
+	want, err := attemptTransform(m, at, args, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	steps := m.steps
+	for _, workers := range []int{1, 2, 4, 8} {
+		for i := 0; i < 8; i++ {
+			m.steps, m.parallelReplays, m.parallelDiscardedSteps, m.parallelWorkers = 0, 0, 0, workers
+			m.stepBudgetDelta = steps - DefaultRunSteps
+			got, err := attemptTransform(m, at, args, false, true)
+			if err != nil || !reflect.DeepEqual(want, got) || m.steps != steps || m.parallelReplays != 0 || m.parallelDiscardedSteps != 0 {
+				t.Fatalf("worker count %d: err=%v steps=%d/%d replays=%d discarded=%d", workers, err, m.steps, steps, m.parallelReplays, m.parallelDiscardedSteps)
+			}
+		}
+	}
+}
+
+func TestParallelNativeChargeBudgetParity(t *testing.T) {
+	m, pkg, at := parallelMachine(t, `pkg main
+import (collections/list, regex)
+fun Main() {}
+fun Match(s: String) Bool {
+    ret regex.Match(regex.Compile("a{128}"),s)
+}
+`)
+	xs := &list{items: []any{strings.Repeat("a", 512), strings.Repeat("x", 256), strings.Repeat("a", 128), "no"}}
+	args := []any{xs, pkg.funcs["Match"]}
+	_, err := attemptTransform(m, at, args, true, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	complete := m.steps
+	for _, limit := range []int{1, 128, 256, 512, complete - 1, complete, complete + 1} {
+		m.steps, m.stepBudgetDelta = 0, limit-DefaultRunSteps
+		want, wantErr := attemptTransform(m, at, args, true, false)
+		wantSteps := m.steps
+		for _, workers := range []int{1, 2, 4, 8} {
+			m.steps, m.parallelReplays, m.parallelDiscardedSteps, m.parallelWorkers = 0, 0, 0, workers
+			got, gotErr := attemptTransform(m, at, args, true, true)
+			if !reflect.DeepEqual(want, got) || fmt.Sprint(wantErr) != fmt.Sprint(gotErr) || m.steps != wantSteps || m.parallelDiscardedSteps > limit {
+				t.Fatalf("limit=%d workers=%d: got=%v/%v wanted=%v/%v steps=%d/%d", limit, workers, got, gotErr, want, wantErr, m.steps, wantSteps)
+			}
+			if wantErr == nil && m.parallelReplays != 0 {
+				t.Fatalf("sufficient native budget unexpectedly replayed: %d", limit)
+			}
+		}
 	}
 }
