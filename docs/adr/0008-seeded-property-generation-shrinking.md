@@ -30,7 +30,7 @@ and may misrepresent the cause of failure.
 Reviewer examples: the guarded property now fails N5003, the exhaustive range
 finds the failed input 100, and a seeded failure shrinks from 9007199254740993
 to 4 without losing original replay. Shrinking is bounded, not globally minimal.
-[ADR-0002](0002-mixed-radix-property-enumeration.md) proposes stronger
+[ADR-0002](0002-mixed-radix-property-enumeration.md) requires stronger
 per-case coverage for all exhaustive domains.
 
 ## References

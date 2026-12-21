@@ -1,6 +1,6 @@
 # ADR-0002: Lazy mixed-radix property enumeration
 
-**Status:** Proposed; implemented and tested in PR #51, not yet merged at recording time.
+**Status:** Accepted (PR #51; merged). Included in v0.46.0.
 
 ## Context
 

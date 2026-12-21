@@ -12,7 +12,7 @@ They are not new language requirements or guarantees of universal speedups.
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [0001](0001-dictionary-literal-preallocation.md) | Bounded exact dictionary literal preallocation | Accepted |
-| [0002](0002-mixed-radix-property-enumeration.md) | Lazy mixed-radix enumeration of finite property products | Proposed (implemented in PR #51) |
+| [0002](0002-mixed-radix-property-enumeration.md) | Lazy mixed-radix enumeration of finite property products | Accepted (PR #51) |
 | [0003](0003-call-frame-slots.md) | Parameter slots and compact local scopes | Accepted |
 | [0004](0004-value-only-iteration.md) | Avoid boxing unused list and string indices | Accepted |
 | [0005](0005-string-index-cursor.md) | One-entry Unicode string-index cursor | Accepted |
