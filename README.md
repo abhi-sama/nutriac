@@ -117,7 +117,7 @@ for supported input, terminal controls, and color settings.
   expands dense records and lists, and wraps long parenthesized Boolean chains
   at operators. Short record updates, enums, numeric lists, and flat table
   rows stay compact when short. The formatter preserves authored blank lines, comments, and
-  string spelling. The Playground and Zed also expose the formatter.
+  string spelling. The Playground, Zed and Neovim also expose the formatter.
 
 From a project root, `nutria fmt --recursive .` lists the files that would
 change. Run `nutria fmt --recursive --write .` to apply those changes. It
@@ -147,7 +147,8 @@ the [language specification](docs/language/spec.md) for semantics, and the
 [runtime reference](docs/language/runtime.md) for library APIs and limits.
 Use [effect inspection](docs/language/effects.md) to examine possible program effects without running it.
 See the [testing guide](docs/language/testing.md), [Zed setup](editors/zed),
-or [interactive prompt](docs/language/repl.md) for your workflow.
+[Vim and Neovim setup](editors/vim), or [interactive prompt](docs/language/repl.md)
+for your workflow.
 
 Nutria is pre-1.0. See the [releases](https://github.com/nutria-lang/nutriac/releases)
 for changes and the [benchmark guide](docs/performance/README.md) for how to measure it.

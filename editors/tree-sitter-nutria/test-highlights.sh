@@ -64,3 +64,21 @@ tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/records.nutri
 test "$(grep -c 'keyword.*text: `rec`' "$fixture/record-captures")" = 1
 grep 'operator' "$fixture/record-captures" | grep -F 'text: `::`' >/dev/null
 printf '%s\n' 'PASS: only the record declaration highlights as rec; :: is one token'
+
+# Shared fixture covers the syntax introduced after the first Zed extension.
+cp ../fixtures/current-syntax.nutria "$fixture/current.nutria"
+tree-sitter parse --quiet "$fixture/current.nutria"
+tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/current.nutria" > "$fixture/current-captures"
+for entry in 'enum 2' 'rec 1' 'test 1' 'case 2' 'if 1'; do
+    set -- $entry
+    test "$(grep -c "keyword.*text: \`$1\`" "$fixture/current-captures")" = "$2"
+done
+for op in '...' ':=' '..' '+=' '::'; do
+    grep 'operator' "$fixture/current-captures" | grep -F "text: \`$op\`" >/dev/null
+done
+printf '%s\n' 'PASS: current contextual declarations, tuple cases, guards and operators'
+
+# The editor grammar is intentionally not the validating parser, but all
+# checked-in runnable examples must parse without recovery nodes.
+find ../../examples -name '*.nutria' -print0 | xargs -0 tree-sitter parse --quiet
+printf '%s\n' 'PASS: all example files parse without recovery'

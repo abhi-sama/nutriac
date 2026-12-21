@@ -1,0 +1,47 @@
+pkg main
+
+import core/test
+
+enum Phase { Idle, Running }
+enum Event { Start, Stop }
+rec Job { phase: Phase, attempt: Int }
+
+Job::Attempt(self) Int {
+    ret self.attempt
+}
+
+fun Transition(job: Job, event: Event) Job {
+    let (
+        retry = 1
+        enabled = true
+    )
+    let rec = retry
+    let enum = rec
+    let case = enum
+    let ok = case
+    let err = ok
+    match (job.phase, event) {
+        case (Phase.Idle, Event.Start) if enabled {
+            ret Job { ...job, phase: Phase.Running, attempt: err }
+        }
+        case (Phase.Running, _) { ret job }
+        else { ret job }
+    }
+}
+
+fun Main() {
+    let job = Job { phase: Phase.Idle, attempt: 0 }
+    let values = [job.Attempt(), 2]
+    values[0] += 1
+    Println(Transition(job, Event.Start).phase, values)
+}
+
+test "all transitions"(
+    phase := Phase,
+    event := Event,
+    enabled := Bool,
+    attempt := -2..2,
+) {
+    let result = Transition(Job { phase: phase, attempt: attempt }, event)
+    test.Equal(result.attempt >= -2, true)
+}
