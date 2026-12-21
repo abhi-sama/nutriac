@@ -1,0 +1,45 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkReturnContractCheck/functions=1/contracted=true         	    4897	     53505 ns/op	   25712 B/op	     188 allocs/op
+BenchmarkReturnContractCheck/functions=1/contracted=false        	    5887	     52898 ns/op	   25568 B/op	     186 allocs/op
+BenchmarkReturnContractCheck/functions=100/contracted=true       	     438	    699921 ns/op	 1617725 B/op	    8245 allocs/op
+BenchmarkReturnContractCheck/functions=100/contracted=false      	     458	    653261 ns/op	 1606008 B/op	    8045 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkReturnContractCheck/functions=1/contracted=true         	    5461	     53404 ns/op	   25712 B/op	     188 allocs/op
+BenchmarkReturnContractCheck/functions=1/contracted=false        	    5757	     53918 ns/op	   25568 B/op	     186 allocs/op
+BenchmarkReturnContractCheck/functions=100/contracted=true       	     436	    694259 ns/op	 1617722 B/op	    8245 allocs/op
+BenchmarkReturnContractCheck/functions=100/contracted=false      	     454	    659574 ns/op	 1606040 B/op	    8045 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkReturnContractCheck/functions=1/contracted=true         	    5458	     54073 ns/op	   25712 B/op	     188 allocs/op
+BenchmarkReturnContractCheck/functions=1/contracted=false        	    5822	     53814 ns/op	   25568 B/op	     186 allocs/op
+BenchmarkReturnContractCheck/functions=100/contracted=true       	     434	    686065 ns/op	 1617723 B/op	    8245 allocs/op
+BenchmarkReturnContractCheck/functions=100/contracted=false      	     456	    659585 ns/op	 1606040 B/op	    8045 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkReturnContractCheck/functions=1/contracted=true         	    5466	     53973 ns/op	   25712 B/op	     188 allocs/op
+BenchmarkReturnContractCheck/functions=1/contracted=false        	    6020	     53271 ns/op	   25568 B/op	     186 allocs/op
+BenchmarkReturnContractCheck/functions=100/contracted=true       	     444	    687366 ns/op	 1617722 B/op	    8245 allocs/op
+BenchmarkReturnContractCheck/functions=100/contracted=false      	     465	    659774 ns/op	 1606040 B/op	    8045 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkReturnContractCheck/functions=1/contracted=true         	    5419	     53934 ns/op	   25712 B/op	     188 allocs/op
+BenchmarkReturnContractCheck/functions=1/contracted=false        	    5902	     53477 ns/op	   25568 B/op	     186 allocs/op
+BenchmarkReturnContractCheck/functions=100/contracted=true       	     409	    687428 ns/op	 1617723 B/op	    8245 allocs/op
+BenchmarkReturnContractCheck/functions=100/contracted=false      	     435	    664994 ns/op	 1606008 B/op	    8045 allocs/op
+PASS

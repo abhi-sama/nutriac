@@ -54,7 +54,7 @@ fun Main() {
 	}
 }
 
-func TestReturnContractErrorsRuntimeOnly(t *testing.T) {
+func TestReturnContractErrors(t *testing.T) {
 	for _, tt := range []struct {
 		name, call, declaration, marker, message string
 		line                                     int
@@ -71,8 +71,17 @@ func TestReturnContractErrorsRuntimeOnly(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			entry := source(t, t.TempDir(), "main.nutria", "pkg main\nfun Main() { "+tt.call+" }\n"+tt.declaration+"\n")
-			if got := Check(entry, nil).Diagnostics; len(got) != 0 {
-				t.Fatalf("unexpected static errors: %v", got)
+			// The unannotated record field remains dynamic; all the
+			// other cases have a provable wrong kind or no value.
+			got := Check(entry, nil).Diagnostics
+			if tt.name == "method" {
+				if len(got) != 0 {
+					t.Fatalf("unexpected static errors: %v", got)
+				}
+			} else if len(got) != 1 || got[0].Code != token.ReturnContractMismatch ||
+				got[0].At.Line != tt.line || got[0].Range != token.WordSpan(got[0].At, tt.marker) ||
+				!strings.Contains(got[0].Message, tt.message) {
+				t.Fatalf("static errors = %v, want %q at line %d", got, tt.message, tt.line)
 			}
 			var d *token.Diagnostic
 			err := RunWithOptions(entry, io.Discard, RunOptions{IncludeSource: true})

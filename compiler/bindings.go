@@ -187,7 +187,8 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					continue
 				}
 			}
-			if checkValueFacts && e.Kind == "member" {
+			if checkValueFacts && (e.Kind == "member" || contractFn.decl.Return != nil &&
+				(e.Kind == "binary" || e.Kind == "unary" || e.Kind == "index")) {
 				nominalNodes = append(nominalNodes, nominalNode{expr: e})
 			}
 			if m.check == nil && e.Kind == "call" {
@@ -436,14 +437,17 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			kind := s.Kind
 			switch s.Kind {
 			case "ret":
+				if checkValueFacts && contractFn.decl.Return != nil {
+					want := proofFromContract(contractFn.returnRecord, contractFn.returnEnum, contractFn.decl.Return.Type.Text, contractFn.returnTimestamp)
+					if want != (nominalProof{}) {
+						if s.Value == nil {
+							m.report(returnContractDiagnostic(contractFn, s.At, "ret", "no value returned"))
+						} else if kindOfValue.other != "Function" && want.mismatch(kindOfValue) {
+							m.report(returnContractDiagnostic(contractFn, s.At, "ret", "got "+kindOfValue.label()))
+						}
+					}
+				}
 				if checkValueFacts && s.Value != nil {
-					want := nominalProof{record: contractFn.returnRecord, enum: contractFn.returnEnum}
-					if contractFn.returnTimestamp {
-						want.other = timestampContractLabel
-					}
-					if kindOfValue.other != "Function" && want.mismatch(kindOfValue) {
-						m.report(returnContractDiagnostic(contractFn, s.At, "ret", "got "+kindOfValue.label()))
-					}
 					switch s.Value.Kind {
 					case "closure":
 						m.report(closureReturnDiagnostic(s.Value))
@@ -460,9 +464,13 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			case "let":
 				name := s.Names[0]
 				bind(name, bindings)
-				// Assignment to a new name is not type inference through aliases.
-				if trackFacts && s.Value.Kind != "identifier" &&
-					(kindOfValue.record != nil || kindOfValue.enum != nil || checkValueFacts &&
+				// A direct local can retain its proven outer kind. Retain the
+				// existing conservative nominal alias rules; built-in aliases
+				// have independent bindings and cannot change outer kind via
+				// collection mutation. Reassignment still kills the fact.
+				builtinFact := checkValueFacts && contractFn.decl.Return != nil && (knownReturnContract(kindOfValue.other) || kindOfValue.other == "null")
+				if trackFacts && (s.Value.Kind != "identifier" || builtinFact) &&
+					(kindOfValue.record != nil || kindOfValue.enum != nil || builtinFact || checkValueFacts &&
 						(s.Value.Kind == "closure" || kindOfValue.other == timestampContractLabel || kindOfValue.other == "Result")) &&
 					name.Text != "_" && visible[name.Text] == name.At && fn.imports[name.Text] == nil {
 					if facts == nil {
@@ -528,7 +536,12 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 		liveLocals = floor
 		return fallsThrough
 	}
-	checkBlock(fn.decl.Body, nil, nil)
+	fallsThrough := checkBlock(fn.decl.Body, nil, nil)
+	if fallsThrough && checkValueFacts && fn.decl.Return != nil &&
+		proofFromContract(fn.returnRecord, fn.returnEnum, fn.decl.Return.Type.Text, fn.returnTimestamp) != (nominalProof{}) &&
+		!m.diagnosticLimitReached() && definiteReturnFallthrough(fn.decl.Body) {
+		m.report(returnContractDiagnostic(fn, fn.decl.Return.Close, "}", "no value returned"))
+	}
 	fn.compactLocals = compactEligible && peakLocals > 0
 	fn.noLocals = compactEligible && peakLocals == 0
 }

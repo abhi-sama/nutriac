@@ -1,0 +1,2997 @@
+{
+  "schema": 1,
+  "corpus_sha256": "98242bbb4e17c1b046004de00ed03381e68dc4cd444bcf5f4d44baf4237aff4d",
+  "versions": {
+    "nutria": {
+      "label": "static-return-contracts",
+      "binary_sha256": "548f018cde82de7130129e051d9725862334dded6ccb72bf20fb5d82e359d92d"
+    }
+  },
+  "rust_overflow_checks": true,
+  "python_static_mode": "compile_only",
+  "jobs": 4,
+  "runtime_timeout_seconds": 2.0,
+  "compile_timeout_seconds": 120.0,
+  "runner_sha256": "2067140dbbfa8df491b71c4b899a6abd6ed30e8cadd47b33d206ddf7cf7b5d37",
+  "results": [
+    {
+      "case": "lookup",
+      "category": "bounds",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 5
+    },
+    {
+      "case": "adjacent_sum",
+      "category": "bounds",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 5
+    },
+    {
+      "case": "reverse_lookup",
+      "category": "bounds",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 5
+    },
+    {
+      "case": "prefix_sum",
+      "category": "bounds",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 6
+    },
+    {
+      "case": "slice_sum",
+      "category": "bounds",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 6
+    },
+    {
+      "case": "safe_divide",
+      "category": "arithmetic",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 6
+    },
+    {
+      "case": "checked_add",
+      "category": "arithmetic",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 7
+    },
+    {
+      "case": "checked_multiply",
+      "category": "arithmetic",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 7
+    },
+    {
+      "case": "checked_subtract",
+      "category": "arithmetic",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 6
+    },
+    {
+      "case": "clamp",
+      "category": "arithmetic",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 7
+    },
+    {
+      "case": "job_transition",
+      "category": "domain",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 7
+    },
+    {
+      "case": "retry",
+      "category": "domain",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 7
+    },
+    {
+      "case": "permission",
+      "category": "domain",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 7
+    },
+    {
+      "case": "calendar_day",
+      "category": "domain",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 8
+    },
+    {
+      "case": "discount",
+      "category": "domain",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 9
+    },
+    {
+      "case": "sign",
+      "category": "control",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 3
+    },
+    {
+      "case": "maximum",
+      "category": "control",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 4
+    },
+    {
+      "case": "find_first",
+      "category": "control",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 5
+    },
+    {
+      "case": "countdown",
+      "category": "control",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 6
+    },
+    {
+      "case": "binary_class",
+      "category": "control",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 5
+    },
+    {
+      "case": "readonly_first",
+      "category": "mutation",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 3
+    },
+    {
+      "case": "readonly_total",
+      "category": "mutation",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 3
+    },
+    {
+      "case": "readonly_max",
+      "category": "mutation",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 4
+    },
+    {
+      "case": "readonly_count",
+      "category": "mutation",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 4
+    },
+    {
+      "case": "replace_at",
+      "category": "mutation",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 5
+    },
+    {
+      "case": "return_identity",
+      "category": "contracts",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 3
+    },
+    {
+      "case": "add_two",
+      "category": "contracts",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 3
+    },
+    {
+      "case": "numeric_literal",
+      "category": "contracts",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 3
+    },
+    {
+      "case": "typed_branch",
+      "category": "contracts",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 3
+    },
+    {
+      "case": "typed_list_element",
+      "category": "contracts",
+      "variant": "good",
+      "language": "nutria",
+      "good": true,
+      "outcome": "correct",
+      "checked_witnesses": 3
+    },
+    {
+      "case": "lookup",
+      "category": "bounds",
+      "variant": "lower_off_by_one",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "10\n10\n20\n30\n",
+        "actual": "-1\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "lookup",
+      "category": "bounds",
+      "variant": "upper_off_by_one",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:12: error[N3002]: list index 3 out of bounds (length 3)\n12 |     ret xs[a]\n   |            ^"
+      }
+    },
+    {
+      "case": "lookup",
+      "category": "bounds",
+      "variant": "wrong_guard_connective",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:12: error[N3002]: list index -1 out of bounds (length 3)\n12 |     ret xs[a]\n   |            ^"
+      }
+    },
+    {
+      "case": "lookup",
+      "category": "bounds",
+      "variant": "negative_index_allowed",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:12: error[N3002]: list index -1 out of bounds (length 3)\n12 |     ret xs[a]\n   |            ^"
+      }
+    },
+    {
+      "case": "lookup",
+      "category": "bounds",
+      "variant": "wrong_invalid_value",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "-1\n10\n20\n30\n",
+        "actual": "0\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "lookup",
+      "category": "bounds",
+      "variant": "shifted_index",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "10\n10\n20\n30\n",
+        "actual": "20\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "adjacent_sum",
+      "category": "bounds",
+      "variant": "lower_off_by_one",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "30\n10\n20\n30\n",
+        "actual": "-1\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "adjacent_sum",
+      "category": "bounds",
+      "variant": "upper_off_by_one",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:21: error[N3002]: list index 3 out of bounds (length 3)\n12 |     ret (xs[a] + xs[(a + 1)])\n   |                     ^^^^^^^"
+      }
+    },
+    {
+      "case": "adjacent_sum",
+      "category": "bounds",
+      "variant": "guard_ignores_neighbor",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:21: error[N3002]: list index 3 out of bounds (length 3)\n12 |     ret (xs[a] + xs[(a + 1)])\n   |                     ^^^^^^^"
+      }
+    },
+    {
+      "case": "adjacent_sum",
+      "category": "bounds",
+      "variant": "wrong_guard_connective",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:13: error[N3002]: list index -1 out of bounds (length 3)\n12 |     ret (xs[a] + xs[(a + 1)])\n   |             ^"
+      }
+    },
+    {
+      "case": "adjacent_sum",
+      "category": "bounds",
+      "variant": "duplicate_first",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "30\n10\n20\n30\n",
+        "actual": "20\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "adjacent_sum",
+      "category": "bounds",
+      "variant": "wrong_operator",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "30\n10\n20\n30\n",
+        "actual": "-10\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "reverse_lookup",
+      "category": "bounds",
+      "variant": "forgot_minus_one",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:12: error[N3002]: list index 3 out of bounds (length 3)\n12 |     ret xs[(Len(xs) - a)]\n   |            ^^^^^^^^^^^^^"
+      },
+      "dominant_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "10\n10\n20\n30\n",
+        "actual": "20\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "reverse_lookup",
+      "category": "bounds",
+      "variant": "forward_index",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "30\n10\n20\n30\n",
+        "actual": "10\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "reverse_lookup",
+      "category": "bounds",
+      "variant": "upper_off_by_one",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:12: error[N3002]: list index -1 out of bounds (length 3)\n12 |     ret xs[((Len(xs) - 1) - a)]\n   |            ^^^^^^^^^^^^^^^^^^^"
+      }
+    },
+    {
+      "case": "reverse_lookup",
+      "category": "bounds",
+      "variant": "negative_allowed",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:12: error[N3002]: list index 3 out of bounds (length 3)\n12 |     ret xs[((Len(xs) - 1) - a)]\n   |            ^^^^^^^^^^^^^^^^^^^"
+      }
+    },
+    {
+      "case": "reverse_lookup",
+      "category": "bounds",
+      "variant": "wrong_guard_connective",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:12: error[N3002]: list index 3 out of bounds (length 3)\n12 |     ret xs[((Len(xs) - 1) - a)]\n   |            ^^^^^^^^^^^^^^^^^^^"
+      }
+    },
+    {
+      "case": "reverse_lookup",
+      "category": "bounds",
+      "variant": "wrong_invalid_value",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "-1\n10\n20\n30\n",
+        "actual": "0\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "prefix_sum",
+      "category": "bounds",
+      "variant": "reject_full_prefix",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 4,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "silent_wrong",
+        "expected": "60\n10\n20\n30\n",
+        "actual": "-1\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "prefix_sum",
+      "category": "bounds",
+      "variant": "negative_length_allowed",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "-1\n10\n20\n30\n",
+        "actual": "0\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "prefix_sum",
+      "category": "bounds",
+      "variant": "inclusive_loop",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "0\n10\n20\n30\n",
+        "actual": "10\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "prefix_sum",
+      "category": "bounds",
+      "variant": "skip_first",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "10\n10\n20\n30\n",
+        "actual": "0\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "prefix_sum",
+      "category": "bounds",
+      "variant": "wrong_initial",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "0\n10\n20\n30\n",
+        "actual": "1\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "prefix_sum",
+      "category": "bounds",
+      "variant": "wrong_accumulation",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "10\n10\n20\n30\n",
+        "actual": "-10\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "slice_sum",
+      "category": "bounds",
+      "variant": "reject_empty",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 6,
+      "first_failure": {
+        "witness": 5,
+        "outcome": "silent_wrong",
+        "expected": "0\n10\n20\n30\n",
+        "actual": "-1\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "slice_sum",
+      "category": "bounds",
+      "variant": "reject_full_slice",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 4,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "silent_wrong",
+        "expected": "60\n10\n20\n30\n",
+        "actual": "-1\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "slice_sum",
+      "category": "bounds",
+      "variant": "inclusive_end",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 6,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:14:21: error[N3002]: list index 3 out of bounds (length 3)\n14 |         total += xs[i]\n   |                     ^"
+      },
+      "dominant_failure": {
+        "witness": 5,
+        "outcome": "silent_wrong",
+        "expected": "0\n10\n20\n30\n",
+        "actual": "30\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "slice_sum",
+      "category": "bounds",
+      "variant": "ignore_start",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 4,
+        "outcome": "silent_wrong",
+        "expected": "50\n10\n20\n30\n",
+        "actual": "60\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "slice_sum",
+      "category": "bounds",
+      "variant": "negative_start",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 6,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:14:21: error[N3002]: list index -1 out of bounds (length 3)\n14 |         total += xs[i]\n   |                     ^"
+      }
+    },
+    {
+      "case": "slice_sum",
+      "category": "bounds",
+      "variant": "wrong_total",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 4,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "silent_wrong",
+        "expected": "60\n10\n20\n30\n",
+        "actual": "-60\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "safe_divide",
+      "category": "arithmetic",
+      "variant": "allow_zero",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 6,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:12: error[N0000]: division by zero\n12 |     ret (a / b)\n   |            ^"
+      }
+    },
+    {
+      "case": "safe_divide",
+      "category": "arithmetic",
+      "variant": "allow_negative_numerator",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 4,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "silent_wrong",
+        "expected": "-1\n",
+        "actual": "0\n"
+      }
+    },
+    {
+      "case": "safe_divide",
+      "category": "arithmetic",
+      "variant": "wrong_connective",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 4,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:12: error[N0000]: division by zero\n12 |     ret (a / b)\n   |            ^"
+      },
+      "dominant_failure": {
+        "witness": 3,
+        "outcome": "silent_wrong",
+        "expected": "-1\n",
+        "actual": "0\n"
+      }
+    },
+    {
+      "case": "safe_divide",
+      "category": "arithmetic",
+      "variant": "wrong_operator",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "4\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "safe_divide",
+      "category": "arithmetic",
+      "variant": "wrong_result_rounding",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "4\n",
+        "actual": "5\n"
+      }
+    },
+    {
+      "case": "safe_divide",
+      "category": "arithmetic",
+      "variant": "reject_zero_numerator",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "-1\n"
+      }
+    },
+    {
+      "case": "checked_add",
+      "category": "arithmetic",
+      "variant": "missing_overflow_guard",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 7,
+      "first_failure": {
+        "witness": 4,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:15:12: error[N0000]: integer overflow\n15 |     ret (a + b)\n   |            ^"
+      }
+    },
+    {
+      "case": "checked_add",
+      "category": "arithmetic",
+      "variant": "reject_maximum",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "9223372036854775807\n",
+        "actual": "-1\n"
+      }
+    },
+    {
+      "case": "checked_add",
+      "category": "arithmetic",
+      "variant": "wrong_overflow_formula",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "9223372036854775807\n",
+        "actual": "-1\n"
+      }
+    },
+    {
+      "case": "checked_add",
+      "category": "arithmetic",
+      "variant": "negative_a_allowed",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 6,
+      "first_failure": {
+        "witness": 5,
+        "outcome": "silent_wrong",
+        "expected": "-1\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "checked_add",
+      "category": "arithmetic",
+      "variant": "negative_b_allowed",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 7,
+      "first_failure": {
+        "witness": 6,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:34: error[N0000]: integer overflow\n12 |     if (a > (9223372036854775807 - b)) {\n   |                                  ^"
+      }
+    },
+    {
+      "case": "checked_add",
+      "category": "arithmetic",
+      "variant": "wrong_operator",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "9\n",
+        "actual": "-1\n"
+      }
+    },
+    {
+      "case": "checked_multiply",
+      "category": "arithmetic",
+      "variant": "no_zero_guard",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 7,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:15:34: error[N0000]: division by zero\n15 |     if (a > (9223372036854775807 / b)) {\n   |                                  ^"
+      }
+    },
+    {
+      "case": "checked_multiply",
+      "category": "arithmetic",
+      "variant": "no_overflow_guard",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 7,
+      "first_failure": {
+        "witness": 4,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:18:12: error[N0000]: integer overflow\n18 |     ret (a * b)\n   |            ^"
+      }
+    },
+    {
+      "case": "checked_multiply",
+      "category": "arithmetic",
+      "variant": "reject_maximum",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 4,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "silent_wrong",
+        "expected": "9223372036854775807\n",
+        "actual": "-1\n"
+      }
+    },
+    {
+      "case": "checked_multiply",
+      "category": "arithmetic",
+      "variant": "wrong_operator",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "7\n"
+      }
+    },
+    {
+      "case": "checked_multiply",
+      "category": "arithmetic",
+      "variant": "allow_negative_a",
+      "language": "nutria",
+      "good": false,
+      "outcome": "no_witness",
+      "checked_witnesses": 7
+    },
+    {
+      "case": "checked_multiply",
+      "category": "arithmetic",
+      "variant": "bad_zero_identity",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "checked_subtract",
+      "category": "arithmetic",
+      "variant": "reject_equal",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "-1\n"
+      }
+    },
+    {
+      "case": "checked_subtract",
+      "category": "arithmetic",
+      "variant": "allow_underflow",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 6,
+      "first_failure": {
+        "witness": 5,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:9:39: error[N0000]: integer overflow\n9 |     if ((a < 0) || (b < 0) || (b > (a + 1))) {\n  |                                       ^"
+      }
+    },
+    {
+      "case": "checked_subtract",
+      "category": "arithmetic",
+      "variant": "allow_negative_b",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 4,
+        "outcome": "silent_wrong",
+        "expected": "-1\n",
+        "actual": "3\n"
+      }
+    },
+    {
+      "case": "checked_subtract",
+      "category": "arithmetic",
+      "variant": "wrong_sign",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "2\n",
+        "actual": "-2\n"
+      }
+    },
+    {
+      "case": "checked_subtract",
+      "category": "arithmetic",
+      "variant": "wrong_operator",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "2\n",
+        "actual": "8\n"
+      }
+    },
+    {
+      "case": "checked_subtract",
+      "category": "arithmetic",
+      "variant": "wrong_invalid_value",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "-1\n",
+        "actual": "0\n"
+      }
+    },
+    {
+      "case": "clamp",
+      "category": "arithmetic",
+      "variant": "allow_invalid_upper",
+      "language": "nutria",
+      "good": false,
+      "outcome": "no_witness",
+      "checked_witnesses": 7
+    },
+    {
+      "case": "clamp",
+      "category": "arithmetic",
+      "variant": "wrong_lower",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "-1\n"
+      }
+    },
+    {
+      "case": "clamp",
+      "category": "arithmetic",
+      "variant": "miss_upper_neighbor",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 6,
+      "first_failure": {
+        "witness": 5,
+        "outcome": "silent_wrong",
+        "expected": "10\n",
+        "actual": "11\n"
+      }
+    },
+    {
+      "case": "clamp",
+      "category": "arithmetic",
+      "variant": "wrong_upper",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 6,
+      "first_failure": {
+        "witness": 5,
+        "outcome": "silent_wrong",
+        "expected": "10\n",
+        "actual": "9\n"
+      }
+    },
+    {
+      "case": "clamp",
+      "category": "arithmetic",
+      "variant": "wrong_identity",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "clamp",
+      "category": "arithmetic",
+      "variant": "reject_zero_limit",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 7,
+      "first_failure": {
+        "witness": 6,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "-1\n"
+      }
+    },
+    {
+      "case": "job_transition",
+      "category": "domain",
+      "variant": "start_goes_done",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "1\n",
+        "actual": "2\n"
+      }
+    },
+    {
+      "case": "job_transition",
+      "category": "domain",
+      "variant": "finish_goes_failed",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "2\n",
+        "actual": "3\n"
+      }
+    },
+    {
+      "case": "job_transition",
+      "category": "domain",
+      "variant": "fail_goes_done",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "3\n",
+        "actual": "2\n"
+      }
+    },
+    {
+      "case": "job_transition",
+      "category": "domain",
+      "variant": "retry_skips_queue",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 4,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "job_transition",
+      "category": "domain",
+      "variant": "permit_invalid_transition",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 4,
+        "outcome": "silent_wrong",
+        "expected": "-1\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "job_transition",
+      "category": "domain",
+      "variant": "invalid_preserves_state",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 4,
+        "outcome": "silent_wrong",
+        "expected": "-1\n",
+        "actual": "2\n"
+      }
+    },
+    {
+      "case": "retry",
+      "category": "domain",
+      "variant": "extra_retry",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 4,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "retry",
+      "category": "domain",
+      "variant": "premature_stop",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 4,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "silent_wrong",
+        "expected": "1\n",
+        "actual": "0\n"
+      }
+    },
+    {
+      "case": "retry",
+      "category": "domain",
+      "variant": "negative_attempt",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "retry",
+      "category": "domain",
+      "variant": "invalid_granted",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "retry",
+      "category": "domain",
+      "variant": "valid_denied",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "1\n",
+        "actual": "0\n"
+      }
+    },
+    {
+      "case": "retry",
+      "category": "domain",
+      "variant": "inverse_boundary",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "1\n",
+        "actual": "0\n"
+      }
+    },
+    {
+      "case": "permission",
+      "category": "domain",
+      "variant": "admin_unrestricted",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "permission",
+      "category": "domain",
+      "variant": "reader_can_write",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 4,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "permission",
+      "category": "domain",
+      "variant": "role_or_action",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 4,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "permission",
+      "category": "domain",
+      "variant": "admin_read_denied",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "1\n",
+        "actual": "0\n"
+      }
+    },
+    {
+      "case": "permission",
+      "category": "domain",
+      "variant": "wrong_admin_role",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 7,
+      "first_failure": {
+        "witness": 6,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "permission",
+      "category": "domain",
+      "variant": "default_allow",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "calendar_day",
+      "category": "domain",
+      "variant": "zero_month",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "calendar_day",
+      "category": "domain",
+      "variant": "month_thirteen",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "calendar_day",
+      "category": "domain",
+      "variant": "zero_day",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "calendar_day",
+      "category": "domain",
+      "variant": "leap_day",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 6,
+      "first_failure": {
+        "witness": 5,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "calendar_day",
+      "category": "domain",
+      "variant": "april_long",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 7,
+      "first_failure": {
+        "witness": 6,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "calendar_day",
+      "category": "domain",
+      "variant": "reject_last_day",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 4,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "silent_wrong",
+        "expected": "1\n",
+        "actual": "0\n"
+      }
+    },
+    {
+      "case": "discount",
+      "category": "domain",
+      "variant": "reject_full_discount",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 4,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "-1\n"
+      }
+    },
+    {
+      "case": "discount",
+      "category": "domain",
+      "variant": "allow_excess_discount",
+      "language": "nutria",
+      "good": false,
+      "outcome": "no_witness",
+      "checked_witnesses": 9
+    },
+    {
+      "case": "discount",
+      "category": "domain",
+      "variant": "reject_zero_price",
+      "language": "nutria",
+      "good": false,
+      "outcome": "no_witness",
+      "checked_witnesses": 9
+    },
+    {
+      "case": "discount",
+      "category": "domain",
+      "variant": "allow_negative_discount",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 6,
+      "first_failure": {
+        "witness": 5,
+        "outcome": "silent_wrong",
+        "expected": "-1\n",
+        "actual": "101\n"
+      }
+    },
+    {
+      "case": "discount",
+      "category": "domain",
+      "variant": "discount_not_final",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "75\n",
+        "actual": "25\n"
+      }
+    },
+    {
+      "case": "discount",
+      "category": "domain",
+      "variant": "round_up",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "75\n",
+        "actual": "76\n"
+      }
+    },
+    {
+      "case": "sign",
+      "category": "control",
+      "variant": "missing_final_return",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:16:1: error[N3028]: Work: return contract expects Int, no value returned\n16 | }\n   | ^"
+      }
+    },
+    {
+      "case": "sign",
+      "category": "control",
+      "variant": "missing_negative_return",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "-1\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "sign",
+      "category": "control",
+      "variant": "missing_zero_return",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "sign",
+      "category": "control",
+      "variant": "wrong_zero",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "sign",
+      "category": "control",
+      "variant": "wrong_boundary",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "-1\n"
+      }
+    },
+    {
+      "case": "sign",
+      "category": "control",
+      "variant": "wrong_negative",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "-1\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "maximum",
+      "category": "control",
+      "variant": "missing_final_return",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 4,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:13:1: error[N3028]: Work: return contract expects Int, no value returned\n13 | }\n   | ^"
+      }
+    },
+    {
+      "case": "maximum",
+      "category": "control",
+      "variant": "missing_first_return",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "8\n",
+        "actual": "3\n"
+      }
+    },
+    {
+      "case": "maximum",
+      "category": "control",
+      "variant": "minimum",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "8\n",
+        "actual": "3\n"
+      }
+    },
+    {
+      "case": "maximum",
+      "category": "control",
+      "variant": "wrong_first",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "8\n",
+        "actual": "3\n"
+      }
+    },
+    {
+      "case": "maximum",
+      "category": "control",
+      "variant": "wrong_final",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "8\n",
+        "actual": "3\n"
+      }
+    },
+    {
+      "case": "maximum",
+      "category": "control",
+      "variant": "increment_result",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "8\n",
+        "actual": "9\n"
+      }
+    },
+    {
+      "case": "find_first",
+      "category": "control",
+      "variant": "missing_fallback",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:15:1: error[N3028]: Work: return contract expects Int, no value returned\n15 | }\n   | ^"
+      }
+    },
+    {
+      "case": "find_first",
+      "category": "control",
+      "variant": "skip_first",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "0\n10\n20\n30\n",
+        "actual": "-1\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "find_first",
+      "category": "control",
+      "variant": "inclusive_loop",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:10:16: error[N3002]: list index 3 out of bounds (length 3)\n10 |         if (xs[i] == a) {\n   |                ^"
+      }
+    },
+    {
+      "case": "find_first",
+      "category": "control",
+      "variant": "invert_match",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "0\n10\n20\n30\n",
+        "actual": "1\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "find_first",
+      "category": "control",
+      "variant": "one_based",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "0\n10\n20\n30\n",
+        "actual": "1\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "find_first",
+      "category": "control",
+      "variant": "wrong_fallback",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "-1\n10\n20\n30\n",
+        "actual": "0\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "countdown",
+      "category": "control",
+      "variant": "no_progress",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_budget",
+      "checked_witnesses": 6,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "runtime_budget",
+        "diagnostic": "main.nutria:16:14: error[N0000]: execution step limit exceeded (configured limit: 1000000)\n16 |         i -= 0\n   |              ^"
+      }
+    },
+    {
+      "case": "countdown",
+      "category": "control",
+      "variant": "extra_iteration",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "countdown",
+      "category": "control",
+      "variant": "skip_iteration",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "4\n",
+        "actual": "2\n"
+      }
+    },
+    {
+      "case": "countdown",
+      "category": "control",
+      "variant": "wrong_count",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "1\n",
+        "actual": "2\n"
+      }
+    },
+    {
+      "case": "countdown",
+      "category": "control",
+      "variant": "missing_result",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 6,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:19:1: error[N3028]: Work: return contract expects Int, no value returned\n19 | }\n   | ^"
+      }
+    },
+    {
+      "case": "countdown",
+      "category": "control",
+      "variant": "reject_upper_bound",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 4,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "silent_wrong",
+        "expected": "16\n",
+        "actual": "-1\n"
+      }
+    },
+    {
+      "case": "binary_class",
+      "category": "control",
+      "variant": "missing_final",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:16:1: error[N3028]: Work: return contract expects Int, no value returned\n16 | }\n   | ^"
+      }
+    },
+    {
+      "case": "binary_class",
+      "category": "control",
+      "variant": "missing_lower",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "binary_class",
+      "category": "control",
+      "variant": "wrong_equality",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 4,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "silent_wrong",
+        "expected": "1\n",
+        "actual": "0\n"
+      }
+    },
+    {
+      "case": "binary_class",
+      "category": "control",
+      "variant": "invert_test",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "binary_class",
+      "category": "control",
+      "variant": "wrong_invalid",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "-1\n",
+        "actual": "0\n"
+      }
+    },
+    {
+      "case": "binary_class",
+      "category": "control",
+      "variant": "bad_lower_class",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "silent_wrong",
+        "expected": "0\n",
+        "actual": "1\n"
+      }
+    },
+    {
+      "case": "readonly_first",
+      "category": "mutation",
+      "variant": "write_first",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "10\n10\n20\n30\n",
+        "actual": "9\n9\n20\n30\n"
+      }
+    },
+    {
+      "case": "readonly_first",
+      "category": "mutation",
+      "variant": "write_last",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "10\n10\n20\n30\n",
+        "actual": "10\n10\n20\n9\n"
+      }
+    },
+    {
+      "case": "readonly_first",
+      "category": "mutation",
+      "variant": "increment_first",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "10\n10\n20\n30\n",
+        "actual": "11\n11\n20\n30\n"
+      }
+    },
+    {
+      "case": "readonly_first",
+      "category": "mutation",
+      "variant": "alias_write",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "10\n10\n20\n30\n",
+        "actual": "9\n9\n20\n30\n"
+      }
+    },
+    {
+      "case": "readonly_first",
+      "category": "mutation",
+      "variant": "return_wrong_element",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "10\n10\n20\n30\n",
+        "actual": "30\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "readonly_first",
+      "category": "mutation",
+      "variant": "missing_empty_guard",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:12: error[N3002]: list index 0 out of bounds (length 0)\n12 |     ret xs[0]\n   |            ^"
+      }
+    },
+    {
+      "case": "readonly_total",
+      "category": "mutation",
+      "variant": "mutate_after_read",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "60\n10\n20\n30\n",
+        "actual": "60\n11\n21\n31\n"
+      }
+    },
+    {
+      "case": "readonly_total",
+      "category": "mutation",
+      "variant": "mutate_before_read",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "60\n10\n20\n30\n",
+        "actual": "63\n11\n21\n31\n"
+      }
+    },
+    {
+      "case": "readonly_total",
+      "category": "mutation",
+      "variant": "overwrite_input",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "60\n10\n20\n30\n",
+        "actual": "60\n9\n9\n9\n"
+      }
+    },
+    {
+      "case": "readonly_total",
+      "category": "mutation",
+      "variant": "skip_first",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "60\n10\n20\n30\n",
+        "actual": "50\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "readonly_total",
+      "category": "mutation",
+      "variant": "wrong_initial",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "60\n10\n20\n30\n",
+        "actual": "61\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "readonly_total",
+      "category": "mutation",
+      "variant": "wrong_operator",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "60\n10\n20\n30\n",
+        "actual": "-60\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "readonly_max",
+      "category": "mutation",
+      "variant": "overwrite_first",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "30\n10\n20\n30\n",
+        "actual": "30\n30\n20\n30\n"
+      }
+    },
+    {
+      "case": "readonly_max",
+      "category": "mutation",
+      "variant": "overwrite_last",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "3\n3\n1\n2\n",
+        "actual": "3\n3\n1\n3\n"
+      }
+    },
+    {
+      "case": "readonly_max",
+      "category": "mutation",
+      "variant": "alias_mutation",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "30\n10\n20\n30\n",
+        "actual": "30\n11\n20\n30\n"
+      }
+    },
+    {
+      "case": "readonly_max",
+      "category": "mutation",
+      "variant": "use_minimum",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "30\n10\n20\n30\n",
+        "actual": "10\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "readonly_max",
+      "category": "mutation",
+      "variant": "wrong_initial",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 2,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "silent_wrong",
+        "expected": "3\n3\n1\n2\n",
+        "actual": "2\n3\n1\n2\n"
+      }
+    },
+    {
+      "case": "readonly_max",
+      "category": "mutation",
+      "variant": "skip_last",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "30\n10\n20\n30\n",
+        "actual": "20\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "readonly_count",
+      "category": "mutation",
+      "variant": "overwrite_matched",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "2\n2\n3\n2\n",
+        "actual": "2\n3\n3\n3\n"
+      }
+    },
+    {
+      "case": "readonly_count",
+      "category": "mutation",
+      "variant": "overwrite_every",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "2\n2\n3\n2\n",
+        "actual": "3\n2\n2\n2\n"
+      }
+    },
+    {
+      "case": "readonly_count",
+      "category": "mutation",
+      "variant": "invert_predicate",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "2\n2\n3\n2\n",
+        "actual": "1\n2\n3\n2\n"
+      }
+    },
+    {
+      "case": "readonly_count",
+      "category": "mutation",
+      "variant": "skip_first",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "2\n2\n3\n2\n",
+        "actual": "1\n2\n3\n2\n"
+      }
+    },
+    {
+      "case": "readonly_count",
+      "category": "mutation",
+      "variant": "double_count",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "2\n2\n3\n2\n",
+        "actual": "4\n2\n3\n2\n"
+      }
+    },
+    {
+      "case": "readonly_count",
+      "category": "mutation",
+      "variant": "wrong_initial",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "2\n2\n3\n2\n",
+        "actual": "3\n2\n3\n2\n"
+      }
+    },
+    {
+      "case": "replace_at",
+      "category": "mutation",
+      "variant": "skip_update",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "10\n5\n20\n30\n",
+        "actual": "10\n10\n20\n30\n"
+      }
+    },
+    {
+      "case": "replace_at",
+      "category": "mutation",
+      "variant": "update_wrong_slot",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "10\n5\n20\n30\n",
+        "actual": "10\n10\n5\n30\n"
+      }
+    },
+    {
+      "case": "replace_at",
+      "category": "mutation",
+      "variant": "wrong_new_value",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "10\n5\n20\n30\n",
+        "actual": "10\n0\n20\n30\n"
+      }
+    },
+    {
+      "case": "replace_at",
+      "category": "mutation",
+      "variant": "return_new",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "10\n5\n20\n30\n",
+        "actual": "5\n5\n20\n30\n"
+      }
+    },
+    {
+      "case": "replace_at",
+      "category": "mutation",
+      "variant": "allow_negative_index",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 2,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:20: error[N3002]: list index -1 out of bounds (length 3)\n12 |     let prior = xs[a]\n   |                    ^"
+      }
+    },
+    {
+      "case": "replace_at",
+      "category": "mutation",
+      "variant": "allow_length_index",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 5,
+      "first_failure": {
+        "witness": 3,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:20: error[N3002]: list index 3 out of bounds (length 3)\n12 |     let prior = xs[a]\n   |                    ^"
+      }
+    },
+    {
+      "case": "return_identity",
+      "category": "contracts",
+      "variant": "return_boolean",
+      "language": "nutria",
+      "good": false,
+      "outcome": "static_reject",
+      "diagnostic": "main.nutria:9:5: error[N3028]: Work: return contract expects Int, got Bool\n9 |     ret true\n  |     ^^^"
+    },
+    {
+      "case": "return_identity",
+      "category": "contracts",
+      "variant": "return_string",
+      "language": "nutria",
+      "good": false,
+      "outcome": "static_reject",
+      "diagnostic": "main.nutria:9:5: error[N3028]: Work: return contract expects Int, got String\n9 |     ret \"7\"\n  |     ^^^"
+    },
+    {
+      "case": "return_identity",
+      "category": "contracts",
+      "variant": "return_null",
+      "language": "nutria",
+      "good": false,
+      "outcome": "static_reject",
+      "diagnostic": "main.nutria:9:5: error[N3028]: Work: return contract expects Int, got null\n9 |     ret null\n  |     ^^^"
+    },
+    {
+      "case": "return_identity",
+      "category": "contracts",
+      "variant": "return_float",
+      "language": "nutria",
+      "good": false,
+      "outcome": "static_reject",
+      "diagnostic": "main.nutria:9:5: error[N3028]: Work: return contract expects Int, got Float\n9 |     ret 1.5\n  |     ^^^"
+    },
+    {
+      "case": "return_identity",
+      "category": "contracts",
+      "variant": "invalid_operation",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:9:12: error[N3027]: + is not defined for integer and string\n9 |     ret (a + \"x\")\n  |            ^"
+      }
+    },
+    {
+      "case": "return_identity",
+      "category": "contracts",
+      "variant": "missing_return",
+      "language": "nutria",
+      "good": false,
+      "outcome": "static_reject",
+      "diagnostic": "main.nutria:10:1: error[N3028]: Work: return contract expects Int, no value returned\n10 | }\n   | ^"
+    },
+    {
+      "case": "add_two",
+      "category": "contracts",
+      "variant": "missing_argument",
+      "language": "nutria",
+      "good": false,
+      "outcome": "static_reject",
+      "diagnostic": "main.nutria:9:15: error[N3025]: Helper expects 2 arguments, got 1\n9 |     ret Helper(a)\n  |               ^"
+    },
+    {
+      "case": "add_two",
+      "category": "contracts",
+      "variant": "extra_argument",
+      "language": "nutria",
+      "good": false,
+      "outcome": "static_reject",
+      "diagnostic": "main.nutria:9:15: error[N3025]: Helper expects 2 arguments, got 3\n9 |     ret Helper(a, b, 1)\n  |               ^"
+    },
+    {
+      "case": "add_two",
+      "category": "contracts",
+      "variant": "string_argument",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:9:19: error[N3001]: Helper: parameter b expects Int, got String\n9 |     ret Helper(a, \"3\")\n  |                   ^^^"
+      }
+    },
+    {
+      "case": "add_two",
+      "category": "contracts",
+      "variant": "boolean_argument",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:9:19: error[N3001]: Helper: parameter b expects Int, got Bool\n9 |     ret Helper(a, true)\n  |                   ^^^^"
+      }
+    },
+    {
+      "case": "add_two",
+      "category": "contracts",
+      "variant": "float_argument",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:9:19: error[N3001]: Helper: parameter b expects Int, got Float\n9 |     ret Helper(a, 1.5)\n  |                   ^^^"
+      }
+    },
+    {
+      "case": "add_two",
+      "category": "contracts",
+      "variant": "duplicate_argument",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "5\n",
+        "actual": "4\n"
+      }
+    },
+    {
+      "case": "numeric_literal",
+      "category": "contracts",
+      "variant": "bad_literal_operands",
+      "language": "nutria",
+      "good": false,
+      "outcome": "static_reject",
+      "diagnostic": "main.nutria:9:12: error[N3027]: + is not defined for integer and string\n9 |     ret (1 + \"x\")\n  |            ^"
+    },
+    {
+      "case": "numeric_literal",
+      "category": "contracts",
+      "variant": "bad_runtime_operands",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:9:12: error[N3027]: + is not defined for integer and string\n9 |     ret (a + \"x\")\n  |            ^"
+      }
+    },
+    {
+      "case": "numeric_literal",
+      "category": "contracts",
+      "variant": "float_operand",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:9:12: error[N3027]: + is not defined for integer and float\n9 |     ret (a + 0.5)\n  |            ^"
+      }
+    },
+    {
+      "case": "numeric_literal",
+      "category": "contracts",
+      "variant": "boolean_operand",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:9:12: error[N3027]: + is not defined for integer and boolean\n9 |     ret (a + false)\n  |            ^"
+      }
+    },
+    {
+      "case": "numeric_literal",
+      "category": "contracts",
+      "variant": "wrong_operator",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "1\n",
+        "actual": "-1\n"
+      }
+    },
+    {
+      "case": "numeric_literal",
+      "category": "contracts",
+      "variant": "wrong_constant",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "1\n",
+        "actual": "2\n"
+      }
+    },
+    {
+      "case": "typed_branch",
+      "category": "contracts",
+      "variant": "bool_branch_return",
+      "language": "nutria",
+      "good": false,
+      "outcome": "static_reject",
+      "diagnostic": "main.nutria:10:9: error[N3028]: Work: return contract expects Int, got Bool\n10 |         ret true\n   |         ^^^"
+    },
+    {
+      "case": "typed_branch",
+      "category": "contracts",
+      "variant": "string_branch_return",
+      "language": "nutria",
+      "good": false,
+      "outcome": "static_reject",
+      "diagnostic": "main.nutria:10:9: error[N3028]: Work: return contract expects Int, got String\n10 |         ret \"99\"\n   |         ^^^"
+    },
+    {
+      "case": "typed_branch",
+      "category": "contracts",
+      "variant": "bad_condition",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:9:8: error[N3031]: expected boolean, got integer\n9 |     if a {\n  |        ^"
+      }
+    },
+    {
+      "case": "typed_branch",
+      "category": "contracts",
+      "variant": "missing_branch_return",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "99\n",
+        "actual": "-3\n"
+      }
+    },
+    {
+      "case": "typed_branch",
+      "category": "contracts",
+      "variant": "float_default",
+      "language": "nutria",
+      "good": false,
+      "outcome": "static_reject",
+      "diagnostic": "main.nutria:12:5: error[N3028]: Work: return contract expects Int, got Float\n12 |     ret 1.5\n   |     ^^^"
+    },
+    {
+      "case": "typed_branch",
+      "category": "contracts",
+      "variant": "wrong_sentinel",
+      "language": "nutria",
+      "good": false,
+      "outcome": "silent_wrong",
+      "checked_witnesses": 1,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "silent_wrong",
+        "expected": "99\n",
+        "actual": "0\n"
+      }
+    },
+    {
+      "case": "typed_list_element",
+      "category": "contracts",
+      "variant": "string_index",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:11: error[N0000]: list index must be an integer\n12 |     ret xs[\"0\"]\n   |           ^"
+      }
+    },
+    {
+      "case": "typed_list_element",
+      "category": "contracts",
+      "variant": "float_index",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:11: error[N0000]: list index must be an integer\n12 |     ret xs[0.5]\n   |           ^"
+      }
+    },
+    {
+      "case": "typed_list_element",
+      "category": "contracts",
+      "variant": "out_of_range_literal",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 1,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:12: error[N3002]: list index 99 out of bounds (length 2)\n12 |     ret xs[99]\n   |            ^^"
+      }
+    },
+    {
+      "case": "typed_list_element",
+      "category": "contracts",
+      "variant": "empty_wrong_type",
+      "language": "nutria",
+      "good": false,
+      "outcome": "static_reject",
+      "diagnostic": "main.nutria:10:9: error[N3028]: Work: return contract expects Int, got Bool\n10 |         ret false\n   |         ^^^"
+    },
+    {
+      "case": "typed_list_element",
+      "category": "contracts",
+      "variant": "return_collection",
+      "language": "nutria",
+      "good": false,
+      "outcome": "static_reject",
+      "diagnostic": "main.nutria:12:5: error[N3028]: Work: return contract expects Int, got List\n12 |     ret xs\n   |     ^^^"
+    },
+    {
+      "case": "typed_list_element",
+      "category": "contracts",
+      "variant": "wrong_guard",
+      "language": "nutria",
+      "good": false,
+      "outcome": "runtime_contained",
+      "checked_witnesses": 3,
+      "first_failure": {
+        "witness": 0,
+        "outcome": "runtime_contained",
+        "diagnostic": "main.nutria:12:12: error[N3002]: list index 0 out of bounds (length 0)\n12 |     ret xs[0]\n   |            ^"
+      }
+    }
+  ],
+  "median_check_ms": {
+    "nutria": 6.165
+  },
+  "summary": {
+    "admitted_mutants": 163,
+    "attempted_mutants": 180,
+    "unconfirmed_mutants": [
+      "add_two/extra_argument",
+      "add_two/missing_argument",
+      "checked_multiply/allow_negative_a",
+      "clamp/allow_invalid_upper",
+      "discount/allow_excess_discount",
+      "discount/reject_zero_price",
+      "numeric_literal/bad_literal_operands",
+      "return_identity/missing_return",
+      "return_identity/return_boolean",
+      "return_identity/return_float",
+      "return_identity/return_null",
+      "return_identity/return_string",
+      "typed_branch/bool_branch_return",
+      "typed_branch/float_default",
+      "typed_branch/string_branch_return",
+      "typed_list_element/empty_wrong_type",
+      "typed_list_element/return_collection"
+    ],
+    "tool_error_mutants": [],
+    "by_category": {
+      "all": {
+        "nutria": {
+          "admitted": 163,
+          "controls": 30,
+          "good_static_rejections": 0,
+          "good_failures": 0,
+          "static_reject": 0,
+          "static_hygiene": 0,
+          "runtime_contained": 37,
+          "runtime_budget": 1,
+          "timeout": 0,
+          "silent_wrong": 125,
+          "no_witness": 0
+        }
+      },
+      "bounds": {
+        "nutria": {
+          "admitted": 30,
+          "controls": 5,
+          "good_static_rejections": 0,
+          "good_failures": 0,
+          "static_reject": 0,
+          "static_hygiene": 0,
+          "runtime_contained": 10,
+          "runtime_budget": 0,
+          "timeout": 0,
+          "silent_wrong": 20,
+          "no_witness": 0
+        }
+      },
+      "arithmetic": {
+        "nutria": {
+          "admitted": 28,
+          "controls": 5,
+          "good_static_rejections": 0,
+          "good_failures": 0,
+          "static_reject": 0,
+          "static_hygiene": 0,
+          "runtime_contained": 6,
+          "runtime_budget": 0,
+          "timeout": 0,
+          "silent_wrong": 22,
+          "no_witness": 0
+        }
+      },
+      "domain": {
+        "nutria": {
+          "admitted": 28,
+          "controls": 5,
+          "good_static_rejections": 0,
+          "good_failures": 0,
+          "static_reject": 0,
+          "static_hygiene": 0,
+          "runtime_contained": 0,
+          "runtime_budget": 0,
+          "timeout": 0,
+          "silent_wrong": 28,
+          "no_witness": 0
+        }
+      },
+      "control": {
+        "nutria": {
+          "admitted": 30,
+          "controls": 5,
+          "good_static_rejections": 0,
+          "good_failures": 0,
+          "static_reject": 0,
+          "static_hygiene": 0,
+          "runtime_contained": 6,
+          "runtime_budget": 1,
+          "timeout": 0,
+          "silent_wrong": 23,
+          "no_witness": 0
+        }
+      },
+      "mutation": {
+        "nutria": {
+          "admitted": 30,
+          "controls": 5,
+          "good_static_rejections": 0,
+          "good_failures": 0,
+          "static_reject": 0,
+          "static_hygiene": 0,
+          "runtime_contained": 3,
+          "runtime_budget": 0,
+          "timeout": 0,
+          "silent_wrong": 27,
+          "no_witness": 0
+        }
+      },
+      "contracts": {
+        "nutria": {
+          "admitted": 17,
+          "controls": 5,
+          "good_static_rejections": 0,
+          "good_failures": 0,
+          "static_reject": 0,
+          "static_hygiene": 0,
+          "runtime_contained": 12,
+          "runtime_budget": 0,
+          "timeout": 0,
+          "silent_wrong": 5,
+          "no_witness": 0
+        }
+      }
+    }
+  }
+}

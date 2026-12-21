@@ -80,7 +80,7 @@ func TestEnumDiagnostics(t *testing.T) {
 		{"param contract", "fun verify(e: Event) {}\nfun Main() { verify(\"start\") }", token.ContractMismatch, "expects Event, got String", true},
 		{"field contract", "rec Job { event: Event }\nfun Main() { Println(Job { event: Phase.Start }) }", token.ContractMismatch, "expects Event, got main.Phase", true},
 		{"return contract", "fun Bad() Event { ret Phase.Start }\nfun Main() { Println(Bad()) }", token.ReturnContractMismatch, "expects Event, got main.Phase", true},
-		{"missing return", "fun Bad() Event {}\nfun Main() { Println(Bad()) }", token.ReturnContractMismatch, "no value returned", false},
+		{"missing return", "fun Bad() Event {}\nfun Main() { Println(Bad()) }", token.ReturnContractMismatch, "no value returned", true},
 		{"cross equality", "fun Main() { Println(Event.Start == Phase.Start) }", token.InvalidEnum, "different enum types", false},
 		{"cross inequality", "fun Main() { Println(Phase.Start != Event.Start) }", token.InvalidEnum, "different enum types", false},
 		{"tuple mismatch", "fun Main() { Println((Event.Start, 1) == (Phase.Start, 1)) }", "", "tuple[0] does not support", false},
