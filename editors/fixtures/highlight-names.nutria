@@ -1,0 +1,24 @@
+pkg main
+
+import io/text as txt
+import (
+    collections/list
+    "enc/json" as j,
+    strconv; core/test
+)
+
+rec Counter { value: Int }
+Counter::Add(self, n: Int) Int { ret self.value + n }
+
+fun double(n: Int) Int {
+    ret n * 2
+}
+
+fun Main() {
+    let counter = Counter { value: 2 }
+    let n = double(counter.Add(2))
+    let quotient = n / 2
+    Println(quotient)
+    // double(1) and io/text are comment text.
+    Println("double(1) io/text")
+}

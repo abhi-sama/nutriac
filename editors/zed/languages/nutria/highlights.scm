@@ -1,3 +1,8 @@
+(function_head name: (identifier) @function)
+(method_head receiver: (identifier) @type name: (identifier) @function.method)
+(call name: (identifier) @function)
+(import_path) @string
+(import_entry alias: (identifier) @namespace)
 (keyword) @keyword
 (case_keyword) @keyword
 ((type_declaration
@@ -19,5 +24,3 @@
 
 ((identifier) @type.builtin
   (#any-of? @type.builtin "Int" "Float" "Bool" "String" "List" "Dict" "Set" "Tuple" "Result"))
-((identifier) @function
-  (#any-of? @function "Main" "Print" "Println" "Len"))
