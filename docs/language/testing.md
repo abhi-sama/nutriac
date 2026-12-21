@@ -80,11 +80,31 @@ Ranges take signed decimal Int literals with an implicit unit step. Like
 upper bound and only counts up. Empty ranges and ranges over 256 cases are
 rejected (`N2011`), never sampled. `--seed` only affects seeded properties.
 
-A property counts as one test. It fails with `N5003` if no input reaches
-`test.Equal` or `test.ExpectError`, including through a helper or an import
-alias. Returning early for individual inputs is allowed: reports count inputs
-that reached an assertion, not assertion calls. A replay of a skipped input
-is not a pass or a counterexample. Ordinary tests are unchanged.
+Finite domains also include named enums (local or exported through an import)
+and `Bool` (false, then true). Combine domains by declaring multiple parameters:
+
+```nutria
+enum Phase { Idle, Running }
+enum Event { Start, Stop }
+
+test "all transitions"(phase := Phase, event := Event, enabled := Bool) {
+    let next = Transition(phase, event, enabled)
+    test.Equal(next == Phase.Idle || next == Phase.Running, true)
+}
+```
+
+This example assumes a `Transition` function returning `Phase`. It tests
+2 × 2 × 2 = 8 combinations. Enum variants follow declaration order. Integer
+ranges, Bool, and enums can be mixed, but seeded and exhaustive parameters
+cannot. The rightmost parameter advances fastest. The checker calculates the
+product cardinality without evaluating user code; the total must be 1–256.
+The runner generates combinations lazily, without storing the entire product.
+
+A property counts as one test. Every exhaustive input must reach `test.Equal`
+or `test.ExpectError`, including through a helper or an import alias, or the
+first unexercised case fails with `N5003`. For seeded properties, skipping some
+inputs is allowed but skipping all inputs fails. Reports count input cases,
+not assertion calls. Ordinary tests are unchanged.
 
 The runner stops a property at the first
 failing input, reports the original diagnostic, and prints a replay command.
@@ -94,19 +114,30 @@ Replaying runs just that input, without requiring the original seed:
 nutria test --match "absolute value is exact unless it overflows" --replay=-9223372036854775808 examples/numeric_bounds/main.nutria
 ```
 
-An exhaustive replay must be inside the declared range. A seeded assertion
+Replay uses actual values, not combination indices. For example:
+
+```sh
+nutria test --match "all transitions" --replay=Phase.Running,Event.Stop,true main.nutria
+````
+
+Pass one comma-separated value per declared parameter, using the exact qualified
+variant spelling (including the import alias for an imported enum). Integer
+replay keeps its decimal spelling; booleans use `false` or `true`. Invalid or
+out-of-domain values are rejected before any execution. Reordering an enum's
+variants does not change what a replay runs. A seeded assertion
 mismatch can additionally report a smaller input. The runner makes up to
 64 isolated attempts toward zero, accepting only the same kind of mismatch
 at the same assertion. It does not guarantee a global minimum. The original
 diagnostic, input, seed, and replay command remain available. Exact replays,
 exhaustive runs, and other runtime errors are not shrunk.
 
-In JSON, `property.input`, `property.seed` (seeded only), and optional
-`property.shrunkInput` are exact decimal strings. An exhaustive failure or
+In JSON, `property.input` is the exact replay string; single-integer inputs
+remain decimal strings. `property.seed` (seeded only) and optional
+`property.shrunkInput` remain exact decimal strings. An exhaustive failure or
 exact replay has `property.mode` of `"exhaustive"` or `"replay"` with no
 `seed`. The `coverage` object reports `mode`, `attempts`, and `exercised`
-without counting shrink probes. A setup or no-assertion failure has no
-counterexample. Ordinary test records are unchanged.
+without counting shrink probes. Setup failures and seeded properties that never reach any assertion have no
+counterexample. Exhaustive no-assertion failures identify the exact unexercised input. Ordinary test records are unchanged.
 
 ## Declared fixtures and fatal diagnostics
 

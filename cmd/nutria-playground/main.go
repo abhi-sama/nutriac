@@ -134,20 +134,18 @@ func testExample() map[string]any {
 			paths = append(paths, "/lesson/"+local)
 		}
 		install := js.Global().Get("installIsolatedTestFiles")
-		run := func(input *int64) (compiler.TestObservation, error) {
+		run := func(input []compiler.PropertyValue) (compiler.TestObservation, error) {
 			if message := install.Invoke(paths).String(); message != "" {
 				return compiler.TestObservation{}, errors.New(message)
 			}
-			return compiler.ObserveTestInput(entry, name, io.Discard, input, responses[name])
+			return compiler.ObservePropertyInput(entry, name, io.Discard, input, responses[name])
 		}
 		status, message := "pass", ""
 		row := map[string]any{"name": name}
 		if spec, ok := plan.PropertySpecs[name]; ok {
 			var failure *compiler.PropertyFailure
 			var counts compiler.PropertyCoverage
-			counts, failure, err = compiler.CheckProperty(spec, compiler.DefaultPropertySeed, nil, func(input int64) (compiler.TestObservation, error) {
-				return run(&input)
-			})
+			counts, failure, err = compiler.CheckPropertyValues(spec, compiler.DefaultPropertySeed, nil, run)
 			if counts.Attempts != 0 {
 				row["coverage"] = map[string]any{"mode": counts.Mode, "attempts": counts.Attempts, "exercised": counts.Exercised}
 			}

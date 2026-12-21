@@ -115,8 +115,8 @@ func TestPropertyDomains(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		d := p.Tests[0].Domain
-		if d == nil || d.First != tt.first || d.Last != tt.last {
+		d := p.Tests[0].Domains[0]
+		if d.First != tt.first || d.Last != tt.last {
 			t.Fatalf("parsed %s as %+v", tt.input, d)
 		}
 	}

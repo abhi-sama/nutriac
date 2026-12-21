@@ -38,7 +38,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N2008 | The entry function `Main` declares a return contract or tries to return a value |
 | N2009 | A record literal omits a required field or repeats a field |
 | N2010 | Invalid CLI capabilities file or incompatible capability options |
-| N2011 | Invalid or oversized exhaustive property range |
+| N2011 | Invalid or oversized exhaustive property domain or product |
 | N3001 | Argument contract mismatch |
 | N3002 | Index out of bounds |
 | N3008 | Invalid random-number call or system entropy unavailable |
@@ -59,7 +59,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N3033 | The current run does not grant wall-clock access |
 | N4001 | Program reported failure with `cli.Fail` |
 | N5002 | An HTTP call has no fixture for that exact URL in the current test |
-| N5003 | No property input reached a test assertion |
+| N5003 | Required property input did not reach a test assertion |
 | N0000 | Other error without a dedicated code yet |
 
 A direct contract mismatch marks the argument expression. An index error

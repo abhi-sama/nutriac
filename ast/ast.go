@@ -11,15 +11,17 @@ type Program struct {
 	Tests     []Test
 }
 type Test struct {
-	Name   token.Token
-	Input  *token.Token // one Int for parameterized tests
-	Domain *TestDomain  // nil selects seeded generation
-	Body   []Stmt
+	Name    token.Token
+	Inputs  []token.Token
+	Domains []TestDomain // nil selects seeded generation for a single Int input
+	Body    []Stmt
 }
 
-// TestDomain is a nonempty integer interval in source order, both ends included.
+// TestDomain is a finite named domain or a nonempty integer interval in source order.
 type TestDomain struct {
 	First, Last int64
+	Name        token.Token // Bool or a local/imported enum; empty for an integer range
+	At          token.Pos
 }
 
 const MaxPropertyCases = 256
