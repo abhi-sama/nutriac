@@ -4,12 +4,20 @@ if exists('b:current_syntax')
 endif
 syntax case match
 
-syntax keyword nutriaKeyword pkg import as fun let ret if elseif else for break continue match
+syntax keyword nutriaKeyword pkg as fun let ret if elseif else for break continue match
 syntax keyword nutriaReserved pub class assert
 syntax keyword nutriaBoolean true false
 syntax keyword nutriaNull null
 syntax keyword nutriaType Int Float Bool String List Dict Set Tuple Result
-syntax keyword nutriaBuiltin Main Print Println Len
+" Match names at call sites, function declarations and record method heads.
+" Later contextual keyword matches win for match arms.
+syntax match nutriaFunction /\<\k\+\ze\_s*(/
+syntax keyword nutriaImport import nextgroup=nutriaImportPath,nutriaImportString,nutriaImportGroup skipwhite skipnl
+syntax match nutriaImportPath /\k\+\%(\/\k\+\)*/ contained nextgroup=nutriaImportAs skipwhite
+syntax region nutriaImportString start=/"/ skip=/\\./ end=/"/ oneline contained nextgroup=nutriaImportAs skipwhite
+syntax keyword nutriaImportAs as contained nextgroup=nutriaImportAlias skipwhite
+syntax match nutriaImportAlias /\k\+/ contained
+syntax region nutriaImportGroup matchgroup=nutriaDelimiter start=/(/ end=/)/ contained contains=nutriaImportPath,nutriaImportString,nutriaImportAs,nutriaComment,nutriaDelimiter
 syntax match nutriaType /\<datetime\.Timestamp\>/
 
 " Contextual words must remain identifiers outside their declaration/arm shapes.
@@ -36,7 +44,12 @@ highlight default link nutriaBoolean Boolean
 highlight default link nutriaNull Constant
 highlight default link nutriaType Type
 highlight default link nutriaDeclaration Type
-highlight default link nutriaBuiltin Function
+highlight default link nutriaFunction Function
+highlight default link nutriaImport Keyword
+highlight default link nutriaImportAs Keyword
+highlight default link nutriaImportPath String
+highlight default link nutriaImportString String
+highlight default link nutriaImportAlias Identifier
 highlight default link nutriaNumber Number
 highlight default link nutriaOperator Operator
 highlight default link nutriaDelimiter Delimiter

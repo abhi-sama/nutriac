@@ -4,9 +4,39 @@ module.exports = grammar({
   name: 'nutria',
   extras: $ => [/\s/, /\uFEFF/, $.comment],
   word: $ => $.identifier,
-  conflicts: $ => [[$.type_declaration, $._piece], [$.test_declaration, $._piece]],
+  conflicts: $ => [
+    [$.type_declaration, $._piece], [$.test_declaration, $._piece],
+    [$.function_head, $._piece],
+    [$.import_declaration, $._piece], [$.call, $._piece],
+  ],
   rules: {
-    source_file: $ => repeat(choice($.type_declaration, $.test_declaration, $._piece)),
+    source_file: $ => repeat(choice(
+      $.type_declaration, $.test_declaration,
+      $.function_head, $.method_head, $.import_declaration, $._piece,
+    )),
+    // These shapes are package declarations, not declarations guessed from case.
+    function_head: $ => prec.dynamic(3, seq(
+      alias('fun', $.keyword), field('name', $.identifier), $.paren_group,
+    )),
+    method_head: $ => prec.dynamic(3, seq(
+      field('receiver', $.identifier), alias('::', $.operator),
+      field('name', $.identifier), $.paren_group,
+    )),
+    import_declaration: $ => prec.dynamic(3, seq(
+      alias('import', $.keyword),
+      choice($.import_entry, seq(
+        alias('(', $.bracket),
+        repeat(choice($.import_entry, alias(',', $.delimiter), alias(';', $.delimiter))),
+        alias(')', $.bracket),
+      )),
+    )),
+    import_entry: $ => prec.right(seq(
+      field('path', choice($.import_path, $.string)),
+      optional(seq(alias('as', $.keyword), field('alias', $.identifier))),
+    )),
+    import_path: $ => seq($.identifier, repeat(seq('/', $.identifier))),
+    // Calls are only syntactic: a dynamic callable is colored like a call.
+    call: $ => prec.dynamic(1, seq(field('name', $.identifier), $.paren_group)),
     // Recognize package-scope shapes without reserving rec, enum or test
     // as keywords in expressions. The highlight query checks the spelling.
     type_declaration: $ => prec.dynamic(1, seq(
@@ -18,7 +48,7 @@ module.exports = grammar({
     _piece: $ => choice(
       $.string, $.number, $.keyword, $.boolean, $.null, $.identifier,
       $.operator, $.delimiter, $.paren_group, $.list_group, $.brace_group,
-      $.match_statement,
+      $.match_statement, $.call, alias('fun', $.keyword), alias('import', $.keyword), alias('as', $.keyword),
     ),
     paren_group: $ => seq(alias('(', $.bracket), repeat($._piece), alias(')', $.bracket)),
     list_group: $ => seq(alias('[', $.bracket), repeat($._piece), alias(']', $.bracket)),
@@ -67,7 +97,7 @@ module.exports = grammar({
     )),
     number: _ => token(/[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?/),
     keyword: _ => token(choice(
-      'pkg', 'fun', 'import', 'as', 'let', 'if', 'elseif', 'else',
+      'pkg', 'let', 'if', 'elseif', 'else',
       'for', 'break', 'continue', 'ret', 'pub', 'class', 'assert',
     )),
     boolean: _ => token(choice('true', 'false')),

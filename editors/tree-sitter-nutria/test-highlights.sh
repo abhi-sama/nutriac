@@ -78,6 +78,23 @@ for op in '...' ':=' '..' '+=' '::'; do
 done
 printf '%s\n' 'PASS: current contextual declarations, tuple cases, guards and operators'
 
+cp ../fixtures/highlight-names.nutria "$fixture/names.nutria"
+tree-sitter parse --quiet "$fixture/names.nutria"
+tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/names.nutria" > "$fixture/name-captures"
+# Paths are colored as one unit, including slashes; normal division is an operator.
+for path in 'io/text' 'collections/list' 'strconv' 'core/test' '"enc/json"'; do
+    grep ' - string,' "$fixture/name-captures" | grep -F "text: \`$path\`" >/dev/null
+done
+for name in txt j; do
+    grep ' - namespace,' "$fixture/name-captures" | grep -F "text: \`$name\`" >/dev/null
+done
+test "$(grep ' - function,' "$fixture/name-captures" | grep -Fc 'text: `double`')" = 2
+grep ' - function.method,' "$fixture/name-captures" | grep -F 'text: `Add`' >/dev/null
+grep ' - function,' "$fixture/name-captures" | grep -F 'text: `Add`' >/dev/null
+test "$(grep ' - operator,' "$fixture/name-captures" | grep -Fc 'text: `/`')" = 1
+test "$(grep ' - function,' "$fixture/name-captures" | grep -Fc 'text: `quotient`')" = 0
+printf '%s\n' 'PASS: declaration and call names, grouped and aliased imports, division and comments'
+
 # The editor grammar is intentionally not the validating parser, but all
 # checked-in runnable examples must parse without recovery nodes.
 find ../../examples -name '*.nutria' -print0 | xargs -0 tree-sitter parse --quiet
