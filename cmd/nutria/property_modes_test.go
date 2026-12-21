@@ -71,8 +71,8 @@ test "ordinary smoke" {}
 	if r := run(1, "--match=exhaustive", "--replay=100"); r.Property == nil || r.Property.Input != "100" || r.Property.Mode != "replay" {
 		t.Fatalf("bad replay: %+v", r)
 	}
-	if r := run(0, "--match=partial"); r.Coverage == nil ||
-		*r.Coverage != (compiler.PropertyCoverage{Mode: "exhaustive", Attempts: 3, Exercised: 1}) {
+	if r := run(1, "--match=partial"); r.Coverage == nil || r.Diagnostic.Code != token.PropertyNotExercised || r.Property == nil || r.Property.Input != "2" ||
+		*r.Coverage != (compiler.PropertyCoverage{Mode: "exhaustive", Attempts: 1, Exercised: 0}) {
 		t.Fatalf("assertions counted instead of inputs: %+v", r)
 	}
 	if r := run(1, "--match=actual runtime failure"); r.Diagnostic.Code != token.ProgramFailure ||

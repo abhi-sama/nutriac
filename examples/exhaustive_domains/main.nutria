@@ -1,0 +1,33 @@
+pkg main
+
+import core/test
+
+enum Phase { Idle, Running }
+enum Event { Start, Stop }
+
+fun Transition(phase: Phase, event: Event, enabled: Bool) Phase {
+    if !enabled {
+        ret phase
+    }
+    match event {
+        case Event.Start { ret Phase.Running }
+        case Event.Stop { ret Phase.Idle }
+    }
+}
+
+fun Main() {
+    Println(Transition(Phase.Idle, Event.Start, true))
+}
+
+test "all transitions"(
+    phase := Phase,
+    event := Event,
+    enabled := Bool
+) {
+    let next = Transition(phase, event, enabled)
+    if !enabled {
+        test.Equal(next == phase, true)
+        ret
+    }
+    test.Equal(next == Phase.Running, event == Event.Start)
+}

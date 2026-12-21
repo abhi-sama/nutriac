@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sort"
 
+	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
 )
 
@@ -14,7 +15,7 @@ import (
 // other than those source files are supplied separately by the test runner.
 type TestPlan struct {
 	Cases         []string
-	Properties    map[string]bool // cases with one Int input
+	Properties    map[string]bool // parameterized cases
 	PropertySpecs map[string]PropertySpec
 	Sources       []string // paths relative to the entry package directory
 }
@@ -59,21 +60,67 @@ func RunTestInput(filename, name string, out io.Writer, input *int64) error {
 // RunTestInputWithHTTP runs one test or concrete property input with its own
 // offline responses. Each call constructs a fresh interpreter.
 func RunTestInputWithHTTP(filename, name string, out io.Writer, input *int64, responses HTTPTestResponses) error {
-	return runTestInput(filename, name, out, input, false, responses, nil)
+	return runTestInput(filename, name, out, intPropertyInput(input), false, responses, nil)
 }
 
 // ObserveTestInput runs one isolated invocation and reports whether it reached
 // an assertion. CheckProperty diagnoses missing assertions across invocations.
-func ObserveTestInput(filename, name string, out io.Writer, input *int64, responses HTTPTestResponses) (observed TestObservation, err error) {
+func ObserveTestInput(filename, name string, out io.Writer, input *int64, responses HTTPTestResponses) (TestObservation, error) {
+	return ObservePropertyInput(filename, name, out, intPropertyInput(input), responses)
+}
+
+func intPropertyInput(input *int64) []PropertyValue {
+	if input == nil {
+		return nil
+	}
+	return []PropertyValue{{integer: *input}}
+}
+
+// ObservePropertyInput resolves actual values in a newly constructed machine.
+func ObservePropertyInput(filename, name string, out io.Writer, input []PropertyValue, responses HTTPTestResponses) (observed TestObservation, err error) {
 	err = runTestInput(filename, name, out, input, false, responses, &observed)
 	return
 }
 
 func (f *function) propertySpec() PropertySpec {
-	return PropertySpec{At: f.decl.Name.At, Domain: f.testDomain}
+	s := PropertySpec{At: f.decl.Name.At, domains: f.testDomains}
+	if len(f.testDomains) == 1 && f.testDomains[0].name == "" {
+		d := f.testDomains[0]
+		s.Domain = &ast.TestDomain{First: d.first, Last: d.last}
+	}
+	return s
 }
 
-func runTestInput(filename, name string, out io.Writer, input *int64, generate bool, responses HTTPTestResponses, observed *TestObservation) (err error) {
+func (f *function) propertyArgs(input []PropertyValue) ([]any, error) {
+	if len(input) != len(f.decl.Params) {
+		return nil, fmt.Errorf("wrong property input arity")
+	}
+	args := make([]any, len(input))
+	for i, v := range input {
+		if len(f.testDomains) == 0 {
+			if v.name != "" {
+				return nil, fmt.Errorf("seeded property requires Int input")
+			}
+		} else if !f.testDomains[i].accepts(v) {
+			return nil, fmt.Errorf("input %d is outside property domain", i+1)
+		}
+		switch v.name {
+		case "":
+			args[i] = v.integer
+		case "Bool":
+			args[i] = v.integer != 0
+		default:
+			kind := enumContract(f.pkg, f.imports, v.name)
+			if kind == nil || kind.variants[v.variant] == nil {
+				return nil, fmt.Errorf("unknown property variant %s", v.String())
+			}
+			args[i] = kind.variants[v.variant]
+		}
+	}
+	return args, nil
+}
+
+func runTestInput(filename, name string, out io.Writer, input []PropertyValue, generate bool, responses HTTPTestResponses, observed *TestObservation) (err error) {
 	m := machine{testing: true, httpTests: responses}
 	defer m.captureDiagnostic(&err)
 	pkg, at := m.preparePackage(filename, out, true)
@@ -83,10 +130,10 @@ func runTestInput(filename, name string, out io.Writer, input *int64, generate b
 			if input == nil {
 				if len(t.decl.Params) != 0 {
 					if !generate {
-						m.fail(t.decl.Name.At, "property test %q requires an Int input", name)
+						m.fail(t.decl.Name.At, "property test %q requires an input", name)
 					}
-					_, failure, err := CheckProperty(t.propertySpec(), DefaultPropertySeed, nil, func(n int64) (TestObservation, error) {
-						return ObserveTestInput(filename, name, out, &n, responses)
+					_, failure, err := CheckPropertyValues(t.propertySpec(), DefaultPropertySeed, nil, func(values []PropertyValue) (TestObservation, error) {
+						return ObservePropertyInput(filename, name, out, values, responses)
 					})
 					if failure == nil {
 						return err
@@ -108,7 +155,8 @@ func runTestInput(filename, name string, out io.Writer, input *int64, generate b
 				if len(t.decl.Params) == 0 {
 					m.fail(t.decl.Name.At, "ordinary test %q does not take a replay input", name)
 				}
-				if err := t.propertySpec().ValidateReplay(*input); err != nil {
+				args, err := t.propertyArgs(input)
+				if err != nil {
 					return err
 				}
 				single := observed == nil
@@ -117,10 +165,10 @@ func runTestInput(filename, name string, out io.Writer, input *int64, generate b
 				}
 				m.propertyCase = observed
 				observed.Executed = true
-				m.call(t, t.decl.Name.At, []any{*input})
+				m.call(t, t.decl.Name.At, args)
 				if single && !observed.Asserted {
 					return &token.Diagnostic{At: t.decl.Name.At, Code: token.PropertyNotExercised,
-						Message: fmt.Sprintf("replayed input %d did not reach an assertion", *input)}
+						Message: fmt.Sprintf("replayed input %s did not reach an assertion", propertyInputText(input))}
 				}
 			}
 			return nil

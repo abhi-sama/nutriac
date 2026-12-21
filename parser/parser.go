@@ -154,34 +154,52 @@ func (p *parser) program() *ast.Program {
 		if p.at(token.Identifier) && p.cur().Text == "test" {
 			p.read()
 			name := p.need(token.String)
-			var input *token.Token
-			var domain *ast.TestDomain
+			var inputs []token.Token
+			var domains []ast.TestDomain
 			if p.eat("(") {
 				p.nl()
-				param := p.need(token.Identifier)
-				if param.Text == "_" {
-					p.fail(param.At, "property test input must have a name")
-				}
-				if p.eat(":=") {
+				for {
+					param := p.need(token.Identifier)
+					if param.Text == "_" {
+						p.fail(param.At, "property test input must have a name")
+					}
+					if len(inputs) >= ast.MaxPropertyCases {
+						p.invalidProperty(param, "too many property parameters")
+					}
+					if p.eat(":=") {
+						if len(inputs) != len(domains) {
+							p.invalidProperty(param, "cannot mix seeded and exhaustive property parameters")
+						}
+						p.nl()
+						domains = append(domains, p.propertyDomain())
+					} else {
+						if len(inputs) != 0 {
+							p.invalidProperty(param, "seeded property tests take one Int input only")
+						}
+						p.need(":")
+						p.nl()
+						kind := p.need(token.Identifier)
+						if kind.Text != "Int" {
+							p.invalidProperty(kind, "seeded property tests generate Int inputs only")
+						}
+					}
+					inputs = append(inputs, param)
 					p.nl()
-					domain = p.propertyDomain()
-				} else {
-					p.need(":")
+					if p.eat(")") {
+						break
+					}
+					p.need(",")
 					p.nl()
-					kind := p.need(token.Identifier)
-					if kind.Text != "Int" {
-						p.fail(kind.At, "property tests currently generate Int inputs only")
+					if p.eat(")") {
+						break
 					}
 				}
-				p.nl()
-				p.need(")")
-				input = &param
 			}
 			p.nl()
 			p.testBody = true
 			body := p.block()
 			p.testBody = false
-			out.Tests = append(out.Tests, ast.Test{Name: name, Input: input, Domain: domain, Body: body})
+			out.Tests = append(out.Tests, ast.Test{Name: name, Inputs: inputs, Domains: domains, Body: body})
 			p.end()
 			continue
 		}
@@ -209,9 +227,16 @@ func (p *parser) program() *ast.Program {
 	return out
 }
 
-// A test domain must be known before any case runs. Only signed Int
-// literals are accepted, not calls, references, or a custom step.
-func (p *parser) propertyDomain() *ast.TestDomain {
+func (p *parser) invalidProperty(at token.Token, message string) {
+	panic(&token.Diagnostic{At: at.At, Range: at.Span(), Code: token.InvalidPropertyDomain, Message: message})
+}
+
+// Named domains resolve during checking. Integer intervals accept only signed literals.
+func (p *parser) propertyDomain() ast.TestDomain {
+	if p.at(token.Identifier) {
+		name := p.contractName()
+		return ast.TestDomain{Name: name, At: name.At}
+	}
 	start, first := p.propertyBound()
 	p.nl()
 	op := p.cur()
@@ -238,7 +263,7 @@ func (p *parser) propertyDomain() *ast.TestDomain {
 	if uint64(hi)-uint64(lo) >= ast.MaxPropertyCases {
 		fail(fmt.Sprintf("exhaustive property range exceeds %d cases", ast.MaxPropertyCases))
 	}
-	return &ast.TestDomain{First: first, Last: last}
+	return ast.TestDomain{First: first, Last: last, At: start.At}
 }
 
 func (p *parser) propertyBound() (token.Token, int64) {
