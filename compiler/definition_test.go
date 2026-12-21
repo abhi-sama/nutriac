@@ -179,3 +179,73 @@ fun Duplicate() { ret 0 }
 		t.Fatalf("invalid binding leaked out of scope: %+v", got)
 	}
 }
+
+func TestFindRecordMemberDefinitionAndHover(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := source(t, root, "main.nutria", "pkg main\nfun Main() {}")
+	dep := source(t, root, "models/models.nutria", "pkg models\nrec Old {}")
+	const model = `pkg models
+rec Child { age: Int }
+rec Widget { child: Child }
+Widget::Get(self, n: Int) Child { ret self.child }
+Widget::private(self) Int { ret 0 }
+fun New() Widget { ret Widget { child: Child { age: 0 } } }`
+	const main = `pkg main
+import (models as m, datetime as dt)
+fun Keep(t: dt.Timestamp) dt.Timestamp { ret t }
+fun Main() {
+    let w = m.New()
+    Println(w.Get(1).age)
+    Println(w.child.age)
+    Println(w.private())
+    let unknown = [w]
+    Println(unknown[0].Get(1))
+    Println(Keep(dt.Now()))
+    w = unknown
+    Println(w.Get(0))
+}`
+	overlay := map[string]string{entry: main, dep: model}
+	for _, tc := range []struct{ line, member, declaration string }{
+		{"w.Get(1).age", "Get", "Widget::Get"},
+		{"w.Get(1).age", "age", "rec Child"},
+		{"w.child.age", "child", "rec Widget"},
+	} {
+		at := occurrence(t, main, tc.line, tc.member)
+		got := FindDefinition(entry, overlay, entry, at)
+		want := occurrence(t, model, tc.declaration, tc.member)
+		if got == nil || got.File != dep || got.Range != token.WordSpan(token.Pos{File: dep, Line: int(want.Line), Column: int(want.Column)}, tc.member) {
+			t.Fatalf("%s: definition = %+v, want %v", tc.line, got, want)
+		}
+	}
+	at := occurrence(t, main, "w.Get(1).age", "Get")
+	hover := FindFunctionHover(entry, overlay, entry, at)
+	if hover == nil || hover.Signature != "Widget::Get(self, n: Int) Child" {
+		t.Fatalf("method hover = %+v", hover)
+	}
+	at = occurrence(t, main, "Keep(dt.Now())", "Keep")
+	hover = FindFunctionHover(entry, overlay, entry, at)
+	if hover == nil || hover.Signature != "fun Keep(t: dt.Timestamp) dt.Timestamp" {
+		t.Fatalf("timestamp hover = %+v", hover)
+	}
+	for _, tc := range []struct{ line, member string }{
+		{"w.private()", "private"},
+		{"unknown[0].Get(1)", "Get"},
+		{"w.Get(0)", "Get"},
+	} {
+		at := occurrence(t, main, tc.line, tc.member)
+		if got := FindDefinition(entry, overlay, entry, at); got != nil {
+			t.Errorf("unsafe definition: %+v", got)
+		}
+		if got := FindFunctionHover(entry, overlay, entry, at); got != nil {
+			t.Errorf("unsafe hover: %+v", got)
+		}
+	}
+	at = occurrence(t, main, "w.Get(1).age", "Get")
+	overlay[dep] = model + "\nWidget::Get(self) Child { ret self.child }"
+	if got := FindDefinition(entry, overlay, entry, at); got != nil {
+		t.Fatalf("duplicate method definition: %+v", got)
+	}
+}

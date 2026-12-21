@@ -58,6 +58,18 @@ func makeCompletions(found compiler.Completions, src string, snippets bool) comp
 				item.TextEdit.NewText += parentheses
 			}
 		}
+		switch candidate.Kind {
+		case compiler.CompletionField:
+			item.Kind = 5
+		case compiler.CompletionMethod:
+			item.Kind = 2
+		case compiler.CompletionEnumMember:
+			item.Kind = 20
+		case compiler.CompletionRecord:
+			item.Kind = 22
+		case compiler.CompletionEnum:
+			item.Kind = 13
+		}
 		result.Items = append(result.Items, item)
 	}
 	return result
