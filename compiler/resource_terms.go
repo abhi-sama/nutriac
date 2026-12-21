@@ -9,8 +9,24 @@ import (
 // interpreter value. nil means no proven bound. A parameter or Len(parameter)
 // is evaluated at function entry. Never substitute an upper bound for an
 // exact quantity: subtraction and absolute value are not monotone.
+type resourceOperator uint8
+
+const (
+	resourceConstant resourceOperator = iota
+	resourceParameter
+	resourceLength
+	resourceAbs
+	resourceAdd
+	resourceSub
+	resourceMul
+	resourceMax
+	resourceMin
+)
+
+var resourceOperatorNames = [...]string{"const", "parameter", "length", "abs", "+", "-", "*", "max", "min"}
+
 type resourceTerm struct {
-	op          string
+	op          resourceOperator
 	value       int64
 	slot        int
 	name        string
@@ -18,9 +34,10 @@ type resourceTerm struct {
 	size        int
 }
 
-var resourceZero = &resourceTerm{op: "const", size: 1}
-var resourceOne = &resourceTerm{op: "const", value: 1, size: 1}
+var resourceZero = &resourceTerm{op: resourceConstant, size: 1}
+var resourceOne = &resourceTerm{op: resourceConstant, value: 1, size: 1}
 
+//go:noinline
 func resourceConst(n int64) *resourceTerm {
 	if n == 0 {
 		return resourceZero
@@ -28,19 +45,20 @@ func resourceConst(n int64) *resourceTerm {
 	if n == 1 {
 		return resourceOne
 	}
-	return &resourceTerm{op: "const", value: n, size: 1}
+	return &resourceTerm{op: resourceConstant, value: n, size: 1}
 }
 
-func resourceSymbol(op string, slot int, name string) *resourceTerm {
+//go:noinline
+func resourceSymbol(op resourceOperator, slot int, name string) *resourceTerm {
 	return &resourceTerm{op: op, slot: slot, name: name, size: 1}
 }
 
-func (t *resourceTerm) zero() bool { return t != nil && t.op == "const" && t.value == 0 }
-func (t *resourceTerm) one() bool  { return t != nil && t.op == "const" && t.value == 1 }
+func (t *resourceTerm) zero() bool { return t != nil && t.op == resourceConstant && t.value == 0 }
+func (t *resourceTerm) one() bool  { return t != nil && t.op == resourceConstant && t.value == 1 }
 
 // min is used only to combine independent upper bounds.
-func resourceOp(op string, a, b *resourceTerm) *resourceTerm {
-	if op == "min" {
+func resourceOp(op resourceOperator, a, b *resourceTerm) *resourceTerm {
+	if op == resourceMin {
 		if a == nil {
 			return b
 		}
@@ -48,13 +66,13 @@ func resourceOp(op string, a, b *resourceTerm) *resourceTerm {
 			return a
 		}
 	}
-	if op == "*" && (a.zero() || b.zero()) {
+	if op == resourceMul && (a.zero() || b.zero()) {
 		return resourceZero
 	}
-	if a == nil || (b == nil && op != "abs") {
+	if a == nil || (b == nil && op != resourceAbs) {
 		return nil
 	}
-	if op == "+" {
+	if op == resourceAdd {
 		if a.zero() {
 			return b
 		}
@@ -62,10 +80,10 @@ func resourceOp(op string, a, b *resourceTerm) *resourceTerm {
 			return a
 		}
 	}
-	if op == "-" && b.zero() {
+	if op == resourceSub && b.zero() {
 		return a
 	}
-	if op == "*" {
+	if op == resourceMul {
 		if a.one() {
 			return b
 		}
@@ -73,7 +91,7 @@ func resourceOp(op string, a, b *resourceTerm) *resourceTerm {
 			return a
 		}
 	}
-	if op == "max" {
+	if op == resourceMax {
 		if a == b {
 			return a
 		}
@@ -84,9 +102,9 @@ func resourceOp(op string, a, b *resourceTerm) *resourceTerm {
 			return a
 		}
 	}
-	if a.op == "const" && (op == "abs" || b.op == "const") {
+	if a.op == resourceConstant && (op == resourceAbs || b.op == resourceConstant) {
 		x := a.value
-		if op == "abs" {
+		if op == resourceAbs {
 			if x == math.MinInt64 {
 				return nil
 			}
@@ -97,16 +115,16 @@ func resourceOp(op string, a, b *resourceTerm) *resourceTerm {
 		}
 		y := b.value
 		switch op {
-		case "+":
+		case resourceAdd:
 			if n, ok := addInt(x, y); ok {
 				return resourceConst(n)
 			}
-		case "-":
+		case resourceSub:
 			if y > 0 && x < math.MinInt64+y || y < 0 && x > math.MaxInt64+y {
 				return nil
 			}
 			return resourceConst(x - y)
-		case "*":
+		case resourceMul:
 			if x == math.MinInt64 && y == -1 || y == math.MinInt64 && x == -1 {
 				return nil
 			}
@@ -114,12 +132,12 @@ func resourceOp(op string, a, b *resourceTerm) *resourceTerm {
 			if y != 0 && n/y == x {
 				return resourceConst(n)
 			}
-		case "max":
+		case resourceMax:
 			if x > y {
 				return a
 			}
 			return b
-		case "min":
+		case resourceMin:
 			if x < y {
 				return a
 			}
@@ -142,13 +160,13 @@ func (t *resourceTerm) nonnegative() bool {
 		return false
 	}
 	switch t.op {
-	case "const":
+	case resourceConstant:
 		return t.value >= 0
-	case "length", "abs":
+	case resourceLength, resourceAbs:
 		return true
-	case "max":
+	case resourceMax:
 		return t.left.nonnegative() || t.right.nonnegative()
-	case "+", "*", "min":
+	case resourceAdd, resourceMul, resourceMin:
 		return t.left.nonnegative() && t.right.nonnegative()
 	}
 	return false
@@ -156,18 +174,18 @@ func (t *resourceTerm) nonnegative() bool {
 
 func (t *resourceTerm) text() string {
 	switch t.op {
-	case "const":
+	case resourceConstant:
 		return strconv.FormatInt(t.value, 10)
-	case "parameter":
+	case resourceParameter:
 		return t.name
-	case "length":
+	case resourceLength:
 		return "Len(" + t.name + ")"
-	case "abs":
+	case resourceAbs:
 		return "abs(" + t.left.text() + ")"
-	case "min", "max":
-		return t.op + "(" + t.left.text() + ", " + t.right.text() + ")"
+	case resourceMin, resourceMax:
+		return resourceOperatorNames[t.op] + "(" + t.left.text() + ", " + t.right.text() + ")"
 	default:
-		return "(" + t.left.text() + " " + t.op + " " + t.right.text() + ")"
+		return "(" + t.left.text() + " " + resourceOperatorNames[t.op] + " " + t.right.text() + ")"
 	}
 }
 
@@ -176,13 +194,13 @@ func (t *resourceTerm) substitute(args []resourceValue) *resourceTerm {
 		return nil
 	}
 	switch t.op {
-	case "const":
+	case resourceConstant:
 		return t
-	case "parameter", "length":
+	case resourceParameter, resourceLength:
 		if t.slot < 0 || t.slot >= len(args) {
 			return nil
 		}
-		if t.op == "parameter" {
+		if t.op == resourceParameter {
 			return args[t.slot].integer
 		}
 		return args[t.slot].exactLen
@@ -209,26 +227,30 @@ const (
 
 func noResourceGrowth() resourceCosts { return resourceCosts{resourceZero, resourceZero, resourceZero} }
 
+//go:noinline
 func growth(kind int, n *resourceTerm) resourceCosts {
 	c := noResourceGrowth()
 	c[kind] = n
 	return c
 }
 
-func (c resourceCosts) combine(op string, d resourceCosts) resourceCosts {
+//go:noinline
+func (c resourceCosts) combine(op resourceOperator, d resourceCosts) resourceCosts {
 	for i := range c {
 		c[i] = resourceOp(op, c[i], d[i])
 	}
 	return c
 }
 
+//go:noinline
 func (c resourceCosts) repeat(n *resourceTerm) resourceCosts {
 	for i := range c {
-		c[i] = resourceOp("*", c[i], n)
+		c[i] = resourceOp(resourceMul, c[i], n)
 	}
 	return c
 }
 
+//go:noinline
 func (c resourceCosts) substitute(args []resourceValue) resourceCosts {
 	for i := range c {
 		c[i] = c[i].substitute(args)

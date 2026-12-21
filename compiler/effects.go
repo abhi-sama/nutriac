@@ -121,7 +121,7 @@ func inspect(filename string, resources bool) (EffectReport, CheckResult) {
 	var resource *resourceAnalysis
 	if resources {
 		report.SchemaVersion = 3
-		resource = &resourceAnalysis{effects: &a, cache: make(map[*effectNode]resourceCosts), active: make(map[*effectNode]bool)}
+		resource = newResourceAnalysis(&a)
 	}
 	for _, n := range a.nodes[:namedCount] {
 		summary := n.summary(m.root)

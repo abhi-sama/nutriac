@@ -63,3 +63,27 @@ GOMAXPROCS=4 go test ./compiler -run '^$' \
 The prototype exceeded the existing compressed release-size cap on all
 four targets. Do not raise that cap to ship this change; verify adequate
 headroom and repeat interpreter benchmarks before release.
+
+## Compact analyzer follow-up
+
+After the recursive zero-growth proof (5d61665), a separate experiment
+retained the same report schema and resource semantics while replacing
+string-dispatched internal operations with compact tags, using one
+explicit native-operation table and consolidating graph state into a
+single per-node table. Small, frequently duplicated cold inspection
+helpers use targeted no-inlining directives; neither the interpreter's
+hot functions nor the release compiler flags change.
+
+Three interleaved samples of the same pinned resource-inspection fixtures,
+on the same M1/Go 1.27.4 setup:
+
+| Named functions | Before compacting | Compact prototype | B/op before / after | Allocations before / after |
+|---:|---:|---:|---:|---:|
+| 2 | 70.0 µs | 70.2 µs | 55,800 / 54,408 | 493 / 489 |
+| 201 | 1.340 ms | 1.252 ms | 3,219,264 / 3,171,698 | 19,483 / 19,470 |
+
+The stripped ARM64 diagnostic build saved 5,537 gzip bytes versus the
+uncompacted signed branch. Size is measured again on the exact signed
+commit because build metadata affects the compressed payload. The
+existing release cap is not changed. Broader compiler-wide or editor-only
+inlining changes are not part of this patch.

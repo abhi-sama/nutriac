@@ -217,21 +217,21 @@ fun Text(line: String) { let _ = text.Split(line,",") }
 }
 
 func TestResourceExtremeAndComplexTerms(t *testing.T) {
-	if resourceOp("+", resourceConst(math.MaxInt64), resourceOne) != nil {
+	if resourceOp(resourceAdd, resourceConst(math.MaxInt64), resourceOne) != nil {
 		t.Fatal("addition wrapped")
 	}
-	if resourceOp("abs", resourceConst(math.MinInt64), nil) != nil {
+	if resourceOp(resourceAbs, resourceConst(math.MinInt64), nil) != nil {
 		t.Fatal("abs wrapped")
 	}
-	if resourceOp("*", resourceConst(math.MaxInt64), resourceConst(2)) != nil {
+	if resourceOp(resourceMul, resourceConst(math.MaxInt64), resourceConst(2)) != nil {
 		t.Fatal("multiplication wrapped")
 	}
-	if !resourceOp("*", nil, resourceZero).zero() {
+	if !resourceOp(resourceMul, nil, resourceZero).zero() {
 		t.Fatal("zero repetition")
 	}
-	a := resourceSymbol("parameter", 0, "n")
+	a := resourceSymbol(resourceParameter, 0, "n")
 	for i := 0; i < 100; i++ {
-		a = resourceOp("+", a, a)
+		a = resourceOp(resourceAdd, a, a)
 	}
 	if a != nil {
 		t.Fatal("unbounded symbolic expansion")
