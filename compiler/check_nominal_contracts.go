@@ -29,13 +29,9 @@ func proofFromContract(record *recordType, enum *enumType, name string, timestam
 }
 
 func (p nominalProof) mismatch(got nominalProof) bool {
-	if got == (nominalProof{}) {
-		return false
-	}
-	if p.other == timestampContractLabel {
-		return got != p
-	}
-	return (p.record != nil || p.enum != nil) && (p.record != got.record || p.enum != got.enum)
+	// All supported contract kinds describe exact outer kinds. An
+	// unknown value or absent contract cannot establish a mismatch.
+	return p != (nominalProof{}) && got != (nominalProof{}) && p != got
 }
 
 func (p nominalProof) label() string {
@@ -123,6 +119,8 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 					}
 				}
 			}
+		case "unary", "binary", "index":
+			p = returnExpressionProof(e, proof)
 		case "member":
 			if p.enum == nil {
 				p = m.checkRecordMember(e, proof(e.Args[0]).record)

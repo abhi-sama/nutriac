@@ -97,7 +97,12 @@ fun Unknown(x) { ret x }
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			entry := source(t, t.TempDir(), "main.nutria", setup+tc.decl+"\nfun Main() { "+tc.call+" }\n")
-			if got := Check(entry, nil).Diagnostics; len(got) != 0 {
+			got := Check(entry, nil).Diagnostics
+			if tc.name == "bare return" || tc.name == "fallthrough" {
+				if len(got) != 1 || got[0].Code != tc.code || !strings.Contains(got[0].Message, tc.detail) {
+					t.Fatalf("expected static missing value: %v", got)
+				}
+			} else if len(got) != 0 {
 				t.Fatalf("check must leave this to runtime: %v", got)
 			}
 			var diag *token.Diagnostic

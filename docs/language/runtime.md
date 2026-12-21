@@ -326,9 +326,11 @@ Contracts apply at the boundary: a parameter at function entry, a field
 during record construction or update, and a return when the function returns.
 A parameter can still be reassigned inside the function. `--check` rejects
 provable record and enum mismatches at those boundaries, and catches unknown
-members on a receiver whose record type is known. Unknown values are checked
-at runtime, including for indirect calls. For a return contract, a bare
-`ret` or reaching the closing brace without returning a value is an error.
+members on a receiver whose record type is known. It also rejects provable
+built-in return mismatches, bare returns, and simple definite fallthrough.
+Unknown values are checked at runtime, including for indirect calls. For a
+return contract, a bare `ret` or reaching the closing brace without returning
+a value is always an error; dynamic paths are not required to prove termination.
 
 Required record-field cycles are rejected. For example, `rec Node { next: Node }`
 has no finite value. In contrast, `rec Node { children: List }` can represent
