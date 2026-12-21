@@ -83,6 +83,14 @@ func (m *machine) registerRecords(pkg *module, records []ast.Record) {
 			kind.slots[key] = i
 		}
 		if invalid {
+			// Do not offer members of a later declaration with the same
+			// name if this malformed declaration never made it into records.
+			if m.check != nil {
+				if pkg.ambiguous == nil {
+					pkg.ambiguous = make(map[string]bool)
+				}
+				pkg.ambiguous[name] = true
+			}
 			continue
 		}
 		if pkg.records == nil {
@@ -102,6 +110,12 @@ func (m *machine) registerMethod(decl ast.Function, pkg *module, imports map[str
 	}
 	name := decl.Name.Text
 	if _, exists := kind.slots[name]; name == "_" || exists || kind.methods[name] != nil {
+		if m.check != nil {
+			if pkg.ambiguous == nil {
+				pkg.ambiguous = make(map[string]bool)
+			}
+			pkg.ambiguous[kind.name.Text+"."+name] = true
+		}
 		m.bindingError(decl.Name.At, "invalid or duplicate member %s.%s", kind.name.Text, name)
 		return nil
 	}
@@ -138,10 +152,14 @@ func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *defini
 		}
 		return nil
 	}
-	if query != nil {
+	safeQuery := query != nil && !pkg.partial && !pkg.ambiguous[target.Text] && (target.Kind != "member" || !fn.ambiguousImports[target.Args[0].Text])
+	if safeQuery {
 		query.link(target.At, target.Text, kind.name.At, nil)
 	}
 	base, fields := recordLiteralParts(e)
+	if safeQuery && query.completion != nil {
+		query.completeRecordFields(kind, fields)
+	}
 	slots := make([]int, len(fields))
 	seen := make([]bool, len(kind.fields))
 	valid := true
@@ -159,7 +177,7 @@ func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *defini
 			valid = false
 			continue
 		}
-		if query != nil {
+		if safeQuery && !pkg.ambiguous[kind.name.Text+"."+field.Text] {
 			query.link(field.At, field.Text, kind.fields[slot].Name.At, nil)
 		}
 		seen[slot] = true
@@ -398,7 +416,7 @@ func recordContract(pkg *module, imports map[string]*module, name string) *recor
 	return pkg.records[name]
 }
 
-func (m *machine) linkRecordContracts(pkg *module, decls []ast.Record, imports map[string]*module) {
+func (m *machine) linkRecordContracts(pkg *module, decls []ast.Record, imports map[string]*module, ambiguousImports map[string]bool) {
 	for _, decl := range decls {
 		kind := pkg.records[decl.Name.Text]
 		if kind == nil || kind.name.At != decl.Name.At {
@@ -406,6 +424,13 @@ func (m *machine) linkRecordContracts(pkg *module, decls []ast.Record, imports m
 		}
 		for slot, field := range kind.fields {
 			name := field.Contract.Text
+			if m.check != nil && m.check.definition != nil && ambiguousContractAlias(ambiguousImports, name) {
+				if pkg.ambiguous == nil {
+					pkg.ambiguous = make(map[string]bool)
+				}
+				pkg.ambiguous[kind.name.Text+"."+field.Name.Text] = true
+				continue
+			}
 			if name == "" || knownContract(name) {
 				continue
 			}
@@ -424,7 +449,7 @@ func (m *machine) linkRecordContracts(pkg *module, decls []ast.Record, imports m
 					kind.fieldRecords = make(map[int]*recordType)
 				}
 				kind.fieldRecords[slot] = expected
-				m.linkRecordContractUse(field.Contract, expected)
+				m.linkRecordContractUse(field.Contract, expected, ambiguousImports)
 			} else {
 				m.bindingError(field.Contract.At, "unknown field contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, datetime.Timestamp, or a declared enum or record", name)
 			}

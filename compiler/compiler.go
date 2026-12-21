@@ -552,7 +552,7 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 				imports[a.Text] = &module{partial: true}
 			}
 		}
-		m.linkRecordContracts(pkg, file.Records, imports)
+		m.linkRecordContracts(pkg, file.Records, imports, ambiguousImports)
 		if testNames != nil {
 			for _, decl := range file.Tests {
 				name := decl.Name.Text
@@ -625,6 +625,13 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 	for _, fn := range declarations {
 		m.validateBindings(fn)
 	}
+	// Test bodies are checked on execution; editor queries still need
+	// their lexical scope and declared finite-domain parameters.
+	if m.check != nil && m.check.definition != nil {
+		for _, fn := range pkg.tests {
+			m.validateBindings(fn)
+		}
+	}
 }
 func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string]*module, importSites map[string]token.Pos, ambiguousImports map[string]bool) *function {
 	var returnEnum *enumType
@@ -636,7 +643,7 @@ func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string
 		if returnEnum == nil && returnRecord == nil {
 			m.bindingError(decl.Return.Type.At, "unknown return contract %s; expected Int, Float, Bool, String, List, Dict, Set, Tuple, Result, datetime.Timestamp, or a declared enum or record", decl.Return.Type.Text)
 		}
-		m.linkRecordContractUse(decl.Return.Type, returnRecord)
+		m.linkRecordContractUse(decl.Return.Type, returnRecord, ambiguousImports)
 	}
 	var contracts []parameterContract
 	if len(decl.Contracts) != 0 {
@@ -653,7 +660,7 @@ func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string
 					continue
 				}
 			}
-			m.linkRecordContractUse(c.Type, record)
+			m.linkRecordContractUse(c.Type, record, ambiguousImports)
 			contracts = append(contracts, parameterContract{slot: c.Index, kind: c.Type.Text, enum: expected, record: record, timestamp: timestamp})
 		}
 	}

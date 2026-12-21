@@ -16,6 +16,18 @@ const (
 	completionLimit  = 100
 )
 
+// CompletionKind describes the declaration for editor-specific icons.
+type CompletionKind uint8
+
+const (
+	CompletionDefault CompletionKind = iota
+	CompletionField
+	CompletionMethod
+	CompletionEnumMember
+	CompletionRecord
+	CompletionEnum
+)
+
 // Completion describes a visible value or callable declaration. Callers use
 // Function, HasArguments, and the original site's HasParen to build an edit.
 type Completion struct {
@@ -23,6 +35,7 @@ type Completion struct {
 	Signature    string
 	Function     bool
 	HasArguments bool
+	Kind         CompletionKind
 }
 
 type Completions struct {
@@ -180,7 +193,7 @@ func (q *completionQuery) capture(e *ast.Expr, fn *function, visible map[string]
 			}
 			signature := functionSignature(candidate)
 			if signature != "" && len(candidate.paramSlots) == namedParamCount(candidate) {
-				q.items = append(q.items, Completion{name, signature, true, len(candidate.decl.Params) > 0})
+				q.items = append(q.items, Completion{Name: name, Signature: signature, Function: true, HasArguments: len(candidate.decl.Params) > 0})
 			}
 		}
 	}
@@ -195,6 +208,15 @@ func (q *completionQuery) capture(e *ast.Expr, fn *function, visible map[string]
 		}
 		if imported := fn.imports[alias]; imported != nil && !imported.partial {
 			addFunctions(imported, true)
+			q.addTypes(imported, true, visible, fn)
+			// Use the actual runtime exports, including any build-tag gating.
+			// Native functions have no source declaration or arity metadata.
+			// Place the cursor inside their call parentheses regardless of arity.
+			for name := range imported.native {
+				if exported(name) && !imported.ambiguous[name] && imported.funcs[name] == nil && strings.HasPrefix(name, q.prefix) {
+					q.items = append(q.items, Completion{Name: name, Signature: "standard library function", Function: true, HasArguments: true})
+				}
+			}
 		}
 	case "identifier":
 		for name := range visible {
@@ -203,6 +225,7 @@ func (q *completionQuery) capture(e *ast.Expr, fn *function, visible map[string]
 			}
 		}
 		addFunctions(fn.pkg, false)
+		q.addTypes(fn.pkg, false, visible, fn)
 	}
 }
 
@@ -214,4 +237,28 @@ func namedParamCount(fn *function) int {
 		}
 	}
 	return n
+}
+
+// Declared types are useful as a prefix for record construction and enum
+// qualification, but are not themselves runtime values.
+func (q *completionQuery) addTypes(pkg *module, exportedOnly bool, visible map[string]token.Pos, fn *function) {
+	add := func(name string, kind CompletionKind) {
+		if pkg.partial || pkg.ambiguous[name] || !strings.HasPrefix(name, q.prefix) {
+			return
+		}
+		if exportedOnly {
+			if !exported(name) {
+				return
+			}
+		} else if _, local := visible[name]; local || fn.imports[name] != nil {
+			return
+		}
+		q.items = append(q.items, Completion{Name: name, Kind: kind})
+	}
+	for name := range pkg.records {
+		add(name, CompletionRecord)
+	}
+	for name := range pkg.enums {
+		add(name, CompletionEnum)
+	}
 }

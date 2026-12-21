@@ -50,7 +50,9 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 	var owners map[string]int
 	var checkBlock func([]ast.Stmt, []token.Token, *ast.Expr) bool
 	stop := func() bool { return query == nil && m.diagnosticLimitReached() }
-	checkValueFacts := m.check != nil && query == nil
+	// Editor queries use the same flow facts as --check. No separate type
+	// inference engine or evaluation is needed.
+	checkValueFacts := m.check != nil
 	trackEnumProof := query == nil && m.hasEnums
 	trackFacts := checkValueFacts || trackEnumProof
 	var enumParams map[string]*enumType
@@ -61,6 +63,9 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			return
 		}
 		for _, c := range target.contracts {
+			if query != nil && ambiguousContractAlias(target.ambiguousImports, c.kind) {
+				continue
+			}
 			name := target.decl.Params[c.slot].Text
 			p := proofFromContract(c.record, c.enum, c.kind, c.timestamp)
 			if p != (nominalProof{}) && name != "_" {
@@ -177,7 +182,11 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			if query != nil && query.completion != nil && e.Text == completionMarker &&
 				e.At.Point() == query.at {
 				query.completion.capture(e, fn, visible, ambiguous)
-				return nominalProof{}
+				// Keep walking member receivers, including calls and nested fields,
+				// so their proven record type is available on the second pass.
+				if e.Kind != "member" {
+					return nominalProof{}
+				}
 			}
 			if m.hasEnums && e.Kind == "member" {
 				if value, handled := m.resolveEnumVariant(fn, e, visible, query, false); handled {
@@ -226,6 +235,12 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 						}
 					}
 					m.checkLiteralArithmetic(e)
+				}
+			}
+			if query != nil && e.Kind == "call" {
+				target := directCallTarget(e.Args[0], fn, visible)
+				if target != nil && target.decl.Return != nil || target == nil && e.Args[0].Kind == "member" {
+					nominalNodes = append(nominalNodes, nominalNode{expr: e, target: target})
 				}
 			}
 			if m.check != nil && e.Kind == "member" && len(e.Args) > 0 && e.Args[0].Kind == "identifier" {
@@ -286,6 +301,9 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 		if checkValueFacts {
 			return m.checkNominalExpr(root, nominalNodes, contractFn, func(name string) nominalProof {
 				fact := facts[name]
+				if query != nil && ambiguous[name] != 0 {
+					return nominalProof{}
+				}
 				if fact.loopDepth < loopDepth && loopWrites[name] {
 					return nominalProof{}
 				}

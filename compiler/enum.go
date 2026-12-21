@@ -28,6 +28,12 @@ func (m *machine) registerEnums(pkg *module, decls []ast.Enum) {
 	for _, decl := range decls {
 		name := decl.Name.Text
 		if name == "_" || knownReturnContract(name) || pkg.enums[name] != nil {
+			if m.check != nil && pkg.enums[name] != nil {
+				if pkg.ambiguous == nil {
+					pkg.ambiguous = make(map[string]bool)
+				}
+				pkg.ambiguous[name] = true
+			}
 			m.enumError(decl.Name.At, decl.Name.Span(), "invalid or duplicate enum %s", name)
 			continue
 		}
@@ -35,6 +41,12 @@ func (m *machine) registerEnums(pkg *module, decls []ast.Enum) {
 		values := make([]enumValue, len(decl.Variants))
 		for i, v := range decl.Variants {
 			if v.Text == "_" || kind.variants[v.Text] != nil {
+				if m.check != nil {
+					if pkg.ambiguous == nil {
+						pkg.ambiguous = make(map[string]bool)
+					}
+					pkg.ambiguous[name] = true
+				}
 				m.enumError(v.At, v.Span(), "invalid or duplicate variant %s.%s", name, v.Text)
 				continue
 			}
@@ -98,7 +110,19 @@ func (m *machine) resolveEnumVariant(fn *function, e *ast.Expr, visible map[stri
 		return nil, required
 	}
 	if query != nil {
+		if kind.pkg.partial || kind.pkg.ambiguous[kind.name.Text] || base.Kind == "member" && fn.ambiguousImports[base.Args[0].Text] {
+			return nil, true
+		}
 		query.link(base.At, base.Text, kind.name.At, nil)
+		if query.completion != nil && e.Text == completionMarker && e.At.File == query.file && e.At.Point() == query.at {
+			c := query.completion
+			for name := range kind.variants {
+				if strings.HasPrefix(name, c.prefix) {
+					c.items = append(c.items, Completion{Name: name, Signature: kind.name.Text, Kind: CompletionEnumMember})
+				}
+			}
+			return nil, true
+		}
 	}
 	value := kind.variants[e.Text]
 	if value == nil {

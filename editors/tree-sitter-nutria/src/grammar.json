@@ -10,7 +10,11 @@
         "members": [
           {
             "type": "SYMBOL",
-            "name": "record_declaration"
+            "name": "type_declaration"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "test_declaration"
           },
           {
             "type": "SYMBOL",
@@ -19,7 +23,36 @@
         ]
       }
     },
-    "record_declaration": {
+    "type_declaration": {
+      "type": "PREC_DYNAMIC",
+      "value": 1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "FIELD",
+            "name": "introducer",
+            "content": {
+              "type": "SYMBOL",
+              "name": "identifier"
+            }
+          },
+          {
+            "type": "FIELD",
+            "name": "name",
+            "content": {
+              "type": "SYMBOL",
+              "name": "identifier"
+            }
+          },
+          {
+            "type": "SYMBOL",
+            "name": "brace_group"
+          }
+        ]
+      }
+    },
+    "test_declaration": {
       "type": "PREC_DYNAMIC",
       "value": 1,
       "content": {
@@ -35,7 +68,19 @@
           },
           {
             "type": "SYMBOL",
-            "name": "identifier"
+            "name": "string"
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "paren_group"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
           },
           {
             "type": "SYMBOL",
@@ -384,20 +429,16 @@
                       "type": "BLANK"
                     }
                   ]
-                },
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "SYMBOL",
-                      "name": "_type_guard"
-                    },
-                    {
-                      "type": "BLANK"
-                    }
-                  ]
                 }
               ]
+            },
+            {
+              "type": "SYMBOL",
+              "name": "qualified_variant"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "paren_group"
             },
             {
               "type": "SEQ",
@@ -435,8 +476,68 @@
           ]
         },
         {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_type_guard"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
           "type": "SYMBOL",
           "name": "brace_group"
+        }
+      ]
+    },
+    "qualified_variant": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "identifier"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": "."
+          },
+          "named": true,
+          "value": "delimiter"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "identifier"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "STRING",
+                    "value": "."
+                  },
+                  "named": true,
+                  "value": "delimiter"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "identifier"
+                }
+              ]
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         }
       ]
     },
@@ -728,6 +829,10 @@
           },
           {
             "type": "STRING",
+            "value": "..."
+          },
+          {
+            "type": "STRING",
             "value": "..<"
           },
           {
@@ -899,7 +1004,11 @@
   ],
   "conflicts": [
     [
-      "record_declaration",
+      "type_declaration",
+      "_piece"
+    ],
+    [
+      "test_declaration",
       "_piece"
     ]
   ],

@@ -4,11 +4,17 @@ module.exports = grammar({
   name: 'nutria',
   extras: $ => [/\s/, /\uFEFF/, $.comment],
   word: $ => $.identifier,
-  conflicts: $ => [[$.record_declaration, $._piece]],
+  conflicts: $ => [[$.type_declaration, $._piece], [$.test_declaration, $._piece]],
   rules: {
-    source_file: $ => repeat(choice($.record_declaration, $._piece)),
-    // Recognize the declaration shape without reserving rec in other code.
-    record_declaration: $ => prec.dynamic(1, seq(field('introducer', $.identifier), $.identifier, $.brace_group)),
+    source_file: $ => repeat(choice($.type_declaration, $.test_declaration, $._piece)),
+    // Recognize package-scope shapes without reserving rec, enum or test
+    // as keywords in expressions. The highlight query checks the spelling.
+    type_declaration: $ => prec.dynamic(1, seq(
+      field('introducer', $.identifier), field('name', $.identifier), $.brace_group,
+    )),
+    test_declaration: $ => prec.dynamic(1, seq(
+      field('introducer', $.identifier), $.string, optional($.paren_group), $.brace_group,
+    )),
     _piece: $ => choice(
       $.string, $.number, $.keyword, $.boolean, $.null, $.identifier,
       $.operator, $.delimiter, $.paren_group, $.list_group, $.brace_group,
@@ -35,11 +41,17 @@ module.exports = grammar({
     value_arm: $ => seq(
       alias('case', $.case_keyword),
       choice(
-        seq($.identifier, optional($.paren_group), optional($._type_guard)),
+        seq($.identifier, optional($.paren_group)),
+        $.qualified_variant, $.paren_group,
         seq(optional($.operator), $.number),
         $.boolean, $.null, $.string,
       ),
+      optional($._type_guard),
       $.brace_group,
+    ),
+    qualified_variant: $ => seq(
+      $.identifier, alias('.', $.delimiter), $.identifier,
+      optional(seq(alias('.', $.delimiter), $.identifier)),
     ),
     _type_guard: $ => seq(
       alias('if', $.keyword),
@@ -61,7 +73,7 @@ module.exports = grammar({
     boolean: _ => token(choice('true', 'false')),
     null: _ => token('null'),
     identifier: _ => /[_\p{L}][_\p{L}\p{Nd}]*/,
-    operator: _ => token(choice('::', ':=', '..<', '..', '==', '!=', '<=', '>=', '&&', '||', '<<=', '>>=', '<<', '>>', '&=', '|=', '^=', '&', '|', '^', '~', '+=', '-=', '*=', '/=', '%=', '=', '+', '-', '!', '/', '%', '*', '<', '>')),
+    operator: _ => token(choice('::', ':=', '...', '..<', '..', '==', '!=', '<=', '>=', '&&', '||', '<<=', '>>=', '<<', '>>', '&=', '|=', '^=', '&', '|', '^', '~', '+=', '-=', '*=', '/=', '%=', '=', '+', '-', '!', '/', '%', '*', '<', '>')),
     delimiter: _ => choice(',', ';', ':', '.'),
   },
 });

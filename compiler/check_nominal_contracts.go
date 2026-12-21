@@ -95,7 +95,8 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 		}
 		return nominalProof{other: knownNonRecordLiteral(e)}
 	}
-	for i := len(nodes) - 1; i >= 0 && !m.diagnosticLimitReached(); i-- {
+	query := m.check.definition
+	for i := len(nodes) - 1; i >= 0 && (query != nil || !m.diagnosticLimitReached()); i-- {
 		e, p := nodes[i].expr, nodes[i].proof
 		switch e.Kind {
 		case "record":
@@ -123,14 +124,21 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 			p = returnExpressionProof(e, proof)
 		case "member":
 			if p.enum == nil {
-				p = m.checkRecordMember(e, proof(e.Args[0]).record)
+				kind := proof(e.Args[0]).record
+				if query != nil {
+					query.recordMember(e, kind, fn.pkg)
+					if !recordEditorMemberKnown(kind, e.Text) {
+						continue
+					}
+				}
+				p = m.checkRecordMember(e, kind)
 			}
 		case "call":
 			callee := e.Args[0]
 			target := nodes[i].target
 			offset := 0
 			if target == nil && callee.Kind == "member" {
-				if r := proof(callee.Args[0]).record; r != nil && (r.pkg == fn.pkg || exported(callee.Text)) {
+				if r := proof(callee.Args[0]).record; r != nil && (r.pkg == fn.pkg || exported(callee.Text)) && (query == nil || recordEditorMemberKnown(r, callee.Text)) {
 					target = r.methods[callee.Text]
 					offset = 1 // the declared self parameter is already the receiver
 				}
@@ -156,7 +164,7 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 						break
 					}
 				}
-				if target.decl.Return != nil {
+				if target.decl.Return != nil && (query == nil || !ambiguousContractAlias(target.ambiguousImports, target.decl.Return.Type.Text)) {
 					p = proofFromContract(target.returnRecord, target.returnEnum, target.decl.Return.Type.Text, target.returnTimestamp)
 				}
 			}

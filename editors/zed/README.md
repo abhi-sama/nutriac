@@ -44,15 +44,17 @@ Open the program directory as a Zed project, not just an imported source
 file. The editor looks for the nearest ancestor `main.nutria` within
 the open workspace. The CLI can check programs with a different entry
 filename directly. Syntax highlighting uses the Tree-sitter grammar;
-live diagnostics use the same checker as `nutria --check` and can see
+the lexical grammar recognizes contextual record, enum, test and match
+syntax, including tuple patterns, guards, spread and exhaustive domains.
+Live diagnostics use the same checker as `nutria --check` and can see
 unsaved changes in open local imports. **Go to Definition** jumps to
-functions (including local imported functions) and local declarations,
-using unsaved edits in both files. If the current source does not
-resolve a name, there is no jump. Built-ins and dynamic members are not
-navigation targets. **Hover** over a resolved Nutria function reference to
-see its parameters and runtime contracts. It respects unsaved edits, just
-like Go to Definition, and does not guess at unresolved names, built-ins,
-or dynamic members. These features never execute the script.
+functions (including local imported functions), local declarations,
+record types, fields and methods, and enum variants when the source can
+resolve them. **Hover** over a resolved Nutria function or record method
+to see its signature and runtime contracts. Both respect unsaved edits and
+avoid guessing at unknown receivers or unresolved names. Native standard
+library functions have no source-backed definition or signature hover.
+These features never execute the script.
 In the command palette, run **editor: format** (Format Document) with a
 Nutria file open. It formats the whole current buffer, including unsaved
 changes, without saving it. Syntax errors leave it unchanged; unresolved
@@ -63,12 +65,19 @@ for indentation. To opt in to formatting on save, change the Nutria
 
 After updating an existing dev installation, prepare and install the updated
 extension, apply the printed settings, and restart the language server.
-**Autocomplete** suggests visible locals, parameters, and same-package
-functions in expressions. Typing `.` after a local import alias opens its
-public functions; typing more narrows the list. You can also use
-**editor: show completions**. Unsaved edits in both files are used. A
-function inserts parentheses unless they already exist, and a
-snippet-capable editor places the cursor inside calls that take arguments.
-There are no guesses for dynamic members, shadowed aliases, or code whose
-scope cannot be recovered. Format Selection and discovery of unrelated entry
-packages are not supported.
+**Autocomplete** suggests visible locals, parameters, functions and
+declared record and enum names. Typing `.` after an import alias suggests
+public functions and types (including native standard-library functions);
+after a known record receiver it suggests fields and methods, and after a
+resolved enum name it suggests variants. Record construction can suggest remaining
+field names when the colon is present and the surrounding syntax is recoverable. Typing more narrows the list; you can also use
+**editor: show completions**. Unsaved edits are used. Functions and methods
+insert parentheses unless already present; a snippet-capable editor
+places the cursor inside calls that take arguments. Native functions do
+not provide arity metadata, so their completion uses a generic call
+snippet. There are no guesses for dynamic members, shadowed aliases, or
+code whose scope cannot be recovered. Format Selection and discovery of
+unrelated entry packages are not supported.
+
+See [Vim and Neovim support](../vim/README.md) for another editor using the
+same language server.

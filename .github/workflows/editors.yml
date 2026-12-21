@@ -1,0 +1,41 @@
+name: Nutria editor support
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  editors:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Read the release Go version
+        id: toolchain
+        run: printf 'version=%s\n' "$(cat scripts/release-go-version.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.toolchain.outputs.version }}
+          cache: false
+      - name: Install editor test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y vim neovim
+          # Pinned official Tree-sitter CLI, only needed for editor tests.
+          mkdir -p "$RUNNER_TEMP/editor-tools"
+          cd "$RUNNER_TEMP/editor-tools"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/tree-sitter/tree-sitter/releases/download/v0.24.6/tree-sitter-linux-x64.gz \
+            --output tree-sitter.gz
+          printf '%s  %s\n' 92ec15be37b07de9c61b659250c174d23547b3fb11c3ce6bfba32730a875ba74 tree-sitter.gz | sha256sum --check
+          gzip -d tree-sitter.gz
+          chmod +x tree-sitter
+          echo "$RUNNER_TEMP/editor-tools" >> "$GITHUB_PATH"
+      - name: Verify Zed syntax highlighting
+        run: sh editors/tree-sitter-nutria/test-highlights.sh
+      - name: Verify Vim and Neovim integration
+        run: |
+          go build -o "$RUNNER_TEMP/nutria" ./cmd/nutria
+          sh editors/vim/test.sh "$RUNNER_TEMP/nutria"
