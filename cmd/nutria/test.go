@@ -41,7 +41,7 @@ type fatalFixture struct {
 type suiteCase struct {
 	name     string
 	property *compiler.PropertySpec
-	run      func(*int64) (compiler.TestObservation, error)
+	run      func([]compiler.PropertyValue) (compiler.TestObservation, error)
 }
 
 func runTestSuite(args []string, stdout, stderr io.Writer) int {
@@ -50,7 +50,7 @@ func runTestSuite(args []string, stdout, stderr io.Writer) int {
 	format := flags.String("diagnostic-format", "text", "text or json")
 	match := flags.String("match", "", "run one case by its exact name")
 	seedText := flags.String("seed", strconv.FormatUint(compiler.DefaultPropertySeed, 10), "unsigned decimal seed for generated property inputs")
-	replay := flags.String("replay", "", "run one exact decimal Int input for a property selected by --match")
+	replay := flags.String("replay", "", "run one exact property input (ordered comma-separated values) selected by --match")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -58,7 +58,7 @@ func runTestSuite(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if flags.NArg() != 1 || (*format != "text" && *format != "json") {
-		fmt.Fprintln(stderr, "usage: nutria test [--diagnostic-format=text|json] [--match name] [--seed n] [--replay int] <file.nutria>")
+		fmt.Fprintln(stderr, "usage: nutria test [--diagnostic-format=text|json] [--match name] [--seed n] [--replay values] <file.nutria>")
 		return 2
 	}
 	seed, err := strconv.ParseUint(*seedText, 10, 64)
@@ -66,19 +66,15 @@ func runTestSuite(args []string, stdout, stderr io.Writer) int {
 		writeDiagnostic(stderr, fmt.Errorf("--seed needs an unsigned decimal 64-bit integer"), *format, false)
 		return 2
 	}
-	var exact *int64
+	var replayRequested bool
 	flags.Visit(func(f *flag.Flag) {
 		if f.Name == "replay" {
-			exact = new(int64)
+			replayRequested = true
 		}
 	})
-	if exact != nil {
-		n, err := strconv.ParseInt(*replay, 10, 64)
-		if err != nil || *match == "" {
-			writeDiagnostic(stderr, fmt.Errorf("--replay needs a signed decimal Int and an exact --match name"), *format, false)
-			return 2
-		}
-		*exact = n
+	if replayRequested && (*replay == "" || *match == "") {
+		writeDiagnostic(stderr, fmt.Errorf("--replay needs exact property values and an exact --match name"), *format, false)
+		return 2
 	}
 	cases, err := prepareTestSuite(flags.Arg(0))
 	if err != nil {
@@ -96,21 +92,22 @@ func runTestSuite(args []string, stdout, stderr io.Writer) int {
 		var coverage *compiler.PropertyCoverage
 		var err error
 		if test.property != nil {
-			if exact != nil {
-				if err := test.property.ValidateReplay(*exact); err != nil {
-					writeDiagnostic(stderr, err, *format, false)
+			var exact []compiler.PropertyValue
+			if replayRequested {
+				var replayErr error
+				exact, replayErr = test.property.ParseReplay(*replay)
+				if replayErr != nil {
+					writeDiagnostic(stderr, replayErr, *format, false)
 					return 2
 				}
 			}
 			var counts compiler.PropertyCoverage
-			counts, failure, err = compiler.CheckProperty(*test.property, seed, exact, func(input int64) (compiler.TestObservation, error) {
-				return test.run(&input)
-			})
+			counts, failure, err = compiler.CheckPropertyValues(*test.property, seed, exact, test.run)
 			if counts.Attempts != 0 {
 				coverage = &counts
 			}
 		} else {
-			if exact != nil {
+			if replayRequested {
 				writeDiagnostic(stderr, fmt.Errorf("--replay requires a property test, not %q", test.name), *format, false)
 				return 2
 			}
@@ -150,7 +147,7 @@ func runTestSuite(args []string, stdout, stderr io.Writer) int {
 			if coverage != nil {
 				fmt.Fprintln(stderr, coverage)
 			}
-			if failure != nil && exact != nil {
+			if failure != nil && replayRequested {
 				fmt.Fprintf(stderr, "Replayed input: %s\n", failure.Input)
 			} else if failure != nil {
 				fmt.Fprintln(stderr, failure)
@@ -228,11 +225,11 @@ func prepareTestSuite(entry string) ([]suiteCase, error) {
 		if spec, ok := plan.PropertySpecs[n]; ok {
 			property = &spec
 		}
-		cases = append(cases, suiteCase{name: n, property: property, run: func(input *int64) (compiler.TestObservation, error) {
+		cases = append(cases, suiteCase{name: n, property: property, run: func(input []compiler.PropertyValue) (compiler.TestObservation, error) {
 			var observed compiler.TestObservation
 			err := withTestFiles(root, files, func(tmp string) error {
 				var err error
-				observed, err = compiler.ObserveTestInput(filepath.Join(tmp, filename), n, io.Discard, input, responses)
+				observed, err = compiler.ObservePropertyInput(filepath.Join(tmp, filename), n, io.Discard, input, responses)
 				return testDiagnosticPath(err, tmp, root)
 			})
 			return observed, err
@@ -267,7 +264,7 @@ func prepareTestSuite(entry string) ([]suiteCase, error) {
 			return nil, fmt.Errorf("invalid report fixture path %q", f.Report)
 		}
 		names[f.Name] = true
-		cases = append(cases, suiteCase{name: f.Name, run: func(_ *int64) (compiler.TestObservation, error) {
+		cases = append(cases, suiteCase{name: f.Name, run: func(_ []compiler.PropertyValue) (compiler.TestObservation, error) {
 			return compiler.TestObservation{}, runFatalFixture(exe, root, fixture)
 		}})
 	}

@@ -43,7 +43,7 @@ type function struct {
 	returnEnum       *enumType
 	returnRecord     *recordType
 	returnTimestamp  bool
-	testDomain       *ast.TestDomain
+	testDomains      []propertyDomain
 	anonymous        bool
 	compactLocals    bool
 	noLocals         bool
@@ -514,7 +514,7 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 	}
 	var declarations []*function
 	var testNames map[string]bool
-	if m.testing && dir == m.root {
+	if m.check != nil || m.testing && dir == m.root {
 		testNames = make(map[string]bool)
 	}
 	for _, file := range files {
@@ -566,12 +566,24 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 					m.fail(decl.Name.At, "test block limit exceeded")
 				}
 				testNames[name] = true
-				testFunc := ast.Function{Name: decl.Name, Body: decl.Body}
-				if decl.Input != nil {
-					testFunc.Params = []token.Token{*decl.Input}
+				testFunc := ast.Function{Name: decl.Name, Body: decl.Body, Params: decl.Inputs}
+				var domains []propertyDomain
+				if len(decl.Domains) != 0 {
+					var ok bool
+					domains, ok = m.resolvePropertyDomains(pkg, imports, decl.Domains)
+					if !ok {
+						continue
+					}
+				}
+				for i, param := range decl.Inputs {
+					kind := token.Token{Text: "Int", At: param.At, End: param.End}
+					if len(decl.Domains) != 0 && decl.Domains[i].Name.Text != "" {
+						kind = decl.Domains[i].Name
+					}
+					testFunc.Contracts = append(testFunc.Contracts, ast.ParameterContract{Index: i, Type: kind})
 				}
 				fn := m.newFunction(testFunc, pkg, imports, importSites, ambiguousImports)
-				fn.testDomain = decl.Domain
+				fn.testDomains = domains
 				pkg.tests = append(pkg.tests, fn)
 			}
 		}

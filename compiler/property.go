@@ -13,8 +13,9 @@ import (
 const DefaultPropertySeed uint64 = 1
 const PropertySamples = 128
 
-// PropertyFailure preserves the original input even when shrinking finds a
-// simpler counterexample. Decimal strings are exact across native and browser JSON.
+// PropertyFailure preserves the original values even when shrinking finds a
+// simpler counterexample. Input is the exact replay text, including ordered
+// comma-separated values for a finite product, in native and browser JSON.
 type PropertyFailure struct {
 	Input       string `json:"input"`
 	Seed        string `json:"seed,omitempty"`
@@ -32,13 +33,18 @@ func (f PropertyFailure) String() string {
 	return "counterexample: " + f.Input + " (exhaustive)"
 }
 
-// PropertySpec describes a declared Int property. No domain means seeded.
+// PropertySpec describes a property. No domain means seeded Int generation.
+// Domain retains the single integer interval for existing Go callers.
 type PropertySpec struct {
-	At     token.Pos
-	Domain *ast.TestDomain
+	At      token.Pos
+	Domain  *ast.TestDomain
+	domains []propertyDomain
 }
 
 func (s PropertySpec) ValidateReplay(input int64) error {
+	if len(s.domains) != 0 && (len(s.domains) != 1 || s.domains[0].name != "") {
+		return fmt.Errorf("property requires ordered finite-domain values")
+	}
 	if d := s.Domain; d != nil &&
 		!(d.First <= input && input <= d.Last || d.Last <= input && input <= d.First) {
 		return fmt.Errorf("replay input %d is outside property range %d..%d", input, d.First, d.Last)
@@ -107,13 +113,17 @@ func CheckIntProperty(seed uint64, replay *int64, run func(int64) error) (failur
 // runtime state and fixture state for each input, including shrink probes.
 func CheckProperty(spec PropertySpec, seed uint64, replay *int64, run func(int64) (TestObservation, error)) (coverage PropertyCoverage, failure *PropertyFailure, err error) {
 	coverage.Mode = "seeded"
+	if len(spec.domains) != 0 && (len(spec.domains) != 1 || spec.domains[0].name != "") {
+		return coverage, nil, fmt.Errorf("property requires ordered finite-domain values")
+	}
+	if spec.Domain != nil {
+		// Preserve the original Go API while sharing the exhaustive runner.
+		return CheckPropertyValues(spec, seed, intPropertyInput(replay), func(input []PropertyValue) (TestObservation, error) {
+			return run(input[0].integer)
+		})
+	}
 	if replay != nil {
 		coverage.Mode = "replay"
-		if err := spec.ValidateReplay(*replay); err != nil {
-			return coverage, nil, err
-		}
-	} else if spec.Domain != nil {
-		coverage.Mode = "exhaustive"
 	}
 	visit := func(n int64) bool {
 		observed, runErr := run(n)
@@ -143,27 +153,9 @@ func CheckProperty(spec PropertySpec, seed uint64, replay *int64, run func(int64
 		return false
 	}
 
-	switch {
-	case replay != nil:
+	if replay != nil {
 		visit(*replay)
-	case spec.Domain != nil:
-		first, last := spec.Domain.First, spec.Domain.Last
-		lo, hi := first, last
-		step := int64(1)
-		if first > last {
-			lo, hi = last, first
-			step = -1
-		}
-		if uint64(hi)-uint64(lo) >= ast.MaxPropertyCases {
-			return coverage, nil, &token.Diagnostic{At: spec.At, Code: token.InvalidPropertyDomain,
-				Message: fmt.Sprintf("exhaustive property range exceeds %d cases", ast.MaxPropertyCases)}
-		}
-		for n := first; ; n += step {
-			if !visit(n) || n == last {
-				break // Don't increment past the exact Int endpoint.
-			}
-		}
-	default:
+	} else {
 		knownIntInputs(seed, visit)
 	}
 	if err == nil && coverage.Exercised == 0 {
