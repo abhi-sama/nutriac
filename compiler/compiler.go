@@ -514,7 +514,7 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 	}
 	var declarations []*function
 	var testNames map[string]bool
-	if m.check != nil || m.testing && dir == m.root {
+	if (m.check != nil || m.testing) && dir == m.root {
 		testNames = make(map[string]bool)
 	}
 	for _, file := range files {

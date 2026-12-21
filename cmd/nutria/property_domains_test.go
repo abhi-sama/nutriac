@@ -113,3 +113,42 @@ func TestFiniteDomainRejectedBeforeExecution(t *testing.T) {
 		})
 	}
 }
+
+func TestFiniteDomainImportedTestsIgnored(t *testing.T) {
+	root := t.TempDir()
+	pkg := filepath.Join(root, "events")
+	if err := os.Mkdir(pkg, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(pkg, "event.nutria"), []byte(`pkg events
+enum Event { Stop, Start }
+test "duplicate" {}
+test "duplicate" {}
+`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, "main.nutria")
+	source := `pkg main
+import (core/test, "events" as ev)
+fun Main() {}
+test "root"(e := ev.Event) { test.Equal(e == ev.Event.Stop || e == ev.Event.Start, true) }
+`
+	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"--check", path}, {"inspect", "--format=json", path}, {"test", path}} {
+		var out, diag bytes.Buffer
+		if rc := runCLI(args, &out, &diag); rc != 0 || diag.Len() != 0 {
+			t.Errorf("%v: code=%d out=%s diag=%s", args, rc, &out, &diag)
+		}
+	}
+	if err := os.WriteFile(path, []byte(strings.Replace(source, "e := ev.Event", "e := ev.Event, n := 0..128", 1)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"--check", path}, {"inspect", "--format=json", path}, {"test", path}} {
+		var out, diag bytes.Buffer
+		if rc := runCLI(args, &out, &diag); rc == 0 || !strings.Contains(diag.String(), token.InvalidPropertyDomain) {
+			t.Errorf("%v: code=%d out=%s diag=%s", args, rc, &out, &diag)
+		}
+	}
+}
