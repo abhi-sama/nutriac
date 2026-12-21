@@ -11,7 +11,7 @@ import (
 const exampleBaseline = `{"darwin-amd64":100,"darwin-arm64":100,"linux-amd64":101,"linux-arm64":100}`
 
 func TestBudgetBoundary(t *testing.T) {
-	for _, tt := range []struct{ baseline, want int64 }{{100, 105}, {101, 106}, {3_000_000, 3_150_000}} {
+	for _, tt := range []struct{ baseline, want int64 }{{100, 106}, {101, 107}, {3_000_000, 3_180_000}, {3_205_460, 3_397_787}} {
 		if got := budget(tt.baseline); got != tt.want {
 			t.Fatalf("baseline %d: got %d, want %d", tt.baseline, got, tt.want)
 		}
