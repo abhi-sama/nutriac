@@ -151,6 +151,8 @@ or [interactive prompt](docs/language/repl.md) for your workflow.
 
 Nutria is pre-1.0. See the [releases](https://github.com/nutria-lang/nutriac/releases)
 for changes and the [benchmark guide](docs/performance/README.md) for how to measure it.
+The [implementation decision records](docs/adr/README.md) preserve algorithm choices,
+tradeoffs, experimental results and the reasons behind them.
 
 ## License
 

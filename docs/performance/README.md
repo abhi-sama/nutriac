@@ -1,5 +1,8 @@
 # Nutria performance benchmarks
 
+For implementation decisions, alternatives and measured tradeoffs, see the
+[implementation decision records](../adr/README.md).
+
 ## Previously measured workloads
 
 | Workload | Previous median | This run median | Allocations/op, previous → this run | Bytes allocated/op, previous → this run |

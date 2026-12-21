@@ -1,0 +1,54 @@
+# Implementation Decision Records (ADRs)
+
+Nutria's implementation contains decisions that are easy to rediscover but
+expensive to relearn. These records preserve the problem, chosen technique,
+rejected alternatives, invariants, and measured consequences. They complement
+the [language specification](../language/spec.md), which describes behavior,
+and the [benchmark guide](../performance/README.md), which describes measurement.
+They are not new language requirements or guarantees of universal speedups.
+
+## Index
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-dictionary-literal-preallocation.md) | Bounded exact dictionary literal preallocation | Accepted |
+| [0002](0002-mixed-radix-property-enumeration.md) | Lazy mixed-radix enumeration of finite property products | Proposed (implemented in PR #51) |
+| [0003](0003-call-frame-slots.md) | Parameter slots and compact local scopes | Accepted |
+| [0004](0004-value-only-iteration.md) | Avoid boxing unused list and string indices | Accepted |
+| [0005](0005-string-index-cursor.md) | One-entry Unicode string-index cursor | Accepted |
+| [0006](0006-nominal-record-enum-representation.md) | Indexed record layouts and interned enum values | Accepted |
+| [0007](0007-shallow-record-update.md) | Shallow record copy with ordered overrides | Accepted |
+| [0008](0008-seeded-property-generation-shrinking.md) | Deterministic sampling, coverage and bounded shrinking | Accepted |
+| [0009](0009-conservative-kind-proofs.md) | Conservative static kind proofs over validated expressions | Accepted |
+| [0010](0010-effect-propagation.md) | Monotone effect bitsets and reverse-edge worklist | Accepted |
+| [0011](0011-deterministic-data-parallelism.md) | Isolated workers with deterministic accounting and replay | Experimental, opt-in |
+| [0012](0012-specialized-bytecode-vm.md) | Specialized bytecode VM alongside the reference interpreter | Experimental, separate branch |
+| [0013](0013-pinned-timezone-data.md) | Pinned timezone data and explicit time access | Accepted |
+| [0014](0014-formatter-prefix-sums.md) | Parser-confirmed formatting with prefix sums | Accepted |
+| [0015](0015-fixed-release-size-gate.md) | Fixed per-target compressed release-size baseline | Accepted |
+| [0016](0016-symbolic-resource-inspection.md) | Conservative symbolic collection-growth inspection | Deferred, draft experiment |
+| [0017](0017-exact-capability-grants.md) | Explicit exact capability grants and strict policy loading | Accepted |
+| [0018](0018-pinned-benchmark-evidence.md) | Pinned workloads and witnessed correctness comparisons | Accepted practice |
+
+## How to maintain these records
+
+- Add an ADR alongside a meaningful implementation change, including a failed
+  experiment if the result saves future work. Link the implementing PR/commit,
+  relevant code, regression tests, and evidence; use relative links for files
+  in main and immutable commit/PR links for experiments.
+- Use the next unused number; don't renumber older decisions. Mark a changed
+  decision as **Superseded by ADR NNNN** and link back from its successor.
+- Distinguish **Proposed**, **Accepted** (merged), **Experimental** (not a
+  default release commitment), **Deferred**, and **Rejected**. Update status
+  after the corresponding change actually merges; record release status separately.
+- Keep raw benchmark results and pinned workloads in the performance area or
+  the separate experiment that produced them. Quote only comparative evidence
+  whose workload, baseline, toolchain and limits are clear. Do not convert an
+  allocation improvement into a latency claim. No benchmark harness is
+  required in an ADR-only change.
+- Start with the [template](template.md). A short record is preferable to
+  duplicating implementation details already visible in source.
+
+This initial collection was reconstructed from the linked implementation PRs,
+source and local measurements on 2026-12-20. It describes those decisions as
+of that date, rather than pretending they were written before implementation.
