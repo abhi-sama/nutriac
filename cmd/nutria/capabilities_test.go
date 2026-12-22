@@ -166,8 +166,12 @@ func TestCapabilitiesCLIValidation(t *testing.T) {
 		}
 	}
 	var out, stderr bytes.Buffer
-	if status := runCLI([]string{"--check", "--capabilities", valid, entry}, &out, &stderr); status != 0 || out.Len() != 0 || stderr.Len() != 0 {
-		t.Fatalf("valid offline check: exit %d, stdout %q, stderr %q", status, out.String(), stderr.String())
+	for _, spelling := range []string{"--capabilities", "--caps"} {
+		out.Reset()
+		stderr.Reset()
+		if status := runCLI([]string{"--check", spelling, valid, entry}, &out, &stderr); status != 0 || out.Len() != 0 || stderr.Len() != 0 {
+			t.Fatalf("valid offline check with %s: exit %d, stdout %q, stderr %q", spelling, status, out.String(), stderr.String())
+		}
 	}
 	for _, tc := range []struct {
 		args    []string
@@ -175,6 +179,7 @@ func TestCapabilitiesCLIValidation(t *testing.T) {
 	}{
 		{[]string{"--capabilities=" + invalid, entry}, "raed"},
 		{[]string{"--check", "--capabilities=" + invalid, entry}, "raed"},
+		{[]string{"--check", "--caps=" + invalid, entry}, "raed"},
 		{[]string{"--capabilities=" + oversized, entry}, "64 KiB"},
 		{[]string{"--capabilities=" + filepath.Join(filepath.Dir(valid), "missing-policy.json"), entry}, "cannot stat"},
 		{[]string{"--capabilities=" + filepath.Dir(valid), entry}, "regular file"},
