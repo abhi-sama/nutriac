@@ -63,6 +63,7 @@ type loopPlan struct {
 	slots     []loopSlot
 	registers int
 	index     int
+	fast      loopFastPlan
 }
 
 type loopNative func(*[loopMaxRegisters]uint64, int64, int64, bool, int64) (int64, bool)
@@ -70,6 +71,7 @@ type loopNative func(*[loopMaxRegisters]uint64, int64, int64, bool, int64) (int6
 type typedLoopState struct {
 	// No public flags or API: only explicitly enabled by the local benchmark.
 	typedLoopMode                     bool
+	typedLoopUnfused                  bool // benchmark only: retain the original per-op dispatcher
 	typedLoopPlans                    map[*ast.Expr]*loopPlan
 	typedLoopNative                   func(*loopPlan) loopNative
 	typedLoopHits, typedLoopFallbacks int
@@ -296,6 +298,7 @@ func lowerTypedLoop(f *frame, s ast.Stmt) *loopPlan {
 	if l.bad {
 		return nil
 	}
+	p.fast = fuseLoopPlan(p)
 	return p
 }
 
@@ -473,7 +476,13 @@ func (m *machine) tryTypedLoop(f *frame, s ast.Stmt, iterable any) bool {
 		m.typedLoopFallbacks++
 		return false
 	}
-	used, ok := p.execute(&registers, start, end, inclusive, budget)
+	var used int64
+	var ok bool
+	if m.typedLoopUnfused {
+		used, ok = p.execute(&registers, start, end, inclusive, budget)
+	} else {
+		used, ok = p.fast.execute(&registers, p.index, start, end, inclusive, budget)
+	}
 	return m.finishTypedLoop(f, p, &registers, budget, used, ok)
 }
 
