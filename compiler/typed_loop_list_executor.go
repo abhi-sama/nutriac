@@ -12,9 +12,6 @@ func (p *loopFastPlan) executeList(v *[loopMaxRegisters]uint64, index int, items
 		return 0, false
 	}
 	indexSlot := uint8(index)
-	if sum, ok := p.listSum(indexSlot, kind); ok {
-		return executeListSum(v, sum, items, budget)
-	}
 	left := budget
 	for _, constant := range p.constants {
 		v[constant.dst] = constant.bits

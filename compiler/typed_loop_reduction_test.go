@@ -77,3 +77,27 @@ func TestTypedListReductionLateFailures(t *testing.T) {
 		})
 	}
 }
+
+func TestOnePassListSumNoPartialPublication(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		op     loopFastOp
+		seed   uint64
+		items  []any
+		budget int64
+	}{
+		{"late mixed", fastIntAdd, 7, []any{int64(1), int64(2), "bad"}, 100},
+		{"late overflow", fastIntAdd, 7, []any{int64(1), int64(math.MaxInt64)}, 100},
+		{"late Float nonfinite", fastFloatAdd, math.Float64bits(7), []any{float64(1), math.Inf(1)}, 100},
+		{"late Float NaN", fastFloatAdd, math.Float64bits(7), []any{float64(1), math.NaN()}, 100},
+		{"insufficient budget", fastIntAdd, 7, []any{int64(1), int64(2)}, 7},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var regs [loopMaxRegisters]uint64
+			regs[0] = c.seed
+			if used, ok := executeListSum(&regs, loopFastInstruction{op: c.op, dst: 0, a: 0, b: 1, steps: 4}, c.items, c.budget); ok || used != 0 || regs[0] != c.seed {
+				t.Fatal("failed reduction published speculative steps or state")
+			}
+		})
+	}
+}

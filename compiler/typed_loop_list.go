@@ -37,10 +37,11 @@ func (m *machine) tryTypedNumericList(f *frame, s ast.Stmt, xs *list) bool {
 		return false
 	}
 	budget := int64(DefaultRunSteps + m.stepBudgetDelta - m.steps)
-	// One cheap, non-allocating preflight avoids replaying a long mixed list
-	// after speculative arithmetic. Never scan more elements than the
-	// remaining logical step budget could possibly permit to be visited.
-	if budget < int64(len(xs.items)) || !numericListHomogeneous(xs.items, kind) {
+	// The exact sum validates each value during its single checked pass.
+	// Keep the preflight for general IR loops, where speculative arithmetic
+	// before a late type mismatch may be much more expensive.
+	sum, isSum := p.fast.listSum(uint8(p.index), kind)
+	if budget < int64(len(xs.items)) || !isSum && !numericListHomogeneous(xs.items, kind) {
 		m.typedLoopFallbacks++
 		return false
 	}
@@ -48,7 +49,13 @@ func (m *machine) tryTypedNumericList(f *frame, s ast.Stmt, xs *list) bool {
 	// body cannot invoke callbacks, resize, replace an item or mutate aliases.
 	xs.iterating++
 	defer func() { xs.iterating-- }()
-	used, ok := p.fast.executeList(&registers, p.index, xs.items, kind, budget)
+	var used int64
+	var ok bool
+	if isSum {
+		used, ok = executeListSum(&registers, sum, xs.items, budget)
+	} else {
+		used, ok = p.fast.executeList(&registers, p.index, xs.items, kind, budget)
+	}
 	if !m.finishTypedLoop(f, p, &registers, budget, used, ok) {
 		return false
 	}
