@@ -1,0 +1,24 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkTypedNumericListSalesReduction/DirectOrderTotal/Interpreter-8         	     495	    383136 ns/op	         0 hits/op	     21510 steps/op	   24704 B/op	    3073 allocs/op
+BenchmarkTypedNumericListSalesReduction/DirectOrderTotal/Interpreter-8         	     501	    382844 ns/op	         0 hits/op	     21510 steps/op	   24704 B/op	    3073 allocs/op
+BenchmarkTypedNumericListSalesReduction/DirectOrderTotal/Interpreter-8         	     499	    385187 ns/op	         0 hits/op	     21510 steps/op	   24704 B/op	    3073 allocs/op
+BenchmarkTypedNumericListSalesReduction/DirectOrderTotal/GatedWarm-8           	     501	    383130 ns/op	         0 hits/op	     21510 steps/op	   24704 B/op	    3073 allocs/op
+BenchmarkTypedNumericListSalesReduction/DirectOrderTotal/GatedWarm-8           	     501	    382958 ns/op	         0 hits/op	     21510 steps/op	   24704 B/op	    3073 allocs/op
+BenchmarkTypedNumericListSalesReduction/DirectOrderTotal/GatedWarm-8           	     496	    384717 ns/op	         0 hits/op	     21510 steps/op	   24704 B/op	    3073 allocs/op
+BenchmarkTypedNumericListSalesReduction/PreExtractedAmounts/Interpreter-8      	    1014	    190610 ns/op	         0 hits/op	     12294 steps/op	   24704 B/op	    3073 allocs/op
+BenchmarkTypedNumericListSalesReduction/PreExtractedAmounts/Interpreter-8      	    1012	    190097 ns/op	         0 hits/op	     12294 steps/op	   24704 B/op	    3073 allocs/op
+BenchmarkTypedNumericListSalesReduction/PreExtractedAmounts/Interpreter-8      	    1012	    190437 ns/op	         0 hits/op	     12294 steps/op	   24704 B/op	    3073 allocs/op
+BenchmarkTypedNumericListSalesReduction/PreExtractedAmounts/GatedWarm-8        	   14473	     13310 ns/op	         1.000 hits/op	     12294 steps/op	     136 B/op	       2 allocs/op
+BenchmarkTypedNumericListSalesReduction/PreExtractedAmounts/GatedWarm-8        	   14505	     13415 ns/op	         1.000 hits/op	     12294 steps/op	     136 B/op	       2 allocs/op
+BenchmarkTypedNumericListSalesReduction/PreExtractedAmounts/GatedWarm-8        	   14526	     13213 ns/op	         1.000 hits/op	     12294 steps/op	     136 B/op	       2 allocs/op
+BenchmarkTypedNumericListSalesReduction/ExtractThenReduce/Interpreter-8        	     297	    639085 ns/op	         0 hits/op	     43018 steps/op	  182833 B/op	    3089 allocs/op
+BenchmarkTypedNumericListSalesReduction/ExtractThenReduce/Interpreter-8        	     294	    644277 ns/op	         0 hits/op	     43018 steps/op	  182832 B/op	    3089 allocs/op
+BenchmarkTypedNumericListSalesReduction/ExtractThenReduce/Interpreter-8        	     297	    642596 ns/op	         0 hits/op	     43018 steps/op	  182833 B/op	    3089 allocs/op
+BenchmarkTypedNumericListSalesReduction/ExtractThenReduce/GatedWarm-8          	     423	    453011 ns/op	         1.000 hits/op	     43018 steps/op	  158265 B/op	      18 allocs/op
+BenchmarkTypedNumericListSalesReduction/ExtractThenReduce/GatedWarm-8          	     421	    452436 ns/op	         1.000 hits/op	     43018 steps/op	  158265 B/op	      18 allocs/op
+BenchmarkTypedNumericListSalesReduction/ExtractThenReduce/GatedWarm-8          	     427	    453630 ns/op	         1.000 hits/op	     43018 steps/op	  158265 B/op	      18 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	5.012s

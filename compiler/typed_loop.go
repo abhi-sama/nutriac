@@ -59,11 +59,12 @@ type loopSlot struct {
 }
 
 type loopPlan struct {
-	code      []loopInstruction
-	slots     []loopSlot
-	registers int
-	index     int
-	fast      loopFastPlan
+	code         []loopInstruction
+	slots        []loopSlot
+	registers    int
+	index        int
+	iteratorKind loopType
+	fast         loopFastPlan
 }
 
 type loopNative func(*[loopMaxRegisters]uint64, int64, int64, bool, int64) (int64, bool)
@@ -77,6 +78,7 @@ type typedLoopState struct {
 	typedLoopStructuralChecks, typedLoopLowerings int
 	typedLoopNative                               func(*loopPlan) loopNative
 	typedLoopHits, typedLoopFallbacks             int
+	typedLoopListHits                             int
 }
 
 func loopScalar(v any) (loopType, uint64) {
@@ -314,26 +316,26 @@ func (l *loopLowerer) block(stmts []ast.Stmt, depth int) {
 	}
 }
 
-func lowerTypedLoop(f *frame, s ast.Stmt) *loopPlan {
-	return lowerLoop(f, s, false)
+func lowerTypedLoop(f *frame, s ast.Stmt, iteratorKind loopType) *loopPlan {
+	return lowerLoop(f, s, false, iteratorKind)
 }
 
 // The same lowering walk checks structural eligibility without consulting
 // runtime values, creating instructions, or building a fused execution plan.
 func structurallyEligibleLoop(s ast.Stmt) bool {
-	return lowerLoop(nil, s, true) != nil
+	return lowerLoop(nil, s, true, loopInt) != nil
 }
 
-func lowerLoop(f *frame, s ast.Stmt, shapeOnly bool) *loopPlan {
+func lowerLoop(f *frame, s ast.Stmt, shapeOnly bool, iteratorKind loopType) *loopPlan {
 	if len(s.Names) != 1 || s.Names[0].Text == "_" {
 		return nil
 	}
-	p := &loopPlan{}
+	p := &loopPlan{iteratorKind: iteratorKind}
 	l := &loopLowerer{plan: p, frame: f, names: map[string]int{}, iterator: s.Names[0].Text, shapeOnly: shapeOnly}
 	if !shapeOnly {
 		l.kinds = make(map[int]loopType)
 	}
-	p.index = l.register(loopInt)
+	p.index = l.register(iteratorKind)
 	l.names[l.iterator] = p.index
 	// The interpreter charges one loop step per iteration.
 	l.tick()
@@ -480,6 +482,9 @@ func (m *machine) tryTypedLoop(f *frame, s ast.Stmt, iterable any) bool {
 	if !m.typedLoopMode || parallelExperimentEnabled || m.embedded != nil && m.embedded.done != nil || m.nesting > maxEvalNesting-32 {
 		return false
 	}
+	if xs, ok := iterable.(*list); ok {
+		return m.tryTypedNumericList(f, s, xs)
+	}
 	var start, end int64
 	var inclusive bool
 	switch r := iterable.(type) {
@@ -508,7 +513,7 @@ func (m *machine) tryTypedLoop(f *frame, s ast.Stmt, iterable any) bool {
 	// Keep this register file separate from the native callback. The
 	// compiler can prove the Go executor never retains its address.
 	var registers [loopMaxRegisters]uint64
-	p := m.selectTypedLoopPlan(f, s, site, &registers)
+	p := m.selectTypedLoopPlan(f, s, site, loopInt, &registers)
 	if p == nil {
 		m.typedLoopFallbacks++
 		return false
@@ -539,7 +544,7 @@ func (m *machine) executeNativeTypedLoop(f *frame, s ast.Stmt, site *loopSite, s
 	// Only the native callback's register file must escape. The callback
 	// could retain its address, so keep it isolated from Go execution.
 	var registers [loopMaxRegisters]uint64
-	p := m.selectTypedLoopPlan(f, s, site, &registers)
+	p := m.selectTypedLoopPlan(f, s, site, loopInt, &registers)
 	if p == nil {
 		m.typedLoopFallbacks++
 		return false

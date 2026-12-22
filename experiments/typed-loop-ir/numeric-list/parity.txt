@@ -1,0 +1,100 @@
+=== RUN   TestExistingExamplesCombinedParity
+=== RUN   TestExistingExamplesCombinedParity/Hello
+    typed_loop_examples_test.go:318: run=1 steps=6 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=d9014c4624844aa5bac314773d6b689ad467fa4e1d1a50a1b8a99d5a95f72ff5 output_bytes=14
+    typed_loop_examples_test.go:318: run=2 steps=6 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=d9014c4624844aa5bac314773d6b689ad467fa4e1d1a50a1b8a99d5a95f72ff5 output_bytes=14
+=== RUN   TestExistingExamplesCombinedParity/LoopRange
+    typed_loop_examples_test.go:318: run=1 steps=126 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=d309dd5f6192e467dd90935144f4eac4f89445ea2b019f65d9437e877ba88c1e output_bytes=21
+    typed_loop_examples_test.go:318: run=2 steps=126 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=d309dd5f6192e467dd90935144f4eac4f89445ea2b019f65d9437e877ba88c1e output_bytes=21
+=== RUN   TestExistingExamplesCombinedParity/HalfOpenRanges
+    typed_loop_examples_test.go:318: run=1 steps=47 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=116cd1594f0e00d10fb5e93825cf844b5fbb5f395fd1c3a8fbe22b3a8cfee87b output_bytes=21
+    typed_loop_examples_test.go:318: run=2 steps=47 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=116cd1594f0e00d10fb5e93825cf844b5fbb5f395fd1c3a8fbe22b3a8cfee87b output_bytes=21
+=== RUN   TestExistingExamplesCombinedParity/GCD
+    typed_loop_examples_test.go:318: run=1 steps=310 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=63ca46a26745bac9956ffb3e57c2fc2416c1ce0afae374d64f235a67ec023721 output_bytes=14
+    typed_loop_examples_test.go:318: run=2 steps=310 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=63ca46a26745bac9956ffb3e57c2fc2416c1ce0afae374d64f235a67ec023721 output_bytes=14
+=== RUN   TestExistingExamplesCombinedParity/CompoundAssignment
+    typed_loop_examples_test.go:318: run=1 steps=56 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=05ac4c4d8174da20af263a7bfd2de4c5faf29fbc93aa045423498eb3f782ad9c output_bytes=17
+    typed_loop_examples_test.go:318: run=2 steps=56 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=05ac4c4d8174da20af263a7bfd2de4c5faf29fbc93aa045423498eb3f782ad9c output_bytes=17
+=== RUN   TestExistingExamplesCombinedParity/NumericListTotal20000
+    typed_loop_examples_test.go:318: run=1 steps=80006 cumulative_hits=1 fallback=0 shape_checks=1 lowerings=1 sha256=933e67929a0df9a237c756664bba0cb88315f2c1c6a718928635ea808da9f2fa output_bytes=10
+    typed_loop_examples_test.go:318: run=2 steps=80006 cumulative_hits=2 fallback=0 shape_checks=1 lowerings=1 sha256=933e67929a0df9a237c756664bba0cb88315f2c1c6a718928635ea808da9f2fa output_bytes=10
+=== RUN   TestExistingExamplesCombinedParity/Fractal32
+    typed_loop_examples_test.go:318: run=1 steps=7094 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=46d47782a3c240db75ae81061d2dedcac902d1476f27227978c1ba27fd882b7a output_bytes=1584
+    typed_loop_examples_test.go:318: run=2 steps=7094 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=46d47782a3c240db75ae81061d2dedcac902d1476f27227978c1ba27fd882b7a output_bytes=1584
+=== RUN   TestExistingExamplesCombinedParity/Fractal128Derived
+    typed_loop_examples_test.go:318: run=1 steps=102464 cumulative_hits=0 fallback=66 shape_checks=2 lowerings=0 sha256=5a52f62aa92a2a30832f5170a0fbf14cd199454526ebfb95ad043b8d2be134ec output_bytes=24768
+    typed_loop_examples_test.go:318: run=2 steps=102464 cumulative_hits=0 fallback=132 shape_checks=2 lowerings=0 sha256=5a52f62aa92a2a30832f5170a0fbf14cd199454526ebfb95ad043b8d2be134ec output_bytes=24768
+=== RUN   TestExistingExamplesCombinedParity/WordFrequency
+    typed_loop_examples_test.go:318: run=1 steps=160 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=5a21574f0712609f37c613be2d679a8b401e42ff97894cfaef762677b094019b output_bytes=31
+    typed_loop_examples_test.go:318: run=2 steps=160 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=5a21574f0712609f37c613be2d679a8b401e42ff97894cfaef762677b094019b output_bytes=31
+=== RUN   TestExistingExamplesCombinedParity/EnumStateMachine
+    typed_loop_examples_test.go:318: run=1 steps=175 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=8108213de9437e00a21c67704db1fad523e88307e7993574b0aca6bd8da17182 output_bytes=18
+    typed_loop_examples_test.go:318: run=2 steps=175 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=8108213de9437e00a21c67704db1fad523e88307e7993574b0aca6bd8da17182 output_bytes=18
+=== RUN   TestExistingExamplesCombinedParity/SalesReport3
+    typed_loop_examples_test.go:318: run=1 steps=99 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=068158acb6737628c15eb3ec5b92d0fbd74aef86f70dcc7291b58a27860815ab output_bytes=32
+    typed_loop_examples_test.go:318: run=2 steps=99 cumulative_hits=0 fallback=0 shape_checks=0 lowerings=0 sha256=068158acb6737628c15eb3ec5b92d0fbd74aef86f70dcc7291b58a27860815ab output_bytes=32
+=== RUN   TestExistingExamplesCombinedParity/SalesReport3072Derived
+    typed_loop_examples_test.go:318: run=1 steps=30789 cumulative_hits=0 fallback=1 shape_checks=0 lowerings=0 sha256=bdebf209d823ad83f7a7ebe903e5a1c544c5bf4b979f8a2920a55c5653591f32 output_bytes=38
+    typed_loop_examples_test.go:318: run=2 steps=30789 cumulative_hits=0 fallback=2 shape_checks=0 lowerings=0 sha256=bdebf209d823ad83f7a7ebe903e5a1c544c5bf4b979f8a2920a55c5653591f32 output_bytes=38
+--- PASS: TestExistingExamplesCombinedParity (0.03s)
+    --- PASS: TestExistingExamplesCombinedParity/Hello (0.00s)
+    --- PASS: TestExistingExamplesCombinedParity/LoopRange (0.00s)
+    --- PASS: TestExistingExamplesCombinedParity/HalfOpenRanges (0.00s)
+    --- PASS: TestExistingExamplesCombinedParity/GCD (0.00s)
+    --- PASS: TestExistingExamplesCombinedParity/CompoundAssignment (0.00s)
+    --- PASS: TestExistingExamplesCombinedParity/NumericListTotal20000 (0.00s)
+    --- PASS: TestExistingExamplesCombinedParity/Fractal32 (0.00s)
+    --- PASS: TestExistingExamplesCombinedParity/Fractal128Derived (0.01s)
+    --- PASS: TestExistingExamplesCombinedParity/WordFrequency (0.00s)
+    --- PASS: TestExistingExamplesCombinedParity/EnumStateMachine (0.00s)
+    --- PASS: TestExistingExamplesCombinedParity/SalesReport3 (0.00s)
+    --- PASS: TestExistingExamplesCombinedParity/SalesReport3072Derived (0.01s)
+=== RUN   TestTypedNumericListParity
+=== RUN   TestTypedNumericListParity/Int
+=== RUN   TestTypedNumericListParity/Float
+--- PASS: TestTypedNumericListParity (0.00s)
+    --- PASS: TestTypedNumericListParity/Int (0.00s)
+    --- PASS: TestTypedNumericListParity/Float (0.00s)
+=== RUN   TestTypedNumericListMixedReplay
+=== RUN   TestTypedNumericListMixedReplay/total_+=_value
+=== RUN   TestTypedNumericListMixedReplay/total_+=_1
+--- PASS: TestTypedNumericListMixedReplay (0.00s)
+    --- PASS: TestTypedNumericListMixedReplay/total_+=_value (0.00s)
+    --- PASS: TestTypedNumericListMixedReplay/total_+=_1 (0.00s)
+=== RUN   TestTypedNumericListReusesPerIteratorKind
+--- PASS: TestTypedNumericListReusesPerIteratorKind (0.00s)
+=== RUN   TestTypedNumericListFailuresAndNonNumeric
+=== RUN   TestTypedNumericListFailuresAndNonNumeric/integer_overflow
+=== RUN   TestTypedNumericListFailuresAndNonNumeric/float_overflow
+=== RUN   TestTypedNumericListFailuresAndNonNumeric/nonfinite_list_item
+=== RUN   TestTypedNumericListFailuresAndNonNumeric/mixed_numeric
+=== RUN   TestTypedNumericListFailuresAndNonNumeric/empty
+=== RUN   TestTypedNumericListFailuresAndNonNumeric/non-numeric_first
+--- PASS: TestTypedNumericListFailuresAndNonNumeric (0.00s)
+    --- PASS: TestTypedNumericListFailuresAndNonNumeric/integer_overflow (0.00s)
+    --- PASS: TestTypedNumericListFailuresAndNonNumeric/float_overflow (0.00s)
+    --- PASS: TestTypedNumericListFailuresAndNonNumeric/nonfinite_list_item (0.00s)
+    --- PASS: TestTypedNumericListFailuresAndNonNumeric/mixed_numeric (0.00s)
+    --- PASS: TestTypedNumericListFailuresAndNonNumeric/empty (0.00s)
+    --- PASS: TestTypedNumericListFailuresAndNonNumeric/non-numeric_first (0.00s)
+=== RUN   TestTypedNumericListMutationFallsBack
+=== RUN   TestTypedNumericListMutationFallsBack/xs[0]_=_xs[0]_+_1;_total_+=_value
+=== RUN   TestTypedNumericListMutationFallsBack/list.Append(xs,_1)
+--- PASS: TestTypedNumericListMutationFallsBack (0.00s)
+    --- PASS: TestTypedNumericListMutationFallsBack/xs[0]_=_xs[0]_+_1;_total_+=_value (0.00s)
+    --- PASS: TestTypedNumericListMutationFallsBack/list.Append(xs,_1) (0.00s)
+=== RUN   TestTypedNumericListThreshold
+--- PASS: TestTypedNumericListThreshold (0.00s)
+=== RUN   TestTypedNumericListCancellationAndLowBudget
+--- PASS: TestTypedNumericListCancellationAndLowBudget (0.00s)
+=== RUN   TestTypedNumericListAllScalarOperations
+=== RUN   TestTypedNumericListAllScalarOperations/integer_branches_and_arithmetic
+=== RUN   TestTypedNumericListAllScalarOperations/float_branches_and_arithmetic
+=== RUN   TestTypedNumericListAllScalarOperations/comparisons_and_bool_locals
+--- PASS: TestTypedNumericListAllScalarOperations (0.00s)
+    --- PASS: TestTypedNumericListAllScalarOperations/integer_branches_and_arithmetic (0.00s)
+    --- PASS: TestTypedNumericListAllScalarOperations/float_branches_and_arithmetic (0.00s)
+    --- PASS: TestTypedNumericListAllScalarOperations/comparisons_and_bool_locals (0.00s)
+=== RUN   TestTypedNumericListIndexedTraversalFallsBack
+--- PASS: TestTypedNumericListIndexedTraversalFallsBack (0.00s)
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	0.407s
