@@ -32,3 +32,30 @@ The 20k sum cases both retain 80,006 steps. Range cases assert value and
 step parity, and the dedicated reduction tests also compare exact errors,
 late overflow, budget boundaries, negative zero, and nonmatching shapes.
 The default build remains unaffected.
+
+## One-pass follow-up
+
+For exact sums, the checked arithmetic loop itself validates each input.
+The local accumulator is committed only after the entire reduction
+succeeds; insufficient budgets fail before iteration. The general typed
+IR list loop retains its homogeneity preflight (avoiding potentially
+expensive speculative replay).
+
+Five alternating 100 ms samples on M1, against 0459cfc:
+
+| Workload | Two passes (ns) | One pass (ns) | Speedup |
+|---|---:|---:|---:|
+| Int sum 64 | 322.8 | 297.4 | 1.09x |
+| Int sum 20k | 34,741 | 25,356 | 1.37x |
+| Float sum 20k | 38,725 | 19,900 | 1.95x |
+| Mixed late (general IR) | 1,315,674 | 1,317,233 | 1.00x |
+| Mixed late (sum) | 1,319,252 | 1,342,961 | 0.98x |
+| Float non-finite late | 1,346,190 | 1,347,142 | 1.00x |
+| Int overflow late | 1,357,060 | 1,340,340 | 1.01x |
+| Insufficient budget | 1,000,063 | 984,443 | 1.02x |
+
+All successful sums retain two allocations and exact billed steps
+(80,006 for 20k). Late mixed Int errors replay about 1.8% slower in
+this sample; all tested error/fallback paths retain identical errors
+and steps. No speculative state is published. Full suites, vet,
+and targeted race tests passed.
