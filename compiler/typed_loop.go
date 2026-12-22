@@ -240,9 +240,35 @@ func (l *loopLowerer) expression(e *ast.Expr, depth int) (int, loopType) {
 }
 
 func (l *loopLowerer) binary(op string, a, b int, kind loopType) (int, loopType) {
-	ops := map[string]loopOp{"+": loopAdd, "-": loopSub, "*": loopMul, "/": loopDiv, "%": loopMod, "==": loopEq, "!=": loopNe, "<": loopLt, "<=": loopLe, ">": loopGt, ">=": loopGe}
-	code, ok := ops[op]
-	if !ok || !l.shapeOnly && (kind == loopBool && code != loopEq && code != loopNe || kind == loopFloat && code == loopMod) {
+	var code loopOp
+	switch op {
+	case "+":
+		code = loopAdd
+	case "-":
+		code = loopSub
+	case "*":
+		code = loopMul
+	case "/":
+		code = loopDiv
+	case "%":
+		code = loopMod
+	case "==":
+		code = loopEq
+	case "!=":
+		code = loopNe
+	case "<":
+		code = loopLt
+	case "<=":
+		code = loopLe
+	case ">":
+		code = loopGt
+	case ">=":
+		code = loopGe
+	default:
+		l.bad = true
+		return 0, 0
+	}
+	if !l.shapeOnly && (kind == loopBool && code != loopEq && code != loopNe || kind == loopFloat && code == loopMod) {
 		l.bad = true
 		return 0, 0
 	}
