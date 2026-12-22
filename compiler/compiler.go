@@ -25,6 +25,7 @@ type module struct {
 	funcs     map[string]*function
 	records   map[string]*recordType
 	enums     map[string]*enumType
+	hostCalls map[string]*hostFunction
 	native    map[string]builtin
 	lineArgs  map[string]bool // Only builtins that never retain stream bindings.
 	tests     []*function
@@ -546,7 +547,11 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 				continue
 			}
 			if m.embedded != nil {
-				m.fail(a.At, "embedded runs accept only standard-library imports; %q is not available", spec.Path)
+				if host := m.embedded.host; host != nil && host.modules[spec.Path] != nil {
+					imports[a.Text] = host.modules[spec.Path]
+					continue
+				}
+				m.fail(a.At, "embedded runs accept only standard-library imports and registered host modules; %q is not available", spec.Path)
 			}
 			if !m.tryCheck(func() { imports[a.Text] = m.load(m.inside(m.root, spec.Path, a.At), a.At) }) {
 				imports[a.Text] = &module{partial: true}

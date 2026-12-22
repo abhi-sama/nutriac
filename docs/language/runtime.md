@@ -17,6 +17,7 @@ stable API surface.
 | Create files | No file-create grant | `text.TryCreate` with host-supplied `CreateFS` | No script file creation |
 | HTTPS JSON | `--allow-net=HOST` or `--allow-net=all` | Exact host names in `HTTPSHosts` | No live network access |
 | Host environment | Exact-name `--allow-env=NAME` grants | Not exposed by the embedding API | Not available |
+| Go host callbacks | Not available | [Exact per-run host grants](host-adapters.md) | Not available |
 | Wall-clock time | `--allow-clock` or `clock.read` policy grant | Host supplies a `Clock` callback | Not available |
 
 For native CLI runs, a [capabilities file](#cli-capabilities-file) can supply

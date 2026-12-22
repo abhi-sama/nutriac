@@ -14,6 +14,21 @@ type RunOptions = compiler.EmbeddedOptions
 // CreateFS is the trusted create-only output adapter supplied by the Go host.
 type CreateFS = compiler.CreateFS
 
+// Host module registration types for explicitly granted Go callbacks.
+type HostModule = compiler.HostModule
+type HostRecord = compiler.HostRecord
+type HostField = compiler.HostField
+type HostFunction = compiler.HostFunction
+type HostResult = compiler.HostResult
+type HostGrant = compiler.HostGrant
+type HostSignature = compiler.HostSignature
+
+// CheckHost checks the embedded source against the host registry without
+// calling any provider. It returns declarations, not inferred effects.
+func CheckHost(ctx context.Context, options RunOptions) ([]HostSignature, error) {
+	return compiler.CheckEmbeddedHost(ctx, options)
+}
+
 // Diagnostic describes a Nutria failure. Use errors.As to read its stable Code
 // and its At position, if present. A zero position indicates a host option
 // error. Cancellation and deadlines are reported via the context errors.
