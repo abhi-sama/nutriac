@@ -11,8 +11,8 @@ func (p *loopFastPlan) executeList(v *[loopMaxRegisters]uint64, index int, items
 	if len(p.code) == 0 || kind != loopInt && kind != loopFloat {
 		return 0, false
 	}
-	left := budget
 	indexSlot := uint8(index)
+	left := budget
 	for _, constant := range p.constants {
 		v[constant.dst] = constant.bits
 	}
@@ -84,4 +84,64 @@ func (p *loopFastPlan) executeList(v *[loopMaxRegisters]uint64, index int, items
 		}
 	}
 	return budget - left, true
+}
+
+// Recognize only a complete two-instruction reduction, not a matching
+// subsequence: one fixed step charge and one typed accumulator update.
+// Literal registers, branches, extra writes, or a different operation
+// stay on the existing executor.
+func (p *loopFastPlan) listSum(index uint8, kind loopType) (loopFastInstruction, bool) {
+	if len(p.code) != 2 || len(p.constants) != 0 || p.code[0].op != fastCharge || p.code[0].steps == 0 {
+		return loopFastInstruction{}, false
+	}
+	sum := p.code[1]
+	if (kind == loopInt && sum.op != fastIntAdd) || (kind == loopFloat && sum.op != fastFloatAdd) {
+		return loopFastInstruction{}, false
+	}
+	if sum.dst == index || !(sum.a == sum.dst && sum.b == index || sum.b == sum.dst && sum.a == index) {
+		return loopFastInstruction{}, false
+	}
+	sum.steps = p.code[0].steps
+	return sum, true
+}
+
+func executeListSum(v *[loopMaxRegisters]uint64, sum loopFastInstruction, items []any, budget int64) (int64, bool) {
+	// Division first, so multiplication cannot overflow. If the entire
+	// loop cannot fit, replay the interpreter for the exact first error.
+	if budget < 0 || int64(len(items)) > budget/int64(sum.steps) {
+		return 0, false
+	}
+	if sum.op == fastIntAdd {
+		total := int64(v[sum.dst])
+		for _, item := range items {
+			x, ok := item.(int64)
+			if !ok {
+				return 0, false
+			}
+			total, ok = addInt(total, x)
+			if !ok {
+				return 0, false
+			}
+		}
+		v[sum.dst] = uint64(total)
+	} else {
+		total := math.Float64frombits(v[sum.dst])
+		for _, item := range items {
+			x, ok := item.(float64)
+			if !ok {
+				return 0, false
+			}
+			// Preserve original operand order and round after every add.
+			if sum.a == sum.dst {
+				total += x
+			} else {
+				total = x + total
+			}
+			if math.IsInf(total, 0) || math.IsNaN(total) {
+				return 0, false
+			}
+		}
+		v[sum.dst] = math.Float64bits(total)
+	}
+	return int64(len(items)) * int64(sum.steps), true
 }
