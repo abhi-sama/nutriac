@@ -1,0 +1,24 @@
+0 IntegerSum before_ns=163000.0 after_ns=200868.0 ratio=1.23232
+0 BranchArithmetic before_ns=302014.0 after_ns=311623.0 ratio=1.03182
+0 FloatRecurrence before_ns=227313.0 after_ns=225749.0 ratio=0.99312
+1 IntegerSum before_ns=162943.0 after_ns=200809.0 ratio=1.23239
+1 BranchArithmetic before_ns=301073.0 after_ns=311674.0 ratio=1.03521
+1 FloatRecurrence before_ns=226907.0 after_ns=226464.0 ratio=0.99805
+2 IntegerSum before_ns=162988.0 after_ns=200798.0 ratio=1.23198
+2 BranchArithmetic before_ns=302256.0 after_ns=312758.0 ratio=1.03475
+2 FloatRecurrence before_ns=226878.0 after_ns=226529.0 ratio=0.99846
+3 IntegerSum before_ns=164196.0 after_ns=200546.0 ratio=1.22138
+3 BranchArithmetic before_ns=301557.0 after_ns=311498.0 ratio=1.03297
+3 FloatRecurrence before_ns=226951.0 after_ns=226089.0 ratio=0.99620
+4 IntegerSum before_ns=163016.0 after_ns=204114.0 ratio=1.25211
+4 BranchArithmetic before_ns=299885.0 after_ns=316015.0 ratio=1.05379
+4 FloatRecurrence before_ns=227625.0 after_ns=226302.0 ratio=0.99419
+5 IntegerSum before_ns=163091.0 after_ns=200652.0 ratio=1.23031
+5 BranchArithmetic before_ns=298317.0 after_ns=312265.0 ratio=1.04676
+5 FloatRecurrence before_ns=226722.0 after_ns=225815.0 ratio=0.99600
+6 IntegerSum before_ns=163428.0 after_ns=200612.0 ratio=1.22753
+6 BranchArithmetic before_ns=302465.0 after_ns=316281.0 ratio=1.04568
+6 FloatRecurrence before_ns=227531.0 after_ns=225905.0 ratio=0.99285
+IntegerSum median_ratio=1.23198
+BranchArithmetic median_ratio=1.03521
+FloatRecurrence median_ratio=0.99600

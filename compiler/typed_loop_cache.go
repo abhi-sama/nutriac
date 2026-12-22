@@ -48,14 +48,14 @@ func (m *machine) typedLoopSite(s ast.Stmt) *loopSite {
 	return site
 }
 
-func (m *machine) selectTypedLoopPlan(f *frame, s ast.Stmt, site *loopSite, regs *[loopMaxRegisters]uint64) *loopPlan {
+func (m *machine) selectTypedLoopPlan(f *frame, s ast.Stmt, site *loopSite, iteratorKind loopType, regs *[loopMaxRegisters]uint64) *loopPlan {
 	free := -1
 	for i, p := range site.plans {
 		if p == nil {
 			free = i
 			break
 		}
-		if p.loadRegisters(f, regs) {
+		if p.iteratorKind == iteratorKind && p.loadRegisters(f, regs) {
 			return p
 		}
 	}
@@ -65,7 +65,7 @@ func (m *machine) selectTypedLoopPlan(f *frame, s ast.Stmt, site *loopSite, regs
 		return nil
 	}
 	m.typedLoopLowerings++
-	p := lowerTypedLoop(f, s)
+	p := lowerTypedLoop(f, s, iteratorKind)
 	if p == nil || !p.loadRegisters(f, regs) {
 		// Dynamic failures are deliberately not memoized, even when all
 		// currently cached successful shapes fail their entry guards.

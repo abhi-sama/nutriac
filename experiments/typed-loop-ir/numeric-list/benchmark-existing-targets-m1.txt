@@ -1,0 +1,42 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkExistingExamplesCombined/NumericListTotal20000/Interpreter-8         	     152	   1246382 ns/op	         0 fallbacks/op	         0 hits/op	     80006 steps/op	  160022 B/op	   19979 allocs/op
+BenchmarkExistingExamplesCombined/NumericListTotal20000/Interpreter-8         	     148	   1253725 ns/op	         0 fallbacks/op	         0 hits/op	     80006 steps/op	  160023 B/op	   19979 allocs/op
+BenchmarkExistingExamplesCombined/NumericListTotal20000/Interpreter-8         	     153	   1249531 ns/op	         0 fallbacks/op	         0 hits/op	     80006 steps/op	  160022 B/op	   19979 allocs/op
+BenchmarkExistingExamplesCombined/NumericListTotal20000/GatedCold-8           	    2227	     87403 ns/op	         0 fallbacks/op	         1.000 hits/op	     80006 steps/op	    2993 B/op	      27 allocs/op
+BenchmarkExistingExamplesCombined/NumericListTotal20000/GatedCold-8           	    2227	     87363 ns/op	         0 fallbacks/op	         1.000 hits/op	     80006 steps/op	    2993 B/op	      27 allocs/op
+BenchmarkExistingExamplesCombined/NumericListTotal20000/GatedCold-8           	    2215	     86812 ns/op	         0 fallbacks/op	         1.000 hits/op	     80006 steps/op	    2993 B/op	      27 allocs/op
+BenchmarkExistingExamplesCombined/NumericListTotal20000/GatedWarm-8           	    2263	     84908 ns/op	         0 fallbacks/op	         1.000 hits/op	     80006 steps/op	     136 B/op	       2 allocs/op
+BenchmarkExistingExamplesCombined/NumericListTotal20000/GatedWarm-8           	    2248	     85152 ns/op	         0 fallbacks/op	         1.000 hits/op	     80006 steps/op	     136 B/op	       2 allocs/op
+BenchmarkExistingExamplesCombined/NumericListTotal20000/GatedWarm-8           	    2252	     84916 ns/op	         0 fallbacks/op	         1.000 hits/op	     80006 steps/op	     136 B/op	       2 allocs/op
+BenchmarkExistingExamplesCombined/NumericListTotal20000/GoNative-8            	   23707	      8082 ns/op	      16 B/op	       1 allocs/op
+BenchmarkExistingExamplesCombined/NumericListTotal20000/GoNative-8            	   23859	      8052 ns/op	      16 B/op	       1 allocs/op
+BenchmarkExistingExamplesCombined/NumericListTotal20000/GoNative-8            	   23814	      8068 ns/op	      16 B/op	       1 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3/Interpreter-8                  	    4668	     39735 ns/op	         0 fallbacks/op	         0 hits/op	        99.00 steps/op	    6207 B/op	     116 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3/Interpreter-8                  	    4688	     39549 ns/op	         0 fallbacks/op	         0 hits/op	        99.00 steps/op	    6207 B/op	     116 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3/Interpreter-8                  	    4707	     38879 ns/op	         0 fallbacks/op	         0 hits/op	        99.00 steps/op	    6207 B/op	     116 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3/GatedCold-8                    	    4668	     40246 ns/op	         0 fallbacks/op	         0 hits/op	        99.00 steps/op	    6207 B/op	     116 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3/GatedCold-8                    	    4706	     40108 ns/op	         0 fallbacks/op	         0 hits/op	        99.00 steps/op	    6207 B/op	     116 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3/GatedCold-8                    	    4698	     39491 ns/op	         0 fallbacks/op	         0 hits/op	        99.00 steps/op	    6206 B/op	     116 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3/GatedWarm-8                    	    4626	     40210 ns/op	         0 fallbacks/op	         0 hits/op	        99.00 steps/op	    6207 B/op	     116 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3/GatedWarm-8                    	    4669	     39390 ns/op	         0 fallbacks/op	         0 hits/op	        99.00 steps/op	    6207 B/op	     116 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3/GatedWarm-8                    	    4692	     39416 ns/op	         0 fallbacks/op	         0 hits/op	        99.00 steps/op	    6207 B/op	     116 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3/GoNative-8                     	   12751	     14993 ns/op	    1402 B/op	      15 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3/GoNative-8                     	   12825	     15073 ns/op	    1402 B/op	      15 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3/GoNative-8                     	   12817	     15006 ns/op	    1403 B/op	      15 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3072Derived/Interpreter-8        	      98	   1971565 ns/op	         0 fallbacks/op	         0 hits/op	     30789 steps/op	 2098256 B/op	   51312 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3072Derived/Interpreter-8        	     100	   1971267 ns/op	         0 fallbacks/op	         0 hits/op	     30789 steps/op	 2098262 B/op	   51313 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3072Derived/Interpreter-8        	     100	   1968665 ns/op	         0 fallbacks/op	         0 hits/op	     30789 steps/op	 2098258 B/op	   51313 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3072Derived/GatedCold-8          	     100	   1968533 ns/op	         1.000 fallbacks/op	         0 hits/op	     30789 steps/op	 2098298 B/op	   51313 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3072Derived/GatedCold-8          	      99	   1950110 ns/op	         1.000 fallbacks/op	         0 hits/op	     30789 steps/op	 2098230 B/op	   51312 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3072Derived/GatedCold-8          	     100	   1963825 ns/op	         1.000 fallbacks/op	         0 hits/op	     30789 steps/op	 2098208 B/op	   51312 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3072Derived/GatedWarm-8          	     100	   1961290 ns/op	         1.000 fallbacks/op	         0 hits/op	     30789 steps/op	 2098242 B/op	   51313 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3072Derived/GatedWarm-8          	     100	   1970669 ns/op	         1.000 fallbacks/op	         0 hits/op	     30789 steps/op	 2098219 B/op	   51312 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3072Derived/GatedWarm-8          	     100	   1974725 ns/op	         1.000 fallbacks/op	         0 hits/op	     30789 steps/op	 2098262 B/op	   51313 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3072Derived/GoNative-8           	     324	    590009 ns/op	  330943 B/op	      27 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3072Derived/GoNative-8           	     322	    589395 ns/op	  330941 B/op	      27 allocs/op
+BenchmarkExistingExamplesCombined/SalesReport3072Derived/GoNative-8           	     325	    591526 ns/op	  330942 B/op	      27 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	8.899s
