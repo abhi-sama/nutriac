@@ -106,7 +106,7 @@ fun Main() {
 	} {
 		t.Run(tc.arg, func(t *testing.T) {
 			var first wireDiagnostic
-			for i, grants := range [][]string{flags, {"--capabilities=" + policy}} {
+			for i, grants := range [][]string{flags, {"--capabilities=" + policy}, {"--caps=" + policy}, {"--caps", policy}} {
 				args := append(append([]string{"--diagnostic-format=json"}, grants...), entry, tc.arg)
 				var out, stderr bytes.Buffer
 				if status := runCLI(args, &out, &stderr); status != tc.exit || out.String() != tc.output || !strings.Contains(stderr.String(), tc.diagnostic) {
@@ -122,9 +122,12 @@ fun Main() {
 				if err := json.Unmarshal(stderr.Bytes(), &d); err != nil || d.Span == nil {
 					t.Fatalf("bad diagnostic: %q", stderr.String())
 				}
-				wantHint := []string{tc.flagHint, tc.policyHint}[i]
+				wantHint := tc.policyHint
+				if i == 0 {
+					wantHint = tc.flagHint
+				}
 				if (wantHint == "" && d.Hint != "") || (wantHint != "" && !strings.Contains(d.Hint, wantHint)) ||
-					(i == 1 && strings.Contains(d.Hint, "--allow-")) {
+					(i != 0 && strings.Contains(d.Hint, "--allow-")) {
 					t.Fatalf("hint = %q, want %q", d.Hint, wantHint)
 				}
 				d.Hint = ""
@@ -163,8 +166,12 @@ func TestCapabilitiesCLIValidation(t *testing.T) {
 		}
 	}
 	var out, stderr bytes.Buffer
-	if status := runCLI([]string{"--check", "--capabilities", valid, entry}, &out, &stderr); status != 0 || out.Len() != 0 || stderr.Len() != 0 {
-		t.Fatalf("valid offline check: exit %d, stdout %q, stderr %q", status, out.String(), stderr.String())
+	for _, spelling := range []string{"--capabilities", "--caps"} {
+		out.Reset()
+		stderr.Reset()
+		if status := runCLI([]string{"--check", spelling, valid, entry}, &out, &stderr); status != 0 || out.Len() != 0 || stderr.Len() != 0 {
+			t.Fatalf("valid offline check with %s: exit %d, stdout %q, stderr %q", spelling, status, out.String(), stderr.String())
+		}
 	}
 	for _, tc := range []struct {
 		args    []string
@@ -172,6 +179,7 @@ func TestCapabilitiesCLIValidation(t *testing.T) {
 	}{
 		{[]string{"--capabilities=" + invalid, entry}, "raed"},
 		{[]string{"--check", "--capabilities=" + invalid, entry}, "raed"},
+		{[]string{"--check", "--caps=" + invalid, entry}, "raed"},
 		{[]string{"--capabilities=" + oversized, entry}, "64 KiB"},
 		{[]string{"--capabilities=" + filepath.Join(filepath.Dir(valid), "missing-policy.json"), entry}, "cannot stat"},
 		{[]string{"--capabilities=" + filepath.Dir(valid), entry}, "regular file"},
@@ -180,8 +188,15 @@ func TestCapabilitiesCLIValidation(t *testing.T) {
 		{[]string{"--capabilities=" + valid, "--allow-net=all", entry}, "cannot be combined"},
 		{[]string{"--capabilities=" + valid, "--capabilities=" + valid, entry}, "exactly once"},
 		{[]string{"--capabilities=", entry}, "exactly once"},
+		{[]string{"--caps=" + valid, "--capabilities=" + valid, entry}, "exactly once"},
+		{[]string{"--capabilities=" + valid, "--caps=" + valid, entry}, "exactly once"},
+		{[]string{"--caps=", entry}, "exactly once"},
+		{[]string{"--caps=" + valid, "--allow-read=data.txt", entry}, "cannot be combined"},
+		{[]string{"--allow-clock=false", "--caps=" + valid, entry}, "cannot be combined"},
 		{[]string{"--repl", "--capabilities=" + valid}, "native script"},
 		{[]string{"--test-fixture", "--capabilities=" + valid, entry}, "native script"},
+		{[]string{"--repl", "--caps=" + valid}, "native script"},
+		{[]string{"--test-fixture", "--caps=" + valid, entry}, "native script"},
 	} {
 		t.Run(tc.message+strings.Join(tc.args, " "), func(t *testing.T) {
 			out.Reset()
@@ -192,5 +207,20 @@ func TestCapabilitiesCLIValidation(t *testing.T) {
 				t.Fatalf("exit %d, stdout %q, stderr %q", status, out.String(), stderr.String())
 			}
 		})
+	}
+}
+
+func TestCapabilitiesCLIHelp(t *testing.T) {
+	var out, stderr bytes.Buffer
+	if status := runCLI([]string{"--help"}, &out, &stderr); status != 0 || stderr.Len() != 0 || !strings.Contains(out.String(), "[--capabilities=FILE|--caps=FILE | --allow-net=") {
+		t.Fatalf("help: exit %d, stdout %q, stderr %q", status, out.String(), stderr.String())
+	}
+}
+
+func TestCapabilitiesCLIScriptArgsUntouched(t *testing.T) {
+	entry := writeFixture(t, "pkg main\nimport os/cli\nfun Main() { Println(cli.Args()[0]) }\n")
+	var out, stderr bytes.Buffer
+	if status := runCLI([]string{entry, "--caps=policy.json"}, &out, &stderr); status != 0 || out.String() != "--caps=policy.json\n" || stderr.Len() != 0 {
+		t.Fatalf("script args: exit %d, stdout %q, stderr %q", status, out.String(), stderr.String())
 	}
 }
