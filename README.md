@@ -74,7 +74,7 @@ No Go installation is needed.
 From the unpacked directory:
 
 ```sh
-curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.46.0.tar.gz -o source.tar.gz
+curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.47.0.tar.gz -o source.tar.gz
 mkdir -p nutriac-source && tar -xzf source.tar.gz -C nutriac-source --strip-components=1
 ./nutria nutriac-source/examples/log_cleanup/main.nutria
 ./nutria test nutriac-source/examples/log_cleanup/main.nutria
@@ -89,7 +89,7 @@ go build -o ./nutria ./cmd/nutria
 
 ### Experimental parallel collections (native source build only)
 
-The v0.46.0 release includes an opt-in experiment for deterministic list
+The v0.47.0 release includes an opt-in experiment for deterministic list
 mapping and filtering. The standard Homebrew and standalone binaries,
 Go embedding, REPL and Playground do not provide these experimental APIs.
 See the [experimental parallel collections guide](docs/language/experimental-parallel.md)

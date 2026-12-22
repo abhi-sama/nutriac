@@ -1,6 +1,6 @@
 # ADR-0019: Share checker facts across editor integrations
 
-**Status:** Proposed
+**Status:** Accepted (PR #53; merged). Included in v0.47.0.
 
 **Source:** Editor experience implementation on the `feature/editor-experience` branch.
 

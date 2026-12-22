@@ -1,6 +1,6 @@
 # ADR-0020: Explicit per-run Go host adapters
 
-**Status:** Proposed
+**Status:** Accepted (PR #62; merged). Included in v0.47.0.
 
 **Source:** [Prototype PR #61](https://github.com/nutria-lang/nutriac/pull/61).
 

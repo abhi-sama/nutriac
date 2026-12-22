@@ -29,8 +29,8 @@ They are not new language requirements or guarantees of universal speedups.
 | [0016](0016-symbolic-resource-inspection.md) | Conservative symbolic collection-growth inspection | Deferred, draft experiment |
 | [0017](0017-exact-capability-grants.md) | Explicit exact capability grants and strict policy loading | Accepted |
 | [0018](0018-pinned-benchmark-evidence.md) | Pinned workloads and witnessed correctness comparisons | Accepted practice |
-| [0019](0019-shared-editor-checker.md) | Share checker facts across editor integrations | Proposed |
-| [0020](0020-explicit-host-adapters.md) | Explicit per-run Go host adapters | Proposed |
+| [0019](0019-shared-editor-checker.md) | Share checker facts across editor integrations | Accepted (PR #53) |
+| [0020](0020-explicit-host-adapters.md) | Explicit per-run Go host adapters | Accepted (PR #62) |
 
 ## How to maintain these records
 
