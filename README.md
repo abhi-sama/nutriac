@@ -145,6 +145,8 @@ timestamps, explicit instant comparison, and qualified
 Read [Effective Nutria](https://nutrialang.org/effective-nutria/) for idioms,
 the [language specification](docs/language/spec.md) for semantics, and the
 [runtime reference](docs/language/runtime.md) for library APIs and limits.
+Go embedders can [register typed host adapters](docs/language/host-adapters.md)
+with per-run function grants.
 Use [effect inspection](docs/language/effects.md) to examine possible program effects without running it.
 See the [testing guide](docs/language/testing.md), [Zed setup](editors/zed),
 [Vim and Neovim setup](editors/vim), or [interactive prompt](docs/language/repl.md)

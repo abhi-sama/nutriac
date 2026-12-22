@@ -39,7 +39,11 @@ type EmbeddedOptions struct {
 	// Clock supplies wall time per datetime.Now call. Nil denies access.
 	// Use a fixed function for replay or a trusted, nonblocking host clock.
 	// The runtime cannot interrupt a blocked callback.
-	Clock func() time.Time
+	Clock       func() time.Time
+	HostModules []HostModule
+	HostGrants  map[string]HostGrant
+	// Zero uses 16 calls per run; the host cannot request more than 128 calls.
+	HostCallLimit int
 }
 
 type embeddedRun struct {
@@ -48,43 +52,60 @@ type embeddedRun struct {
 	read           fs.FS
 	create         CreateFS
 	createAttempts int
+	host           *hostRun
 }
 
 type embeddedCancellation struct{ err error }
 
 const maxEmbeddedCreateAttempts = 128
 
-// RunEmbedded executes a single source string, with only standard imports.
+// RunEmbedded executes a single source string with standard and explicitly registered host imports.
 // Context cancellation is checked during execution and passed to HTTPS and
-// CreateFS. It cannot interrupt a blocked ReadFS or Stdout implementation.
-func RunEmbedded(ctx context.Context, options EmbeddedOptions) (err error) {
+// CreateFS and host grants/callbacks. It cannot interrupt blocked host code.
+func RunEmbedded(ctx context.Context, options EmbeddedOptions) error {
+	_, err := embeddedProgram(ctx, options, false)
+	return err
+}
+
+// CheckEmbeddedHost validates the embedded source using the same host
+// signatures as execution. It returns declared host function metadata (not a
+// reachability/effect proof) and never invokes a grant or callback.
+func CheckEmbeddedHost(ctx context.Context, options EmbeddedOptions) ([]HostSignature, error) {
+	return embeddedProgram(ctx, options, true)
+}
+
+func embeddedProgram(ctx context.Context, options EmbeddedOptions, checkOnly bool) (_ []HostSignature, err error) {
 	if ctx == nil {
-		return embeddedConfigError("a context is required")
+		return nil, embeddedConfigError("a context is required")
 	}
 	if err := ctx.Err(); err != nil {
-		return err
+		return nil, err
 	}
 	if len(options.HTTPSHosts) > 64 {
-		return embeddedConfigError("at most 64 HTTPS hosts are allowed")
+		return nil, embeddedConfigError("at most 64 HTTPS hosts are allowed")
 	}
 	for _, host := range options.HTTPSHosts {
 		if host == "all" {
-			return embeddedConfigError("embedded HTTPS grants require exact hosts")
+			return nil, embeddedConfigError("embedded HTTPS grants require exact hosts")
 		}
 	}
 	policy, err := parseNetworkPolicy(options.HTTPSHosts)
 	if err != nil {
-		return embeddedConfigError(fmt.Sprintf("invalid embedded HTTPS grants: %v", err))
+		return nil, embeddedConfigError(fmt.Sprintf("invalid embedded HTTPS grants: %v", err))
 	}
 	if err := checkScriptArgs(options.Args); err != nil {
-		return embeddedConfigError(err.Error())
+		return nil, embeddedConfigError(err.Error())
+	}
+	host, err := prepareHostRun(options)
+	if err != nil {
+		return nil, embeddedConfigError(err.Error())
 	}
 	m := machine{
 		out:        options.Stdout,
 		scriptArgs: append([]string(nil), options.Args...),
 		network:    policy,
 		clock:      options.Clock,
-		embedded:   &embeddedRun{ctx: ctx, done: ctx.Done(), read: options.ReadFS, create: options.CreateFS},
+		embedded:   &embeddedRun{ctx: ctx, done: ctx.Done(), read: options.ReadFS, create: options.CreateFS, host: host},
 	}
 	if m.out == nil {
 		m.out = io.Discard
@@ -119,9 +140,9 @@ func RunEmbedded(ctx context.Context, options EmbeddedOptions) (err error) {
 		if d, ok := err.(*token.Diagnostic); ok && d.Code == "" {
 			diagnostic := *d
 			diagnostic.Code = token.Unexpected
-			return &diagnostic
+			return nil, &diagnostic
 		}
-		return err
+		return nil, err
 	}
 	pkg := &module{name: file.Package.Text, funcs: make(map[string]*function)}
 	if pkg.name != "main" {
@@ -129,8 +150,17 @@ func RunEmbedded(ctx context.Context, options EmbeddedOptions) (err error) {
 	}
 	m.linkPackage(pkg, []*ast.Program{file}, "")
 	entry := m.mainEntry(pkg, at)
+	if checkOnly {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if host == nil {
+			return nil, nil
+		}
+		return host.signatures, nil
+	}
 	m.call(entry, entry.decl.Name.At, nil)
-	return ctx.Err()
+	return nil, ctx.Err()
 }
 
 func embeddedConfigError(message string) error {

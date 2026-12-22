@@ -1,0 +1,24 @@
+pkg main
+
+import host/inventory
+
+fun Main() {
+    match inventory.Lookup("TEA") {
+        ok(item) {
+            Println(item.sku, item.onHand, item.tags[0])
+        }
+        err(code, _) {
+            Println(code)
+            ret
+        }
+    }
+
+    match inventory.Reserve("TEA", 2) {
+        ok(reservation) {
+            Println(reservation.sku, reservation.remaining)
+        }
+        err(code, _) {
+            Println(code)
+        }
+    }
+}

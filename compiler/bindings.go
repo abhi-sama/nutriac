@@ -223,6 +223,9 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				}
 			}
 			if query == nil {
+				if m.embedded != nil && m.embedded.host != nil && e.Kind == "call" {
+					m.checkHostCall(e, fn, visible)
+				}
 				m.checkFormatLiteral(e, fn, visible)
 				if m.check != nil {
 					m.checkPatternLiteral(e, fn, visible)
