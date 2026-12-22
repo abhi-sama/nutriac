@@ -23,6 +23,7 @@ func typedLoopRunner(tb testing.TB, program string) (*machine, func(...any) any)
 		tb.Fatal(err)
 	}
 	m := &machine{root: root, extension: ".nutria", out: io.Discard, loaded: map[string]*module{}, loading: map[string]bool{}}
+	m.typedLoopBypassThreshold = true
 	at := token.Pos{File: path, Line: 1, Column: 1}
 	fn := m.load(root, at).funcs["Work"]
 	if fn == nil {
@@ -34,10 +35,12 @@ func typedLoopRunner(tb testing.TB, program string) (*machine, func(...any) any)
 	}
 }
 
-var loopWorkloads = []struct {
+type loopWorkload struct {
 	name, source string
 	args         []any
-}{
+}
+
+var loopWorkloads = []loopWorkload{
 	{"IntegerSum", `pkg main
 fun Work(n, seed) {
     let total = seed
@@ -312,6 +315,7 @@ func TestTypedLoopGoRegisterFrameDoesNotAllocate(t *testing.T) {
 	}
 	stmt := program.Functions[0].Body[0]
 	m := &machine{}
+	m.typedLoopBypassThreshold = true
 	m.typedLoopMode = true
 	f := &frame{fn: &function{}}
 	r := interval{start: 1, end: 3, step: 1}

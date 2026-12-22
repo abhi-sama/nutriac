@@ -67,7 +67,8 @@ func TestTypedLoopFusionShape(t *testing.T) {
 			m, run := typedLoopRunner(t, w.source)
 			m.typedLoopMode = true
 			run(w.args...)
-			for _, p := range m.typedLoopPlans {
+			for _, site := range m.typedLoopPlans {
+				p := site.plans[0]
 				before, after := len(p.code), len(p.fast.code)
 				t.Logf("instructions per loop body (all branches): %d -> %d, constants hoisted=%d", before, after, len(p.fast.constants))
 				if after >= before {
