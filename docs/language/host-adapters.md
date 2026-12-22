@@ -83,7 +83,9 @@ record results, lookup-only and write-enabled runs, and a separate write grant.
 
 `nutria.CheckHost(ctx, opts)` performs embedded parse/link preflight without
 running code, grants or callbacks. It rejects unavailable imports, missing
-exports, direct arity mismatches, and incompatible argument literals. Dynamic
+exports (including function values), direct arity mismatches, incompatible
+argument literals, and provably incompatible host record fields, including
+nested list literals. Nominal records must match their declaration. Dynamic
 arguments are validated before a callback is invoked. The returned signatures
 are the **registered catalog**, including unused functions, not a reachable
 call report or proof that the script can execute successfully. Declared

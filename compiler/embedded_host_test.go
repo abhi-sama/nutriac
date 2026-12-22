@@ -298,3 +298,103 @@ func TestHostCancellationDuringGrant(t *testing.T) {
 		t.Fatalf("expected cancellation, got %v", err)
 	}
 }
+
+func TestHostPreflightLiteralAndMemberProofs(t *testing.T) {
+	for _, tc := range []struct {
+		name, body, want string
+	}{
+		{"missing export as value", `let fn = catalog.Missing`, "does not export Missing"},
+		{"missing export in list", `let values = [catalog.Missing]`, "does not export Missing"},
+		{"record name is not a function value", `let fn = catalog.Item`, "does not export Item"},
+		{"valid export as value", `let fn = catalog.Read`, ""},
+		{"local lookalike", `let _ = catalog.Read(Item { labels: ["tea"] })`, "argument 1 expects Item"},
+		{"wrong other host record", `let _ = catalog.Read(catalog.Other { labels: ["tea"] })`, "argument 1 expects Item"},
+		{"wrong module same name", `let _ = catalog.Read(other.Item { labels: ["tea"] })`, "argument 1 expects Item"},
+		{"wrong scalar field", `let item = catalog.Item { labels: 1 }`, "field labels expects List<String>"},
+		{"wrong list element", `let _ = catalog.Read(catalog.Item { labels: [1] })`, "field labels expects List<String>"},
+		{"wrong nested record", `let box = catalog.Box { items: [catalog.Other { labels: ["tea"] }] }`, "field items expects List<Item>"},
+		{"wrong nested list element", `let box = catalog.Box { items: [catalog.Item { labels: [1] }] }`, "field labels expects List<String>"},
+		{"wrong spread base", `let item = catalog.Item { ...catalog.Other { labels: ["tea"] }, labels: ["tea"] }`, "record update"},
+		{"wrong spread override", `let old = catalog.Item { labels: ["tea"] }
+let item = catalog.Item { ...old, labels: [1] }`, "field labels expects List<String>"},
+		{"valid nested fields", `let box = catalog.Box { items: [catalog.Item { labels: ["tea"] }] }`, ""},
+		{"valid record argument", `let _ = catalog.Read(catalog.Item { labels: ["tea"] })`, ""},
+		{"dynamic field left to runtime", `let x = "tea"
+let item = catalog.Item { labels: [x] }`, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			opts := hostTestOptions(func(context.Context, []any) HostResult {
+				t.Fatal("preflight invoked a callback")
+				return HostResult{}
+			})
+			opts.HostGrants["host/catalog.Read"] = func(context.Context, []any) bool {
+				t.Fatal("preflight invoked a grant")
+				return false
+			}
+			opts.HostModules[0].Records = append(opts.HostModules[0].Records,
+				HostRecord{Name: "Other", Fields: []HostField{{Name: "labels", Type: "List<String>"}}},
+				HostRecord{Name: "Box", Fields: []HostField{{Name: "items", Type: "List<Item>"}}})
+			opts.HostModules[0].Functions[0].Params = []string{"Item"}
+			opts.HostModules = append(opts.HostModules, HostModule{
+				Path: "host/other", Records: []HostRecord{{Name: "Item", Fields: []HostField{{Name: "labels", Type: "List<String>"}}}},
+				Functions: []HostFunction{{Name: "Read", Result: "Item", Effects: []string{"other.read"}, Call: func(context.Context, []any) HostResult {
+					t.Fatal("preflight invoked other callback")
+					return HostResult{}
+				}}},
+			})
+			opts.Source = `pkg main
+import (host/catalog, host/other)
+rec Item { labels: List }
+fun Main() {
+` + tc.body + "\n}\n"
+			_, err := CheckEmbeddedHost(context.Background(), opts)
+			if tc.want == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("want %q, got %v", tc.want, err)
+			}
+		})
+	}
+}
+
+// Preflight only rejects proven mismatches, never predicts dynamic values.
+// A nested value changed through a shared list must still be checked at the
+// boundary before the grant predicate or provider receives it.
+func TestHostRecordArgumentStillValidatedAtRuntime(t *testing.T) {
+	for _, valid := range []bool{true, false} {
+		calls, grants := 0, 0
+		opts := hostTestOptions(func(_ context.Context, args []any) HostResult {
+			calls++
+			if args[0].(map[string]any)["labels"].([]any)[0] != "tea" {
+				t.Fatal("provider received an invalid nested argument")
+			}
+			return HostResult{Code: "not_found"}
+		})
+		opts.HostGrants["host/catalog.Read"] = func(context.Context, []any) bool { grants++; return true }
+		opts.HostModules[0].Functions[0].Params = []string{"Item"}
+		value := "123"
+		if valid {
+			value = `"tea"`
+		}
+		opts.Source = `pkg main
+import host/catalog as cat
+fun Main() {
+    let value = ` + value + `
+    let labels = ["tea"]
+    let item = cat.Item { labels: labels }
+    labels[0] = value
+    let f = cat.Read
+    let _ = f(item)
+}
+`
+		if _, err := CheckEmbeddedHost(context.Background(), opts); err != nil || grants != 0 || calls != 0 {
+			t.Fatalf("preflight failed or invoked provider: %v, %d, %d", err, grants, calls)
+		}
+		err := RunEmbedded(context.Background(), opts)
+		if valid && (err != nil || calls != 1 || grants != 1) || !valid && (err == nil || !strings.Contains(err.Error(), "incompatible or oversized host argument") || calls != 0 || grants != 0) {
+			t.Fatalf("valid=%t err=%v grants=%d calls=%d", valid, err, grants, calls)
+		}
+	}
+}

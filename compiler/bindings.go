@@ -145,6 +145,9 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			}
 			if e.Kind == "record" {
 				kind := m.validateRecordLiteral(fn, e, query)
+				if kind != nil && m.embedded != nil && m.embedded.host != nil {
+					m.checkHostRecordLiteral(e, fn, kind)
+				}
 				if trackFacts && e == root {
 					rootRecord = kind
 				}
@@ -223,8 +226,13 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				}
 			}
 			if query == nil {
-				if m.embedded != nil && m.embedded.host != nil && e.Kind == "call" {
-					m.checkHostCall(e, fn, visible)
+				if m.embedded != nil && m.embedded.host != nil {
+					switch e.Kind {
+					case "call":
+						m.checkHostCall(e, fn, visible)
+					case "member":
+						m.hostFunctionAt(e, fn, visible)
+					}
 				}
 				m.checkFormatLiteral(e, fn, visible)
 				if m.check != nil {

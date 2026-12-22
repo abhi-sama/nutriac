@@ -62,6 +62,7 @@ type HostSignature struct {
 
 type hostRun struct {
 	modules    map[string]*module
+	records    map[*recordType]*hostType
 	signatures []HostSignature
 	calls      int
 	callLimit  int
@@ -101,7 +102,7 @@ func prepareHostRun(opts EmbeddedOptions) (*hostRun, error) {
 	if len(opts.HostModules) > 8 || len(opts.HostGrants) > 128 || opts.HostCallLimit < 0 || opts.HostCallLimit > 128 {
 		return nil, fmt.Errorf("invalid host module, grant, or call limit")
 	}
-	h := &hostRun{modules: map[string]*module{}, callLimit: opts.HostCallLimit, output: newHostBudget()}
+	h := &hostRun{modules: map[string]*module{}, records: map[*recordType]*hostType{}, callLimit: opts.HostCallLimit, output: newHostBudget()}
 	if h.callLimit == 0 {
 		h.callLimit = 16
 	}
@@ -119,6 +120,7 @@ func prepareHostRun(opts EmbeddedOptions) (*hostRun, error) {
 			rec := &recordType{pkg: pkg, name: token.Token{Text: r.Name}, slots: map[string]int{}, fieldRecords: map[int]*recordType{}}
 			pkg.records[r.Name] = rec
 			types[r.Name] = &hostType{name: r.Name, record: rec}
+			h.records[rec] = types[r.Name]
 		}
 		for _, r := range spec.Records {
 			t := types[r.Name]
@@ -236,44 +238,86 @@ func hostTypeFits(t *hostType, depth int) bool {
 	return h > 0 && h+depth <= hostDepth
 }
 
-func (m *machine) checkHostCall(e *ast.Expr, owner *function, visible map[string]token.Pos) {
-	callee := e.Args[0]
-	if callee.Kind != "member" || callee.Args[0].Kind != "identifier" {
-		return
+// Resolve qualified function values as well as direct call targets. Record
+// constructor targets are validated separately by validateRecordLiteral.
+func (m *machine) hostFunctionAt(e *ast.Expr, owner *function, visible map[string]token.Pos) *hostFunction {
+	if e.Kind != "member" || e.Args[0].Kind != "identifier" {
+		return nil
 	}
-	alias := callee.Args[0].Text
+	alias := e.Args[0].Text
 	if _, shadow := visible[alias]; shadow {
-		return
+		return nil
 	}
 	pkg := owner.imports[alias]
 	if pkg == nil || pkg.hostCalls == nil {
-		return
+		return nil
 	}
-	fn := pkg.hostCalls[callee.Text]
+	fn := pkg.hostCalls[e.Text]
 	if fn == nil {
-		m.fail(callee.At, "%s does not export %s", pkg.name, callee.Text)
+		m.report(&token.Diagnostic{At: e.At, Range: token.WordSpan(e.At, e.Text), Code: token.UndefinedName,
+			Message: fmt.Sprintf("%s does not export %s", pkg.name, e.Text)})
+	}
+	return fn
+}
+
+func (m *machine) checkHostCall(e *ast.Expr, owner *function, visible map[string]token.Pos) {
+	fn := m.hostFunctionAt(e.Args[0], owner, visible)
+	if fn == nil {
+		return
 	}
 	if len(e.Args)-1 != len(fn.params) {
 		panic(wrongArgumentCount(e.At, fn.key, len(fn.params), len(e.Args)-1))
 	}
 	for i, t := range fn.params {
-		if !t.literalCompatible(e.Args[i+1]) {
+		if !t.literalCompatible(e.Args[i+1], owner) {
 			m.fail(e.Args[i+1].At, "%s argument %d expects %s", fn.key, i+1, t.name)
 		}
 	}
 }
 
-func (t *hostType) literalCompatible(e *ast.Expr) bool {
+// The normal record validator has already resolved nominal identity and field
+// names. Check the complete host schema, including nested list element types.
+// The expression walker visits every nested record literal independently.
+func (m *machine) checkHostRecordLiteral(e *ast.Expr, owner *function, kind *recordType) {
+	t := m.embedded.host.records[kind]
+	if t == nil {
+		return
+	}
+	base, fields := recordLiteralParts(e)
+	if base != nil && !t.literalCompatible(base.Args[0], owner) {
+		m.report(invalidRecordUpdateBase(base, kind, "an incompatible literal"))
+	}
+	for _, field := range fields {
+		ft := t.fields[kind.slots[field.Text]]
+		if !ft.literalCompatible(field.Args[0], owner) {
+			m.fail(field.Args[0].At, "%s.%s field %s expects %s", kind.pkg.name, kind.name.Text, field.Text, ft.name)
+		}
+	}
+}
+
+func (t *hostType) literalCompatible(e *ast.Expr, owner *function) bool {
+	if e.Kind == "record" {
+		if t.record == nil {
+			return false
+		}
+		target := e.Args[0]
+		pkg := owner.pkg
+		if target.Kind == "member" {
+			pkg = owner.imports[target.Args[0].Text]
+		}
+		// Match the declaration, never only the name or shape.
+		return pkg != nil && pkg.records[target.Text] == t.record
+	}
 	kind, known := literalOperandType(e)
 	if !known {
-		return true
+		return true // Dynamic values still cross the checked runtime boundary.
 	}
 	if t.listOf != nil {
 		if kind != "list" {
 			return false
 		}
 		for _, v := range e.Args {
-			if !t.listOf.literalCompatible(v) {
+			if !t.listOf.literalCompatible(v, owner) {
 				return false
 			}
 		}
