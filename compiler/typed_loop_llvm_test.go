@@ -3,21 +3,16 @@
 package compiler
 
 import (
-	"context"
 	"fmt"
-	"io"
-	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"reflect"
 	"runtime"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/nutria-lang/nutriac/internal/loopnative"
-	"github.com/nutria-lang/nutriac/token"
 )
 
 // Lower the same validated typed IR to C as a portable LLVM frontend.
@@ -136,272 +131,24 @@ func compileNative(tb testing.TB, p *loopPlan) (loopNative, time.Duration, int64
 	}, elapsed, info.Size()
 }
 
-func typedLoopRunner(tb testing.TB, program string) (*machine, func(...any) any) {
-	tb.Helper()
-	root := tb.TempDir()
-	path := filepath.Join(root, "main.nutria")
-	if err := os.WriteFile(path, []byte(program), 0600); err != nil {
-		tb.Fatal(err)
-	}
-	m := &machine{root: root, extension: ".nutria", out: io.Discard, loaded: map[string]*module{}, loading: map[string]bool{}}
-	at := token.Pos{File: path, Line: 1, Column: 1}
-	fn := m.load(root, at).funcs["Work"]
-	if fn == nil {
-		tb.Fatal("missing Work")
-	}
-	return m, func(args ...any) any {
-		m.steps, m.written = 0, 0
-		return m.call(fn, at, args)
-	}
+// Native tests are separate: when Clang is unavailable, only these tests
+// skip. A Go-only build still runs the full differential suite.
+func TestTypedLoopLLVMParity(t *testing.T) {
+	testTypedLoopParity(t, compileNative)
 }
 
-var loopWorkloads = []struct {
-	name, source string
-	args         []any
-}{
-	{"IntegerSum", `pkg main
-fun Work(n, seed) {
-    let total = seed
-    for i := 1..n {
-        total += i * i
-    }
-    ret total
-}`, []any{int64(20000), int64(0)}},
-	{"BranchArithmetic", `pkg main
-fun Work(n, seed) {
-    let total = seed
-    for i := 1..n {
-        if i % 3 == 0 {
-            total += i * 2
-        } else {
-            total -= i
-        }
-    }
-    ret total
-}`, []any{int64(20000), int64(0)}},
-	{"FloatRecurrence", `pkg main
-fun Work(n, seed) {
-    let x = seed
-    for i := 1..n {
-        x = x * 0.9999 + 0.005
-    }
-    ret x
-}`, []any{int64(20000), float64(0.5)}},
+func TestTypedLoopLLVMArithmeticFailures(t *testing.T) {
+	testTypedLoopArithmeticFailures(t, compileNative)
 }
 
-func loopCapture(run func(...any) any, args ...any) (value any, failure any) {
-	defer func() { failure = recover() }()
-	value = run(args...)
-	return
+func TestTypedLoopLLVMRangeEdges(t *testing.T) {
+	testTypedLoopRangeEdges(t, compileNative)
 }
 
-func loopSame(a, b any) bool {
-	if x, ok := a.(float64); ok {
-		y, ok := b.(float64)
-		return ok && math.Float64bits(x) == math.Float64bits(y)
-	}
-	return reflect.DeepEqual(a, b)
+func TestTypedLoopLLVMRetryAfterUnsupportedInput(t *testing.T) {
+	testTypedLoopRetryAfterUnsupportedInput(t, compileNative)
 }
 
-func TestTypedLoopParity(t *testing.T) {
-	for _, w := range loopWorkloads {
-		t.Run(w.name, func(t *testing.T) {
-			m, run := typedLoopRunner(t, w.source)
-			want, fail := loopCapture(run, w.args...)
-			if fail != nil {
-				t.Fatal(fail)
-			}
-			wantSteps := m.steps
-			m.typedLoopMode = true
-			got, fail := loopCapture(run, w.args...)
-			if fail != nil || !loopSame(got, want) || wantSteps != m.steps || m.typedLoopHits != 1 {
-				t.Fatalf("Go IR: %v %v steps=%d want %v/%d hits=%d", got, fail, m.steps, want, wantSteps, m.typedLoopHits)
-			}
-			var compileTime time.Duration
-			var size int64
-			cache := map[*loopPlan]loopNative{}
-			m.typedLoopNative = func(p *loopPlan) loopNative {
-				if cache[p] == nil {
-					cache[p], compileTime, size = compileNative(t, p)
-				}
-				return cache[p]
-			}
-			got, fail = loopCapture(run, w.args...)
-			if fail != nil || !loopSame(got, want) || wantSteps != m.steps || m.typedLoopHits != 2 {
-				t.Fatalf("LLVM: %v %v steps=%d want %v/%d hits=%d", got, fail, m.steps, want, wantSteps, m.typedLoopHits)
-			}
-			t.Logf("value=%v steps=%d compile+load=%s native library=%d bytes", got, m.steps, compileTime, size)
-			// Exhaustively test every budget boundary in a short run, including
-			// exact diagnostic locations and steps billed before failure.
-			args := append([]any(nil), w.args...)
-			args[0] = int64(5)
-			m.typedLoopMode = false
-			run(args...)
-			steps := m.steps
-			for limit := 0; limit <= steps+1; limit++ {
-				m.stepBudgetDelta = limit - DefaultRunSteps
-				m.typedLoopMode = false
-				v1, e1 := loopCapture(run, args...)
-				n1 := m.steps
-				for _, native := range []bool{false, true} {
-					m.typedLoopMode = true
-					prev := m.typedLoopNative
-					if !native {
-						m.typedLoopNative = nil
-					}
-					v2, e2 := loopCapture(run, args...)
-					m.typedLoopNative = prev
-					if !loopSame(v1, v2) || !reflect.DeepEqual(e1, e2) || m.steps != n1 {
-						t.Fatalf("limit %d native=%v: %v/%v/%d != %v/%v/%d", limit, native, v1, e1, n1, v2, e2, m.steps)
-					}
-				}
-			}
-			m.stepBudgetDelta = 0
-			// Cached entry guards reject changed dynamic input type; the original
-			// evaluator supplies the same output or error.
-			args[1] = "not numeric"
-			m.typedLoopMode = false
-			v1, e1 := loopCapture(run, args...)
-			n1 := m.steps
-			m.typedLoopMode = true
-			v2, e2 := loopCapture(run, args...)
-			if !loopSame(v1, v2) || !reflect.DeepEqual(e1, e2) || m.steps != n1 {
-				t.Fatal("dynamic guard changed behavior")
-			}
-		})
-	}
-}
-
-func TestTypedLoopArithmeticFailures(t *testing.T) {
-	for _, c := range []struct {
-		body string
-		seed any
-	}{
-		{"total += 1", int64(math.MaxInt64)},
-		{"total -= 1", int64(math.MinInt64)},
-		{"total *= 2", int64(math.MaxInt64)},
-		{"total /= 0", int64(6)},
-		{"total /= -1", int64(math.MinInt64)}, // unary literal is unsupported; ordinary fallback is required
-		{"total *= 2.0", math.MaxFloat64},
-		{"total /= 0.0", float64(1)},
-	} {
-		t.Run(c.body, func(t *testing.T) {
-			m, run := typedLoopRunner(t, "pkg main\nfun Work(seed) { let total = seed; for i := 1..3 { "+c.body+" }; ret total }\n")
-			_, e1 := loopCapture(run, c.seed)
-			n1 := m.steps
-			if e1 == nil {
-				t.Fatal("expected baseline failure")
-			}
-			m.typedLoopMode = true
-			for _, native := range []bool{false, true} {
-				if native {
-					m.typedLoopNative = func(p *loopPlan) loopNative { f, _, _ := compileNative(t, p); return f }
-				}
-				_, e2 := loopCapture(run, c.seed)
-				if !reflect.DeepEqual(e1, e2) || m.steps != n1 {
-					t.Fatalf("native=%v changed error or step count: %v vs %v", native, e1, e2)
-				}
-			}
-		})
-	}
-}
-
-func BenchmarkTypedLoop(b *testing.B) {
-	for _, w := range loopWorkloads {
-		for _, mode := range []string{"Interpreter", "GoIR", "LLVM"} {
-			b.Run(w.name+"/"+mode, func(b *testing.B) {
-				m, run := typedLoopRunner(b, w.source)
-				want := run(w.args...)
-				steps := m.steps
-				m.typedLoopMode = mode != "Interpreter"
-				var compilation time.Duration
-				var bytes int64
-				cached := map[*loopPlan]loopNative{}
-				if mode == "LLVM" {
-					m.typedLoopNative = func(p *loopPlan) loopNative {
-						if cached[p] == nil {
-							cached[p], compilation, bytes = compileNative(b, p)
-						}
-						return cached[p]
-					}
-				}
-				start := time.Now()
-				got := run(w.args...)
-				cold := time.Since(start)
-				if !loopSame(got, want) || m.steps != steps || m.typedLoopMode && m.typedLoopHits != 1 {
-					b.Fatalf("parity failed: %v %v %d %d hits=%d", got, want, m.steps, steps, m.typedLoopHits)
-				}
-				b.ReportAllocs()
-				b.ResetTimer()
-				for i := 0; i < b.N; i++ {
-					got = run(w.args...)
-				}
-				b.StopTimer()
-				if !loopSame(got, want) || m.steps != steps {
-					b.Fatal("benchmark parity failed")
-				}
-				b.ReportMetric(float64(steps), "steps/op")
-				b.ReportMetric(float64(cold.Nanoseconds()), "cold-ns")
-				if mode == "LLVM" {
-					b.ReportMetric(float64(compilation.Nanoseconds()), "compile-ns")
-					b.ReportMetric(float64(bytes), "native-B")
-				}
-			})
-		}
-	}
-}
-
-// A cancellable embedded run must never enter the speculative path, even if
-// not yet cancelled. The original evaluator owns its cancellation checkpoints.
-func TestTypedLoopCancelledAndUnsupported(t *testing.T) {
-	m, run := typedLoopRunner(t, loopWorkloads[0].source)
-	m.typedLoopMode = true
-	ctx, cancel := context.WithCancel(context.Background())
-	m.embedded = &embeddedRun{ctx: ctx, done: ctx.Done()}
-	run(loopWorkloads[0].args...)
-	if m.typedLoopHits != 0 {
-		t.Fatal("entered compiled loop with cancellable context")
-	}
-	cancel()
-	_, e := loopCapture(run, loopWorkloads[0].args...)
-	if _, ok := e.(embeddedCancellation); !ok {
-		t.Fatalf("expected embedded cancellation, got %v", e)
-	}
-	for _, body := range []string{"let y = i; total += y", "if i == 2 { break }; total += i", "i = 7; total += i"} {
-		t.Run(body, func(t *testing.T) {
-			m, run := typedLoopRunner(t, "pkg main\nfun Work() { let total = 0; for i := 1..3 { "+body+" }; ret total }\n")
-			v1, e1 := loopCapture(run)
-			n1 := m.steps
-			m.typedLoopMode = true
-			v2, e2 := loopCapture(run)
-			if m.typedLoopHits != 0 || !loopSame(v1, v2) || !reflect.DeepEqual(e1, e2) || m.steps != n1 {
-				t.Fatalf("unsupported loop was not faithfully interpreted")
-			}
-		})
-	}
-}
-
-func TestTypedLoopRangeEdges(t *testing.T) {
-	m, run := typedLoopRunner(t, "pkg main\nfun Work(start, end) { let n = 0; for i := start..end { n += 1 }; ret n }\n")
-	cache := map[*loopPlan]loopNative{}
-	for _, args := range [][]any{{int64(math.MaxInt64 - 1), int64(math.MaxInt64)}, {int64(math.MinInt64), int64(math.MinInt64 + 1)}, {int64(1), int64(1)}, {int64(3), int64(1)}} {
-		m.typedLoopMode = false
-		want := run(args...)
-		steps := m.steps
-		for _, native := range []bool{false, true} {
-			m.typedLoopMode = true
-			m.typedLoopNative = nil
-			if native {
-				m.typedLoopNative = func(p *loopPlan) loopNative {
-					if cache[p] == nil {
-						cache[p], _, _ = compileNative(t, p)
-					}
-					return cache[p]
-				}
-			}
-			if got := run(args...); !loopSame(got, want) || m.steps != steps {
-				t.Fatalf("range %v native=%v: %v != %v", args, native, got, want)
-			}
-		}
-	}
+func BenchmarkTypedLoopLLVM(b *testing.B) {
+	benchmarkTypedLoop(b, []string{"LLVM"}, compileNative)
 }

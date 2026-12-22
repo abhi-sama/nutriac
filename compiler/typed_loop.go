@@ -448,38 +448,65 @@ func (m *machine) tryTypedLoop(f *frame, s ast.Stmt, iterable any) bool {
 	if m.typedLoopPlans == nil {
 		m.typedLoopPlans = make(map[*ast.Expr]*loopPlan)
 	}
-	p, exists := m.typedLoopPlans[s.Value]
-	if !exists {
+	p := m.typedLoopPlans[s.Value]
+	if p == nil {
 		p = lowerTypedLoop(f, s)
-		m.typedLoopPlans[s.Value] = p
+		// Lowering depends on the current values' types. Never cache a
+		// failure: a later invocation may admit a valid specialization.
+		// A successful plan remains monomorphic; guard misses interpret.
+		if p != nil {
+			m.typedLoopPlans[s.Value] = p
+		}
 	}
 	if p == nil {
 		m.typedLoopFallbacks++
 		return false
 	}
+	budget := int64(DefaultRunSteps + m.stepBudgetDelta - m.steps)
+	if m.typedLoopNative != nil {
+		return m.executeNativeTypedLoop(f, p, start, end, inclusive, budget)
+	}
+	// Keep this register file separate from the native callback. The
+	// compiler can prove the Go executor never retains its address.
 	var registers [loopMaxRegisters]uint64
+	if !p.loadRegisters(f, &registers) {
+		m.typedLoopFallbacks++
+		return false
+	}
+	used, ok := p.execute(&registers, start, end, inclusive, budget)
+	return m.finishTypedLoop(f, p, &registers, budget, used, ok)
+}
+
+func (p *loopPlan) loadRegisters(f *frame, registers *[loopMaxRegisters]uint64) bool {
 	for _, slot := range p.slots {
 		v, ok := loopLocal(f, slot.name)
 		kind, bits := loopScalar(v)
 		if !ok || kind != slot.kind {
-			m.typedLoopFallbacks++
 			return false
 		}
 		registers[slot.id] = bits
 	}
-	budget := int64(DefaultRunSteps + m.stepBudgetDelta - m.steps)
-	var used int64
-	var ok bool
-	if m.typedLoopNative != nil {
-		native := m.typedLoopNative(p)
-		if native == nil {
-			m.typedLoopFallbacks++
-			return false
-		}
-		used, ok = native(&registers, start, end, inclusive, budget)
-	} else {
-		used, ok = p.execute(&registers, start, end, inclusive, budget)
+	return true
+}
+
+func (m *machine) executeNativeTypedLoop(f *frame, p *loopPlan, start, end int64, inclusive bool, budget int64) bool {
+	// Only the native callback's register file must escape. The callback
+	// could retain its address, so keep it isolated from Go execution.
+	var registers [loopMaxRegisters]uint64
+	if !p.loadRegisters(f, &registers) {
+		m.typedLoopFallbacks++
+		return false
 	}
+	native := m.typedLoopNative(p)
+	if native == nil {
+		m.typedLoopFallbacks++
+		return false
+	}
+	used, ok := native(&registers, start, end, inclusive, budget)
+	return m.finishTypedLoop(f, p, &registers, budget, used, ok)
+}
+
+func (m *machine) finishTypedLoop(f *frame, p *loopPlan, registers *[loopMaxRegisters]uint64, budget, used int64, ok bool) bool {
 	if !ok || used < 0 || used > budget {
 		m.typedLoopFallbacks++
 		return false

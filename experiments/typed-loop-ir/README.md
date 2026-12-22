@@ -74,7 +74,7 @@ in the normal Nutria binary. The experimental branch is local only.
 ```sh
 export NUTRIA_LLVM_CLANG=/opt/homebrew/opt/llvm/bin/clang
 go test -tags nutria_experimental_typed_loop ./compiler -run '^TestTypedLoop' -count=1 -v
-go test -tags nutria_experimental_typed_loop ./compiler -run '^$' -bench '^BenchmarkTypedLoop$' -benchmem -benchtime=250ms -count=3
+go test -tags nutria_experimental_typed_loop ./compiler -run '^$' -bench '^BenchmarkTypedLoop' -benchmem -benchtime=250ms -count=3
 go test ./...
 go test -tags nutria_experimental_typed_loop ./...
 go vet ./...
@@ -94,3 +94,36 @@ latency. Measure other eligible hot loops, including small cold runs, and
 profile IR dispatch and register-frame allocation before adding instructions.
 LLVM's warm gain is real on these kernels; wait for a JIT break-even and
 conservative cancellation/accounting design before integrating it.
+
+
+## Review follow-up (same pinned workloads, December 22)
+
+Only successful specializations are cached. An incompatible first invocation
+does not prevent a subsequent numeric invocation from lowering the same AST.
+A successful cache entry remains monomorphic; other types use the interpreter.
+
+Separating the Go and native register files removes the Go path's unnecessary
+256 × 8-byte heap allocation. Escape analysis now reports that only the
+register file in executeNativeTypedLoop moves to the heap. A warmed register-only
+Go loop is checked with testing.AllocsPerRun and must allocate zero times.
+
+| Workload | Before this run: Go IR warm | After review: Go IR warm | Before → after allocations | Before → after bytes |
+|---|---:|---:|---:|---:|
+| Integer sum | 0.378 ms | 0.374 ms | 4 → 3 | 2,208 → 160 |
+| Branch arithmetic | 0.756 ms | 0.760 ms | 4 → 3 | 2,208 → 160 |
+| Float recurrence | 0.456 ms | 0.454 ms | 4 → 3 | 2,208 → 160 |
+
+The frame fix removes 2,048 heap bytes per invocation (92.75% fewer
+allocated bytes on all three Go IR workloads). Timing changes are noise-sized.
+Native execution retains 4 allocations and 2,208 B/op; exact billed steps
+remain unchanged. Raw new samples: benchmark-review-m1.txt.
+
+The Go differential suite is now buildable with CGO_ENABLED=0 and never
+depends on native compilation. LLVM parity is tested separately with an
+explicit Clang executable; when absent only the LLVM-specific tests skip.
+CI explicitly runs the pure-Go suite and requires Clang for the native suite.
+
+```sh
+CGO_ENABLED=0 go test -tags nutria_experimental_typed_loop ./...
+NUTRIA_LLVM_CLANG=clang CGO_ENABLED=1 go test -tags nutria_experimental_typed_loop ./compiler -run '^TestTypedLoopLLVM' -count=1
+```
