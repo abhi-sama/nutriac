@@ -1,0 +1,42 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkTypedLoopFusion/IntegerSum/Small/Unfused-8         	  275815	       844.6 ns/op	      3750 first-plan-ns	       200.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/IntegerSum/Small/Unfused-8         	  315273	       842.4 ns/op	      3541 first-plan-ns	       200.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/IntegerSum/Small/Unfused-8         	  310672	       849.6 ns/op	      3417 first-plan-ns	       200.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/IntegerSum/Small/Fused-8           	  520760	       492.9 ns/op	      4417 first-plan-ns	       200.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/IntegerSum/Small/Fused-8           	  544858	       488.9 ns/op	      2791 first-plan-ns	       200.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/IntegerSum/Small/Fused-8           	  543890	       489.7 ns/op	      3834 first-plan-ns	       200.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/IntegerSum/Large/Unfused-8         	     693	    379407 ns/op	    380959 first-plan-ns	    120008 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/IntegerSum/Large/Unfused-8         	     693	    382512 ns/op	    375958 first-plan-ns	    120008 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/IntegerSum/Large/Unfused-8         	     691	    381559 ns/op	    385625 first-plan-ns	    120008 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/IntegerSum/Large/Fused-8           	    1615	    163203 ns/op	    165458 first-plan-ns	    120008 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/IntegerSum/Large/Fused-8           	    1620	    163206 ns/op	    169166 first-plan-ns	    120008 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/IntegerSum/Large/Fused-8           	    1610	    162966 ns/op	    182792 first-plan-ns	    120008 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/BranchArithmetic/Small/Unfused-8   	  175327	      1472 ns/op	      5583 first-plan-ns	       348.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/BranchArithmetic/Small/Unfused-8   	  180398	      1454 ns/op	      5833 first-plan-ns	       348.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/BranchArithmetic/Small/Unfused-8   	  182940	      1433 ns/op	      6250 first-plan-ns	       348.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/BranchArithmetic/Small/Fused-8     	  369667	       710.8 ns/op	      4875 first-plan-ns	       348.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/BranchArithmetic/Small/Fused-8     	  371050	       707.7 ns/op	      6250 first-plan-ns	       348.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/BranchArithmetic/Small/Fused-8     	  372472	       711.1 ns/op	      4125 first-plan-ns	       348.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/BranchArithmetic/Large/Unfused-8   	     342	    768215 ns/op	    764500 first-plan-ns	    213340 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/BranchArithmetic/Large/Unfused-8   	     340	    754449 ns/op	    767125 first-plan-ns	    213340 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/BranchArithmetic/Large/Unfused-8   	     340	    771740 ns/op	    771917 first-plan-ns	    213340 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/BranchArithmetic/Large/Fused-8     	     870	    299537 ns/op	    337667 first-plan-ns	    213340 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/BranchArithmetic/Large/Fused-8     	     867	    300543 ns/op	    309333 first-plan-ns	    213340 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/BranchArithmetic/Large/Fused-8     	     872	    298661 ns/op	    332708 first-plan-ns	    213340 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/FloatRecurrence/Small/Unfused-8    	  258447	       971.8 ns/op	      3666 first-plan-ns	       232.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/FloatRecurrence/Small/Unfused-8    	  274442	       970.7 ns/op	      3375 first-plan-ns	       232.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/FloatRecurrence/Small/Unfused-8    	  271222	       968.3 ns/op	      3834 first-plan-ns	       232.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/FloatRecurrence/Small/Fused-8      	  449623	       592.1 ns/op	      3291 first-plan-ns	       232.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/FloatRecurrence/Small/Fused-8      	  449371	       591.8 ns/op	      3125 first-plan-ns	       232.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/FloatRecurrence/Small/Fused-8      	  446432	       591.9 ns/op	      3542 first-plan-ns	       232.0 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/FloatRecurrence/Large/Unfused-8    	     573	    459939 ns/op	    462250 first-plan-ns	    140008 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/FloatRecurrence/Large/Unfused-8    	     572	    460024 ns/op	    462709 first-plan-ns	    140008 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/FloatRecurrence/Large/Unfused-8    	     572	    461120 ns/op	    461417 first-plan-ns	    140008 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/FloatRecurrence/Large/Fused-8      	    1160	    226810 ns/op	    227916 first-plan-ns	    140008 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/FloatRecurrence/Large/Fused-8      	    1159	    227357 ns/op	    229334 first-plan-ns	    140008 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopFusion/FloatRecurrence/Large/Fused-8      	    1160	    227222 ns/op	    227666 first-plan-ns	    140008 steps/op	     160 B/op	       3 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	11.012s

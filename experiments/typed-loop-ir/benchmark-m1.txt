@@ -1,0 +1,33 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkTypedLoop/IntegerSum/Interpreter-8         	     124	   2143643 ns/op	   2119750 cold-ns	    120008 steps/op	  477931 B/op	   59724 allocs/op
+BenchmarkTypedLoop/IntegerSum/Interpreter-8         	     139	   2143328 ns/op	   2112834 cold-ns	    120008 steps/op	  477930 B/op	   59724 allocs/op
+BenchmarkTypedLoop/IntegerSum/Interpreter-8         	     139	   2140073 ns/op	   2128042 cold-ns	    120008 steps/op	  477970 B/op	   59724 allocs/op
+BenchmarkTypedLoop/IntegerSum/GoIR-8                	     801	    377734 ns/op	    366792 cold-ns	    120008 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/IntegerSum/GoIR-8                	     793	    374971 ns/op	    379917 cold-ns	    120008 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/IntegerSum/GoIR-8                	     807	    378585 ns/op	    383000 cold-ns	    120008 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/IntegerSum/LLVM-8                	   14186	     19184 ns/op	 421528792 cold-ns	 421241959 compile-ns	     16776 native-B	    120008 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/IntegerSum/LLVM-8                	   13948	     20260 ns/op	 399480208 cold-ns	 399019916 compile-ns	     16776 native-B	    120008 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/IntegerSum/LLVM-8                	   14119	     20066 ns/op	 399628667 cold-ns	 399087167 compile-ns	     16776 native-B	    120008 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/BranchArithmetic/Interpreter-8   	      75	   3991309 ns/op	   4028667 cold-ns	    213340 steps/op	  370425 B/op	   46286 allocs/op
+BenchmarkTypedLoop/BranchArithmetic/Interpreter-8   	      74	   3996847 ns/op	   3966666 cold-ns	    213340 steps/op	  370426 B/op	   46286 allocs/op
+BenchmarkTypedLoop/BranchArithmetic/Interpreter-8   	      74	   3980977 ns/op	   3945083 cold-ns	    213340 steps/op	  370425 B/op	   46286 allocs/op
+BenchmarkTypedLoop/BranchArithmetic/GoIR-8          	     394	    756378 ns/op	    758791 cold-ns	    213340 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/BranchArithmetic/GoIR-8          	     397	    754743 ns/op	    754375 cold-ns	    213340 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/BranchArithmetic/GoIR-8          	     390	    762465 ns/op	    773208 cold-ns	    213340 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/BranchArithmetic/LLVM-8          	   12063	     21590 ns/op	 402719667 cold-ns	 402341667 compile-ns	     16776 native-B	    213340 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/BranchArithmetic/LLVM-8          	   10971	     24267 ns/op	 403894750 cold-ns	 403454834 compile-ns	     16776 native-B	    213340 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/BranchArithmetic/LLVM-8          	   12228	     23614 ns/op	 401275500 cold-ns	 400841667 compile-ns	     16776 native-B	    213340 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/FloatRecurrence/Interpreter-8    	      82	   3615902 ns/op	   3580625 cold-ns	    140008 steps/op	  798116 B/op	   99747 allocs/op
+BenchmarkTypedLoop/FloatRecurrence/Interpreter-8    	      82	   3618431 ns/op	   3586875 cold-ns	    140008 steps/op	  798117 B/op	   99747 allocs/op
+BenchmarkTypedLoop/FloatRecurrence/Interpreter-8    	      82	   3617982 ns/op	   3563875 cold-ns	    140008 steps/op	  798116 B/op	   99747 allocs/op
+BenchmarkTypedLoop/FloatRecurrence/GoIR-8           	     660	    454000 ns/op	    454750 cold-ns	    140008 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/FloatRecurrence/GoIR-8           	     660	    455512 ns/op	    455792 cold-ns	    140008 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/FloatRecurrence/GoIR-8           	     658	    455662 ns/op	    454709 cold-ns	    140008 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/FloatRecurrence/LLVM-8           	    4846	     53295 ns/op	 398900417 cold-ns	 398401166 compile-ns	     16776 native-B	    140008 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/FloatRecurrence/LLVM-8           	    4743	     53382 ns/op	 396944875 cold-ns	 396465166 compile-ns	     16776 native-B	    140008 steps/op	    2208 B/op	       4 allocs/op
+BenchmarkTypedLoop/FloatRecurrence/LLVM-8           	    4798	     53339 ns/op	 394349292 cold-ns	 393846625 compile-ns	     16776 native-B	    140008 steps/op	    2208 B/op	       4 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	28.779s

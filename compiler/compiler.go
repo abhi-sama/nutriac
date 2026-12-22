@@ -77,6 +77,7 @@ const (
 )
 
 type machine struct {
+	typedLoopState
 	parallelState
 	stringIndex                    stringIndexCursor
 	embedded                       *embeddedRun
@@ -980,6 +981,9 @@ func (m *machine) loop(f *frame, s ast.Stmt) (result any, returned bool) {
 		return nil, false
 	}
 	iterable := m.eval(f, s.Value)
+	if typedLoopExperimentEnabled && m.tryTypedLoop(f, s, iterable) {
+		return nil, false
+	}
 	// Each invocation owns its storage. After block pops the scope, clear
 	// all bindings before the next iteration; closures only retain scalars.
 	var scope map[string]any
