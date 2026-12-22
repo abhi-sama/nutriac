@@ -32,6 +32,9 @@ Pass a runner-owned JSON file before the script filename:
 nutria --capabilities=ci/report.json tools/report.nutria
 ```
 
+`--caps=FILE` is shorthand for `--capabilities=FILE`. Specify only one of
+them, and only once.
+
 ```json
 {
   "version": 1,

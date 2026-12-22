@@ -40,10 +40,12 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	parser := flag.NewFlagSet("nutria", flag.ContinueOnError)
 	parser.SetOutput(io.Discard)
 	var capabilities []string
-	parser.Func("capabilities", "load strict JSON grants for a native script", func(value string) error {
+	addCapabilities := func(value string) error {
 		capabilities = append(capabilities, value)
 		return nil
-	})
+	}
+	parser.Func("capabilities", "load strict JSON grants for a native script", addCapabilities)
+	parser.Func("caps", "shorthand for --capabilities", addCapabilities)
 	var allowNet []string
 	parser.Func("allow-net", "allow an exact HTTPS host or all public hosts", func(value string) error {
 		allowNet = append(allowNet, value)
@@ -84,7 +86,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	format := parser.String("diagnostic-format", "text", "text or json")
 	color := parser.String("color", "auto", "auto, always, or never")
 	usage := func(out io.Writer) {
-		fmt.Fprintln(out, "usage: nutria [--check] [--capabilities=FILE | --allow-net=host|all --allow-env=NAME --allow-read=PATH --allow-clock] [--max-steps=N] [--diagnostic-format=text|json] [--color=auto|always|never] <file.nutria> [arg ...]")
+		fmt.Fprintln(out, "usage: nutria [--check] [--capabilities=FILE|--caps=FILE | --allow-net=host|all --allow-env=NAME --allow-read=PATH --allow-clock] [--max-steps=N] [--diagnostic-format=text|json] [--color=auto|always|never] <file.nutria> [arg ...]")
 		fmt.Fprintln(out, "       nutria test [--diagnostic-format=text|json] [--match name] <file.nutria>")
 		fmt.Fprintln(out, "       nutria fmt [--write] <file.nutria>")
 		fmt.Fprintln(out, "       nutria inspect [--format=text|json] <file.nutria>")
