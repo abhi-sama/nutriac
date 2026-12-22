@@ -70,11 +70,13 @@ type loopNative func(*[loopMaxRegisters]uint64, int64, int64, bool, int64) (int6
 
 type typedLoopState struct {
 	// No public flags or API: only explicitly enabled by the local benchmark.
-	typedLoopMode                     bool
-	typedLoopUnfused                  bool // benchmark only: retain the original per-op dispatcher
-	typedLoopPlans                    map[*ast.Expr]*loopPlan
-	typedLoopNative                   func(*loopPlan) loopNative
-	typedLoopHits, typedLoopFallbacks int
+	typedLoopMode                                 bool
+	typedLoopUnfused                              bool // benchmark only: retain the original per-op dispatcher
+	typedLoopPlans                                map[*ast.Expr]*loopSite
+	typedLoopBypassThreshold                      bool // differential tests and threshold benchmarks only
+	typedLoopStructuralChecks, typedLoopLowerings int
+	typedLoopNative                               func(*loopPlan) loopNative
+	typedLoopHits, typedLoopFallbacks             int
 }
 
 func loopScalar(v any) (loopType, uint64) {
@@ -121,12 +123,14 @@ func loopLocal(f *frame, name string) (any, bool) {
 }
 
 type loopLowerer struct {
-	plan     *loopPlan
-	frame    *frame
-	names    map[string]int
-	kinds    map[int]loopType
-	iterator string
-	bad      bool
+	plan      *loopPlan
+	frame     *frame
+	names     map[string]int
+	kinds     map[int]loopType
+	iterator  string
+	bad       bool
+	shapeOnly bool
+	shapePC   int
 }
 
 func (l *loopLowerer) register(kind loopType) int {
@@ -135,11 +139,21 @@ func (l *loopLowerer) register(kind loopType) int {
 	if id >= loopMaxRegisters {
 		l.bad = true
 	}
-	l.kinds[id] = kind
+	if !l.shapeOnly {
+		l.kinds[id] = kind
+	}
 	return id
 }
 
 func (l *loopLowerer) emit(i loopInstruction) int {
+	if l.shapeOnly {
+		pc := l.shapePC
+		l.shapePC++
+		if pc >= 512 {
+			l.bad = true
+		}
+		return pc
+	}
 	pc := len(l.plan.code)
 	if pc >= 512 {
 		l.bad = true
@@ -150,7 +164,19 @@ func (l *loopLowerer) emit(i loopInstruction) int {
 
 func (l *loopLowerer) slot(name string) (int, loopType) {
 	if id, ok := l.names[name]; ok {
+		if l.shapeOnly {
+			return id, loopInt
+		}
 		return id, l.kinds[id]
+	}
+	if l.shapeOnly {
+		if name == "_" {
+			l.bad = true
+			return 0, 0
+		}
+		id := l.register(loopInt)
+		l.names[name] = id
+		return id, loopInt
 	}
 	v, ok := loopLocal(l.frame, name)
 	kind, _ := loopScalar(v)
@@ -197,7 +223,7 @@ func (l *loopLowerer) expression(e *ast.Expr, depth int) (int, loopType) {
 	case "binary":
 		a, ak := l.expression(e.Args[0], depth+1)
 		b, bk := l.expression(e.Args[1], depth+1)
-		if ak != bk || ak == 0 {
+		if !l.shapeOnly && (ak != bk || ak == 0) {
 			l.bad = true
 			return 0, 0
 		}
@@ -214,7 +240,7 @@ func (l *loopLowerer) expression(e *ast.Expr, depth int) (int, loopType) {
 func (l *loopLowerer) binary(op string, a, b int, kind loopType) (int, loopType) {
 	ops := map[string]loopOp{"+": loopAdd, "-": loopSub, "*": loopMul, "/": loopDiv, "%": loopMod, "==": loopEq, "!=": loopNe, "<": loopLt, "<=": loopLe, ">": loopGt, ">=": loopGe}
 	code, ok := ops[op]
-	if !ok || kind == loopBool && code != loopEq && code != loopNe || kind == loopFloat && code == loopMod {
+	if !ok || !l.shapeOnly && (kind == loopBool && code != loopEq && code != loopNe || kind == loopFloat && code == loopMod) {
 		l.bad = true
 		return 0, 0
 	}
@@ -249,13 +275,13 @@ func (l *loopLowerer) block(stmts []ast.Stmt, depth int) {
 				l.tick()
 			}
 			src, sk := l.expression(s.Value, 1)
-			if dk != sk || dk == 0 {
+			if !l.shapeOnly && (dk != sk || dk == 0) {
 				l.bad = true
 				return
 			}
 			if s.Op != "" {
 				src, sk = l.binary(s.Op, dst, src, dk)
-				if sk != dk {
+				if !l.shapeOnly && sk != dk {
 					l.bad = true
 					return
 				}
@@ -268,16 +294,20 @@ func (l *loopLowerer) block(stmts []ast.Stmt, depth int) {
 			}
 		case "if":
 			src, kind := l.expression(s.Value, 1)
-			if kind != loopBool {
+			if !l.shapeOnly && kind != loopBool {
 				l.bad = true
 				return
 			}
 			branch := l.emit(loopInstruction{op: loopBranch, a: src})
 			l.block(s.Body, depth+1)
 			jump := l.emit(loopInstruction{op: loopJump})
-			l.plan.code[branch].dst = len(l.plan.code)
+			if !l.shapeOnly {
+				l.plan.code[branch].dst = len(l.plan.code)
+			}
 			l.block(s.Else, depth+1)
-			l.plan.code[jump].dst = len(l.plan.code)
+			if !l.shapeOnly {
+				l.plan.code[jump].dst = len(l.plan.code)
+			}
 		default:
 			l.bad = true
 		}
@@ -285,11 +315,24 @@ func (l *loopLowerer) block(stmts []ast.Stmt, depth int) {
 }
 
 func lowerTypedLoop(f *frame, s ast.Stmt) *loopPlan {
+	return lowerLoop(f, s, false)
+}
+
+// The same lowering walk checks structural eligibility without consulting
+// runtime values, creating instructions, or building a fused execution plan.
+func structurallyEligibleLoop(s ast.Stmt) bool {
+	return lowerLoop(nil, s, true) != nil
+}
+
+func lowerLoop(f *frame, s ast.Stmt, shapeOnly bool) *loopPlan {
 	if len(s.Names) != 1 || s.Names[0].Text == "_" {
 		return nil
 	}
 	p := &loopPlan{}
-	l := &loopLowerer{plan: p, frame: f, names: map[string]int{}, kinds: map[int]loopType{}, iterator: s.Names[0].Text}
+	l := &loopLowerer{plan: p, frame: f, names: map[string]int{}, iterator: s.Names[0].Text, shapeOnly: shapeOnly}
+	if !shapeOnly {
+		l.kinds = make(map[int]loopType)
+	}
 	p.index = l.register(loopInt)
 	l.names[l.iterator] = p.index
 	// The interpreter charges one loop step per iteration.
@@ -298,7 +341,9 @@ func lowerTypedLoop(f *frame, s ast.Stmt) *loopPlan {
 	if l.bad {
 		return nil
 	}
-	p.fast = fuseLoopPlan(p)
+	if !shapeOnly {
+		p.fast = fuseLoopPlan(p)
+	}
 	return p
 }
 
@@ -448,31 +493,23 @@ func (m *machine) tryTypedLoop(f *frame, s ast.Stmt, iterable any) bool {
 	default:
 		return false
 	}
-	if m.typedLoopPlans == nil {
-		m.typedLoopPlans = make(map[*ast.Expr]*loopPlan)
+	if !m.typedLoopBypassThreshold && !rangeHasMinimumIterations(start, end, inclusive, typedLoopMinIterations) {
+		return false
 	}
-	p := m.typedLoopPlans[s.Value]
-	if p == nil {
-		p = lowerTypedLoop(f, s)
-		// Lowering depends on the current values' types. Never cache a
-		// failure: a later invocation may admit a valid specialization.
-		// A successful plan remains monomorphic; guard misses interpret.
-		if p != nil {
-			m.typedLoopPlans[s.Value] = p
-		}
-	}
-	if p == nil {
+	site := m.typedLoopSite(s)
+	if !site.eligible {
 		m.typedLoopFallbacks++
 		return false
 	}
 	budget := int64(DefaultRunSteps + m.stepBudgetDelta - m.steps)
 	if m.typedLoopNative != nil {
-		return m.executeNativeTypedLoop(f, p, start, end, inclusive, budget)
+		return m.executeNativeTypedLoop(f, s, site, start, end, inclusive, budget)
 	}
 	// Keep this register file separate from the native callback. The
 	// compiler can prove the Go executor never retains its address.
 	var registers [loopMaxRegisters]uint64
-	if !p.loadRegisters(f, &registers) {
+	p := m.selectTypedLoopPlan(f, s, site, &registers)
+	if p == nil {
 		m.typedLoopFallbacks++
 		return false
 	}
@@ -498,11 +535,12 @@ func (p *loopPlan) loadRegisters(f *frame, registers *[loopMaxRegisters]uint64) 
 	return true
 }
 
-func (m *machine) executeNativeTypedLoop(f *frame, p *loopPlan, start, end int64, inclusive bool, budget int64) bool {
+func (m *machine) executeNativeTypedLoop(f *frame, s ast.Stmt, site *loopSite, start, end int64, inclusive bool, budget int64) bool {
 	// Only the native callback's register file must escape. The callback
 	// could retain its address, so keep it isolated from Go execution.
 	var registers [loopMaxRegisters]uint64
-	if !p.loadRegisters(f, &registers) {
+	p := m.selectTypedLoopPlan(f, s, site, &registers)
+	if p == nil {
 		m.typedLoopFallbacks++
 		return false
 	}
