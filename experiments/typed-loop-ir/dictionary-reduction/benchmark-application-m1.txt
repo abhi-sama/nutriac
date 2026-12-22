@@ -1,0 +1,80 @@
+=== 1 reductions ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkExistingSalesReportFull/SalesReport3/Gated-8         	     646	    184552 ns/op	        99.00 steps/op	  138345 B/op	    1278 allocs/op
+BenchmarkExistingSalesReportFull/SalesReport3072Derived/Gated-8         	      63	   2111533 ns/op	     30789 steps/op	 2233342 B/op	   52492 allocs/op
+PASS
+=== 1 dictionary-reduction ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkExistingSalesReportFull/SalesReport3/Gated-8         	     644	    184917 ns/op	        99.00 steps/op	  138344 B/op	    1278 allocs/op
+BenchmarkExistingSalesReportFull/SalesReport3072Derived/Gated-8         	      75	   1772811 ns/op	     30789 steps/op	 2208855 B/op	   49421 allocs/op
+PASS
+=== 2 dictionary-reduction ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkExistingSalesReportFull/SalesReport3/Gated-8         	     620	    187262 ns/op	        99.00 steps/op	  138354 B/op	    1278 allocs/op
+BenchmarkExistingSalesReportFull/SalesReport3072Derived/Gated-8         	      75	   1754563 ns/op	     30789 steps/op	 2208846 B/op	   49421 allocs/op
+PASS
+=== 2 reductions ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkExistingSalesReportFull/SalesReport3/Gated-8         	     619	    186080 ns/op	        99.00 steps/op	  138344 B/op	    1278 allocs/op
+BenchmarkExistingSalesReportFull/SalesReport3072Derived/Gated-8         	      61	   2097178 ns/op	     30789 steps/op	 2233484 B/op	   52491 allocs/op
+PASS
+=== 3 reductions ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkExistingSalesReportFull/SalesReport3/Gated-8         	     618	    185096 ns/op	        99.00 steps/op	  138353 B/op	    1278 allocs/op
+BenchmarkExistingSalesReportFull/SalesReport3072Derived/Gated-8         	      54	   2110504 ns/op	     30789 steps/op	 2233484 B/op	   52492 allocs/op
+PASS
+=== 3 dictionary-reduction ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkExistingSalesReportFull/SalesReport3/Gated-8         	     625	    186603 ns/op	        99.00 steps/op	  138351 B/op	    1278 allocs/op
+BenchmarkExistingSalesReportFull/SalesReport3072Derived/Gated-8         	      74	   1754969 ns/op	     30789 steps/op	 2208918 B/op	   49422 allocs/op
+PASS
+=== 4 dictionary-reduction ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkExistingSalesReportFull/SalesReport3/Gated-8         	     595	    183396 ns/op	        99.00 steps/op	  138333 B/op	    1278 allocs/op
+BenchmarkExistingSalesReportFull/SalesReport3072Derived/Gated-8         	      78	   1769444 ns/op	     30789 steps/op	 2208927 B/op	   49421 allocs/op
+PASS
+=== 4 reductions ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkExistingSalesReportFull/SalesReport3/Gated-8         	     621	    184157 ns/op	        99.00 steps/op	  138350 B/op	    1278 allocs/op
+BenchmarkExistingSalesReportFull/SalesReport3072Derived/Gated-8         	      54	   2103489 ns/op	     30789 steps/op	 2233373 B/op	   52492 allocs/op
+PASS
+=== 5 reductions ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkExistingSalesReportFull/SalesReport3/Gated-8         	     616	    185310 ns/op	        99.00 steps/op	  138350 B/op	    1278 allocs/op
+BenchmarkExistingSalesReportFull/SalesReport3072Derived/Gated-8         	      63	   2102985 ns/op	     30789 steps/op	 2233505 B/op	   52492 allocs/op
+PASS
+=== 5 dictionary-reduction ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkExistingSalesReportFull/SalesReport3/Gated-8         	     630	    184332 ns/op	        99.00 steps/op	  138353 B/op	    1278 allocs/op
+BenchmarkExistingSalesReportFull/SalesReport3072Derived/Gated-8         	      75	   1794351 ns/op	     30789 steps/op	 2208903 B/op	   49421 allocs/op
+PASS

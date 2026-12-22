@@ -18,6 +18,13 @@ func (m *machine) tryTypedNumericList(f *frame, s ast.Stmt, xs *list) bool {
 	if !m.typedLoopBypassThreshold && len(xs.items) < typedLoopMinIterations {
 		return false
 	}
+	if first, ok := xs.items[0].(*ordered); ok && first != nil && !first.set {
+		if m.tryTypedDictListSum(f, s, xs) {
+			return true
+		}
+		m.typedLoopFallbacks++
+		return false
+	}
 	kind, _ := loopScalar(xs.items[0])
 	if kind != loopInt && kind != loopFloat {
 		// Non-numeric lists may become numeric on a later invocation.

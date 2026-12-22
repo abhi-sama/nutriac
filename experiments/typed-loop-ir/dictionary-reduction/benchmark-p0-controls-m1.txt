@@ -1,0 +1,66 @@
+=== 1 before ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkTypedLoopThreshold/IntegerSum/N512/Warm-8         	   25360	      4497 ns/op	      3080 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopThreshold/BranchArithmetic/N512/Warm-8   	   15223	      7892 ns/op	      5468 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopThreshold/FloatRecurrence/N512/Warm-8    	   19777	      6061 ns/op	      3592 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedNumericListMixedLate/Gated-8                 	      91	   1315530 ns/op	  158104 B/op	   19747 allocs/op
+BenchmarkTypedNumericListSalesReduction/DirectOrderTotal/GatedWarm-8         	     312	    383160 ns/op	         0 hits/op	     21510 steps/op	   24721 B/op	    3073 allocs/op
+PASS
+=== 1 after ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkTypedLoopThreshold/IntegerSum/N512/Warm-8         	   27025	      4445 ns/op	      3080 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopThreshold/BranchArithmetic/N512/Warm-8   	   15151	      7910 ns/op	      5468 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopThreshold/FloatRecurrence/N512/Warm-8    	   19849	      6088 ns/op	      3592 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedNumericListMixedLate/Gated-8                 	      78	   1335783 ns/op	  158104 B/op	   19747 allocs/op
+BenchmarkTypedNumericListSalesReduction/DirectOrderTotal/GatedWarm-8         	     314	    381817 ns/op	         0 hits/op	     21510 steps/op	   24721 B/op	    3073 allocs/op
+PASS
+=== 2 after ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkTypedLoopThreshold/IntegerSum/N512/Warm-8         	   26960	      4438 ns/op	      3080 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopThreshold/BranchArithmetic/N512/Warm-8   	   15030	      7989 ns/op	      5468 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopThreshold/FloatRecurrence/N512/Warm-8    	   19849	      6065 ns/op	      3592 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedNumericListMixedLate/Gated-8                 	      90	   1319893 ns/op	  158104 B/op	   19747 allocs/op
+BenchmarkTypedNumericListSalesReduction/DirectOrderTotal/GatedWarm-8         	     314	    382355 ns/op	         0 hits/op	     21510 steps/op	   24738 B/op	    3073 allocs/op
+PASS
+=== 2 before ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkTypedLoopThreshold/IntegerSum/N512/Warm-8         	   26890	      4435 ns/op	      3080 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopThreshold/BranchArithmetic/N512/Warm-8   	   15030	      7942 ns/op	      5468 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopThreshold/FloatRecurrence/N512/Warm-8    	   19789	      6069 ns/op	      3592 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedNumericListMixedLate/Gated-8                 	      91	   1306683 ns/op	  158104 B/op	   19747 allocs/op
+BenchmarkTypedNumericListSalesReduction/DirectOrderTotal/GatedWarm-8         	     313	    381159 ns/op	         0 hits/op	     21510 steps/op	   24704 B/op	    3073 allocs/op
+PASS
+=== 3 before ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkTypedLoopThreshold/IntegerSum/N512/Warm-8         	   27028	      4451 ns/op	      3080 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopThreshold/BranchArithmetic/N512/Warm-8   	   15156	      7945 ns/op	      5468 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopThreshold/FloatRecurrence/N512/Warm-8    	   19808	      6051 ns/op	      3592 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedNumericListMixedLate/Gated-8                 	      91	   1327792 ns/op	  158104 B/op	   19747 allocs/op
+BenchmarkTypedNumericListSalesReduction/DirectOrderTotal/GatedWarm-8         	     308	    382434 ns/op	         0 hits/op	     21510 steps/op	   24722 B/op	    3073 allocs/op
+PASS
+=== 3 after ===
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkTypedLoopThreshold/IntegerSum/N512/Warm-8         	   27007	      4437 ns/op	      3080 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopThreshold/BranchArithmetic/N512/Warm-8   	   14955	      8006 ns/op	      5468 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedLoopThreshold/FloatRecurrence/N512/Warm-8    	   19810	      6062 ns/op	      3592 steps/op	     160 B/op	       3 allocs/op
+BenchmarkTypedNumericListMixedLate/Gated-8                 	      91	   1336325 ns/op	  158104 B/op	   19747 allocs/op
+BenchmarkTypedNumericListSalesReduction/DirectOrderTotal/GatedWarm-8         	     314	    382826 ns/op	         0 hits/op	     21510 steps/op	   24704 B/op	    3073 allocs/op
+PASS
