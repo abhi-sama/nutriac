@@ -134,10 +134,16 @@ func (p *typedTransformPlan) chunk(items []any, out []any, selected []bool) (int
 	return count, true
 }
 
-func (m *machine) typedTransformEnabled() bool { return m.typedLoopMode && !m.parallelWorker }
+// Cold plan construction loses for 1–4 items on the calibrated workloads;
+// eight is the measured conservative crossover. No plan cache is needed.
+const typedTransformMinItems = 8
+
+func (m *machine) typedTransformEnabled(items int) bool {
+	return m.typedLoopMode && !m.parallelWorker && items >= typedTransformMinItems
+}
 
 func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter, parallel bool) (*list, bool) {
-	if !m.typedLoopMode || m.embedded != nil || m.parallelWorker || m.calls >= 128 || m.nesting >= maxEvalNesting-32 || len(xs.items) == 0 {
+	if !m.typedTransformEnabled(len(xs.items)) || m.embedded != nil || m.calls >= 128 || m.nesting >= maxEvalNesting-32 {
 		return nil, false
 	}
 	p := lowerTypedTransform(fn, xs.items[0], filter)

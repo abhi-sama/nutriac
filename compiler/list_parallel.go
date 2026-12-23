@@ -105,7 +105,7 @@ func parallelNumericPrefix(items []any) int {
 // numeric kind during existing scalar validation, without a second pass.
 // Always validate the suffix after the first mismatch.
 func (m *machine) validateParallelInputs(at token.Pos, name string, items []any) bool {
-	if m.typedTransformEnabled() && len(items) > 0 {
+	if m.typedTransformEnabled(len(items)) {
 		prefix := parallelNumericPrefix(items)
 		if prefix == len(items) {
 			return true

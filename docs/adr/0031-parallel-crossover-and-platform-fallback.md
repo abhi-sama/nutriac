@@ -128,9 +128,18 @@ dispatch. Selected sequential medians in microseconds:
 
 The explicit parallel API with serial scheduling shows the same qualitative
 break-even: planning loses at 1–4 items, begins paying off at 8, and wins
-clearly by 16. An eight-item specialization threshold would be simpler
-than a plan cache; this review measures it but does not change the
-specialization policy.
+clearly by 16. Choose an eight-item minimum rather than a plan cache.
+Both sequential and explicit parallel calls skip typed planning below
+eight items; parallel scalar validation still runs, without the unnecessary
+numeric-kind proof. The worker selection and API availability are unchanged.
+
+Three alternating pairs after applying the minimum confirmed the expected
+allocation and latency savings. On explicit square Map, one item dropped
+from 0.92 to 0.29 µs and 1,576 to 64 B/op; four items dropped from 0.95 to
+0.80 µs and 1,624 to 112 B/op. Eight and sixteen items retained the typed
+path with approximately unchanged timing and allocations. All three
+callback types were checked across lengths 0–10 for identical values and
+logical charges and exact specialization eligibility.
 
 ## Semantic validation
 
