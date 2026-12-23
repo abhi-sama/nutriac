@@ -95,7 +95,7 @@ func ParseREPLSubmission(file, src string) (submission REPLSubmission, incomplet
 		p.read()
 		// A named definition has an ordinary function body, not prompt grammar.
 		p.repl = false
-		f := p.functionTail(p.need(token.Identifier), true)
+		f := p.namedFunctionDecl()
 		submission.Function = &f
 	case "pkg", "if", "match", "for", "ret", "break", "continue":
 		p.unexpected(start, "the REPL accepts expressions, let, assignments, named functions, records, enums, methods, and single standard-library imports")

@@ -37,6 +37,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0024](0024-expression-leaf-fast-paths.md) | Bypass recursive evaluator bookkeeping for leaves | Proposed |
 | [0025](0025-direct-plain-string-output.md) | Write plain top-level strings directly | Proposed |
 | [0026](0026-canonical-record-spelling.md) | Canonical record declaration spelling with contextual compatibility | Proposed |
+| [0027](0027-canonical-method-declarations.md) | Canonical fun-prefixed record method declarations | Proposed |
 
 ## How to maintain these records
 

@@ -396,6 +396,10 @@
       "required": true,
       "types": [
         {
+          "type": "keyword",
+          "named": true
+        },
+        {
           "type": "operator",
           "named": true
         },

@@ -131,7 +131,7 @@ func TestNominalCompletionProtocol(t *testing.T) {
 	}
 	const head = "pkg main\nimport (models as m, datetime as dt, io/text)\n"
 	const lead = "fun Main() { let job = m.New(); Println(\"😀\", "
-	const model = "pkg models\nrecord Job { count: Int }\nJob::Get(self) Int { ret self.count }\nJob::Add(self, n: Int) Int { ret n }\nenum Phase { Idle, Running }\nfun New() Job { ret Job { count: 0 } }"
+	const model = "pkg models\nrecord Job { count: Int }\nfun Job::Get(self) Int { ret self.count }\nfun Job::Add(self, n: Int) Int { ret n }\nenum Phase { Idle, Running }\nfun New() Job { ret Job { count: 0 } }"
 	capabilities := json.RawMessage(`{"textDocument":{"completion":{"completionItem":{"snippetSupport":true}}}}`)
 	send("init", "initialize", map[string]any{"rootUri": pathURI(root), "capabilities": capabilities})
 	open(dep, model)
@@ -189,7 +189,7 @@ func TestNominalCompletionProtocol(t *testing.T) {
 		t.Fatalf("definition: %+v (%v)", definition, err)
 	}
 	var hover hoverInfo
-	if err := json.Unmarshal(res["hover"].Result, &hover); err != nil || hover.Contents.Value != "Job::Get(self) Int" {
+	if err := json.Unmarshal(res["hover"].Result, &hover); err != nil || hover.Contents.Value != "fun Job::Get(self) Int" {
 		t.Fatalf("hover: %+v (%v)", hover, err)
 	}
 }

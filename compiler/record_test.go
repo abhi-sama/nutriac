@@ -30,7 +30,7 @@ func TestRecordConstructionMethodsAndNames(t *testing.T) {
 import geometry
 rec Empty {}
 rec Point { x: Int, y: Int }
-Point::WithX(self, x: Int) { ret Point { x: x, y: self.y } }
+fun Point::WithX(self, x: Int) { ret Point { x: x, y: self.y } }
 fun rec() { ret 11 }
 fun Main() {
     let rec = rec()
@@ -47,7 +47,7 @@ rec Point { x: Int, y: Int }
 `,
 		"geometry/b.nutria": `pkg geometry
 Point::sum(self) { ret self.x + self.y }
-Point::Sum(self) { ret self.sum() }
+fun Point::Sum(self) { ret self.sum() }
 `,
 	})
 	if check := Check(filename, nil); len(check.Diagnostics) != 0 {
@@ -91,8 +91,8 @@ fun Main() {
 
 func TestRecordDiagnostics(t *testing.T) {
 	for _, tc := range []struct{ name, declarations, body, want string }{
-		{"receiver", "rec P { x }\nP::Get(this) { ret this.x }", "", "first parameter of a method must be self"},
-		{"duplicate method", "rec P { x }\nP::Get(self) {}\nP::Get(self) {}", "", "duplicate member P.Get"},
+		{"receiver", "rec P { x }\nfun P::Get(this) { ret this.x }", "", "first parameter of a method must be self"},
+		{"duplicate method", "rec P { x }\nP::Get(self) {}\nfun P::Get(self) {}", "", "duplicate member P.Get"},
 		{"field collision", "rec P { get }\nP::get(self) {}", "", "duplicate member P.get"},
 		{"foreign method", "P::Get(self) {}", "", "record declared in this package"},
 		{"fields", "rec P { x, y }", "Println(P { x: 1 })", "P requires field y"},
@@ -142,6 +142,31 @@ fun Main() {
 			}
 			var out bytes.Buffer
 			if err := Run(entry, &out); err != nil || out.String() != "7 8 8\n" {
+				t.Fatalf("output %q, error %v", out.String(), err)
+			}
+		})
+	}
+}
+
+func TestMethodDeclarationSpellingParity(t *testing.T) {
+	const src = `pkg main
+record Counter { n: Int }
+PREFIXCounter::Added(self, delta: Int) Counter { ret Counter { ...self, n: self.n + delta } }
+PREFIXCounter::Value(self) Int { ret self.n }
+fun Main() {
+    let a = Counter { n: 1 }
+    let b = a.Added(3)
+    Println(a.Value(), b.Value())
+}
+`
+	for _, prefix := range []string{"", "fun "} {
+		t.Run("prefix="+prefix, func(t *testing.T) {
+			entry := recordProject(t, map[string]string{"main.nutria": strings.ReplaceAll(src, "PREFIX", prefix)})
+			if check := Check(entry, nil); len(check.Diagnostics) != 0 {
+				t.Fatalf("check: %v", check.Diagnostics)
+			}
+			var out bytes.Buffer
+			if err := Run(entry, &out); err != nil || out.String() != "1 4\n" {
 				t.Fatalf("output %q, error %v", out.String(), err)
 			}
 		})

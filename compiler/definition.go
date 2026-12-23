@@ -63,11 +63,10 @@ func FindFunctionHover(entry string, overlay map[string]string, file string, at 
 func functionSignature(resolved *function) string {
 	fn := &resolved.decl
 	var signature strings.Builder
+	signature.WriteString("fun ")
 	if fn.Receiver.Text != "" {
 		signature.WriteString(fn.Receiver.Text)
 		signature.WriteString("::")
-	} else {
-		signature.WriteString("fun ")
 	}
 	signature.WriteString(fn.Name.Text)
 	signature.WriteByte('(')
