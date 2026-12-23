@@ -1161,35 +1161,46 @@ const maxEvalNesting = 512
 
 func (m *machine) evalArg(f *frame, e *ast.Expr, borrowLine bool) any {
 	m.step(e.At)
-	m.nesting++
-	defer func() { m.nesting-- }()
-	if m.nesting > maxEvalNesting {
+	// A leaf still occupies one logical level, but it cannot evaluate a
+	// child. Check the original boundary before lookup or literal parsing.
+	if m.nesting >= maxEvalNesting {
 		m.fail(e.At, "expression evaluation limit exceeded")
 	}
-	return m.evalExpr(f, e, borrowLine)
-}
-
-func (m *machine) evalExpr(f *frame, e *ast.Expr, borrowLine bool) any {
 	switch e.Kind {
-	case "closure":
-		return m.closeFunction(f, e)
+	case "identifier":
+		if v, ok := f.find(e.Text, borrowLine); ok {
+			return v
+		}
+		m.fail(e.At, "undefined name %s", e.Text)
+		return nil
+	case "string":
+		return e.StringValue
 	case "integer":
 		return m.intLiteral(e)
 	case "float":
 		return m.floatLiteral(e)
-	case "string":
-		return e.StringValue
 	case "true":
 		return true
 	case "false":
 		return false
 	case "null":
 		return nil
-	case "identifier":
-		if v, ok := f.find(e.Text, borrowLine); ok {
-			return v
-		}
-		m.fail(e.At, "undefined name %s", e.Text)
+	case "enumVariant":
+		// A resolved variant is a constant; its qualifier isn't evaluated.
+		return m.enumValues[e]
+	default:
+		return m.evalExpr(f, e, borrowLine)
+	}
+}
+
+// Only expressions that may evaluate child expressions or construct values
+// need a live nesting frame. Restore it on every return, including failures.
+func (m *machine) evalExpr(f *frame, e *ast.Expr, borrowLine bool) any {
+	m.nesting++
+	defer func() { m.nesting-- }()
+	switch e.Kind {
+	case "closure":
+		return m.closeFunction(f, e)
 	case "unary":
 		return m.unary(f, e)
 	case "binary":
@@ -1203,9 +1214,6 @@ func (m *machine) evalExpr(f *frame, e *ast.Expr, borrowLine bool) any {
 		return m.binary(e.At, e.Text, a, m.eval(f, e.Args[1]))
 	case "record":
 		return m.constructRecord(f, e)
-	case "enumVariant":
-		// A resolved variant is a constant; its qualifier isn't evaluated.
-		return m.enumValues[e]
 	case "member":
 		value, _ := m.member(f, e, m.eval(f, e.Args[0]), false)
 		return value
