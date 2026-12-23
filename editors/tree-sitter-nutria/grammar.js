@@ -37,7 +37,7 @@ module.exports = grammar({
     import_path: $ => seq($.identifier, repeat(seq('/', $.identifier))),
     // Calls are only syntactic: a dynamic callable is colored like a call.
     call: $ => prec.dynamic(1, seq(field('name', $.identifier), $.paren_group)),
-    // Recognize package-scope shapes without reserving rec, enum or test
+    // Recognize package-scope shapes without reserving record, rec, enum or test
     // as keywords in expressions. The highlight query checks the spelling.
     type_declaration: $ => prec.dynamic(1, seq(
       field('introducer', $.identifier), field('name', $.identifier), $.brace_group,

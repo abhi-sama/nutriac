@@ -1,6 +1,6 @@
 pkg geometry
 
-rec Point { x: Int, y: Int }
+record Point { x: Int, y: Int }
 
 Point::Sum(self) {
     ret self.x + self.y

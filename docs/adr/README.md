@@ -36,6 +36,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0023](0023-direct-json-serialization.md) | Validate then serialize JSON directly | Proposed |
 | [0024](0024-expression-leaf-fast-paths.md) | Bypass recursive evaluator bookkeeping for leaves | Proposed |
 | [0025](0025-direct-plain-string-output.md) | Write plain top-level strings directly | Proposed |
+| [0026](0026-canonical-record-spelling.md) | Canonical record declaration spelling with contextual compatibility | Proposed |
 
 ## How to maintain these records
 

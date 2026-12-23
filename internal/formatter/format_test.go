@@ -81,6 +81,7 @@ func FuzzFormat(f *testing.F) {
 	f.Add("pkg main\nfun Main(){ret 2/ + 1}")
 	f.Add("pkg main\r\nimport (io / text,\nenc/json)\r\nfun Main() {\n/* keep\n  ... */ Println(text.Lower(\"a\"))\n}")
 	f.Add("pkg main\nfun Main() { let a = {1:2}; Println(a [1], 1 .. 2) }")
+	f.Add("pkg main\nrec Point { x:Int }\nfun Main() { let rec=1; let record=rec; Println(record) }")
 	f.Fuzz(func(t *testing.T, src string) {
 		if len(src) > 32768 {
 			t.Skip()
@@ -93,11 +94,20 @@ func FuzzFormat(f *testing.F) {
 			return
 		}
 		before, _ := lexer.Scan("before", src)
+		layout, layoutErr := parser.Layout(before)
+		if layoutErr != nil {
+			t.Fatal(layoutErr)
+		}
+		for i := range before {
+			if layout.LegacyRecordIntroducers[before[i].At.Point()] {
+				before[i].Text = "record"
+			}
+		}
 		after, err := lexer.Scan("after", got)
 		if err != nil || !sameTokens(withoutNewlines(before), withoutNewlines(after)) {
 			t.Fatal("formatted output changed non-layout tokens")
 		}
-		if !sameTokens(before, after) {
+		if !sameTokens(before, after) || len(layout.LegacyRecordIntroducers) != 0 {
 			assertSameProgram(t, src, got)
 		}
 		again, err := Format("fuzz.nutria", got)
@@ -136,7 +146,7 @@ func TestHalfOpenRangeFormatting(t *testing.T) {
 
 func TestFormatReturnContracts(t *testing.T) {
 	input := "pkg main\nrec Point {x:Int}\nPoint::Sum(self)Int{ret self.x}\nfun Count(x:List)Int{ret Len(x)}\nfun Main(){}\n"
-	want := "pkg main\nrec Point { x: Int }\nPoint::Sum(self) Int { ret self.x }\nfun Count(x: List) Int { ret Len(x) }\nfun Main() {}\n"
+	want := "pkg main\nrecord Point { x: Int }\nPoint::Sum(self) Int { ret self.x }\nfun Count(x: List) Int { ret Len(x) }\nfun Main() {}\n"
 	got, err := Format("main.nutria", input)
 	if err != nil || got != want {
 		t.Fatalf("Format = %q, %v; want %q", got, err, want)
@@ -209,7 +219,7 @@ fun Main() {
 }
 `
 	want := `pkg main
-rec Options {
+record Options {
     format: String,
     count: Int,
     verbose: Bool,
@@ -363,14 +373,14 @@ fun Main() {
 
 func TestReadableRecordWithoutFinalNewline(t *testing.T) {
 	in := "pkg main\r\nrec Thing {a,b,c,d}"
-	want := "pkg main\r\nrec Thing {\r\n    a,\r\n    b,\r\n    c,\r\n    d\r\n}"
+	want := "pkg main\r\nrecord Thing {\r\n    a,\r\n    b,\r\n    c,\r\n    d\r\n}"
 	check(t, in, want)
 	assertSameProgram(t, in, want)
 }
 
 func TestReadableLayoutKeepsCommentsAndOriginalLineEndings(t *testing.T) {
 	in := "pkg main\r\nrec Thing { a,b,c,d }\r\nfun Main(){\nlet keep=[1,2,/* keep  here */ 3,4,5]\r\n\r\nPrintln(keep)\n}\r"
-	want := "pkg main\r\nrec Thing {\r\n    a,\r\n    b,\r\n    c,\r\n    d\r\n}\r\nfun Main() {\n    let keep = [1, 2, /* keep  here */ 3, 4, 5]\r\n\r\n    Println(keep)\n}\r"
+	want := "pkg main\r\nrecord Thing {\r\n    a,\r\n    b,\r\n    c,\r\n    d\r\n}\r\nfun Main() {\n    let keep = [1, 2, /* keep  here */ 3, 4, 5]\r\n\r\n    Println(keep)\n}\r"
 	check(t, in, want)
 	assertSameProgram(t, in, want)
 }
@@ -378,4 +388,11 @@ func TestReadableLayoutKeepsCommentsAndOriginalLineEndings(t *testing.T) {
 func TestPropertyRangeFormatting(t *testing.T) {
 	check(t, "pkg main\ntest \"signed\"(n:=-2..<-1){ret}\n",
 		"pkg main\ntest \"signed\"(n := -2..<-1) { ret }\n")
+}
+
+func TestFormatLegacyRecordIntroducerOnly(t *testing.T) {
+	const in = "pkg main\nrec rec { record:Int, rec:Int }\nrecord Other { x:Int }\nfun record() { ret 1 }\nfun Main() {\nlet rec=record()\nlet record=rec\n// rec Other {}\nPrintln(\"rec record\", rec, record)\n}\n"
+	const want = "pkg main\nrecord rec { record: Int, rec: Int }\nrecord Other { x: Int }\nfun record() { ret 1 }\nfun Main() {\n    let rec = record()\n    let record = rec\n    // rec Other {}\n    Println(\"rec record\", rec, record)\n}\n"
+	check(t, in, want)
+	assertSameProgram(t, in, want)
 }

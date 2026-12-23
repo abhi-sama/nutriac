@@ -8,7 +8,7 @@
 ((type_declaration
    introducer: (identifier) @keyword
    name: (identifier) @type)
-  (#any-of? @keyword "rec" "enum"))
+  (#any-of? @keyword "record" "rec" "enum"))
 ((test_declaration introducer: (identifier) @keyword)
   (#eq? @keyword "test"))
 ((result_arm (identifier) @keyword)

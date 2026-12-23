@@ -23,7 +23,7 @@ The lexer reserves these **19 words globally**:
 | Literal values | `true`, `false`, `null` |
 | Reserved, not implemented | `pub`, `class`, `assert` |
 
-**Contextual keywords:** `case`, `test`, `rec`, and `enum` have special meaning only in specific syntax. For example, `rec` introduces a record at package scope, but `let rec = 42` is valid inside a function. `ok` and `err` are labels inside a Result match, not reserved names.
+**Contextual keywords:** `case`, `test`, `record`, and `enum` have special meaning only in specific syntax. For example, `record` introduces a record at package scope, but `let record = 42` is valid inside a function. The legacy spelling `rec` remains accepted in declarations and as an ordinary identifier. `ok` and `err` are labels inside a Result match, not reserved names.
 
 Numeric literals use ASCII decimal digits. Floats have a fractional part, a decimal exponent, or both. A fractional part requires digits on both sides of the dot. A leading sign is an operator, not part of the numeric token. There are no single-quoted character literals.
 
@@ -107,7 +107,7 @@ An anonymous `fun(parameters) { … }` can be called locally or used as a callba
 ## Records and methods
 
 ```ebnf
-RecordDecl    = "rec" identifier "{" [ Field { "," Field } [ "," ] ] "}" .
+RecordDecl    = ( "record" | "rec" ) identifier "{" [ Field { "," Field } [ "," ] ] "}" .
 Field         = identifier [ ":" ContractName ] .
 RecordLiteral = TypeName "{" [ [ "..." Expression "," ] FieldValue { "," FieldValue } [ "," ] ] "}" .
 TypeName      = identifier [ "." identifier ] .
@@ -115,9 +115,9 @@ FieldValue    = identifier ":" Expression .
 MethodDecl    = identifier "::" identifier "(" "self" { "," Parameter } [ "," ] ")" [ ContractName ] Block .
 ```
 
-At package scope, `rec` introduces a named record; it remains a valid identifier elsewhere. `::` is one adjacent token used only to declare methods. Package and method selection still use `.`. A record name beginning with an uppercase Unicode letter is exported. For example, `Point { x: 3, y: 4 }` constructs a local record, and `geometry.Point { x: 3, y: 4 }` constructs an imported one.
+At package scope, `record` introduces a named record; it remains a valid identifier elsewhere. The legacy declaration spelling `rec` is deprecated but accepted. The formatter canonicalizes it to `record` only in declaration heads, leaving identifiers and literals unchanged. `::` is one adjacent token used only to declare methods. Package and method selection still use `.`. A record name beginning with an uppercase Unicode letter is exported. For example, `Point { x: 3, y: 4 }` constructs a local record, and `geometry.Point { x: 3, y: 4 }` constructs an imported one.
 
-Without a base, a literal supplies every field exactly once. There are no defaults or positional constructors. Field expressions evaluate in the order written. A field annotation accepts the same contracts as a parameter and is checked during construction. A cycle of required record-typed fields is invalid: `rec Node { next: Node }` has no constructible leaf, and a cycle through several record declarations is invalid for the same reason. A field such as `children: List` does not form a required record edge and can be initialized with `[]`. Parenthesize an empty literal used directly in a control header, where its braces could otherwise start the body.
+Without a base, a literal supplies every field exactly once. There are no defaults or positional constructors. Field expressions evaluate in the order written. A field annotation accepts the same contracts as a parameter and is checked during construction. A cycle of required record-typed fields is invalid: `record Node { next: Node }` has no constructible leaf, and a cycle through several record declarations is invalid for the same reason. A field such as `children: List` does not form a required record edge and can be initialized with `[]`. Parenthesize an empty literal used directly in a control header, where its braces could otherwise start the body.
 
 `Point { ...p, x: 10 }` creates a new `Point` without changing `p`. The type
 name is required. The single base expression comes first and is evaluated

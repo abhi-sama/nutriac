@@ -21,7 +21,7 @@ syntax region nutriaImportGroup matchgroup=nutriaDelimiter start=/(/ end=/)/ con
 syntax match nutriaType /\<datetime\.Timestamp\>/
 
 " Contextual words must remain identifiers outside their declaration/arm shapes.
-syntax match nutriaKeyword /^\s*\zs\%(rec\|enum\)\ze\_s\+\k\+\_s*{/ nextgroup=nutriaDeclaration skipwhite skipnl
+syntax match nutriaKeyword /^\s*\zs\%(record\|rec\|enum\)\ze\_s\+\k\+\_s*{/ nextgroup=nutriaDeclaration skipwhite skipnl
 syntax match nutriaKeyword /^\s*\zstest\ze\_s\+"/
 syntax match nutriaDeclaration /\k\+/ contained
 syntax match nutriaKeyword /\%(^\s*\|[{};]\s*\)\@<=case\ze\_s\+\%((\_[^)]*)\|[-+]\=\d\+\%(\.\d\+\)\=\%([eE][-+]\=\d\+\)\=\|"\%([^"\\]\|\\.\)*"\|\k\+\%(\.\k\+\)\{0,2}\%(\_s*(\_s*\k\+\_s*)\)\=\)\_s*\%({\|if\>\)/

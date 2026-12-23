@@ -5,7 +5,7 @@ import core/test
 enum Phase { Queued, Running, Waiting, Succeeded, Failed, Cancelled }
 enum Event { Start, Retry, Fail, Succeed, Cancel }
 
-rec Job { phase: Phase, attempt: Int }
+record Job { phase: Phase, attempt: Int }
 
 fun Initial() {
     ret Job { phase: Phase.Queued, attempt: 0 }

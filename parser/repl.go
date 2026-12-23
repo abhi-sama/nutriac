@@ -106,7 +106,7 @@ func ParseREPLSubmission(file, src string) (submission REPLSubmission, incomplet
 			method := p.methodDecl()
 			submission.Function = &method
 		// Contextual declaration words still work as ordinary identifiers.
-		case start.Kind == token.Identifier && p.peek(token.Identifier) && start.Text == "rec":
+		case isRecordIntroducer(start) && p.peek(token.Identifier):
 			p.read()
 			rec := p.recordDecl()
 			submission.Record = &rec

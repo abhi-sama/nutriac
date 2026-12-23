@@ -38,7 +38,7 @@ ordinary explicit `self` receiver and cannot replace existing members.
 
 ```text
 nutria> enum Phase { Ready, Done }
-nutria> rec Job { phase: Phase, retries: Int }
+nutria> record Job { phase: Phase, retries: Int }
 nutria> Job::PhaseNow(self) Phase {
 ...     ret self.phase
 ... }

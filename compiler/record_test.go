@@ -115,3 +115,35 @@ func TestRecordDiagnostics(t *testing.T) {
 		})
 	}
 }
+
+func TestCanonicalRecordAndLegacySpellingEquivalent(t *testing.T) {
+	const source = `pkg main
+import models
+DECL Point { record: Int, rec: Int }
+Point::Sum(self) Int { ret self.record + self.rec }
+fun record() Int { ret 5 }
+fun rec() Int { ret 2 }
+fun Main() {
+    let record = Point { record: record(), rec: rec() }
+    let rec = Point { ...record, rec: 3 }
+    let box = models.Box { n: rec.Sum() }
+    Println(record.Sum(), rec.Sum(), box.n)
+}
+`
+	// Mixing legacy and canonical spellings across packages is supported.
+	for _, spelling := range []string{"rec", "record"} {
+		t.Run(spelling, func(t *testing.T) {
+			entry := recordProject(t, map[string]string{
+				"main.nutria":       strings.ReplaceAll(source, "DECL", spelling),
+				"models/box.nutria": "pkg models\nrecord Box { n: Int }\n",
+			})
+			if check := Check(entry, nil); len(check.Diagnostics) != 0 {
+				t.Fatalf("check: %v", check.Diagnostics)
+			}
+			var out bytes.Buffer
+			if err := Run(entry, &out); err != nil || out.String() != "7 8 8\n" {
+				t.Fatalf("output %q, error %v", out.String(), err)
+			}
+		})
+	}
+}

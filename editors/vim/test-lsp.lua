@@ -80,7 +80,7 @@ local function run()
     local method = request("textDocument/definition", "job.Attempt()", #"job.")
     check(method and lines[method.range.start.line + 1]:find("Job::Attempt", 1, true), "missing record method definition")
     local field = request("textDocument/definition", "self.attempt", #"self.")
-    check(field and lines[field.range.start.line + 1]:find("rec Job", 1, true), "missing record field definition")
+    check(field and lines[field.range.start.line + 1]:find("record Job", 1, true), "missing record field definition")
     local hover = request("textDocument/hover", "job.Attempt()", #"job.")
     check(hover and hover.contents.value:find("Attempt", 1, true), "missing record method hover")
 

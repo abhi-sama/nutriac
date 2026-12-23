@@ -119,7 +119,7 @@ def main(binary):
             assert term.exchange(b"enum Phase {\n", more).endswith(more)
             assert term.exchange(b"    Ready, Done\n", more).endswith(more)
             assert term.exchange(b"}\n") == b"}\n" + PROMPT
-            assert term.exchange(b"rec Job {\n", more).endswith(more)
+            assert term.exchange(b"record Job {\n", more).endswith(more)
             assert term.exchange(b"    phase: Phase\n", more).endswith(more)
             assert term.exchange(b"}\n") == b"}\n" + PROMPT
             assert term.exchange(b"fun PhaseOf(job: Job) Phase {\n", more).endswith(more)
