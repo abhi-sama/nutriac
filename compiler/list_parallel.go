@@ -207,24 +207,48 @@ func (m *machine) transformItem(at token.Pos, fn *function, item any, filter, st
 	return v
 }
 
-func (m *machine) seqTransform(at token.Pos, xs *list, fn *function, filter, strict bool) *list {
-	out := make([]any, 0, len(xs.items))
-	for _, item := range xs.items {
-		v := m.transformItem(at, fn, item, filter, strict)
-		if filter {
-			if v.(bool) {
-				out = append(out, item)
+// Filter only needs one byte per input to remember the predicate result.
+// After all callbacks succeed, allocate exactly the selected output slots.
+// Dense results also get an independent backing array, not a view of xs.
+func filterResult(items []any, selected []bool, count int) *list {
+	out := make([]any, count)
+	if count == len(items) {
+		copy(out, items)
+	} else if count != 0 {
+		n := 0
+		for i, keep := range selected {
+			if keep {
+				out[n] = items[i]
+				n++
 			}
-		} else {
-			out = append(out, v)
 		}
 	}
 	return &list{items: out}
 }
 
+func (m *machine) seqTransform(at token.Pos, xs *list, fn *function, filter, strict bool) *list {
+	if filter {
+		selected := make([]bool, len(xs.items))
+		count := 0
+		for i, item := range xs.items {
+			if m.transformItem(at, fn, item, true, strict).(bool) {
+				selected[i] = true
+				count++
+			}
+		}
+		return filterResult(xs.items, selected, count)
+	}
+	out := make([]any, 0, len(xs.items))
+	for _, item := range xs.items {
+		out = append(out, m.transformItem(at, fn, item, false, strict))
+	}
+	return &list{items: out}
+}
+
 type parallelChunk struct {
-	steps   int
-	failure any
+	steps    int
+	selected int
+	failure  any
 }
 
 // The shared pool holds unreserved credits. Workers consume reserved
@@ -328,7 +352,13 @@ func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter
 		workers = 1
 	}
 	m.parallelRuns++
-	out := make([]any, len(xs.items))
+	var out []any
+	var selected []bool
+	if filter {
+		selected = make([]bool, len(xs.items))
+	} else {
+		out = make([]any, len(xs.items))
+	}
 	chunks := make([]parallelChunk, workers)
 	remaining := DefaultRunSteps + m.stepBudgetDelta - m.steps
 	var wg sync.WaitGroup
@@ -355,9 +385,10 @@ func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter
 		wg.Add(1)
 		go func(i int, w *machine) {
 			defer wg.Done()
+			count := 0
 			defer func() {
 				w.retireParallelWorker()
-				chunks[i] = parallelChunk{steps: w.steps, failure: recover()}
+				chunks[i] = parallelChunk{steps: w.steps, selected: count, failure: recover()}
 			}()
 			for {
 				start := int(next.Add(int64(chunkSize))) - chunkSize
@@ -366,16 +397,25 @@ func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter
 				}
 				end := min(start+chunkSize, len(xs.items))
 				for j := start; j < end; j++ {
-					out[j] = w.transformItem(at, fn, xs.items[j], filter, true)
+					v := w.transformItem(at, fn, xs.items[j], filter, true)
+					if filter {
+						if v.(bool) {
+							selected[j] = true
+							count++
+						}
+					} else {
+						out[j] = v
+					}
 				}
 				w.releaseParallelCredits()
 			}
 		}(i, w)
 	}
 	wg.Wait()
-	total, replay := 0, false
+	total, count, replay := 0, 0, false
 	for _, c := range chunks {
 		total += c.steps
+		count += c.selected
 		switch v := c.failure.(type) {
 		case nil:
 		case parallelUnsafe:
@@ -396,17 +436,7 @@ func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter
 	}
 	m.charge(at, total)
 	if filter {
-		// Stable compaction; false entries and unused backing slots retain no
-		// input references. Only the owning goroutine publishes the list.
-		n := 0
-		for i, v := range out {
-			if v.(bool) {
-				out[n] = xs.items[i]
-				n++
-			}
-		}
-		clear(out[n:])
-		out = out[:n]
+		return filterResult(xs.items, selected, count)
 	}
 	return &list{items: out}
 }
