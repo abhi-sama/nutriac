@@ -1389,6 +1389,15 @@ func (m *machine) write(at token.Pos, v any) {
 }
 
 func (m *machine) writeValue(at token.Pos, v any, repr bool) {
+	// A top-level plain string needs no recursive rendering or copy.
+	if text, ok := v.(string); ok && !repr {
+		m.step(at)
+		if len(text) > sourceLimit || m.written+len(text) > 16*sourceLimit {
+			m.fail(at, "output size limit exceeded")
+		}
+		m.writeOutputText(at, text)
+		return
+	}
 	var b strings.Builder
 	var render func(any, int)
 	appendText := func(s string) {
@@ -1498,12 +1507,17 @@ func (m *machine) writeValue(at token.Pos, v any, repr bool) {
 		}
 	}
 	render(v, 0)
-	n, err := io.WriteString(m.out, b.String())
+	m.writeOutputText(at, b.String())
+}
+
+// Both rendering paths use the same writer, accounting and diagnostics.
+func (m *machine) writeOutputText(at token.Pos, text string) {
+	n, err := io.WriteString(m.out, text)
 	m.written += n
 	if err != nil {
 		m.fail(at, "cannot write output: %v", err)
 	}
-	if n != b.Len() {
+	if n != len(text) {
 		m.fail(at, "could not write complete output")
 	}
 }
