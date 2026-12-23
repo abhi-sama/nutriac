@@ -32,6 +32,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0019](0019-shared-editor-checker.md) | Share checker facts across editor integrations | Accepted (PR #53) |
 | [0020](0020-explicit-host-adapters.md) | Explicit per-run Go host adapters | Accepted (PR #62) |
 | [0021](0021-typed-loop-specialization.md) | Guarded typed-loop specialization and dedicated reductions | Experimental (PRs #64–#68) |
+| [0022](0022-json-ordered-object-insertion.md) | Reuse validated JSON object keys | Proposed |
 
 ## How to maintain these records
 
