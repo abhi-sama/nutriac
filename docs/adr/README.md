@@ -34,6 +34,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0021](0021-typed-loop-specialization.md) | Guarded typed-loop specialization and dedicated reductions | Experimental (PRs #64–#68) |
 | [0022](0022-json-ordered-object-insertion.md) | Reuse validated JSON object keys | Proposed |
 | [0023](0023-direct-json-serialization.md) | Validate then serialize JSON directly | Proposed |
+| [0024](0024-expression-leaf-fast-paths.md) | Bypass recursive evaluator bookkeeping for leaves | Proposed |
 
 ## How to maintain these records
 
