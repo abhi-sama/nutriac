@@ -1,6 +1,6 @@
 # ADR 0030: Allocate Filter results to the number of matches
 
-**Status:** Experimental (local prototype; activation unchanged).
+**Status:** Accepted (v0.50.0, PR #89); graduated from the earlier experimental profile. The historical experiment decisions below are preserved; see [ADR 0032](0032-graduate-collection-transforms.md) for current activation.
 
 **Source:** [Issue #77](https://github.com/nutria-lang/nutriac/issues/77), following [PR #78](https://github.com/nutria-lang/nutriac/pull/78).
 

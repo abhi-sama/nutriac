@@ -1,6 +1,6 @@
 # ADR-0011: Isolated workers, ordered results and exact failure replay
 
-**Status:** Experimental; merged behind `nutria_experimental_parallel`, excluded from default binaries (PR #47).
+**Status:** Accepted (v0.50.0, PR #89); graduated from the earlier experimental profile. The historical experiment decisions below are preserved; see [ADR 0032](0032-graduate-collection-transforms.md) for current activation.
 
 ## Context
 

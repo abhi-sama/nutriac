@@ -57,14 +57,14 @@ Linux (ARM64 and x86-64):
 
 ```sh
 brew install nutria-lang/brew/nutria
-nutria --help
+nutria --version
 ```
 
 Homebrew adds the tap automatically. The fully qualified name trusts only the Nutria formula.
 Afterward, `brew upgrade nutria` works when the name is unambiguous.
 
 Each command has its own help: `nutria test --help`, `nutria fmt --help`,
-and `nutria inspect --help`. With version reporting enabled, `nutria --version`
+and `nutria inspect --help`. `nutria --version`
 (or `nutria -V`) prints the release version. Ordinary local Go builds report
 `devel`.
 
@@ -78,7 +78,7 @@ No Go installation is needed.
 From the unpacked directory:
 
 ```sh
-curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.49.0.tar.gz -o source.tar.gz
+curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.50.0.tar.gz -o source.tar.gz
 mkdir -p nutriac-source && tar -xzf source.tar.gz -C nutriac-source --strip-components=1
 ./nutria nutriac-source/examples/log_cleanup/main.nutria
 ./nutria test nutriac-source/examples/log_cleanup/main.nutria
@@ -93,17 +93,17 @@ go build -o ./nutria ./cmd/nutria
 
 ### Collection transforms
 
-Standard builds of the current source provide `list.Map`, `list.Filter`,
+Nutria v0.50.0 provides `list.Map`, `list.Filter`,
 `list.ParallelMap`, and `list.ParallelFilter`. Ordinary Map and Filter
 remain sequential. Explicit parallel calls use isolated workers when
 worthwhile and guarded sequential fallback on WASM or small workloads.
 Go embedding and REPL retain their existing restrictions on explicit
 parallel requests. See the [collection transforms guide](docs/language/experimental-parallel.md).
-The earlier v0.49.0 release exposes these only via an experimental build tag.
+The earlier v0.49.0 release required an experimental build tag.
 
 ### Experimental typed-loop specialization (research only)
 
-The v0.49.0 source includes a typed intermediate representation for numeric
+The source includes a typed intermediate representation for numeric
 loops, fused instructions, and dedicated numeric-list and dictionary-key
 reductions. These paths remain behind a build tag and private test gate:
 ordinary range/list loop execution is unchanged. The shared scalar IR also

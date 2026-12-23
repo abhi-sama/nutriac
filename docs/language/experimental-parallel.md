@@ -1,8 +1,7 @@
 # Collection transforms
 
-Standard builds of this source provide four collection functions in
-`collections/list`. They were an opt-in experiment in v0.49.0; this
-reference describes the graduated implementation.
+Nutria v0.50.0 provides four regular collection functions in
+`collections/list`. They were an opt-in experiment in v0.49.0.
 
 | Function | Callback | Execution |
 | --- | --- | --- |

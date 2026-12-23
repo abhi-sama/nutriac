@@ -1,6 +1,6 @@
 # ADR 0032: Graduate explicit collection transforms
 
-**Status:** Proposed (graduation branch).
+**Status:** Accepted (v0.50.0, PR #89).
 
 **Source:** [Issue #77](https://github.com/nutria-lang/nutriac/issues/77);
 [#78](https://github.com/nutria-lang/nutriac/pull/78),

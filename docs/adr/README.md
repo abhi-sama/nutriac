@@ -21,7 +21,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0008](0008-seeded-property-generation-shrinking.md) | Deterministic sampling, coverage and bounded shrinking | Accepted |
 | [0009](0009-conservative-kind-proofs.md) | Conservative static kind proofs over validated expressions | Accepted |
 | [0010](0010-effect-propagation.md) | Monotone effect bitsets and reverse-edge worklist | Accepted |
-| [0011](0011-deterministic-data-parallelism.md) | Isolated workers with deterministic accounting and replay | Experimental, opt-in |
+| [0011](0011-deterministic-data-parallelism.md) | Isolated workers with deterministic accounting and replay | Accepted (v0.50.0, PR #89) |
 | [0012](0012-specialized-bytecode-vm.md) | Specialized bytecode VM alongside the reference interpreter | Experimental, separate branch |
 | [0013](0013-pinned-timezone-data.md) | Pinned timezone data and explicit time access | Accepted |
 | [0014](0014-formatter-prefix-sums.md) | Parser-confirmed formatting with prefix sums | Accepted |
@@ -39,10 +39,10 @@ They are not new language requirements or guarantees of universal speedups.
 | [0026](0026-canonical-record-spelling.md) | Canonical record declaration spelling with contextual compatibility | Accepted (PR #73) |
 | [0027](0027-canonical-method-declarations.md) | Canonical fun-prefixed record method declarations | Accepted (PR #74) |
 | [0028](0028-canonical-return-keyword.md) | Canonical explicit return keyword with legacy ret alias | Accepted (PR #75) |
-| [0029](0029-typed-parallel-kernels.md) | Specialize straight-line scalar collection callbacks | Experimental (issue #77) |
-| [0030](0030-exact-filter-result-allocation.md) | Exact Filter allocation using an ordered predicate mask | Experimental (issue #77) |
-| [0031](0031-parallel-crossover-and-platform-fallback.md) | Private crossover policy and guarded serial platform fallback | Experimental (issue #77) |
-| [0032](0032-graduate-collection-transforms.md) | Regular typed collection APIs, isolated loop research, 7% fixed size tolerance | Proposed (issue #77) |
+| [0029](0029-typed-parallel-kernels.md) | Specialize straight-line scalar collection callbacks | Accepted (v0.50.0, PR #89) |
+| [0030](0030-exact-filter-result-allocation.md) | Exact Filter allocation using an ordered predicate mask | Accepted (v0.50.0, PR #89) |
+| [0031](0031-parallel-crossover-and-platform-fallback.md) | Private crossover policy and guarded serial platform fallback | Accepted (v0.50.0, PR #89) |
+| [0032](0032-graduate-collection-transforms.md) | Regular typed collection APIs, isolated loop research, 7% fixed size tolerance | Accepted (v0.50.0, PR #89) |
 
 ## How to maintain these records
 

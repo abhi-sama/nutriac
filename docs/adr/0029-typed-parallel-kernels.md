@@ -1,6 +1,6 @@
 # ADR 0029: Specialize straight-line scalar collection callbacks
 
-**Status:** Experimental (local prototype; no public activation).
+**Status:** Accepted (v0.50.0, PR #89); graduated from the earlier experimental profile. The historical experiment decisions below are preserved; see [ADR 0032](0032-graduate-collection-transforms.md) for current activation.
 
 **Source:** [Issue #77](https://github.com/nutria-lang/nutriac/issues/77).
 
