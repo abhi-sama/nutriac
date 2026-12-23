@@ -2,10 +2,6 @@
 
 package compiler
 
-import "github.com/nutria-lang/nutriac/ast"
-
+// The scalar IR is shared with collection transforms, but ordinary typed
+// range/list loop execution remains a separately gated experiment.
 const typedLoopExperimentEnabled = false
-
-type typedLoopState struct{}
-
-func (*machine) tryTypedLoop(*frame, ast.Stmt, any) bool { return false }

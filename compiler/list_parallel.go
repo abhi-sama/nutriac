@@ -1,4 +1,4 @@
-//go:build nutria_experimental_parallel
+//go:build !nutria_experimental_typed_loop || nutria_experimental_parallel
 
 package compiler
 
@@ -16,6 +16,7 @@ import (
 const parallelExperimentEnabled = true
 
 type parallelState struct {
+	typedTransformDisabled        bool // private oracle/benchmark control
 	parallelProof                 *parallelProofs
 	parallelWorker                bool
 	parallelWorkers               int
@@ -44,13 +45,15 @@ func isParallelTransform(name string) bool {
 	}
 }
 
+func (m *machine) parallelWorkerActive() bool { return m.parallelWorker }
+
 func (m *machine) guardParallelFunction(fn *function, at token.Pos) {
 	if m.parallelWorker && !m.parallelProof.pure[fn.decl.Name.At] {
 		panic(parallelUnsafe{at})
 	}
 }
 
-// Experimental only. Workers share immutable linked declarations and scalar
+// Workers share immutable linked declarations and scalar
 // inputs, never the parent machine, its capabilities, or its scratch state.
 type parallelProofs struct {
 	pure   map[token.Pos]bool
@@ -205,10 +208,10 @@ func transformList(filter, parallel bool) builtin {
 		}
 		typedCandidate := true
 		if parallel {
-			// Tagged script builds only; never enter host adapters or
+			// Script runs only; never enter host adapters or
 			// REPL session state. WASM uses guarded serial execution.
 			if m.embedded != nil || (!m.parallelWorker && m.loaded == nil) {
-				m.fail(at, "%s is experimental and available only in script runs", name)
+				m.fail(at, "%s is available only in script runs", name)
 			}
 			if !m.parallelProofs().pure[fn.decl.Name.At] {
 				m.fail(at, "%s requires a provably pure callback", name)

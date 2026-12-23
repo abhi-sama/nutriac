@@ -1,5 +1,3 @@
-//go:build nutria_experimental_typed_loop
-
 package compiler
 
 import (
@@ -12,7 +10,6 @@ import (
 // Experimental, private, opt-in only. All effects and non-scalar values are
 // rejected. A failed speculative run publishes neither locals nor steps;
 // the interpreter replays the original loop with exact diagnostics.
-const typedLoopExperimentEnabled = true
 const loopMaxRegisters = 256
 
 type loopType byte

@@ -279,8 +279,12 @@ fun Main() {
 
 The native CLI can use [effect inspection](effects.md) to summarize
 possible program effects without executing it. The
-[experimental parallel collection APIs](experimental-parallel.md)
-are explicitly outside the released language specification.
+[collection transform APIs](experimental-parallel.md) expose sequential
+Map/Filter and explicit ParallelMap/ParallelFilter. Explicit parallel
+requests preserve source order, verify callback effects and scalar
+eligibility, and may execute sequentially. They are script APIs; embedding
+and REPL reject explicit parallel requests, and WASM runs a guarded
+sequential fallback. There is no automatic parallelization.
 
 A package may declare `test "description" { … }` blocks. One seeded parameter `(n: Int)` generates seeded Int inputs. An explicitly exhaustive property declares one or more finite domains with `:=`: signed literal integer ranges, `Bool` (false then true), or a local/imported enum (variants in declaration order). The Cartesian product runs in parameter order, rightmost parameter advancing first. Empty ranges, invalid domains, mixed seeded/exhaustive parameters, and products exceeding 256 cases are rejected before execution (`N2011` for invalid domains); cardinality is checked without generating cases. Each exhaustive case must reach an assertion or fail with `N5003`, even if another case asserted. Seeded properties instead fail if no input reaches an assertion. Seeded assertion failures can report a smaller input without replacing the original replay. An ordinary run parses but does not execute tests. `nutria test` discovers tests in the entry package, not its imports. See [testing](testing.md) for isolation, declared fixtures, and exact-value replay.
 

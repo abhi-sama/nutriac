@@ -91,20 +91,25 @@ go test ./...
 go build -o ./nutria ./cmd/nutria
 ```
 
-### Experimental parallel collections (native source build only)
+### Collection transforms
 
-The v0.49.0 release includes an opt-in experiment for deterministic list
-mapping and filtering. The standard Homebrew and standalone binaries,
-Go embedding, REPL and Playground do not provide these experimental APIs.
-See the [experimental parallel collections guide](docs/language/experimental-parallel.md)
-for build instructions, restrictions and measurements.
+Standard builds of the current source provide `list.Map`, `list.Filter`,
+`list.ParallelMap`, and `list.ParallelFilter`. Ordinary Map and Filter
+remain sequential. Explicit parallel calls use isolated workers when
+worthwhile and guarded sequential fallback on WASM or small workloads.
+Go embedding and REPL retain their existing restrictions on explicit
+parallel requests. See the [collection transforms guide](docs/language/experimental-parallel.md).
+The earlier v0.49.0 release exposes these only via an experimental build tag.
 
 ### Experimental typed-loop specialization (research only)
 
 The v0.49.0 source includes a typed intermediate representation for numeric
 loops, fused instructions, and dedicated numeric-list and dictionary-key
 reductions. These paths remain behind a build tag and private test gate:
-ordinary CLI, Homebrew, embedding, REPL and Playground execution is unchanged.
+ordinary range/list loop execution is unchanged. The shared scalar IR also
+supports eligible collection callbacks in standard builds. The typed-loop
+build tag alone selects the isolated loop-research profile; the historical
+combined tags select the regular collection runtime.
 The LLVM comparison requires an external compiler in the test harness only.
 See the [experiment and measurements](experiments/typed-loop-ir/README.md)
 and [implementation decision](docs/adr/0021-typed-loop-specialization.md).

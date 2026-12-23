@@ -1,4 +1,4 @@
-//go:build !nutria_experimental_parallel
+//go:build nutria_experimental_typed_loop && !nutria_experimental_parallel
 
 package compiler
 
@@ -12,6 +12,7 @@ type parallelListState struct{}
 func (*list) mappingActive() bool                           { return false }
 func registerParallelBuiltins(*module)                      {}
 func isParallelTransform(string) bool                       { return false }
+func (*machine) parallelWorkerActive() bool                 { return false }
 func (*machine) guardParallelFunction(*function, token.Pos) {}
 func (*machine) guardParallelNative(any, token.Pos)         {}
 
