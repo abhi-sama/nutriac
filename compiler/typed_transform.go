@@ -79,7 +79,8 @@ func lowerTypedTransform(fn *function, first any, filter bool) *typedTransformPl
 	return &typedTransformPlan{fast: fast, input: kind, output: outKind, result: uint8(result), steps: int(fast.code[0].steps)}
 }
 
-func (p *typedTransformPlan) chunk(items []any, out []any) bool {
+func (p *typedTransformPlan) chunk(items []any, out []any, selected []bool) (int, bool) {
+	count := 0
 	var regs [loopMaxRegisters]uint64
 	for _, c := range p.fast.constants {
 		regs[c.dst] = c.bits
@@ -87,7 +88,7 @@ func (p *typedTransformPlan) chunk(items []any, out []any) bool {
 	for i, item := range items {
 		kind, bits := loopScalar(item)
 		if kind != p.input {
-			return false
+			return 0, false
 		}
 		regs[0] = bits
 		for _, op := range p.fast.code[1:] {
@@ -104,11 +105,11 @@ func (p *typedTransformPlan) chunk(items []any, out []any) bool {
 				arithmetic = loopEq + loopOp(op.op-fastFloatEq)
 				k = loopFloat
 			default:
-				return false
+				return 0, false
 			}
 			v, ok := loopArithmetic(arithmetic, k, regs[op.a], regs[op.b])
 			if !ok {
-				return false
+				return 0, false
 			}
 			regs[op.dst] = v
 		}
@@ -118,12 +119,20 @@ func (p *typedTransformPlan) chunk(items []any, out []any) bool {
 		case loopFloat:
 			out[i] = math.Float64frombits(regs[p.result])
 		case loopBool:
-			out[i] = regs[p.result] != 0
+			keep := regs[p.result] != 0
+			if selected != nil {
+				selected[i] = keep
+				if keep {
+					count++
+				}
+			} else {
+				out[i] = keep
+			}
 		default:
-			return false
+			return 0, false
 		}
 	}
-	return true
+	return count, true
 }
 
 func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter, parallel bool) (*list, bool) {
@@ -141,8 +150,14 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 	if p.steps <= 0 || remaining < 0 || len(xs.items) > remaining/p.steps {
 		return nil, false
 	}
-	out := make([]any, len(xs.items))
-	ok := true
+	var out []any
+	var selected []bool
+	if filter {
+		selected = make([]bool, len(xs.items))
+	} else {
+		out = make([]any, len(xs.items))
+	}
+	count, ok := 0, true
 	if parallel {
 		workers := m.parallelWorkers
 		if workers == 0 {
@@ -152,17 +167,26 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 		m.parallelRuns++
 		var wg sync.WaitGroup
 		var success [8]bool
+		var counts [8]int
 		for i := 0; i < workers; i++ {
 			start, end := len(xs.items)*i/workers, len(xs.items)*(i+1)/workers
 			wg.Add(1)
-			go func(i, start, end int) { defer wg.Done(); success[i] = p.chunk(xs.items[start:end], out[start:end]) }(i, start, end)
+			go func(i, start, end int) {
+				defer wg.Done()
+				if filter {
+					counts[i], success[i] = p.chunk(xs.items[start:end], nil, selected[start:end])
+				} else {
+					counts[i], success[i] = p.chunk(xs.items[start:end], out[start:end], nil)
+				}
+			}(i, start, end)
 		}
 		wg.Wait()
 		for i := 0; i < workers; i++ {
 			ok = ok && success[i]
+			count += counts[i]
 		}
 	} else {
-		ok = p.chunk(xs.items, out)
+		count, ok = p.chunk(xs.items, out, selected)
 	}
 	if !ok {
 		// No speculative steps or values have been published. Replay only
@@ -177,15 +201,7 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 	m.charge(at, len(xs.items)*p.steps)
 	m.typedTransformHits++
 	if filter {
-		n := 0
-		for i, v := range out {
-			if v.(bool) {
-				out[n] = xs.items[i]
-				n++
-			}
-		}
-		clear(out[n:])
-		out = out[:n]
+		return filterResult(xs.items, selected, count), true
 	}
 	return &list{items: out}, true
 }
