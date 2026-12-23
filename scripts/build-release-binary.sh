@@ -23,4 +23,10 @@ if [ "$actual" != "$expected" ]; then
     exit 1
 fi
 cd "$root"
-GOOS=$target_os GOARCH=$target_arch go build -trimpath -buildvcs=true -ldflags='-s -w' -o "$output" ./cmd/nutria
+# Only a clean checkout at an exact release tag claims a released version.
+version=$(git describe --tags --exact-match --match 'v[0-9]*' HEAD 2>/dev/null || true)
+ldflags='-s -w'
+if [ -n "$version" ] && [ -z "$(git status --porcelain)" ] && printf '%s\n' "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+    ldflags="$ldflags -X main.releaseVersion=$version"
+fi
+GOOS=$target_os GOARCH=$target_arch go build -trimpath -buildvcs=true -ldflags="$ldflags" -o "$output" ./cmd/nutria

@@ -12,14 +12,14 @@ import (
 
 func runInspect(args []string, stdout, stderr io.Writer) int {
 	usage := func(out io.Writer) {
-		fmt.Fprintln(out, "usage: nutria inspect [--format=text|json] <file.nutria>")
+		usageHint(out, "nutria inspect [OPTIONS] <file.nutria>", "nutria inspect")
 	}
 	p := flag.NewFlagSet("inspect", flag.ContinueOnError)
-	p.SetOutput(io.Discard)
-	format := p.String("format", "text", "text or json")
+	p.SetOutput(io.Discard) // Help text is maintained in help.go.
+	format := p.String("format", "text", "")
 	if err := p.Parse(args); err != nil {
 		if err == flag.ErrHelp {
-			usage(stdout)
+			printHelp(stdout, "auto", inspectHelp)
 			return 0
 		}
 		usage(stderr)

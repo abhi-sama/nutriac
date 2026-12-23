@@ -20,7 +20,7 @@ done
 scripts/check-release-size.sh "$out"
 ```
 
-Put those same executables in their platform archives; do not rebuild them with a separate command. Verify and smoke-test the downloadable archives as usual. Both scripts fail if the installed Go version differs from the release pin. The builder sets `CGO_ENABLED=0`, uses `-trimpath -ldflags='-s -w'`, and keeps the build's Git revision metadata.
+Put those same executables in their platform archives; do not rebuild them with a separate command. Verify and smoke-test the downloadable archives as usual. Both scripts fail if the installed Go version differs from the release pin. The builder sets `CGO_ENABLED=0`, uses `-trimpath -ldflags='-s -w'`, and keeps the build's Git revision metadata. A clean checkout at an exact `vMAJOR.MINOR.PATCH` tag also embeds that version via the linker; verify `nutria --version` against the release tag before publishing.
 
 If the gate fails, check the build flags and toolchain first. Change `scripts/release-size-baseline.json` only in a reviewed change for explainable, accepted growth (or a deliberate toolchain update). To print new measurements, with the same pinned Go version in use:
 

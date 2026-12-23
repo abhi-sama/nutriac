@@ -63,6 +63,11 @@ nutria --help
 Homebrew adds the tap automatically. The fully qualified name trusts only the Nutria formula.
 Afterward, `brew upgrade nutria` works when the name is unambiguous.
 
+Each command has its own help: `nutria test --help`, `nutria fmt --help`,
+and `nutria inspect --help`. With version reporting enabled, `nutria --version`
+(or `nutria -V`) prints the release version. Ordinary local Go builds report
+`devel`.
+
 ### Standalone download
 
 Download the [latest release](https://github.com/nutria-lang/nutriac/releases/latest)

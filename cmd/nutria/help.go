@@ -1,0 +1,110 @@
+package main
+
+import (
+	"io"
+	"strings"
+)
+
+// releaseVersion is set by the release builder. Ordinary go builds are
+// deliberately labeled devel rather than claiming a release tag.
+var releaseVersion = "devel"
+
+const rootHelp = `Nutria - a programming language for predictable programs
+
+Usage:
+  nutria [OPTIONS] <file.nutria> [ARGS...]
+  nutria <COMMAND> [OPTIONS]
+
+Commands:
+  test                     Run tests and properties
+  fmt                      Format source files or directory trees
+  inspect                  Analyze program effects without executing
+
+Options:
+  --check                  Check source without running it
+  --max-steps=N            Set a native script's execution step limit
+  --diagnostic-format=FMT  Diagnostic output: text (default), json
+  --color=WHEN             Color: auto (default), always, never
+  --repl                   Start an interactive session
+  --lsp                    Start the language server over stdio
+  -V, --version            Print version information
+  -h, --help               Show this help
+
+Capabilities:
+  --capabilities=FILE      Load a strict JSON capability policy
+  --caps=FILE              Alias for --capabilities
+  --allow-read=PATH        Grant a script-relative file read (repeatable)
+  --allow-net=HOST|all     Grant HTTPS GET to an exact host or all public hosts
+  --allow-env=NAME         Grant an environment read (repeatable)
+  --allow-clock            Grant wall-clock reads
+
+Use a policy file or individual grants, not both.
+Only options before the script filename are handled by Nutria.
+Run nutria <command> --help for command-specific options.
+`
+
+const testHelp = `Run tests and properties
+
+Usage:
+  nutria test [OPTIONS] <file.nutria>
+
+Options:
+  --match NAME             Run a test by exact name
+  --seed N                 Set the unsigned 64-bit property seed
+  --replay VALUES          Replay exact comma-separated property inputs
+                           (requires --match)
+  --diagnostic-format=FMT  Output: text (default), json
+  -h, --help               Show this help
+`
+
+const fmtHelp = `Format Nutria source without changing its behavior
+
+Usage:
+  nutria fmt [OPTIONS] <file.nutria>
+  nutria fmt --recursive [OPTIONS] <directory>
+
+Options:
+  --write                  Apply formatting; otherwise preview changes
+  --recursive              Visit .nutria files throughout a directory tree
+  --diagnostic-format=FMT  Diagnostic output: text (default), json
+  --color=WHEN             Color: auto (default), always, never
+  -h, --help               Show this help
+
+Recursive preview lists changed paths; --write applies the changes.
+`
+
+const inspectHelp = `Inspect possible program effects without executing
+
+Usage:
+  nutria inspect [OPTIONS] <file.nutria>
+
+Options:
+  --format=FMT             Output: text (default), json
+  -h, --help               Show this help
+`
+
+// Color only help headings and option/command labels. The same fixed-width
+// plain text is used in pipelines and tests; ANSI codes never affect alignment.
+func printHelp(out io.Writer, mode, help string) {
+	if !useColor(out, mode) {
+		io.WriteString(out, help)
+		return
+	}
+	for help != "" {
+		var line string
+		line, help, _ = strings.Cut(help, "\n")
+		if len(line) > 0 && line[0] != ' ' && line[len(line)-1] == ':' {
+			line = "\x1b[1;32m" + line + "\x1b[0m"
+		} else if len(line) > 2 && line[:2] == "  " && line[2] != ' ' {
+			if i := strings.Index(line[2:], "  "); i >= 0 {
+				i += 2
+				line = "  \x1b[1;36m" + line[2:i] + "\x1b[0m" + line[i:]
+			}
+		}
+		io.WriteString(out, line+"\n")
+	}
+}
+
+func usageHint(out io.Writer, usage, command string) {
+	io.WriteString(out, "usage: "+usage+"\nRun "+command+" --help for details.\n")
+}
