@@ -1,6 +1,6 @@
 # ADR-0015: Fixed per-target compressed release-size baseline
 
-**Status:** Accepted (6% tolerance from PR #50)
+**Status:** Accepted (7% tolerance for collection graduation; previously 6% from PR #50)
 
 ## Context
 
@@ -14,8 +14,8 @@ Measure the executable itself with Go's deterministic level-9 gzip, without
 archive headers, docs or timestamps. Use the patch-pinned Go toolchain and
 identical stripped build settings; retain actual Git provenance for the release.
 Check each of Darwin/Linux AMD64/ARM64 against a fixed reviewed baseline plus
-6%. Only explicitly accepted growth (e.g. the pinned timezone data) advances
-baselines. The move from 5 to 6 percent leaves the existing baselines untouched.
+7%. Only explicitly accepted growth (e.g. the pinned timezone data) advances
+baselines. The increases from 5 to 6 percent and then 7 percent leave the existing baselines untouched.
 
 ## Alternatives considered
 

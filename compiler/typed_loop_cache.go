@@ -1,5 +1,3 @@
-//go:build nutria_experimental_typed_loop
-
 package compiler
 
 import "github.com/nutria-lang/nutriac/ast"

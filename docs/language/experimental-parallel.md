@@ -1,21 +1,15 @@
-# Experimental parallel collections
+# Collection transforms
 
-**Experimental, explicitly tagged source builds.** The temporary APIs
-are not part of the released language specification or stable standard
-library. They are not exported by the prebuilt downloads, Homebrew,
-Go embedding, REPL or browser Playground. Automatic parallelism is not
-enabled. APIs may change or be removed.
+Standard builds of this source provide four collection functions in
+`collections/list`. They were an opt-in experiment in v0.49.0; this
+reference describes the graduated implementation.
 
-## Enable the experiment
-
-With Go 1.21 or later:
-
-```sh
-git clone --branch v0.49.0 --depth 1 https://github.com/nutria-lang/nutriac.git
-cd nutriac
-go build -tags nutria_experimental_parallel -o nutria ./cmd/nutria
-./nutria experiments/data-parallelism/main.nutria
-```
+| Function | Callback | Execution |
+| --- | --- | --- |
+| `list.Map(xs, f)` | One input item; returns a storable value | Sequential |
+| `list.Filter(xs, p)` | One input item; returns Bool | Sequential |
+| `list.ParallelMap(xs, f)` | Provably pure, scalar input and output | Runtime-managed workers or guarded sequential |
+| `list.ParallelFilter(xs, p)` | Provably pure, scalar input, Bool output | Runtime-managed workers or guarded sequential |
 
 ## Example
 
@@ -35,36 +29,55 @@ fun Main() {
 }
 ```
 
-Both print `[1, 9, 4, 16]`. The tagged build exposes these four temporary
-functions: `list.Map(xs, f)`, `list.Filter(xs, p)` (sequential),
-`list.ParallelMap(xs, f)` and `list.ParallelFilter(xs, p)` (parallel).
-Filter predicates return a Bool. Results preserve input order and
-the outer source list is read-only during mapping or filtering.
+Both print `[1, 9, 4, 16]`. Results preserve input order, use independent
+output list storage, and the outer source list is read-only during the
+transform. A Filter returns the original selected values, not their
+predicate results.
 
-Parallel calls reject callbacks with external effects or unproven effects.
-Inputs and map outputs must be scalar, and captures must be scalar or
-a reviewed immutable compiled regex. Private collection mutation and
-seeded random generation are permitted when proved private. Worker count
-is runtime-managed; there is no public concurrency setting.
-Nested parallel calls execute sequentially. In development builds following
-v0.49.0, explicit parallel calls may also
-execute sequentially when estimated work is too small or only one scheduler
-slot is available. The same eligibility checks, runtime deny guards and
-logical step accounting apply. Explicitly tagged JavaScript/WASM and WASI
-script builds use the guarded sequential path; the distributed Playground
-still does not expose these functions. A failing parallel execution
-replays sequentially to preserve the first diagnostic, location and billed
-steps. Shared credits bound successfully charged speculative work; a
-replay may perform work again. Execution limits and capability rules still
-apply. This is an experiment, not a production security boundary.
+## Parallel eligibility and runtime behavior
 
-## Measurements
+Explicit parallel calls reject external or unproven callback effects.
+Inputs and Map outputs must be scalar (Int, Float, Bool, String, enum
+or null). Captures must be scalar or an approved immutable compiled
+regex. Private collection mutation and seeded random generation are
+permitted when proved private. An impure callback is rejected even
+for an empty input or on a runtime that cannot launch workers.
 
-The [pinned benchmark report](../performance/data-parallel-experiment.md)
-shows both wins and costs: on one M1, four-worker filtering of 100,000
-synthetic log lines fell from 102.44 ms to 9.06 ms by using a compiled regex
-capture, and dynamic scheduling improved skewed workloads. Small, cheap
-callbacks can be slower in parallel. Measure your own workload;
-the development runtime uses an internal, conservative work threshold rather than
-assuming every explicit parallel request is faster with workers. Ordinary
-Map and Filter remain sequential. No stable performance guarantee is provided.
+Native script runs may execute callbacks in isolated workers; the
+runtime chooses the count based on work and available scheduler slots.
+Small or nested parallel requests and JavaScript/WASM and WASI scripts
+use the same guarded sequential evaluator. Go embedding and REPL reject
+explicit parallel requests. Ordinary Map and Filter remain available
+as sequential transforms, with their usual runtime capability checks
+and embedding cancellation.
+
+When speculation fails, replay determines the first source-order
+diagnostic, exact location and logical step charge. Isolation denials
+remain fail-closed. Unused worker credits are returned; speculative work
+may be repeated during replay. Resource limits and capability rules
+still apply. This is not a production security boundary.
+
+Eligible straight-line numeric callbacks with eight or more inputs may
+use a typed scalar kernel. This changes implementation cost, not language
+semantics. Ordinary range/list-loop specialization is still private
+research and is not activated by these APIs.
+
+Worker scheduling and plan eligibility are implementation details, not
+public concurrency controls. Map and Filter never launch workers on
+their own. No automatic parallelization is enabled.
+
+## Measurements and research builds
+
+See the [pinned experimental benchmark report](../performance/data-parallel-experiment.md)
+for the earlier opt-in implementation, and
+[ADR 0031](../adr/0031-parallel-crossover-and-platform-fallback.md)
+for crossover, memory, and parity measurements. Performance depends on
+input size, callback work, selection density and hardware.
+
+The standard build uses no feature tags. The old
+`nutria_experimental_parallel` tag still selects the regular collection
+runtime. For isolated ordinary typed-loop research, the
+`nutria_experimental_typed_loop` tag alone deliberately keeps collection
+transforms out of that test profile; the historical combined-tag build
+selects the regular collection runtime and leaves ordinary typed-loop
+execution disabled.

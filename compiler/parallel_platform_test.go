@@ -1,4 +1,4 @@
-//go:build nutria_experimental_parallel && nutria_experimental_typed_loop
+//go:build !nutria_experimental_typed_loop || nutria_experimental_parallel
 
 package compiler
 
@@ -93,16 +93,16 @@ func TestParallelPlatformSemantics(t *testing.T) {
 			xs := &list{items: tc.items}
 			args := []any{xs, pkg.funcs[tc.name]}
 			// Compare a full run and two budget boundaries on each target.
-			m.steps, m.typedLoopMode, m.stepBudgetDelta = 0, false, 0
+			m.steps, m.typedTransformDisabled, m.stepBudgetDelta = 0, true, 0
 			_, _ = attemptTransform(m, at, args, tc.filter, false)
 			observed := m.steps
 			for _, limit := range []int{DefaultRunSteps, max(1, observed-1), max(1, observed)} {
-				m.steps, m.typedLoopMode, m.stepBudgetDelta = 0, false, limit-DefaultRunSteps
+				m.steps, m.typedTransformDisabled, m.stepBudgetDelta = 0, true, limit-DefaultRunSteps
 				want, werr := attemptTransform(m, at, args, tc.filter, false)
 				steps := m.steps
 				for _, typed := range []bool{false, true} {
 					for _, workers := range []int{0, 4} {
-						m.steps, m.typedLoopMode, m.parallelWorkers, m.parallelRuns = 0, typed, workers, 0
+						m.steps, m.typedTransformDisabled, m.parallelWorkers, m.parallelRuns = 0, !typed, workers, 0
 						got, err := attemptTransform(m, at, args, tc.filter, true)
 						if !reflect.DeepEqual(want, got) || !reflect.DeepEqual(werr, err) || steps != m.steps || xs.mapping != 0 || m.parallelWorker {
 							t.Fatalf("typed=%v workers=%d limit=%d steps=%d/%d err=%v/%v", typed, workers, limit, m.steps, steps, err, werr)

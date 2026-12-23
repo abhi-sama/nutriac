@@ -1,4 +1,4 @@
-//go:build nutria_experimental_parallel
+//go:build !nutria_experimental_typed_loop || nutria_experimental_parallel
 
 package compiler
 
@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"path/filepath"
 	"reflect"
 	"runtime"
 	"strings"
@@ -475,5 +476,73 @@ fun GuardFailure(x: Int) Int {
 				t.Fatalf("worker denial/error was not replayed: %d", m.parallelReplays)
 			}
 		}
+	}
+}
+
+func TestParallelDefaultCheckerAndCompletion(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := source(t, root, "main.nutria", `pkg main
+import collections/list
+fun Square(x: Int) Int { return x*x }
+fun Keep(x: Int) Bool { return x > 0 }
+fun Main() {
+    let xs = [1, 2, 3]
+    Println(list.Map(xs, Square))
+    Println(list.Filter(xs, Keep))
+    Println(list.ParallelMap(xs, Square))
+    Println(list.ParallelFilter(xs, Keep))
+}
+`)
+	if d := Check(entry, nil).Diagnostics; len(d) != 0 {
+		t.Fatalf("default checker rejected collection exports: %v", d)
+	}
+	var out bytes.Buffer
+	if err := Run(entry, &out); err != nil || out.String() != "[1, 4, 9]\n[1, 2, 3]\n[1, 4, 9]\n[1, 2, 3]\n" {
+		t.Fatalf("default script: output=%q err=%v", out.String(), err)
+	}
+	for _, tc := range []struct {
+		prefix string
+		want   []string
+	}{
+		{"Par", []string{"ParallelFilter", "ParallelMap"}},
+		{"M", []string{"Map"}},
+		{"F", []string{"Filter"}},
+	} {
+		src, at := completionCaret(t, "pkg main\nimport collections/list\nfun Main() {\n    list."+tc.prefix+"|\n}\n")
+		got := Complete(entry, map[string]string{entry: src}, entry, at)
+		var names []string
+		for _, item := range got.Items {
+			names = append(names, item.Name)
+		}
+		if !reflect.DeepEqual(names, tc.want) {
+			t.Fatalf("prefix=%s completions=%v want=%v", tc.prefix, names, tc.want)
+		}
+	}
+}
+
+func TestParallelDefaultREPLBoundary(t *testing.T) {
+	var out bytes.Buffer
+	r, err := NewREPL(t.TempDir(), &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, src := range []string{
+		"import collections/list",
+		"fun Square(x: Int) Int { return x*x }",
+		"Println(list.Map([1, 2, 3], Square))",
+	} {
+		more, err := r.SubmitInteractive(src, "", nil)
+		if more || err != nil {
+			t.Fatalf("REPL %s: more=%v err=%v", src, more, err)
+		}
+	}
+	if out.String() != "[1, 4, 9]\n" {
+		t.Fatalf("REPL output: %q", out.String())
+	}
+	if more, err := r.SubmitInteractive("list.ParallelMap([1, 2, 3], Square)", "", nil); more || err == nil || !strings.Contains(err.Error(), "only in script runs") {
+		t.Fatalf("REPL parallel denial: more=%v err=%v", more, err)
 	}
 }

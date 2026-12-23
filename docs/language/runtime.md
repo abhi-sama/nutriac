@@ -5,9 +5,11 @@ are not a substitute for a static type system or a sandbox for hostile code.
 
 The native CLI also supports [source-only effect inspection](effects.md).
 This summarizes possible effects; it does not grant access or replace
-runtime capability checks. The [experimental parallel collection APIs](experimental-parallel.md)
-are not available in the default runtime and are not part of this reference's
-stable API surface.
+runtime capability checks. [Collection transforms](experimental-parallel.md)
+are available in standard builds. Sequential Map/Filter work in all
+runtimes; explicit ParallelMap/ParallelFilter are available to native
+scripts, with guarded sequential fallback in the browser and WASI.
+Go embedding and REPL reject explicit parallel requests.
 
 ## Host access by runtime
 

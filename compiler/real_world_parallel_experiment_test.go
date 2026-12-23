@@ -1,4 +1,4 @@
-//go:build nutria_experimental_parallel
+//go:build !nutria_experimental_typed_loop || nutria_experimental_parallel
 
 package compiler
 

@@ -708,7 +708,7 @@ func (m *machine) charge(at token.Pos, n int) {
 	m.steps += n
 }
 func (m *machine) call(fn *function, at token.Pos, args []any, argExprs ...*ast.Expr) any {
-	if parallelExperimentEnabled {
+	if parallelExperimentEnabled && m.parallelWorkerActive() {
 		m.guardParallelFunction(fn, at)
 	}
 	if len(args) != len(fn.decl.Params) {
@@ -1273,12 +1273,12 @@ func (m *machine) evalExpr(f *frame, e *ast.Expr, borrowLine bool) any {
 		case *function:
 			return m.call(v, e.At, args, e.Args[1:]...)
 		case builtin:
-			if parallelExperimentEnabled {
+			if parallelExperimentEnabled && m.parallelWorkerActive() {
 				m.guardParallelNative(v, e.At)
 			}
 			return v(m, e.At, args)
 		case lineBuiltin:
-			if parallelExperimentEnabled {
+			if parallelExperimentEnabled && m.parallelWorkerActive() {
 				m.guardParallelNative(v, e.At)
 			}
 			return v(m, e.At, args)

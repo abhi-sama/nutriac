@@ -1,5 +1,7 @@
 # Typed loop IR: experimental benchmark (2026-12-22)
 
+The default collection runtime shares the scalar IR but does not enable ordinary typed-loop execution. The typed-loop-only build tag deliberately selects the isolated loop-research profile so existing differential tests and worker-accounting safeguards remain meaningful.
+
 Base: v0.47.0 (4cec6f8), Apple M1 arm64, Go 1.27.4, Homebrew clang/LLVM 21.1.8.
 Nothing is enabled in the default build. No syntax, dependencies, capabilities
 or public APIs added. The private benchmark harness enables the experimental

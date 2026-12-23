@@ -1,4 +1,4 @@
-//go:build nutria_experimental_parallel && nutria_experimental_typed_loop
+//go:build !nutria_experimental_typed_loop || nutria_experimental_parallel
 
 package compiler
 
@@ -139,7 +139,7 @@ func (p *typedTransformPlan) chunk(items []any, out []any, selected []bool) (int
 const typedTransformMinItems = 8
 
 func (m *machine) typedTransformEnabled(items int) bool {
-	return m.typedLoopMode && !m.parallelWorker && items >= typedTransformMinItems
+	return !m.typedTransformDisabled && m.embedded == nil && m.loaded != nil && !m.parallelWorker && items >= typedTransformMinItems
 }
 
 func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter, parallel bool) (*list, bool) {

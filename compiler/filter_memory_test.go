@@ -1,4 +1,4 @@
-//go:build nutria_experimental_parallel && nutria_experimental_typed_loop
+//go:build !nutria_experimental_typed_loop || nutria_experimental_parallel
 
 package compiler
 
@@ -28,7 +28,7 @@ func TestFilterExactBacking(t *testing.T) {
 		}
 		for _, workers := range []int{0, 1, 2, 4, 8} {
 			for _, typed := range []bool{false, true} {
-				m.steps, m.parallelWorkers, m.typedLoopMode = 0, workers, typed
+				m.steps, m.parallelWorkers, m.typedTransformDisabled = 0, workers, !typed
 				xs := &list{items: append([]any(nil), items...)}
 				got, err := attemptTransform(m, at, []any{xs, pkg.funcs["Positive"]}, true, workers > 0)
 				if err != nil || got == nil {
@@ -64,7 +64,7 @@ func TestFilterFailureReplayAcrossChunks(t *testing.T) {
 		t.Fatal("expected failure")
 	}
 	for _, typed := range []bool{false, true} {
-		m.steps, m.parallelWorkers, m.typedLoopMode = 0, 4, typed
+		m.steps, m.parallelWorkers, m.typedTransformDisabled = 0, 4, !typed
 		got, err := attemptTransform(m, at, args, true, true)
 		if !reflect.DeepEqual(werr, err) || got != nil || m.steps != steps || xs.mapping != 0 {
 			t.Fatalf("typed=%v steps=%d/%d err=%v/%v", typed, m.steps, steps, err, werr)

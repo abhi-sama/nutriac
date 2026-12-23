@@ -21,26 +21,21 @@ jobs:
           cache: false
       - run: go vet ./...
       - run: go test ./...
-      - name: Verify opt-in data parallel experiment
-        run: go test -tags nutria_experimental_parallel ./...
-      - name: Race-check the parallel experiment
-        run: go test -race -tags nutria_experimental_parallel ./compiler -run 'TestParallel|TestMapFilter'
-      - name: Verify opt-in typed loops without cgo or LLVM
+      - name: Race-check default collection transforms
+        run: go test -race ./compiler -run '^Test(Parallel|TypedTransform|FilterExactBacking|FilterFailureReplay|MapFilter)'
+      - name: Verify isolated typed-loop research without cgo or LLVM
         run: CGO_ENABLED=0 go test -tags nutria_experimental_typed_loop ./...
-      - name: Verify experimental typed parallel kernels
+      - name: Verify historical combined-tag collection profile
         run: CGO_ENABLED=0 go test -tags 'nutria_experimental_parallel nutria_experimental_typed_loop' ./compiler
-      - name: Race-check experimental typed parallel kernels
-        run: go test -race -tags 'nutria_experimental_parallel nutria_experimental_typed_loop' ./compiler -run '^Test(Parallel|TypedTransform|FilterExactBacking|FilterFailureReplay|MapFilter)'
-      - name: Run experimental collection parity on JavaScript WASM
+      - name: Run default collection parity on JavaScript WASM
         shell: bash
         run: |
           runner="$(go env GOROOT)/lib/wasm/go_js_wasm_exec"
           if [ ! -x "$runner" ]; then
             runner="$(go env GOROOT)/misc/wasm/go_js_wasm_exec"
           fi
-          GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -exec "$runner" -tags 'nutria_experimental_parallel nutria_experimental_typed_loop' ./compiler -run '^Test(Parallel|TypedTransform|FilterExactBacking|FilterFailureReplay|MapFilter)' -count=1
-          GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -exec "$runner" ./compiler -run '^TestDefaultListDoesNotExportParallelExperiment$' -count=1
-      - name: Run experimental collection parity on WASI
+          GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -exec "$runner" ./compiler -run '^Test(Parallel|TypedTransform|FilterExactBacking|FilterFailureReplay|MapFilter)' -count=1
+      - name: Run default collection parity on WASI
         shell: bash
         run: |
           # Pin the official release and verify its published SHA-256.
@@ -50,7 +45,7 @@ jobs:
           printf '%s  %s\n' d9ba28a44c5eef07c6ca9290264433087895a601aef48ba7ea37d92922fdca9b "$archive" | sha256sum --check
           mkdir -p "$RUNNER_TEMP/wasmtime" "$RUNNER_TEMP/wasi-fixtures"
           tar -xJf "$archive" -C "$RUNNER_TEMP/wasmtime" --strip-components=1 wasmtime-v52.0.1-x86_64-linux/wasmtime
-          GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 go test -c -tags 'nutria_experimental_parallel nutria_experimental_typed_loop' -o "$RUNNER_TEMP/parallel-wasi.test" ./compiler
+          GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 go test -c -o "$RUNNER_TEMP/parallel-wasi.test" ./compiler
           "$RUNNER_TEMP/wasmtime/wasmtime" run -W max-wasm-stack=8388608 \
             --dir "$RUNNER_TEMP/wasi-fixtures::/tmp" --dir "$RUNNER_TEMP/wasi-fixtures::." \
             --env TMPDIR=/tmp --env PWD=/tmp "$RUNNER_TEMP/parallel-wasi.test" \
