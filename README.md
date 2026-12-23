@@ -52,16 +52,15 @@ WARN||request timed out|
 
 ### Homebrew
 
-Install with the [Nutria tap](https://github.com/nutria-lang/brew) on macOS or
+Install with the [Nutria tap](https://github.com/nutria-lang/homebrew-brew) on macOS or
 Linux (ARM64 and x86-64):
 
 ```sh
-brew tap nutria-lang/brew https://github.com/nutria-lang/brew
 brew install nutria-lang/brew/nutria
 nutria --help
 ```
 
-Use the fully qualified name on first install to trust only the Nutria formula.
+Homebrew adds the tap automatically. The fully qualified name trusts only the Nutria formula.
 Afterward, `brew upgrade nutria` works when the name is unambiguous.
 
 ### Standalone download
