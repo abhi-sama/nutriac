@@ -34,15 +34,7 @@ func jsonModule() *module {
 			if len(args) != 1 {
 				m.fail(at, "json.Dumps expects one value")
 			}
-			var bytesBudget = sourceLimit
-			data, err := json.Marshal(m.jsonValue(at, args[0], 0, &bytesBudget, make(map[any]bool)))
-			if err != nil {
-				m.fail(at, "cannot encode JSON: %v", err)
-			}
-			if len(data) > sourceLimit {
-				m.fail(at, "JSON output exceeds size limit")
-			}
-			return string(data)
+			return m.encodeJSON(at, args[0])
 		},
 	}}
 }
@@ -122,65 +114,6 @@ func (m *machine) jsonRead(at token.Pos, dec *json.Decoder, depth int) any {
 		return i
 	default:
 		return value
-	}
-	return nil
-}
-func (m *machine) jsonValue(at token.Pos, v any, depth int, budget *int, active map[any]bool) any {
-	m.step(at)
-	if depth > 128 {
-		m.fail(at, "JSON nesting limit exceeded")
-	}
-	*budget -= 8
-	if s, ok := v.(string); ok {
-		*budget -= len(s)
-	}
-	if *budget < 0 {
-		m.fail(at, "JSON value exceeds size limit")
-	}
-	switch v.(type) {
-	case *list, *ordered:
-		if active[v] {
-			m.fail(at, "cannot encode cyclic collection as JSON")
-		}
-		active[v] = true
-		defer delete(active, v)
-	}
-	switch x := v.(type) {
-	case nil, bool, int64, string:
-		return x
-	case float64:
-		if math.IsNaN(x) || math.IsInf(x, 0) {
-			return x // let json.Marshal reject non-finite values
-		}
-		return json.Number(floatText(x))
-	case *list:
-		if len(x.items) > *budget/8 {
-			m.fail(at, "JSON value exceeds size limit")
-		}
-		out := make([]any, len(x.items))
-		for i, y := range x.items {
-			out[i] = m.jsonValue(at, y, depth+1, budget, active)
-		}
-		return out
-	case *ordered:
-		if x.set {
-			m.fail(at, "sets cannot be encoded as JSON")
-		}
-		if len(x.keys) > *budget/8 {
-			m.fail(at, "JSON value exceeds size limit")
-		}
-		out := make(map[string]any, len(x.keys))
-		for _, k := range x.keys {
-			key, ok := k.(string)
-			if !ok {
-				m.fail(at, "JSON dictionary keys must be strings")
-			}
-			*budget -= len(key)
-			out[key] = m.jsonValue(at, x.items[k], depth+1, budget, active)
-		}
-		return out
-	default:
-		m.fail(at, "cannot encode %s as JSON", typeName(v))
 	}
 	return nil
 }
