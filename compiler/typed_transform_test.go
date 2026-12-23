@@ -1,0 +1,132 @@
+//go:build nutria_experimental_parallel && nutria_experimental_typed_loop
+
+package compiler
+
+import (
+	"math"
+	"reflect"
+	"testing"
+)
+
+const typedTransformFixture = parallelFixture + `
+fun FloatSquare(x: Float) Float { return x*x }
+fun FloatPredicate(x: Float) Bool { return x*x > 1.0 }
+fun Polynomial(x: Int) Int { return (x*x+3*x+7)*(x+1)+x%19 }
+fun Identity(x) { return x }
+fun Divide(x: Int) Int { return 100/x }
+fun BoolMap(x: Int) Bool { return x > 0 }
+fun Constant(x: Int) Int { return 42 }
+fun BoolPredicate(x: Bool) Bool { return x }
+fun Unsupported(x: Int) Int { return Square(x) }
+`
+
+func TestTypedTransformParity(t *testing.T) {
+	m, pkg, at := parallelMachine(t, typedTransformFixture)
+	for _, tc := range []struct {
+		name   string
+		filter bool
+		items  []any
+		hit    bool
+	}{
+		{"Square", false, []any{int64(3), int64(2), int64(-1), int64(0)}, true},
+		{"Even", true, []any{int64(3), int64(2), int64(1), int64(2), int64(4)}, true},
+		{"FloatSquare", false, []any{0.0, math.Copysign(0, -1), 2.5, -3.0}, true},
+		{"FloatPredicate", true, []any{0.0, math.Copysign(0, -1), 2.5, -3.0}, true},
+		{"Polynomial", false, []any{int64(3), int64(2), int64(-1), int64(0)}, true},
+		{"Identity", false, []any{int64(0), int64(42)}, true},
+		{"BoolMap", false, []any{int64(0), int64(42)}, true},
+		{"Constant", false, []any{int64(0), int64(42)}, true},
+		{"Identity", false, []any{math.Copysign(0, -1), 0.0, 1.0}, true},
+		{"BoolPredicate", true, []any{true, false, true}, false},
+		{"Unsupported", false, []any{int64(3), int64(2)}, false},
+		{"Square", false, nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			xs := &list{items: append([]any(nil), tc.items...)}
+			args := []any{xs, pkg.funcs[tc.name]}
+			m.steps, m.typedLoopMode = 0, false
+			want, err := attemptTransform(m, at, args, tc.filter, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			steps := m.steps
+			for _, workers := range []int{0, 1, 2, 4, 8} {
+				m.steps, m.parallelWorkers, m.typedLoopMode, m.typedTransformHits, m.typedTransformFallbacks = 0, workers, true, 0, 0
+				got, err := attemptTransform(m, at, args, tc.filter, workers > 0)
+				if err != nil || !reflect.DeepEqual(got, want) || m.steps != steps || xs.mapping != 0 || !reflect.DeepEqual(xs.items, tc.items) {
+					t.Fatalf("workers %d got=%v want=%v err=%v steps=%d/%d input=%v", workers, got, want, err, m.steps, steps, xs.items)
+				}
+				if (m.typedTransformHits == 1) != tc.hit || m.typedTransformFallbacks != 0 {
+					t.Fatalf("workers %d hits=%d fallback=%d", workers, m.typedTransformHits, m.typedTransformFallbacks)
+				}
+				for i, x := range want.items {
+					if f, ok := x.(float64); ok && math.Float64bits(f) != math.Float64bits(got.items[i].(float64)) {
+						t.Fatal("float bits changed")
+					}
+				}
+				if len(got.items) > 0 {
+					got.items[0] = nil
+					if !reflect.DeepEqual(xs.items, tc.items) {
+						t.Fatal("result aliases source")
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestTypedTransformFailureAndBudgetParity(t *testing.T) {
+	m, pkg, at := parallelMachine(t, typedTransformFixture)
+	for _, tc := range []struct {
+		name   string
+		filter bool
+		items  []any
+	}{
+		{"Square", false, []any{int64(3), int64(2), int64(math.MaxInt64), int64(1)}},
+		{"Square", false, []any{int64(3), int64(2), "bad", int64(1)}},
+		{"Divide", false, []any{int64(5), int64(0), int64(2)}},
+		{"FloatSquare", false, []any{1.0, math.MaxFloat64, 2.0}},
+		{"Even", true, []any{int64(3), int64(2), int64(1), int64(0)}},
+		{"Square", false, []any{int64(3), int64(2), int64(1), int64(0)}},
+	} {
+		args := []any{&list{items: tc.items}, pkg.funcs[tc.name]}
+		for budget := 1; budget <= 80; budget++ {
+			m.steps, m.stepBudgetDelta, m.typedLoopMode = 0, budget-DefaultRunSteps, false
+			want, werr := attemptTransform(m, at, args, tc.filter, false)
+			wsteps := m.steps
+			for _, workers := range []int{0, 4} {
+				m.steps, m.parallelWorkers, m.typedLoopMode = 0, workers, true
+				got, err := attemptTransform(m, at, args, tc.filter, workers > 0)
+				if !reflect.DeepEqual(werr, err) || !reflect.DeepEqual(want, got) || m.steps != wsteps || args[0].(*list).mapping != 0 {
+					t.Fatalf("%s budget=%d workers=%d got=%v/%v/%d want=%v/%v/%d", tc.name, budget, workers, got, err, m.steps, want, werr, wsteps)
+				}
+			}
+		}
+	}
+}
+
+func TestTypedTransformFallbackAndPrivateActivation(t *testing.T) {
+	m, pkg, at := parallelMachine(t, typedTransformFixture)
+	xs := &list{items: []any{int64(3), int64(2), int64(1)}}
+	args := []any{xs, pkg.funcs["Square"]}
+	for _, workers := range []int{0, 4} {
+		m.steps, m.parallelWorkers, m.typedLoopMode, m.typedTransformHits, m.typedTransformFallbacks = 0, workers, false, 0, 0
+		if _, e := attemptTransform(m, at, args, false, workers > 0); e != nil || m.typedTransformHits != 0 {
+			t.Fatal("not privately gated", e)
+		}
+		m.steps, m.typedLoopMode = 0, true
+		xs.items[2] = "bad"
+		if _, e := attemptTransform(m, at, args, false, workers > 0); e == nil || m.typedTransformFallbacks != 1 || m.typedTransformHits != 0 {
+			t.Fatal("guard failure didn't replay", e, m.typedTransformFallbacks)
+		}
+		xs.items[2] = int64(1)
+		m.steps = 0
+		if _, e := attemptTransform(m, at, args, false, workers > 0); e != nil || m.typedTransformHits != 1 {
+			t.Fatal("did not retry", e)
+		}
+		m.steps = 0
+		if _, e := attemptTransform(m, at, []any{xs, pkg.funcs["Noisy"]}, false, true); e == nil {
+			t.Fatal("impure callback allowed")
+		}
+	}
+}

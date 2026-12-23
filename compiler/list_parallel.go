@@ -181,6 +181,9 @@ func transformList(filter, parallel bool) builtin {
 		m.charge(at, len(xs.items))
 		xs.mapping++
 		defer func() { xs.mapping-- }()
+		if result, ok := m.tryTypedTransform(at, xs, fn, filter, parallel); ok {
+			return result
+		}
 		if parallel && !m.parallelWorker && len(xs.items) > 0 {
 			return m.parallelTransform(at, xs, fn, filter)
 		}

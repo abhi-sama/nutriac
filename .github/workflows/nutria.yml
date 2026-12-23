@@ -27,6 +27,10 @@ jobs:
         run: go test -race -tags nutria_experimental_parallel ./compiler -run 'TestParallel|TestMapFilter'
       - name: Verify opt-in typed loops without cgo or LLVM
         run: CGO_ENABLED=0 go test -tags nutria_experimental_typed_loop ./...
+      - name: Verify experimental typed parallel kernels
+        run: CGO_ENABLED=0 go test -tags 'nutria_experimental_parallel nutria_experimental_typed_loop' ./compiler
+      - name: Race-check experimental typed parallel kernels
+        run: go test -race -tags 'nutria_experimental_parallel nutria_experimental_typed_loop' ./compiler -run '^TestTypedTransform'
       - name: Verify LLVM typed-loop differential tests
         env:
           CGO_ENABLED: '1'
