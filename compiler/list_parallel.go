@@ -75,6 +75,51 @@ func scalarParallelValue(v any) bool {
 	}
 }
 
+// The checked numeric prefix is already known scalar. When a kind changes,
+// validate the remaining suffix rather than repeating the prefix scan.
+func parallelNumericPrefix(items []any) int {
+	if len(items) == 0 {
+		return 0
+	}
+	switch items[0].(type) {
+	case int64:
+		for i, v := range items {
+			if _, ok := v.(int64); !ok {
+				return i
+			}
+		}
+		return len(items)
+	case float64:
+		for i, v := range items {
+			if _, ok := v.(float64); !ok {
+				return i
+			}
+		}
+		return len(items)
+	default:
+		return 0
+	}
+}
+
+// Privately enabled typed parallel transforms can prove a homogeneous
+// numeric kind during existing scalar validation, without a second pass.
+// Always validate the suffix after the first mismatch.
+func (m *machine) validateParallelInputs(at token.Pos, name string, items []any) bool {
+	if m.typedTransformEnabled(len(items)) {
+		prefix := parallelNumericPrefix(items)
+		if prefix == len(items) {
+			return true
+		}
+		items = items[prefix:]
+	}
+	for _, v := range items {
+		if !scalarParallelValue(v) {
+			m.fail(at, "%s requires scalar input items", name)
+		}
+	}
+	return false
+}
+
 // Code pointers are only a secondary runtime deny guard, not purity proofs.
 // A pointer shared by a forbidden native and any allowed native is denied.
 func (m *machine) parallelProofs() *parallelProofs {
@@ -158,11 +203,12 @@ func transformList(filter, parallel bool) builtin {
 		if !ok || len(fn.decl.Params) != 1 || fn.decl.Receiver.Text != "" {
 			m.fail(at, "%s expects a Nutria function with one parameter", name)
 		}
+		typedCandidate := true
 		if parallel {
-			// Native scripts only in the local experiment. No live adapters,
-			// REPL session state or WASM execution are involved.
-			if m.embedded != nil || runtime.GOOS == "js" || runtime.GOOS == "wasip1" || (!m.parallelWorker && m.loaded == nil) {
-				m.fail(at, "%s is experimental and available only in native scripts", name)
+			// Tagged script builds only; never enter host adapters or
+			// REPL session state. WASM uses guarded serial execution.
+			if m.embedded != nil || (!m.parallelWorker && m.loaded == nil) {
+				m.fail(at, "%s is experimental and available only in script runs", name)
 			}
 			if !m.parallelProofs().pure[fn.decl.Name.At] {
 				m.fail(at, "%s requires a provably pure callback", name)
@@ -172,20 +218,22 @@ func transformList(filter, parallel bool) builtin {
 					m.fail(at, "%s requires scalar or approved immutable captures", name)
 				}
 			}
-			for _, v := range xs.items {
-				if !scalarParallelValue(v) {
-					m.fail(at, "%s requires scalar input items", name)
-				}
-			}
+			typedCandidate = m.validateParallelInputs(at, name, xs.items)
 		}
 		m.charge(at, len(xs.items))
 		xs.mapping++
 		defer func() { xs.mapping-- }()
-		if result, ok := m.tryTypedTransform(at, xs, fn, filter, parallel); ok {
-			return result
+		if typedCandidate {
+			if result, ok := m.tryTypedTransform(at, xs, fn, filter, parallel); ok {
+				return result
+			}
 		}
-		if parallel && !m.parallelWorker && len(xs.items) > 0 {
-			return m.parallelTransform(at, xs, fn, filter)
+		if parallel && !m.parallelWorker {
+			if workers := m.parallelWorkerCount(len(xs.items), 0, filter); workers != 0 {
+				return m.parallelTransform(at, xs, fn, filter, workers)
+			}
+			// Even the serial path must enforce the worker deny guards.
+			return m.replayTransform(at, xs, fn, filter)
 		}
 		return m.seqTransform(at, xs, fn, filter, parallel)
 	}
@@ -337,20 +385,45 @@ func (m *machine) retireParallelWorker() {
 	b.mu.Unlock()
 }
 
-func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter bool) *list {
-	workers := m.parallelWorkers
-	if workers == 0 {
-		workers = runtime.GOMAXPROCS(0)
+// Parallel APIs may use serial execution; the proof and scalar checks
+// are identical. A conservative deterministic heuristic avoids timing
+// probes, does not alter logical budgets, and is private to the experiment.
+func (m *machine) parallelWorkerCount(items, callbackSteps int, filter bool) int {
+	if items == 0 || m.parallelWorker || runtime.GOOS == "js" || runtime.GOOS == "wasip1" {
+		return 0
 	}
-	if workers > 8 {
-		workers = 8
+	// Explicit private controls intentionally bypass thresholds for tests.
+	if m.parallelWorkers < 0 {
+		return 0 // Private benchmark control: force guarded serial.
 	}
-	if workers > len(xs.items) {
-		workers = len(xs.items)
+	if m.parallelWorkers > 0 {
+		return min(8, min(m.parallelWorkers, items))
 	}
-	if workers < 1 {
-		workers = 1
+	workers := min(8, runtime.GOMAXPROCS(0))
+	if workers < 2 {
+		return 0
 	}
+	if callbackSteps == 0 {
+		// Unknown callback cost: avoid starting a worker for tiny ranges.
+		workers = min(workers, items/64)
+	} else {
+		// Fixed-cost typed kernels can dispatch much more cheaply.
+		// Calculate per-worker minimum items without multiplying input size.
+		minWork := 4096
+		if filter {
+			// Mask materialization and compaction raise the crossover.
+			minWork = 8192
+		}
+		minItems := (minWork + callbackSteps - 1) / callbackSteps
+		workers = min(workers, items/max(1, minItems))
+	}
+	if workers < 2 {
+		return 0
+	}
+	return workers
+}
+
+func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter bool, workers int) *list {
 	m.parallelRuns++
 	var out []any
 	var selected []bool
@@ -418,9 +491,9 @@ func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter
 		count += c.selected
 		switch v := c.failure.(type) {
 		case nil:
-		case parallelUnsafe:
-			m.fail(at, "parallel callback violated worker isolation at %s", v.at)
-		case *token.Diagnostic:
+		case parallelUnsafe, *token.Diagnostic:
+			// Neither may determine diagnostic order in a speculative
+			// worker; the strict source-order replay decides.
 			replay = true
 		default:
 			panic(v)

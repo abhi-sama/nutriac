@@ -41,6 +41,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0028](0028-canonical-return-keyword.md) | Canonical explicit return keyword with legacy ret alias | Accepted (PR #75) |
 | [0029](0029-typed-parallel-kernels.md) | Specialize straight-line scalar collection callbacks | Experimental (issue #77) |
 | [0030](0030-exact-filter-result-allocation.md) | Exact Filter allocation using an ordered predicate mask | Experimental (issue #77) |
+| [0031](0031-parallel-crossover-and-platform-fallback.md) | Private crossover policy and guarded serial platform fallback | Experimental (issue #77) |
 
 ## How to maintain these records
 

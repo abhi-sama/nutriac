@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -102,7 +103,11 @@ func TestParallelMapFilterParity(t *testing.T) {
 				if err != nil || !reflect.DeepEqual(want.items, got.items) || m.steps != steps {
 					t.Fatalf("workers %d got=%v want=%v err=%v steps=%d/%d", workers, got, want, err, m.steps, steps)
 				}
-				if m.parallelRuns != 1 || m.parallelReplays != 0 || xs.mapping != 0 || !reflect.DeepEqual(xs.items, original) {
+				wantRuns := 1
+				if runtime.GOOS == "js" || runtime.GOOS == "wasip1" {
+					wantRuns = 0
+				}
+				if m.parallelRuns != wantRuns || m.parallelReplays != 0 || xs.mapping != 0 || !reflect.DeepEqual(xs.items, original) {
 					t.Fatalf("runs=%d replays=%d source=%v", m.parallelRuns, m.parallelReplays, xs)
 				}
 				if len(got.items) > 0 {
@@ -430,6 +435,44 @@ fun Match(s: String) Bool {
 			}
 			if wantErr == nil && m.parallelReplays != 0 {
 				t.Fatalf("sufficient native budget unexpectedly replayed: %d", limit)
+			}
+		}
+	}
+}
+
+// A worker isolation denial is speculative until the source-order oracle
+// reaches it. Earlier guest errors, and their exact charges, take priority.
+func TestParallelIsolationErrorOrder(t *testing.T) {
+	m, pkg, at := parallelMachine(t, parallelFixture+`
+fun GuardFailure(x: Int) Int {
+    if x == 0 { return 1 / 0 }
+    Println(x)
+    return x
+}
+`)
+	var out bytes.Buffer
+	m.out = &out
+	fn := pkg.funcs["GuardFailure"]
+	m.parallelProofs().pure[fn.decl.Name.At] = true // deliberately corrupt proof
+	for _, xs := range []*list{
+		{items: []any{int64(0), int64(1)}},
+		{items: []any{int64(1), int64(0)}},
+	} {
+		args := []any{xs, fn}
+		m.steps, m.parallelWorkers = 0, -1
+		want, wantErr := attemptTransform(m, at, args, false, true)
+		steps := m.steps
+		if want != nil || wantErr == nil {
+			t.Fatal("expected a guarded serial error")
+		}
+		for _, workers := range []int{2, 4, 8} {
+			m.steps, m.parallelWorkers, m.parallelRuns, m.parallelReplays, m.parallelDiscardedSteps = 0, workers, 0, 0, 0
+			got, err := attemptTransform(m, at, args, false, true)
+			if !reflect.DeepEqual(wantErr, err) || got != nil || m.steps != steps || out.Len() != 0 || xs.mapping != 0 || m.parallelWorker {
+				t.Fatalf("workers=%d err=%v/%v steps=%d/%d output=%q", workers, err, wantErr, m.steps, steps, out.String())
+			}
+			if m.parallelRuns != 0 && m.parallelReplays != 1 {
+				t.Fatalf("worker denial/error was not replayed: %d", m.parallelReplays)
 			}
 		}
 	}

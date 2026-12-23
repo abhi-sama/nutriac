@@ -4,7 +4,6 @@ package compiler
 
 import (
 	"math"
-	"runtime"
 	"sync"
 
 	"github.com/nutria-lang/nutriac/token"
@@ -135,8 +134,16 @@ func (p *typedTransformPlan) chunk(items []any, out []any, selected []bool) (int
 	return count, true
 }
 
+// Cold plan construction loses for 1–4 items on the calibrated workloads;
+// eight is the measured conservative crossover. No plan cache is needed.
+const typedTransformMinItems = 8
+
+func (m *machine) typedTransformEnabled(items int) bool {
+	return m.typedLoopMode && !m.parallelWorker && items >= typedTransformMinItems
+}
+
 func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter, parallel bool) (*list, bool) {
-	if !m.typedLoopMode || m.embedded != nil || m.parallelWorker || m.calls >= 128 || m.nesting >= maxEvalNesting-32 || len(xs.items) == 0 {
+	if !m.typedTransformEnabled(len(xs.items)) || m.embedded != nil || m.calls >= 128 || m.nesting >= maxEvalNesting-32 {
 		return nil, false
 	}
 	p := lowerTypedTransform(fn, xs.items[0], filter)
@@ -146,8 +153,13 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 	remaining := DefaultRunSteps + m.stepBudgetDelta - m.steps
 	// All supported callbacks have a fixed cost. Check the entire logical
 	// budget first (division avoids overflow), then charge once on success.
-	// Near the boundary use the ordinary implementation for exact locations.
+	// A known insufficient budget must not start another speculative
+	// (interpreted) parallel execution. Preserve precise source diagnostics
+	// and billed steps by entering the guarded sequential oracle directly.
 	if p.steps <= 0 || remaining < 0 || len(xs.items) > remaining/p.steps {
+		if parallel {
+			return m.replayTransform(at, xs, fn, filter), true
+		}
 		return nil, false
 	}
 	var out []any
@@ -158,12 +170,11 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 		out = make([]any, len(xs.items))
 	}
 	count, ok := 0, true
+	workers := 0
 	if parallel {
-		workers := m.parallelWorkers
-		if workers == 0 {
-			workers = runtime.GOMAXPROCS(0)
-		}
-		workers = max(1, min(8, min(workers, len(xs.items))))
+		workers = m.parallelWorkerCount(len(xs.items), p.steps, filter)
+	}
+	if workers != 0 {
 		m.parallelRuns++
 		var wg sync.WaitGroup
 		var success [8]bool
