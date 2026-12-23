@@ -38,9 +38,19 @@ timing probes, public flags or changes to logical budget rules.
 
 Keep the existing effects, scalar/capture/output and runtime deny checks in
 both paths. Even when serial, the explicit parallel request invokes the
-same strict evaluator used for replay. The typed kernel still checks
-fixed logical budget fit before speculation and uses strict replay for an
-explicit parallel request if a guard fails.
+same strict evaluator used for replay. The typed kernel checks fixed
+logical budget fit before speculation and goes directly to the guarded
+sequential evaluator if the known cost cannot fit. This avoids a second
+speculative interpreted parallel pass. Runtime worker isolation denials
+join guest diagnostic failures in ordered guarded replay: neither can
+mask an earlier failure. Only internal, unexpected panics propagate
+directly.
+
+During existing scalar preflight, privately enabled typed parallel calls
+collect the homogeneous Int/Float kind without an additional list scan.
+A kind mismatch excludes the typed path but does not stop validation of
+the remaining inputs. Per-element typed guards remain in place for
+numeric values such as nonfinite floats; no language semantics change.
 
 ## Calibration
 
@@ -80,6 +90,48 @@ repeatable meaningful large-input regression). All four default binary
 size gates passed; Darwin ARM64 3,396,944 bytes against the 3,397,787
 limit. No size limit changes.
 
+## Review hardening and tiny-list calibration
+
+Reproduced a known 47-of-48-step budget launching interpreted workers and
+discarding 39 speculative steps before replay. The new direct guard skips
+both the workers and discarded work, preserving the exact diagnosis and
+charge. A later worker isolation denial could also hide an earlier
+division-by-zero (2 charged steps instead of 11); both now route through
+source-order guarded replay. Regression tests exercise both orders, exact
+budget fit and shortfall, and non-scalar input after a kind mismatch.
+
+Five alternating pairs on the M1, same default budget, 4 scheduler slots,
+comparing the original #80 head against the final numeric-prefix validation:
+
+| Typed parallel case | Before | After | Median paired gain |
+|---|---:|---:|---:|
+| Identity, 8,192 Ints with final Float | 823.9 µs | 249.1 µs | 3.29× |
+| Identity, 32,768 Ints with final Float | 3,303.1 µs | 1,283.1 µs | 2.58× |
+| Square, 32,768 homogeneous Ints | 489.3 µs | 439.1 µs | 1.21× |
+| Positive predicate, 32,768 homogeneous Ints | 433.1 µs | 393.3 µs | 1.19× |
+
+Both mixed cases went from one typed replay to zero. Homogeneous cases
+continued to specialize; output and logical steps remained identical.
+
+A separate three-repetition sweep on the final candidate compared full
+callback evaluation, including per-call planning, against interpreted
+dispatch. Selected sequential medians in microseconds:
+
+| Items | Square ordinary → typed | Positive Filter ordinary → typed | Polynomial ordinary → typed |
+|---|---:|---:|---:|
+| 1 | 0.18 → 0.85 | 0.23 → 0.91 | 0.76 → 2.35 |
+| 2 | 0.32 → 0.85 | 0.32 → 0.94 | 1.22 → 2.37 |
+| 4 | 0.56 → 0.87 | 0.58 → 0.97 | 2.67 → 3.16 |
+| 8 | 1.08 → 0.96 | 1.08 → 0.99 | 10.58 → 6.32 |
+| 16 | 2.10 → 1.08 | 2.07 → 1.09 | 12.41 → 4.20 |
+| 32 | 4.45 → 1.46 | 4.05 → 1.30 | 22.11 → 5.11 |
+
+The explicit parallel API with serial scheduling shows the same qualitative
+break-even: planning loses at 1–4 items, begins paying off at 8, and wins
+clearly by 16. An eight-item specialization threshold would be simpler
+than a plan cache; this review measures it but does not change the
+specialization policy.
+
 ## Semantic validation
 
 Run the same policy and oracle tests on native macOS ARM64, actual
@@ -92,11 +144,14 @@ during a tagged embedded sequential Map. Embedded ParallelMap remains
 denied. Native CLI/WASM script evaluation has no cooperative cancellation
 context; the embedding cancellation contract is not widened.
 
-CI runs native conformance and race tests, the same selective JS/WASM
-suite, checks the default JS/WASM build has no experimental exports, and
-cross-compiles WASI. Actual local WASI execution used a verified temporary
-runtime with access only to a disposable fixture directory; CI currently
-does not execute WASI. Raw benchmark fixtures and observations are
+CI runs native conformance and race tests and the expanded parallel
+collection suite on actual JavaScript/WASM and WASI, including legacy
+parity, sparse Filter, typed transform, and the new review regressions.
+It also checks that default JS/WASM builds do not export the experiment.
+Forced-worker test assertions expect no launches on WASM, but all output,
+step, diagnostic, and alias checks remain. The CI WASI runtime is the
+official Wasmtime 52.0.1 release pinned by SHA-256, with only a disposable
+fixture directory exposed. Raw benchmark fixtures and observations are
 held separately from this implementation.
 
 ## Alternatives

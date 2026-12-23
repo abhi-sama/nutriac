@@ -75,6 +75,51 @@ func scalarParallelValue(v any) bool {
 	}
 }
 
+// The checked numeric prefix is already known scalar. When a kind changes,
+// validate the remaining suffix rather than repeating the prefix scan.
+func parallelNumericPrefix(items []any) int {
+	if len(items) == 0 {
+		return 0
+	}
+	switch items[0].(type) {
+	case int64:
+		for i, v := range items {
+			if _, ok := v.(int64); !ok {
+				return i
+			}
+		}
+		return len(items)
+	case float64:
+		for i, v := range items {
+			if _, ok := v.(float64); !ok {
+				return i
+			}
+		}
+		return len(items)
+	default:
+		return 0
+	}
+}
+
+// Privately enabled typed parallel transforms can prove a homogeneous
+// numeric kind during existing scalar validation, without a second pass.
+// Always validate the suffix after the first mismatch.
+func (m *machine) validateParallelInputs(at token.Pos, name string, items []any) bool {
+	if m.typedTransformEnabled() && len(items) > 0 {
+		prefix := parallelNumericPrefix(items)
+		if prefix == len(items) {
+			return true
+		}
+		items = items[prefix:]
+	}
+	for _, v := range items {
+		if !scalarParallelValue(v) {
+			m.fail(at, "%s requires scalar input items", name)
+		}
+	}
+	return false
+}
+
 // Code pointers are only a secondary runtime deny guard, not purity proofs.
 // A pointer shared by a forbidden native and any allowed native is denied.
 func (m *machine) parallelProofs() *parallelProofs {
@@ -158,6 +203,7 @@ func transformList(filter, parallel bool) builtin {
 		if !ok || len(fn.decl.Params) != 1 || fn.decl.Receiver.Text != "" {
 			m.fail(at, "%s expects a Nutria function with one parameter", name)
 		}
+		typedCandidate := true
 		if parallel {
 			// Tagged script builds only; never enter host adapters or
 			// REPL session state. WASM uses guarded serial execution.
@@ -172,17 +218,15 @@ func transformList(filter, parallel bool) builtin {
 					m.fail(at, "%s requires scalar or approved immutable captures", name)
 				}
 			}
-			for _, v := range xs.items {
-				if !scalarParallelValue(v) {
-					m.fail(at, "%s requires scalar input items", name)
-				}
-			}
+			typedCandidate = m.validateParallelInputs(at, name, xs.items)
 		}
 		m.charge(at, len(xs.items))
 		xs.mapping++
 		defer func() { xs.mapping-- }()
-		if result, ok := m.tryTypedTransform(at, xs, fn, filter, parallel); ok {
-			return result
+		if typedCandidate {
+			if result, ok := m.tryTypedTransform(at, xs, fn, filter, parallel); ok {
+				return result
+			}
 		}
 		if parallel && !m.parallelWorker {
 			if workers := m.parallelWorkerCount(len(xs.items), 0, filter); workers != 0 {
@@ -447,9 +491,9 @@ func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter
 		count += c.selected
 		switch v := c.failure.(type) {
 		case nil:
-		case parallelUnsafe:
-			m.fail(at, "parallel callback violated worker isolation at %s", v.at)
-		case *token.Diagnostic:
+		case parallelUnsafe, *token.Diagnostic:
+			// Neither may determine diagnostic order in a speculative
+			// worker; the strict source-order replay decides.
 			replay = true
 		default:
 			panic(v)

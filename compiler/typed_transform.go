@@ -134,6 +134,8 @@ func (p *typedTransformPlan) chunk(items []any, out []any, selected []bool) (int
 	return count, true
 }
 
+func (m *machine) typedTransformEnabled() bool { return m.typedLoopMode && !m.parallelWorker }
+
 func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter, parallel bool) (*list, bool) {
 	if !m.typedLoopMode || m.embedded != nil || m.parallelWorker || m.calls >= 128 || m.nesting >= maxEvalNesting-32 || len(xs.items) == 0 {
 		return nil, false
@@ -145,8 +147,13 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 	remaining := DefaultRunSteps + m.stepBudgetDelta - m.steps
 	// All supported callbacks have a fixed cost. Check the entire logical
 	// budget first (division avoids overflow), then charge once on success.
-	// Near the boundary use the ordinary implementation for exact locations.
+	// A known insufficient budget must not start another speculative
+	// (interpreted) parallel execution. Preserve precise source diagnostics
+	// and billed steps by entering the guarded sequential oracle directly.
 	if p.steps <= 0 || remaining < 0 || len(xs.items) > remaining/p.steps {
+		if parallel {
+			return m.replayTransform(at, xs, fn, filter), true
+		}
 		return nil, false
 	}
 	var out []any

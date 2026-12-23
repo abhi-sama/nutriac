@@ -116,8 +116,12 @@ func TestTypedTransformFallbackAndPrivateActivation(t *testing.T) {
 		}
 		m.steps, m.typedLoopMode = 0, true
 		xs.items[2] = "bad"
-		if _, e := attemptTransform(m, at, args, false, workers > 0); e == nil || m.typedTransformFallbacks != 1 || m.typedTransformHits != 0 {
-			t.Fatal("guard failure didn't replay", e, m.typedTransformFallbacks)
+		wantFallbacks := 1
+		if workers > 0 {
+			wantFallbacks = 0 // Mixed kinds rejected from specialization during scalar validation.
+		}
+		if _, e := attemptTransform(m, at, args, false, workers > 0); e == nil || m.typedTransformFallbacks != wantFallbacks || m.typedTransformHits != 0 {
+			t.Fatal("guard failure did not use expected path", e, m.typedTransformFallbacks)
 		}
 		xs.items[2] = int64(1)
 		m.steps = 0
@@ -127,6 +131,66 @@ func TestTypedTransformFallbackAndPrivateActivation(t *testing.T) {
 		m.steps = 0
 		if _, e := attemptTransform(m, at, []any{xs, pkg.funcs["Noisy"]}, false, true); e == nil {
 			t.Fatal("impure callback allowed")
+		}
+	}
+}
+
+func TestTypedTransformKnownBudgetSkipsWorkers(t *testing.T) {
+	m, pkg, at := parallelMachine(t, typedTransformFixture)
+	xs := &list{items: []any{int64(1), int64(2), int64(3), int64(4), int64(5), int64(6), int64(7), int64(8)}}
+	for _, tc := range []struct {
+		name   string
+		filter bool
+	}{{"Square", false}, {"Even", true}} {
+		args := []any{xs, pkg.funcs[tc.name]}
+		m.steps, m.stepBudgetDelta, m.parallelWorkers, m.typedLoopMode = 0, 0, -1, false
+		if _, err := attemptTransform(m, at, args, tc.filter, true); err != nil {
+			t.Fatal(err)
+		}
+		full := m.steps
+		for _, limit := range []int{len(xs.items), full - 1, full, full + 1} {
+			m.steps, m.stepBudgetDelta, m.parallelWorkers, m.typedLoopMode = 0, limit-DefaultRunSteps, -1, false
+			want, werr := attemptTransform(m, at, args, tc.filter, true)
+			steps := m.steps
+			m.steps, m.parallelWorkers, m.typedLoopMode, m.parallelRuns, m.parallelReplays, m.parallelDiscardedSteps, m.typedTransformHits, m.typedTransformFallbacks = 0, 4, true, 0, 0, 0, 0, 0
+			got, err := attemptTransform(m, at, args, tc.filter, true)
+			if !reflect.DeepEqual(want, got) || !reflect.DeepEqual(werr, err) || m.steps != steps || xs.mapping != 0 || m.parallelWorker {
+				t.Fatalf("%s budget %d steps=%d/%d errors=%v/%v", tc.name, limit, m.steps, steps, err, werr)
+			}
+			if limit < full && (m.parallelRuns != 0 || m.parallelReplays != 0 || m.parallelDiscardedSteps != 0 || m.typedTransformHits != 0 || m.typedTransformFallbacks != 0) {
+				t.Fatalf("known insufficient budget speculated: runs=%d replays=%d discarded=%d", m.parallelRuns, m.parallelReplays, m.parallelDiscardedSteps)
+			}
+			if limit >= full && m.typedTransformHits != 1 {
+				t.Fatal("sufficient budget failed to specialize")
+			}
+		}
+	}
+}
+
+func TestTypedTransformMixedInputsPreflight(t *testing.T) {
+	m, pkg, at := parallelMachine(t, typedTransformFixture)
+	for _, tail := range []any{float64(1.5), "text", true, nil} {
+		items := make([]any, 8192)
+		for i := range items {
+			items[i] = int64(i)
+		}
+		items[len(items)-1] = tail
+		xs := &list{items: items}
+		args := []any{xs, pkg.funcs["Identity"]}
+		m.steps, m.parallelWorkers, m.typedLoopMode = 0, -1, false
+		want, werr := attemptTransform(m, at, args, false, true)
+		steps := m.steps
+		m.steps, m.parallelWorkers, m.typedLoopMode, m.typedTransformHits, m.typedTransformFallbacks, m.parallelReplays = 0, 4, true, 0, 0, 0
+		got, err := attemptTransform(m, at, args, false, true)
+		if werr != nil || err != nil || !reflect.DeepEqual(want, got) || m.steps != steps || m.typedTransformHits != 0 || m.typedTransformFallbacks != 0 || m.parallelReplays != 0 {
+			t.Fatalf("tail=%T err=%v steps=%d/%d typed hits=%d fallbacks=%d replays=%d", tail, err, m.steps, steps, m.typedTransformHits, m.typedTransformFallbacks, m.parallelReplays)
+		}
+		// A mismatch must not short-circuit scalar validation of later items.
+		xs.items[0] = "mixed"
+		xs.items[len(items)-1] = &list{}
+		m.steps, m.parallelRuns = 0, 0
+		if got, err = attemptTransform(m, at, args, false, true); got != nil || err == nil || m.steps != 0 || m.parallelRuns != 0 {
+			t.Fatalf("invalid tail escaped preflight: %v steps=%d", err, m.steps)
 		}
 	}
 }

@@ -4,6 +4,8 @@ package compiler
 
 import "github.com/nutria-lang/nutriac/token"
 
+func (*machine) typedTransformEnabled() bool { return false }
+
 func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter, parallel bool) (*list, bool) {
 	return nil, false
 }
