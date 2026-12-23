@@ -79,6 +79,7 @@ type typedLoopState struct {
 	typedLoopNative                               func(*loopPlan) loopNative
 	typedLoopHits, typedLoopFallbacks             int
 	typedLoopListHits                             int
+	typedTransformHits, typedTransformFallbacks   int
 }
 
 func loopScalar(v any) (loopType, uint64) {

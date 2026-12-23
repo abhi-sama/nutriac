@@ -39,6 +39,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0026](0026-canonical-record-spelling.md) | Canonical record declaration spelling with contextual compatibility | Accepted (PR #73) |
 | [0027](0027-canonical-method-declarations.md) | Canonical fun-prefixed record method declarations | Accepted (PR #74) |
 | [0028](0028-canonical-return-keyword.md) | Canonical explicit return keyword with legacy ret alias | Accepted (PR #75) |
+| [0029](0029-typed-parallel-kernels.md) | Specialize straight-line scalar collection callbacks | Experimental (issue #77) |
 
 ## How to maintain these records
 
