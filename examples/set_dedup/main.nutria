@@ -12,7 +12,7 @@ fun UniquePaths(paths: List) {
     for path := paths {
         if set.Add(seen, path) { list.Append(unique, path) }
     }
-    ret unique
+    return unique
 }
 
 test "first appearances keep their order" {

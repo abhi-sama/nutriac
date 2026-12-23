@@ -9,8 +9,8 @@ fun gcd(a: Int, b: Int) {
         a = b
         b = remainder
     }
-    if a < 0 { ret -a }
-    ret a
+    if a < 0 { return -a }
+    return a
 }
 
 fun Main() {

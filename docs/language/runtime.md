@@ -206,7 +206,7 @@ Each directory contains one package; an executable package is named main
 and has exactly one `Main` function with no parameters. `Main` has no
 return contract and cannot return a value, including `null`. Both
 `--check` and execution reject violations before running the body. Bare
-`ret` or reaching the closing brace exits normally; use `cli.Fail` from
+`return` or reaching the closing brace exits normally; use `cli.Fail` from
 `os/cli` to report failure. To produce output, use `Print` or `Println`;
 to compute a value, return it from a helper and use it in `Main`.
 Duplicate functions and parameters are errors. Alongside imports and functions, a package can
@@ -292,7 +292,7 @@ escapes. Expression precedence, highest first: calls/selection/subscripts,
 unary ! + -, then multiplication/division/remainder, addition/subtraction,
 range, comparison, equality, &&, ||. The last two short-circuit and require
 booleans for operands they evaluate. Conditions always require booleans.
-Use if/elseif/else and ret with an optional value. In addition to
+Use if/elseif/else and return with an optional value. In addition to
 `for item := items`, write `for condition` to test a boolean before each
 iteration. `continue` skips the rest of the body and advances the iterator
 or rechecks the condition. `break` ends the loop. Both only affect the
@@ -316,7 +316,7 @@ record Point { x: Int, y: Int }
 record Segment { start: Point, end: Point }
 
 fun MoveRight(p: Point, distance: Int) Point {
-    ret Point { ...p, x: p.x + distance }
+    return Point { ...p, x: p.x + distance }
 }
 ```
 
@@ -333,7 +333,7 @@ provable record and enum mismatches at those boundaries, and catches unknown
 members on a receiver whose record type is known. It also rejects provable
 built-in return mismatches, bare returns, and simple definite fallthrough.
 Unknown values are checked at runtime, including for indirect calls. For a
-return contract, a bare `ret` or reaching the closing brace without returning
+return contract, a bare `return` or reaching the closing brace without returning
 a value is always an error; dynamic paths are not required to prove termination.
 
 Required record-field cycles are rejected. For example, `record Node { next: Node }`
@@ -640,7 +640,7 @@ Println(lineCount)
 `text.Lines` creates a description, not an open file. Each `for` takes
 one binding and opens the file from the beginning, using the same path
 and regular-file rules as `text.Load`. The loop closes the file at EOF
-or on `break`, `ret`, or error. Blank lines and a final unterminated
+or on `break`, `return`, or error. Blank lines and a final unterminated
 line are yielded; LF and CRLF endings are removed. Other bytes, including
 a lone CR, are preserved if the line is valid UTF-8.
 
@@ -693,7 +693,7 @@ read-only scalar captures.
 ## Unreachable statements
 
 Nutria rejects the first unreachable statement in a block with `N2004` before
-running the program. This applies after `ret`, `break` or `continue`, and after
+running the program. This applies after `return`, `break` or `continue`, and after
 an exhaustive `if` or `match` whose branches all leave the current block. A
 return inside only one branch does not make the code after the branch
 unreachable. The checker does not predict loop iterations or calls, and a
@@ -948,7 +948,7 @@ fun Main() {
 In a native CLI script, `text.StdinLines()` is a forward-only text line
 stream. It reads on iteration, not when the handle is created. Sequential
 loops and `text.ReadLine()` calls share one buffered reader:
-`break` or `ret` leaves the remaining lines for the next loop, and after EOF
+`break` or `return` leaves the remaining lines for the next loop, and after EOF
 a new loop runs zero times. For example, read a header with `ReadLine()`
 and then iterate over the remaining records. Starting a nested stdin
 reader, including calling `ReadLine()` from an active stdin loop, fails

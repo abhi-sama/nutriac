@@ -37,14 +37,14 @@ fun previewWords(words: List) {
     if stop > 3 { stop = 3 }
     let preview = list.Slice(ranked, 0, stop)
     list.Append(preview, {"omitted": Len(ranked) - stop})
-    ret {"rows": Len(rows), "preview": preview}
+    return {"rows": Len(rows), "preview": preview}
 }
 
 fun ComesBefore(a, b) {
     if a["count"] != b["count"] {
-        ret a["count"] > b["count"]
+        return a["count"] > b["count"]
     }
-    ret a["word"] < b["word"]
+    return a["word"] < b["word"]
 }
 
 test "preview ranks by count, breaks ties by word, and counts omitted rows" {

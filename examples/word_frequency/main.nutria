@@ -18,7 +18,7 @@ fun countWords(words: List) {
     for word := words {
         counts[word] = dict.Get(counts, word, 0) + 1
     }
-    ret counts
+    return counts
 }
 
 test "JSON word counts retain accents and ignore missing keys safely" {

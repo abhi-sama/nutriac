@@ -470,9 +470,9 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					want := proofFromContract(contractFn.returnRecord, contractFn.returnEnum, contractFn.decl.Return.Type.Text, contractFn.returnTimestamp)
 					if want != (nominalProof{}) {
 						if s.Value == nil {
-							m.report(returnContractDiagnostic(contractFn, s.At, "ret", "no value returned"))
+							m.report(returnContractDiagnostic(contractFn, s.At, s.ReturnKeyword(), "no value returned"))
 						} else if kindOfValue.other != "Function" && want.mismatch(kindOfValue) {
-							m.report(returnContractDiagnostic(contractFn, s.At, "ret", "got "+kindOfValue.label()))
+							m.report(returnContractDiagnostic(contractFn, s.At, s.ReturnKeyword(), "got "+kindOfValue.label()))
 						}
 					}
 				}

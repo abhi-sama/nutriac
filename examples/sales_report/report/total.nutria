@@ -5,5 +5,5 @@ fun Total(orders) {
     for order := orders {
         sum = sum + order["cents"]
     }
-    ret sum
+    return sum
 }

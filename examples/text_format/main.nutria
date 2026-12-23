@@ -3,7 +3,7 @@ pkg main
 import (io/text, strconv, core/test)
 
 fun report(count, score) {
-    ret text.Format("# Scan summary\n\nFindings: {}\nTop score: {:.1f}", count, score)
+    return text.Format("# Scan summary\n\nFindings: {}\nTop score: {:.1f}", count, score)
 }
 
 fun Main() {

@@ -1072,6 +1072,10 @@
           },
           {
             "type": "STRING",
+            "value": "return"
+          },
+          {
+            "type": "STRING",
             "value": "pub"
           },
           {

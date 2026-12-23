@@ -3,12 +3,12 @@ pkg main
 import core/test
 
 fun bounds() {
-    ret (3, 9)
+    return (3, 9)
 }
 
 fun width(pair: Tuple) {
     let (low, high) = pair
-    ret high - low
+    return high - low
 }
 
 fun Main() {

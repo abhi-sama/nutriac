@@ -13,7 +13,7 @@ fun Main() {
 }
 
 fun exampleRange() {
-    ret 1..10
+    return 1..10
 }
 
 test "range visits one through ten in order" {

@@ -15,7 +15,7 @@ fun warnings(path) {
             }
         }
     }
-    ret count
+    return count
 }
 
 fun Main() {

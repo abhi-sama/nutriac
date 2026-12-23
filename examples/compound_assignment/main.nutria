@@ -14,7 +14,7 @@ fun total(values: List) {
     for value := values {
         sum += value
     }
-    ret sum
+    return sum
 }
 
 fun countAnotherTea(counts: Dict) {

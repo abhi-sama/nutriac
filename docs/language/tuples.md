@@ -7,7 +7,7 @@ Use a record when the fields need names.
 ```nutria
 fun width(bounds: Tuple) {
     let (low, high) = bounds
-    ret high - low
+    return high - low
 }
 ```
 

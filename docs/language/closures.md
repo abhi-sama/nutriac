@@ -1,12 +1,12 @@
 # Local closures
 
 Use `fun(parameters) { ... }` to create a function without a name. Its return
-value is explicit with `ret`, and optional parameter contracts work as on
+value is explicit with `return`, and optional parameter contracts work as on
 named functions. Bind it to a local, call it, or pass it as a callback:
 
 ```nutria
 let field = "price"
-let less = fun(a, b) { ret a[field] < b[field] }
+let less = fun(a, b) { return a[field] < b[field] }
 field = "quantity"
 let sorted = list.Sorted(rows, less)
 ```

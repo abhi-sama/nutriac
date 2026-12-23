@@ -7,11 +7,11 @@ enum Event { Start, Stop }
 
 fun Transition(phase: Phase, event: Event, enabled: Bool) Phase {
     if !enabled {
-        ret phase
+        return phase
     }
     match event {
-        case Event.Start { ret Phase.Running }
-        case Event.Stop { ret Phase.Idle }
+        case Event.Start { return Phase.Running }
+        case Event.Stop { return Phase.Idle }
     }
 }
 
@@ -27,7 +27,7 @@ test "all transitions"(
     let next = Transition(phase, event, enabled)
     if !enabled {
         test.Equal(next == phase, true)
-        ret
+        return
     }
     test.Equal(next == Phase.Running, event == Event.Start)
 }

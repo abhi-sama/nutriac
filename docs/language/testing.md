@@ -22,9 +22,9 @@ A test package need not have a `Main`. Normal runs parse test syntax but never
 execute test bodies. Tests in imported packages are not discovered.
 
 Use assertions to decide whether a test passes. A test body may finish
-normally or exit early with a bare `ret`, but it cannot return a value,
+normally or exit early with a bare `return`, but it cannot return a value,
 including `false`, `null`, or a Result. An invalid return is diagnosed at
-`ret` before execution (`N2007`), including in `--check`, seeded property
+`return` before execution (`N2007`), including in `--check`, seeded property
 runs, and exact replays. It is a setup error, not a counterexample. Helpers
 called by tests can still return values.
 

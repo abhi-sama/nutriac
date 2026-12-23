@@ -4,12 +4,12 @@ import core/test
 
 fun pageSize(n: Int) Int {
     if n < 2 {
-        ret 2
+        return 2
     }
     if n > 100 {
-        ret 100
+        return 100
     }
-    ret n
+    return n
 }
 
 fun Main() {

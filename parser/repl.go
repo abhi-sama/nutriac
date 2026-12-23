@@ -35,7 +35,7 @@ func ParseREPLLine(file, src string) (stmt *ast.Stmt, spec *ast.Import, err erro
 		}
 		i := p.importSpec()
 		spec = &i
-	case "fun", "pkg", "if", "match", "for", "ret", "break", "continue":
+	case "fun", "pkg", "if", "match", "for", "ret", "return", "break", "continue":
 		p.unexpected(start, "the REPL accepts expressions, let, assignments, and single standard-library imports")
 	default:
 		s := p.statement()
@@ -97,7 +97,7 @@ func ParseREPLSubmission(file, src string) (submission REPLSubmission, incomplet
 		p.repl = false
 		f := p.namedFunctionDecl()
 		submission.Function = &f
-	case "pkg", "if", "match", "for", "ret", "break", "continue":
+	case "pkg", "if", "match", "for", "ret", "return", "break", "continue":
 		p.unexpected(start, "the REPL accepts expressions, let, assignments, named functions, records, enums, methods, and single standard-library imports")
 	default:
 		switch {

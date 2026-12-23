@@ -105,7 +105,7 @@ def main(binary):
                 assert term.exchange(b"2 + 39" + erase + b"\n").endswith(b"\n5\n" + PROMPT)
             more = b"... "
             assert term.exchange(b"fun Double(n: Int) Int {\n", more).endswith(more)
-            assert term.exchange(b"    ret n * 2\n", more).endswith(more)
+            assert term.exchange(b"    return n * 2\n", more).endswith(more)
             assert term.exchange(b"}\n") == b"}\n" + PROMPT
             assert term.exchange(b"Double(3)\n") == b"Double(3)\n6\n" + PROMPT
             assert term.exchange(b"let values = [\n", more).endswith(more)
@@ -123,12 +123,12 @@ def main(binary):
             assert term.exchange(b"    phase: Phase\n", more).endswith(more)
             assert term.exchange(b"}\n") == b"}\n" + PROMPT
             assert term.exchange(b"fun PhaseOf(job: Job) Phase {\n", more).endswith(more)
-            assert term.exchange(b"    ret job.phase\n", more).endswith(more)
+            assert term.exchange(b"    return job.phase\n", more).endswith(more)
             assert term.exchange(b"}\n") == b"}\n" + PROMPT
             command = b"PhaseOf(Job { phase: Phase.Ready })\n"
             assert term.exchange(command) == command + b"Phase.Ready\n" + PROMPT
             assert term.exchange(b"fun Job::PhaseNow(self) Phase {\n", more).endswith(more)
-            assert term.exchange(b"    ret self.phase\n", more).endswith(more)
+            assert term.exchange(b"    return self.phase\n", more).endswith(more)
             assert term.exchange(b"}\n") == b"}\n" + PROMPT
             command = b"Job { phase: Phase.Ready }.PhaseNow()\n"
             assert term.exchange(command) == command + b"Phase.Ready\n" + PROMPT

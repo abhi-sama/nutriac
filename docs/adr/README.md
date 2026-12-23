@@ -38,6 +38,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0025](0025-direct-plain-string-output.md) | Write plain top-level strings directly | Proposed |
 | [0026](0026-canonical-record-spelling.md) | Canonical record declaration spelling with contextual compatibility | Proposed |
 | [0027](0027-canonical-method-declarations.md) | Canonical fun-prefixed record method declarations | Proposed |
+| [0028](0028-canonical-return-keyword.md) | Canonical explicit return keyword with legacy ret alias | Proposed |
 
 ## How to maintain these records
 

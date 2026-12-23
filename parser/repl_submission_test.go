@@ -39,6 +39,8 @@ func TestREPLSubmissionClassifiesInput(t *testing.T) {
 		{"fun Foo() {\n    let = 1", "error"},
 		{"fun Foo() {\n    ret 1\n", "incomplete"},
 		{"fun Foo() { ret 1 }; Foo()", "error"},
+		{"fun Foo() { return 1 }", "function"},
+		{"return 1", "error"},
 		{"let xs = [", "incomplete"},
 		{"let xs = [\n    1,\n    2\n]", "statement"},
 		{"1 +", "incomplete"},

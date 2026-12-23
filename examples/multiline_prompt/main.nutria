@@ -3,7 +3,7 @@ pkg main
 import (io/text, core/test)
 
 fun systemPrompt() {
-    ret """
+    return """
     You summarize security findings for engineers.
 
     Return JSON: {"summary": "..."}
@@ -12,7 +12,7 @@ fun systemPrompt() {
 }
 
 fun report(count) {
-    ret text.Format("""
+    return text.Format("""
     # Scan summary
 
     Findings: {}

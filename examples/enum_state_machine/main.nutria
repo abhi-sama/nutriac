@@ -8,26 +8,26 @@ enum Event { Start, Retry, Fail, Succeed, Cancel }
 record Job { phase: Phase, attempt: Int }
 
 fun Initial() {
-    ret Job { phase: Phase.Queued, attempt: 0 }
+    return Job { phase: Phase.Queued, attempt: 0 }
 }
 
 fun move(phase: Phase, attempt: Int) Tuple {
-    ret (Job { phase: phase, attempt: attempt }, true)
+    return (Job { phase: phase, attempt: attempt }, true)
 }
 
 // Return the next job and whether the event was accepted.
 fun Job::Step(self, event: Event) Tuple {
     let n = self.attempt
     match (self.phase, event) {
-        case (Phase.Queued, Event.Start) { ret move(Phase.Running, 1) }
-        case (Phase.Queued, Event.Cancel) { ret move(Phase.Cancelled, n) }
-        case (Phase.Running, Event.Fail) if n < 3 { ret move(Phase.Waiting, n) }
-        case (Phase.Running, Event.Fail) { ret move(Phase.Failed, n) }
-        case (Phase.Running, Event.Succeed) { ret move(Phase.Succeeded, n) }
-        case (Phase.Running, Event.Cancel) { ret move(Phase.Cancelled, n) }
-        case (Phase.Waiting, Event.Retry) { ret move(Phase.Running, n + 1) }
-        case (Phase.Waiting, Event.Cancel) { ret move(Phase.Cancelled, n) }
-        else { ret (self, false) }
+        case (Phase.Queued, Event.Start) { return move(Phase.Running, 1) }
+        case (Phase.Queued, Event.Cancel) { return move(Phase.Cancelled, n) }
+        case (Phase.Running, Event.Fail) if n < 3 { return move(Phase.Waiting, n) }
+        case (Phase.Running, Event.Fail) { return move(Phase.Failed, n) }
+        case (Phase.Running, Event.Succeed) { return move(Phase.Succeeded, n) }
+        case (Phase.Running, Event.Cancel) { return move(Phase.Cancelled, n) }
+        case (Phase.Waiting, Event.Retry) { return move(Phase.Running, n + 1) }
+        case (Phase.Waiting, Event.Cancel) { return move(Phase.Cancelled, n) }
+        else { return (self, false) }
     }
 }
 
@@ -37,7 +37,7 @@ fun RunEvents(events: List) {
         let (next, _) = job.Step(event)
         job = next
     }
-    ret job
+    return job
 }
 
 fun Main() {
@@ -48,17 +48,17 @@ fun Main() {
 // Test helpers below. The runnable example uses enum values directly.
 fun StepFromText(job, event: String) Tuple {
     match event {
-        case "start" { ret job.Step(Event.Start) }
-        case "retry" { ret job.Step(Event.Retry) }
-        case "fail" { ret job.Step(Event.Fail) }
-        case "succeed" { ret job.Step(Event.Succeed) }
-        case "cancel" { ret job.Step(Event.Cancel) }
-        else { ret (job, false) }
+        case "start" { return job.Step(Event.Start) }
+        case "retry" { return job.Step(Event.Retry) }
+        case "fail" { return job.Step(Event.Fail) }
+        case "succeed" { return job.Step(Event.Succeed) }
+        case "cancel" { return job.Step(Event.Cancel) }
+        else { return (job, false) }
     }
 }
 
 fun States() List {
-    ret [
+    return [
         Initial(),
         Job { phase: Phase.Running, attempt: 1 },
         Job { phase: Phase.Running, attempt: 2 },

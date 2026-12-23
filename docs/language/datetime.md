@@ -40,11 +40,11 @@ import datetime
 record Waiver { expiresAt: datetime.Timestamp }
 
 fun Expiry(waiver: Waiver) datetime.Timestamp {
-    ret waiver.expiresAt
+    return waiver.expiresAt
 }
 
 fun IsActive(waiver: Waiver, now: datetime.Timestamp) Bool {
-    ret datetime.Compare(now, Expiry(waiver)) < 0
+    return datetime.Compare(now, Expiry(waiver)) < 0
 }
 ```
 
