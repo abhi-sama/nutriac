@@ -64,7 +64,7 @@ func TestInspectCLIUsage(t *testing.T) {
 		}
 	}
 	var out, errOut bytes.Buffer
-	if rc := runCLI([]string{"inspect", "--help"}, &out, &errOut); rc != 0 || errOut.Len() != 0 || !strings.Contains(out.String(), "usage: nutria inspect [") {
+	if rc := runCLI([]string{"inspect", "--help"}, &out, &errOut); rc != 0 || errOut.Len() != 0 || !strings.Contains(out.String(), "nutria inspect [OPTIONS]") {
 		t.Fatalf("help: rc=%d out=%q err=%q", rc, out.String(), errOut.String())
 	}
 }

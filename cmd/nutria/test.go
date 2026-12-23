@@ -46,19 +46,22 @@ type suiteCase struct {
 
 func runTestSuite(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("nutria test", flag.ContinueOnError)
-	flags.SetOutput(stderr)
-	format := flags.String("diagnostic-format", "text", "text or json")
-	match := flags.String("match", "", "run one case by its exact name")
-	seedText := flags.String("seed", strconv.FormatUint(compiler.DefaultPropertySeed, 10), "unsigned decimal seed for generated property inputs")
-	replay := flags.String("replay", "", "run one exact property input (ordered comma-separated values) selected by --match")
+	flags.SetOutput(io.Discard) // Help text is maintained in help.go.
+	format := flags.String("diagnostic-format", "text", "")
+	match := flags.String("match", "", "")
+	seedText := flags.String("seed", strconv.FormatUint(compiler.DefaultPropertySeed, 10), "")
+	replay := flags.String("replay", "", "")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
+			printHelp(stdout, "auto", testHelp)
 			return 0
 		}
+		fmt.Fprintln(stderr, safeText(err.Error(), 240))
+		usageHint(stderr, "nutria test [OPTIONS] <file.nutria>", "nutria test")
 		return 2
 	}
 	if flags.NArg() != 1 || (*format != "text" && *format != "json") {
-		fmt.Fprintln(stderr, "usage: nutria test [--diagnostic-format=text|json] [--match name] [--seed n] [--replay values] <file.nutria>")
+		usageHint(stderr, "nutria test [OPTIONS] <file.nutria>", "nutria test")
 		return 2
 	}
 	seed, err := strconv.ParseUint(*seedText, 10, 64)

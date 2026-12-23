@@ -212,7 +212,7 @@ func TestCapabilitiesCLIValidation(t *testing.T) {
 
 func TestCapabilitiesCLIHelp(t *testing.T) {
 	var out, stderr bytes.Buffer
-	if status := runCLI([]string{"--help"}, &out, &stderr); status != 0 || stderr.Len() != 0 || !strings.Contains(out.String(), "[--capabilities=FILE|--caps=FILE | --allow-net=") {
+	if status := runCLI([]string{"--help"}, &out, &stderr); status != 0 || stderr.Len() != 0 || !strings.Contains(out.String(), "--capabilities=FILE") || !strings.Contains(out.String(), "Use a policy file or individual grants, not both.") {
 		t.Fatalf("help: exit %d, stdout %q, stderr %q", status, out.String(), stderr.String())
 	}
 }

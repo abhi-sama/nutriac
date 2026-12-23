@@ -15,19 +15,17 @@ import (
 
 func runFormat(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("nutria fmt", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
-	write := flags.Bool("write", false, "replace the original files")
-	recursive := flags.Bool("recursive", false, "format .nutria files in the given directory tree")
-	format := flags.String("diagnostic-format", "text", "text or json")
-	color := flags.String("color", "auto", "auto, always, or never")
+	flags.SetOutput(io.Discard) // Help text is maintained in help.go.
+	write := flags.Bool("write", false, "")
+	recursive := flags.Bool("recursive", false, "")
+	format := flags.String("diagnostic-format", "text", "")
+	color := flags.String("color", "auto", "")
 	usage := func(out io.Writer) {
-		fmt.Fprintln(out, "usage: nutria fmt [--write] [--diagnostic-format=text|json] [--color=auto|always|never] <file.nutria>")
-		fmt.Fprintln(out, "       nutria fmt --recursive [--write] [--diagnostic-format=text|json] [--color=auto|always|never] <directory>")
-		fmt.Fprintln(out, "recursive preview lists changed .nutria paths; --write applies the changes")
+		usageHint(out, "nutria fmt [OPTIONS] <file.nutria|directory>", "nutria fmt")
 	}
 	if err := flags.Parse(args); err != nil {
 		if err == flag.ErrHelp {
-			usage(stdout)
+			printHelp(stdout, *color, fmtHelp)
 			return 0
 		}
 		fmt.Fprintln(stderr, safeText(err.Error(), 240))
