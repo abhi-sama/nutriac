@@ -1,6 +1,6 @@
 # ADR 0028: Canonical explicit return keyword
 
-**Status:** Proposed.
+**Status:** Accepted (PR #75 merged; released in v0.49.0).
 
 ## Context
 

@@ -1,6 +1,6 @@
 # Experimental parallel collections
 
-**Experimental, native source build only (v0.48.0).** The temporary APIs
+**Experimental, native source build only (v0.49.0).** The temporary APIs
 are not part of the released language specification or stable standard
 library. They are not exported by the prebuilt downloads, Homebrew,
 Go embedding, REPL or browser Playground. Automatic parallelism is not
@@ -11,7 +11,7 @@ enabled. APIs may change or be removed.
 With Go 1.21 or later:
 
 ```sh
-git clone --branch v0.48.0 --depth 1 https://github.com/nutria-lang/nutriac.git
+git clone --branch v0.49.0 --depth 1 https://github.com/nutria-lang/nutriac.git
 cd nutriac
 go build -tags nutria_experimental_parallel -o nutria ./cmd/nutria
 ./nutria experiments/data-parallelism/main.nutria

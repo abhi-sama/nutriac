@@ -1,6 +1,6 @@
 # ADR 0024: Bypass recursive evaluator bookkeeping for leaves
 
-**Status:** Proposed, measured locally against main e915424.
+**Status:** Accepted (PR #71 merged; released in v0.49.0).
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR 0027: Canonical fun-prefixed method declarations
 
-**Status:** Proposed.
+**Status:** Accepted (PR #74 merged; released in v0.49.0).
 
 ## Context
 

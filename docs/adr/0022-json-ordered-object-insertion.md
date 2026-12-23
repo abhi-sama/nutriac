@@ -1,6 +1,6 @@
 # ADR 0022: Reuse validated JSON object keys
 
-**Status:** Proposed, measured locally (based on v0.48.0).
+**Status:** Accepted (PR #69 merged; released in v0.49.0).
 
 ## Context
 

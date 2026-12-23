@@ -1,6 +1,6 @@
 # ADR 0025: Write plain top-level strings directly
 
-**Status:** Proposed, measured locally against main e915424.
+**Status:** Accepted (PR #72 merged; released in v0.49.0).
 
 ## Context
 

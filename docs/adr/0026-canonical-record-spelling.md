@@ -1,6 +1,6 @@
 # ADR 0026: Canonical record declaration spelling
 
-**Status:** Proposed.
+**Status:** Accepted (PR #73 merged; released in v0.49.0).
 
 ## Context
 

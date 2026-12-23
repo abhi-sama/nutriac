@@ -1,6 +1,6 @@
 # ADR 0023: Validate then serialize JSON directly
 
-**Status:** Proposed, measured locally (stacked on ADR 0022).
+**Status:** Accepted (PR #70 merged; released in v0.49.0).
 
 ## Context
 
