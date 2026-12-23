@@ -4,7 +4,6 @@ package compiler
 
 import (
 	"math"
-	"runtime"
 	"sync"
 
 	"github.com/nutria-lang/nutriac/token"
@@ -158,12 +157,11 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 		out = make([]any, len(xs.items))
 	}
 	count, ok := 0, true
+	workers := 0
 	if parallel {
-		workers := m.parallelWorkers
-		if workers == 0 {
-			workers = runtime.GOMAXPROCS(0)
-		}
-		workers = max(1, min(8, min(workers, len(xs.items))))
+		workers = m.parallelWorkerCount(len(xs.items), p.steps, filter)
+	}
+	if workers != 0 {
 		m.parallelRuns++
 		var wg sync.WaitGroup
 		var success [8]bool

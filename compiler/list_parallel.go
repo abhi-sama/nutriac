@@ -159,10 +159,10 @@ func transformList(filter, parallel bool) builtin {
 			m.fail(at, "%s expects a Nutria function with one parameter", name)
 		}
 		if parallel {
-			// Native scripts only in the local experiment. No live adapters,
-			// REPL session state or WASM execution are involved.
-			if m.embedded != nil || runtime.GOOS == "js" || runtime.GOOS == "wasip1" || (!m.parallelWorker && m.loaded == nil) {
-				m.fail(at, "%s is experimental and available only in native scripts", name)
+			// Tagged script builds only; never enter host adapters or
+			// REPL session state. WASM uses guarded serial execution.
+			if m.embedded != nil || (!m.parallelWorker && m.loaded == nil) {
+				m.fail(at, "%s is experimental and available only in script runs", name)
 			}
 			if !m.parallelProofs().pure[fn.decl.Name.At] {
 				m.fail(at, "%s requires a provably pure callback", name)
@@ -184,8 +184,12 @@ func transformList(filter, parallel bool) builtin {
 		if result, ok := m.tryTypedTransform(at, xs, fn, filter, parallel); ok {
 			return result
 		}
-		if parallel && !m.parallelWorker && len(xs.items) > 0 {
-			return m.parallelTransform(at, xs, fn, filter)
+		if parallel && !m.parallelWorker {
+			if workers := m.parallelWorkerCount(len(xs.items), 0, filter); workers != 0 {
+				return m.parallelTransform(at, xs, fn, filter, workers)
+			}
+			// Even the serial path must enforce the worker deny guards.
+			return m.replayTransform(at, xs, fn, filter)
 		}
 		return m.seqTransform(at, xs, fn, filter, parallel)
 	}
@@ -337,20 +341,45 @@ func (m *machine) retireParallelWorker() {
 	b.mu.Unlock()
 }
 
-func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter bool) *list {
-	workers := m.parallelWorkers
-	if workers == 0 {
-		workers = runtime.GOMAXPROCS(0)
+// Parallel APIs may use serial execution; the proof and scalar checks
+// are identical. A conservative deterministic heuristic avoids timing
+// probes, does not alter logical budgets, and is private to the experiment.
+func (m *machine) parallelWorkerCount(items, callbackSteps int, filter bool) int {
+	if items == 0 || m.parallelWorker || runtime.GOOS == "js" || runtime.GOOS == "wasip1" {
+		return 0
 	}
-	if workers > 8 {
-		workers = 8
+	// Explicit private controls intentionally bypass thresholds for tests.
+	if m.parallelWorkers < 0 {
+		return 0 // Private benchmark control: force guarded serial.
 	}
-	if workers > len(xs.items) {
-		workers = len(xs.items)
+	if m.parallelWorkers > 0 {
+		return min(8, min(m.parallelWorkers, items))
 	}
-	if workers < 1 {
-		workers = 1
+	workers := min(8, runtime.GOMAXPROCS(0))
+	if workers < 2 {
+		return 0
 	}
+	if callbackSteps == 0 {
+		// Unknown callback cost: avoid starting a worker for tiny ranges.
+		workers = min(workers, items/64)
+	} else {
+		// Fixed-cost typed kernels can dispatch much more cheaply.
+		// Calculate per-worker minimum items without multiplying input size.
+		minWork := 4096
+		if filter {
+			// Mask materialization and compaction raise the crossover.
+			minWork = 8192
+		}
+		minItems := (minWork + callbackSteps - 1) / callbackSteps
+		workers = min(workers, items/max(1, minItems))
+	}
+	if workers < 2 {
+		return 0
+	}
+	return workers
+}
+
+func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter bool, workers int) *list {
 	m.parallelRuns++
 	var out []any
 	var selected []bool
