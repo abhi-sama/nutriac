@@ -126,3 +126,28 @@ func TestDirectStringOutputNestedRenderingUnchanged(t *testing.T) {
 		t.Fatalf("output %q, steps %d", out.String(), m.steps)
 	}
 }
+
+// The builtins write each argument and the Println newline separately.
+// Reaching the cumulative limit must preserve the accepted prefix and bill
+// the rejected newline without a second writer call.
+func TestDirectPrintOutputBoundaries(t *testing.T) {
+	at := token.Pos{File: "fixture.nutria", Line: 2, Column: 3}
+	t.Run("newline exceeds limit after unicode argument", func(t *testing.T) {
+		w := &directOutputWriter{n: len("é")}
+		m := machine{out: w, written: 16*sourceLimit - len("é")}
+		err := captureDirectOutput(func() { core["Println"](&m, at, []any{"é"}) })
+		d, ok := err.(*token.Diagnostic)
+		if !ok || d.At != at || d.Message != "output size limit exceeded" || w.calls != 1 || w.text != "é" || m.written != 16*sourceLimit || m.steps != 2 {
+			t.Fatalf("err %v, writer %+v, written %d, steps %d", err, w, m.written, m.steps)
+		}
+	})
+	t.Run("empty print still invokes writer", func(t *testing.T) {
+		w := &directOutputWriter{err: errors.New("closed")}
+		m := machine{out: w}
+		err := captureDirectOutput(func() { core["Print"](&m, at, []any{""}) })
+		d, ok := err.(*token.Diagnostic)
+		if !ok || d.At != at || d.Message != "cannot write output: closed" || w.calls != 1 || w.text != "" || m.written != 0 || m.steps != 1 || !m.printCalled {
+			t.Fatalf("err %v, writer %+v, written %d, steps %d, printCalled %v", err, w, m.written, m.steps, m.printCalled)
+		}
+	})
+}
