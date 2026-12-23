@@ -19,7 +19,7 @@ fun Main() {
 }
 
 fun batchPaths() {
-    ret ["first.json", "malformed.json", "missing.json", "last.json"]
+    return ["first.json", "malformed.json", "missing.json", "last.json"]
 }
 
 test "batch reads valid files before and after bad input" {

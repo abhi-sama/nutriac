@@ -13,7 +13,7 @@ import (
 const MaxSourceBytes = 1 << 20
 
 // Format preserves existing line breaks, comments, and raw token spelling
-// except for legacy record and method declaration heads.
+// except for legacy record/method declaration heads and ret keywords.
 // It inserts new breaks only at parser-confirmed continuation boundaries.
 // It parses only this file; it does not resolve names or run user code.
 func Format(file, src string) (string, error) {
@@ -33,8 +33,12 @@ func Format(file, src string) (string, error) {
 	// Only parser-confirmed legacy declaration heads may change. Normalize
 	// the expected token stream before the final token preservation check.
 	tokens = canonicalDeclarationTokens(tokens, layout)
-	if len(layout.LegacyRecordIntroducers) != 0 || len(layout.LegacyMethodReceivers) != 0 {
+	if len(layout.LegacyRecordIntroducers) != 0 || len(layout.LegacyMethodReceivers) != 0 || layout.LegacyReturns {
 		for i := range pieces {
+			if pieces[i].Kind == "ret" {
+				pieces[i].Kind, pieces[i].Raw = "return", "return"
+				continue
+			}
 			if pieces[i].Kind != token.Identifier {
 				continue
 			}
@@ -124,7 +128,7 @@ func Format(file, src string) (string, error) {
 }
 
 func canonicalDeclarationTokens(tokens []token.Token, layout *parser.LayoutInfo) []token.Token {
-	if len(layout.LegacyRecordIntroducers) == 0 && len(layout.LegacyMethodReceivers) == 0 {
+	if len(layout.LegacyRecordIntroducers) == 0 && len(layout.LegacyMethodReceivers) == 0 && !layout.LegacyReturns {
 		return tokens
 	}
 	expected := tokens[:0]
@@ -132,7 +136,9 @@ func canonicalDeclarationTokens(tokens []token.Token, layout *parser.LayoutInfo)
 		expected = make([]token.Token, 0, len(tokens)+len(layout.LegacyMethodReceivers))
 	}
 	for _, t := range tokens {
-		if t.Kind == token.Identifier {
+		if t.Kind == "ret" {
+			t.Kind, t.Text = "return", "return"
+		} else if t.Kind == token.Identifier {
 			if layout.LegacyRecordIntroducers[t.At.Point()] {
 				t.Text = "record"
 			} else if layout.LegacyMethodReceivers[t.At.Point()] {

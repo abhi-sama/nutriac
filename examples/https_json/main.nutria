@@ -8,7 +8,7 @@ import (
 )
 
 fun Summary(repo) {
-    ret {"name": repo["full_name"], "public": !repo["private"]}
+    return {"name": repo["full_name"], "public": !repo["private"]}
 }
 
 fun Main() {
@@ -18,7 +18,7 @@ fun Main() {
     }
     if Len(args) == 0 {
         Println(json.Dumps(Summary(json.Load("repo.json"))))
-        ret
+        return
     }
     match http.TryGetJSON(args[0]) {
         ok(repo) { Println(json.Dumps(Summary(repo))) }
@@ -33,7 +33,7 @@ test "the same report works offline with bundled JSON" {
 }
 
 fun FetchFixture() {
-    ret http.TryGetJSON("https://api.github.com/repos/nutria-lang/nutriac")
+    return http.TryGetJSON("https://api.github.com/repos/nutria-lang/nutriac")
 }
 
 test "HTTPS JSON uses the declared response twice" {

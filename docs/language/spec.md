@@ -15,11 +15,11 @@ Source is UTF-8. The scanner ignores an initial byte-order mark and normalizes C
 
 A newline or semicolon separates statements. A closing brace or end of file can also end a statement. Newlines are allowed after binary operators, inside delimited lists when the grammar expects another item or delimiter, and before a block's opening brace. Line comments start with `//`. Block comments use `/* … */`, cannot nest, and preserve newlines for statement separation.
 
-The lexer reserves these **19 words globally**:
+The lexer reserves these **19 canonical words globally**, plus the deprecated alias `ret`:
 
 | Kind | Words |
 |---|---|
-| Active syntax | `pkg`, `import`, `as`, `fun`, `let`, `ret`, `if`, `elseif`, `else`, `for`, `break`, `continue`, `match` |
+| Active syntax | `pkg`, `import`, `as`, `fun`, `let`, `return`, `if`, `elseif`, `else`, `for`, `break`, `continue`, `match` |
 | Literal values | `true`, `false`, `null` |
 | Reserved, not implemented | `pub`, `class`, `assert` |
 
@@ -46,7 +46,7 @@ Backslashes and braces are literal. There is no escape processing, interpolation
 
 ## Packages and imports
 
-A source file starts with `pkg name`. The package name matches `[a-z][a-z0-9_]*`. A directory is one package. Running a `.nutria` entry loads sibling `.nutria` files in lexical filename order; explicitly running a legacy `.nu` entry instead selects sibling `.nu` files. An executable package is named `main` and declares one zero-parameter `Main`. The entry function cannot declare a return contract or use `ret expression`, even in a branch that does not execute. Falling through or using a bare `ret` completes normally; use `cli.Fail` (from `os/cli`) to report failure.
+A source file starts with `pkg name`. The package name matches `[a-z][a-z0-9_]*`. A directory is one package. Running a `.nutria` entry loads sibling `.nutria` files in lexical filename order; explicitly running a legacy `.nu` entry instead selects sibling `.nu` files. An executable package is named `main` and declares one zero-parameter `Main`. The entry function cannot declare a return contract or use `return expression`, even in a branch that does not execute. Falling through or using a bare `return` completes normally; use `cli.Fail` (from `os/cli`) to report failure.
 
 Imports follow the package clause and precede declarations and tests. A path is written as identifiers separated by slashes (such as `enc/json`), or as a quoted string. The default alias is the last path component; `as Name` overrides it. Grouped imports accept commas, newlines, or semicolons between entries. Aliases are file-scoped. Local path resolution stays below the entry program's root; absolute paths, parent segments, escaping imports, and import cycles are rejected.
 
@@ -100,7 +100,7 @@ Calls require the declared arity. Optional parameter contracts accept `Int`, `Fl
 
 Named functions and record methods may declare an optional return contract after the closing parameter parenthesis, with no colon: `fun Sign(n: Int) Int { … }` or `fun Point::Sum(self) Int { … }`. Return contracts accept the parameter contract types plus `Result`. Both a successful and a failed Result satisfy `Result`; no payload checks or implicit wrapping apply. No other contract accepts null.
 
-A return contract is enforced on execution, after the return expression is evaluated. A value of the wrong type produces N3028 at `ret`. A bare `ret` also produces N3028 there; falling through produces N3028 at the function or method's closing brace. `--check` validates the declaration and rejects provable mismatches for built-in, record, enum, and timestamp return contracts. It also rejects a bare `ret` in a contracted declaration and provable simple fallthrough at the closing brace. It does not require proof that every execution path returns: opaque calls, dynamic branches, loops, and values whose kind cannot be established retain runtime checks. Unannotated functions retain their existing behavior. Anonymous functions cannot declare a return contract.
+A return contract is enforced on execution, after the return expression is evaluated. A value of the wrong type produces N3028 at `return`. A bare `return` also produces N3028 there; falling through produces N3028 at the function or method's closing brace. `--check` validates the declaration and rejects provable mismatches for built-in, record, enum, and timestamp return contracts. It also rejects a bare `return` in a contracted declaration and provable simple fallthrough at the closing brace. It does not require proof that every execution path returns: opaque calls, dynamic branches, loops, and values whose kind cannot be established retain runtime checks. Unannotated functions retain their existing behavior. Anonymous functions cannot declare a return contract.
 
 An anonymous `fun(parameters) { … }` can be called locally or used as a callback. It snapshots the surrounding local scalar values it uses when it is created. Captured names are read-only. Non-scalar captures fail when the closure is created. A closure cannot be returned or stored inside a collection. `--check` can reject returns of closure literals and locals bound directly to them while the binding is still known. Returns through aliases or reassigned locals are checked at runtime.
 
@@ -182,12 +182,12 @@ IfStmt  = "if" Expression Block { "elseif" Expression Block }
           [ "else" Block ] .
 ForStmt = "for" ( Expression
           | identifier [ "," identifier ] ":=" Expression ) Block .
-RetStmt = "ret" [ Expression ] .
+RetStmt = ( "return" | "ret" ) [ Expression ] .
 ```
 
 Conditions must be Boolean. A conditional loop reevaluates its condition before each iteration; a collection loop evaluates its input once. A list or string can yield a value or an index and value; a dictionary yields its key or key and value. Sets, ranges, and stream loops take one binding. An inclusive integer range `start..end` defaults to a step of 1 or −1 toward the endpoint and includes it when the step lands on it. An explicit step must be nonzero and point toward the endpoint. A half-open integer range `start..<end` includes the start, excludes the end, and always ascends by one. It yields no values when the start is at or above the end. Its two bounds evaluate once, left to right. It does not take a third operand.
 
-`break` ends the innermost loop in the current function; `continue` advances it. Neither is legal outside a loop. `ret` returns from the current function; a bare `ret` or falling off the end returns `null`. The checker rejects provably unreachable statements, for example a statement after an unconditional `ret` in the same block.
+`break` ends the innermost loop in the current function; `continue` advances it. Neither is legal outside a loop. `return` returns from the current function. The deprecated spelling `ret` is accepted with identical semantics; the formatter migrates it to `return`. Both spellings are reserved, so a previously valid identifier named `return` must be renamed. A bare `return` or falling off the end returns `null`; the final expression is never an implicit result. The checker rejects provably unreachable statements, for example a statement after an unconditional `return` in the same block.
 
 ### Ordinary match
 
@@ -244,8 +244,8 @@ enum Event { Start, Retry }
 
 fun Describe(event: Event) String {
     match event {
-        case Event.Start { ret "start" }
-        case Event.Retry { ret "retry" }
+        case Event.Start { return "start" }
+        case Event.Retry { return "retry" }
     }
 }
 

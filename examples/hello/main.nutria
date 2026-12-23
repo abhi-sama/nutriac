@@ -7,7 +7,7 @@ fun Main() {
 }
 
 fun greeting() {
-    ret "Hello, Nutria!"
+    return "Hello, Nutria!"
 }
 
 test "greeting uses the Nutria name" {

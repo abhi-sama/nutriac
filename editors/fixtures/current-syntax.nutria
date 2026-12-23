@@ -8,7 +8,7 @@ record Job { phase: Phase, attempt: Int }
 rec Legacy { value: Int }
 
 fun Job::Attempt(self) Int {
-    ret self.attempt
+    return self.attempt
 }
 
 fun Transition(job: Job, event: Event) Job {
@@ -24,10 +24,10 @@ fun Transition(job: Job, event: Event) Job {
     let err = ok
     match (job.phase, event) {
         case (Phase.Idle, Event.Start) if enabled {
-            ret Job { ...job, phase: Phase.Running, attempt: err }
+            return Job { ...job, phase: Phase.Running, attempt: err }
         }
-        case (Phase.Running, _) { ret job }
-        else { ret job }
+        case (Phase.Running, _) { return job }
+        else { return job }
     }
 }
 

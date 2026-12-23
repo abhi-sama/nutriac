@@ -7,7 +7,7 @@ import (
 )
 
 fun Normalize(value: String) String {
-    ret text.TrimSpace(value)
+    return text.TrimSpace(value)
 }
 
 fun Accumulate(values: List, value: String) {
@@ -17,11 +17,11 @@ fun Accumulate(values: List, value: String) {
 fun Build() List {
     let values = []
     list.Append(values, Normalize("  Nutria  "))
-    ret values
+    return values
 }
 
 fun ReadConfig() String {
-    ret text.Load("config.txt")
+    return text.Load("config.txt")
 }
 
 fun Main() {

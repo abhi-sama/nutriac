@@ -48,6 +48,7 @@ type LayoutInfo struct {
 	BreakAfter              map[token.Point]bool
 	LegacyRecordIntroducers map[token.Point]bool
 	LegacyMethodReceivers   map[token.Point]bool
+	LegacyReturns           bool
 }
 
 // Layout validates syntax and keeps formatting metadata out of runtime ASTs.
@@ -462,9 +463,15 @@ func compoundOperator(k token.Kind) string {
 func (p *parser) statement() ast.Stmt {
 	t := p.cur()
 	switch t.Kind {
-	case "ret":
+	case "ret", "return":
 		p.read()
 		s := ast.Stmt{Kind: "ret", At: t.At}
+		if t.Kind == "return" {
+			// Keep the existing AST dispatch kind and footprint.
+			s.Op = "return"
+		} else if p.layout != nil {
+			p.layout.LegacyReturns = true
+		}
 		if !p.at("}") && !p.at(";") && !p.at(token.NL) && !p.at(token.EOF) {
 			if p.testBody {
 				panic(&token.Diagnostic{
@@ -472,7 +479,7 @@ func (p *parser) statement() ast.Stmt {
 					Range:   t.Span(),
 					Code:    token.InvalidTestReturn,
 					Message: "test blocks cannot return a value",
-					Hint:    "Use test.Equal or test.ExpectError to assert an outcome, or bare ret to exit early.",
+					Hint:    "Use test.Equal or test.ExpectError to assert an outcome, or bare return to exit early.",
 				})
 			}
 			s.Value = p.expr(1)

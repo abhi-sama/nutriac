@@ -7,5 +7,5 @@ fun Main() {
 }
 
 fun seed() {
-    ret random.SystemSeed() // want-error N3008
+    return random.SystemSeed() // want-error N3008
 }

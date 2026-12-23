@@ -98,7 +98,7 @@ module.exports = grammar({
     number: _ => token(/[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?/),
     keyword: _ => token(choice(
       'pkg', 'let', 'if', 'elseif', 'else',
-      'for', 'break', 'continue', 'ret', 'pub', 'class', 'assert',
+      'for', 'break', 'continue', 'ret', 'return', 'pub', 'class', 'assert',
     )),
     boolean: _ => token(choice('true', 'false')),
     null: _ => token('null'),

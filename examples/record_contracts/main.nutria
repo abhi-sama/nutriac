@@ -6,7 +6,7 @@ record Point { x: Int, y: Int }
 record Segment { start: Point, end: Point }
 
 fun MoveRight(p: Point, distance: Int) Point {
-    ret Point { ...p, x: p.x + distance }
+    return Point { ...p, x: p.x + distance }
 }
 
 fun Main() {

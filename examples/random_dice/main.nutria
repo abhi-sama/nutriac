@@ -13,7 +13,7 @@ fun Main() {
 }
 
 fun roll(rng) {
-    ret 1 + random.IntN(rng, 6)
+    return 1 + random.IntN(rng, 6)
 }
 
 test "seeded dice rolls replay exactly" {

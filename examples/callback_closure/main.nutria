@@ -13,11 +13,11 @@ fun SortedReport() {
 
     let field = "price"
     let less = fun(a, b) {
-        ret a[field] < b[field]
+        return a[field] < b[field]
     }
 
     field = "quantity"
-    ret list.Sorted(rows, less)
+    return list.Sorted(rows, less)
 }
 
 fun Main() {

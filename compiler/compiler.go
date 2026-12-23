@@ -257,11 +257,11 @@ func (m *machine) mainEntry(pkg *module, at token.Pos) *function {
 			Message: "Main cannot declare a return contract",
 			Hint:    "Remove the return type. Move any returned value to a helper, or use cli.Fail to report failure.",
 		})
-	} else if at, ok := firstValueReturn(entry.decl.Body); ok {
+	} else if stmt := firstValueReturn(entry.decl.Body); stmt != nil {
 		m.report(&token.Diagnostic{
-			At: at, Range: token.WordSpan(at, "ret"), Code: token.InvalidMainReturn,
+			At: stmt.At, Range: token.WordSpan(stmt.At, stmt.ReturnKeyword()), Code: token.InvalidMainReturn,
 			Message: "Main cannot return a value",
-			Hint:    "Use bare ret to exit successfully, or cli.Fail to report failure.",
+			Hint:    "Use bare return to exit successfully, or cli.Fail to report failure.",
 		})
 	}
 	return entry
@@ -269,33 +269,33 @@ func (m *machine) mainEntry(pkg *module, at token.Pos) *function {
 
 // Follow statement blocks only. A return in a nested closure belongs to
 // that closure, not Main.
-func firstValueReturn(body []ast.Stmt) (token.Pos, bool) {
+func firstValueReturn(body []ast.Stmt) *ast.Stmt {
 	for i := range body {
 		s := &body[i]
 		if s.Kind == "ret" && s.Value != nil {
-			return s.At, true
+			return s
 		}
-		if at, ok := firstValueReturn(s.Body); ok {
-			return at, true
+		if found := firstValueReturn(s.Body); found != nil {
+			return found
 		}
 		if s.Match != nil {
-			if at, ok := firstValueReturn(s.Match.Success.Body); ok {
-				return at, true
+			if found := firstValueReturn(s.Match.Success.Body); found != nil {
+				return found
 			}
-			if at, ok := firstValueReturn(s.Match.Failure.Body); ok {
-				return at, true
+			if found := firstValueReturn(s.Match.Failure.Body); found != nil {
+				return found
 			}
 		}
 		for j := range s.Cases {
-			if at, ok := firstValueReturn(s.Cases[j].Body); ok {
-				return at, true
+			if found := firstValueReturn(s.Cases[j].Body); found != nil {
+				return found
 			}
 		}
-		if at, ok := firstValueReturn(s.Else); ok {
-			return at, true
+		if found := firstValueReturn(s.Else); found != nil {
+			return found
 		}
 	}
-	return token.Pos{}, false
+	return nil
 }
 
 func (m *machine) preparePackage(filename string, out io.Writer, includeSource bool) (*module, token.Pos) {
@@ -873,7 +873,7 @@ func (m *machine) runBlock(f *frame, stmts []ast.Stmt, guard *ast.Expr) (any, fl
 		case "ret":
 			if s.Value == nil {
 				if f.fn.decl.Return != nil {
-					failReturnContract(f.fn, s.At, "ret", "no value returned")
+					failReturnContract(f.fn, s.At, s.ReturnKeyword(), "no value returned")
 				}
 				return nil, flowReturn
 			}
@@ -882,7 +882,7 @@ func (m *machine) runBlock(f *frame, stmts []ast.Stmt, guard *ast.Expr) (any, fl
 				panic(closureReturnDiagnostic(s.Value))
 			}
 			if f.fn.decl.Return != nil {
-				checkReturnContract(f.fn, s.At, value)
+				checkReturnContract(f.fn, s.At, s.ReturnKeyword(), value)
 			}
 			return value, flowReturn
 		case "break":

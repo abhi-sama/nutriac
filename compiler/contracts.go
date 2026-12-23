@@ -40,24 +40,24 @@ func knownReturnContract(kind string) bool {
 	return kind == "Result" || knownContract(kind)
 }
 
-func checkReturnContract(fn *function, at token.Pos, value any) {
+func checkReturnContract(fn *function, at token.Pos, site string, value any) {
 	if fn.returnTimestamp {
 		if _, ok := value.(*timestampValue); ok {
 			return
 		}
-		failReturnContract(fn, at, "ret", "got "+contractActual(value))
+		failReturnContract(fn, at, site, "got "+contractActual(value))
 	}
 	if fn.returnEnum != nil {
 		if v, ok := value.(*enumValue); ok && v.kind == fn.returnEnum {
 			return
 		}
-		failReturnContract(fn, at, "ret", "got "+contractActual(value))
+		failReturnContract(fn, at, site, "got "+contractActual(value))
 	}
 	if fn.returnRecord != nil {
 		if matchesRecordContract(fn.returnRecord, value) {
 			return
 		}
-		failReturnContract(fn, at, "ret", "got "+contractActual(value))
+		failReturnContract(fn, at, site, "got "+contractActual(value))
 	}
 	got := contractKind(value)
 	if _, ok := value.(inputResult); ok {
@@ -69,7 +69,7 @@ func checkReturnContract(fn *function, at token.Pos, value any) {
 	if got == "" {
 		got = typeName(value)
 	}
-	failReturnContract(fn, at, "ret", "got "+got)
+	failReturnContract(fn, at, site, "got "+got)
 }
 
 func failReturnContract(fn *function, at token.Pos, site, detail string) {

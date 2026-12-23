@@ -21,7 +21,7 @@ For example:
 
 ```text
 nutria> fun FullName(first: String, last: String) String {
-...     ret first + " " + last
+...     return first + " " + last
 ... }
 nutria> FullName("Ada", "Lovelace")
 "Ada Lovelace"
@@ -40,7 +40,7 @@ ordinary explicit `self` receiver and cannot replace existing members.
 nutria> enum Phase { Ready, Done }
 nutria> record Job { phase: Phase, retries: Int }
 nutria> fun Job::PhaseNow(self) Phase {
-...     ret self.phase
+...     return self.phase
 ... }
 nutria> let job = Job { phase: Phase.Ready, retries: 0 }
 nutria> job.PhaseNow()

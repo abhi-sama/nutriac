@@ -12,7 +12,7 @@ fun cleanLine(line: String) {
     for field := fields {
         list.Append(cleaned, text.TrimSpace(field))
     }
-    ret text.Join(cleaned, "|")
+    return text.Join(cleaned, "|")
 }
 
 fun Main() {

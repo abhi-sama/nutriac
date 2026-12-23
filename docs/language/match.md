@@ -44,7 +44,7 @@ common value, use `if` / `elseif`.
 Put narrower cases first. Nutria reports a provably unreachable case before
 execution, for example `case 0` after `case Int`. A final `else` is required
 unless an explicit enum contract proves the match is exhaustive.
-There is no fallthrough. A match does not produce a value: `ret` inside an arm
+There is no fallthrough. A match does not produce a value: `return` inside an arm
 still returns from the enclosing function, and `break` or `continue` still
 applies to the enclosing loop.
 
@@ -55,8 +55,8 @@ enum Event { Start, Retry }
 
 fun Describe(event: Event) String {
     match event {
-        case Event.Start { ret "start" }
-        case Event.Retry { ret "retry" }
+        case Event.Start { return "start" }
+        case Event.Retry { return "retry" }
     }
 }
 ```
@@ -75,9 +75,9 @@ are covered. Adding another variant requires a new case or an explicit
 
 ```nutria
 match (phase, event) {
-    case (Phase.Running, Event.Fail) if attempt < 3 { ret (Phase.Waiting, true) }
-    case (Phase.Running, Event.Fail) { ret (Phase.Failed, true) }
-    else { ret (phase, false) }
+    case (Phase.Running, Event.Fail) if attempt < 3 { return (Phase.Waiting, true) }
+    case (Phase.Running, Event.Fail) { return (Phase.Failed, true) }
+    else { return (phase, false) }
 }
 ```
 

@@ -46,7 +46,7 @@ distinguishes private mutation from potentially shared mutation. For example:
 fun Build() List {
     let xs = []
     list.Append(xs, 10)
-    ret xs
+    return xs
 }
 
 fun Change(xs: List) {

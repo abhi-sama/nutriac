@@ -14,7 +14,7 @@ fun countCodePoints(s: String) {
     for _ := s {
         count += 1
     }
-    ret count
+    return count
 }
 
 test "string loops count Unicode code points without normalizing" {

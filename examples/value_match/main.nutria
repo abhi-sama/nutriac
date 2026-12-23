@@ -22,14 +22,14 @@ fun Main() {
 
 fun Describe(value) {
     match value {
-        case 0 { ret "integer zero" }
-        case Int(n) if n < 0 { ret "negative: " + strconv.FormatInt(n) }
-        case Int(n) { ret "integer: " + strconv.FormatInt(n) }
-        case Float { ret "float" }
-        case false { ret "false literal" }
-        case Bool { ret "other boolean" }
-        case List(items) { ret "list of " + strconv.FormatInt(Len(items)) }
-        else { ret "other value" }
+        case 0 { return "integer zero" }
+        case Int(n) if n < 0 { return "negative: " + strconv.FormatInt(n) }
+        case Int(n) { return "integer: " + strconv.FormatInt(n) }
+        case Float { return "float" }
+        case false { return "false literal" }
+        case Bool { return "other boolean" }
+        case List(items) { return "list of " + strconv.FormatInt(Len(items)) }
+        else { return "other value" }
     }
 }
 

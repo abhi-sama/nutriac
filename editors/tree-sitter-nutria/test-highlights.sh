@@ -53,7 +53,7 @@ cat > "$fixture/records.nutria" <<'NUTRIA'
 pkg main
 record Point { x: Int }
 rec Old { x: Int }
-fun Point::X(self) { ret self.x }
+fun Point::X(self) { return self.x }
 Old::X(self) { ret self.x }
 fun rec() { ret 1 }
 fun record() { ret 2 }
@@ -67,6 +67,8 @@ tree-sitter parse --quiet "$fixture/records.nutria"
 tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/records.nutria" > "$fixture/record-captures"
 test "$(grep -c 'keyword.*text: `rec`' "$fixture/record-captures")" = 1
 test "$(grep -c 'keyword.*text: `record`' "$fixture/record-captures")" = 1
+test "$(grep -c 'keyword.*text: `return`' "$fixture/record-captures")" = 1
+test "$(grep -c 'keyword.*text: `ret`' "$fixture/record-captures")" = 3
 grep 'operator' "$fixture/record-captures" | grep -F 'text: `::`' >/dev/null
 test "$(grep ' - function.method,' "$fixture/record-captures" | grep -Fc 'text: `X`')" = 2
 printf '%s\n' 'PASS: only declaration heads highlight as record or rec; :: is one token'

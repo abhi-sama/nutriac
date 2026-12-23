@@ -4,7 +4,7 @@ if exists('b:current_syntax')
 endif
 syntax case match
 
-syntax keyword nutriaKeyword pkg as fun let ret if elseif else for break continue match
+syntax keyword nutriaKeyword pkg as fun let ret return if elseif else for break continue match
 syntax keyword nutriaReserved pub class assert
 syntax keyword nutriaBoolean true false
 syntax keyword nutriaNull null

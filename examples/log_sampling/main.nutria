@@ -32,13 +32,13 @@ fun Main() {
 
 fun logLines(path: String) {
     if path == "-" {
-        ret text.StdinLines()
+        return text.StdinLines()
     }
-    ret text.Lines(path)
+    return text.Lines(path)
 }
 
 fun keepLine(rng) {
-    ret random.IntN(rng, 5) == 0
+    return random.IntN(rng, 5) == 0
 }
 
 test "seed 42 keeps the same lines in input order" {

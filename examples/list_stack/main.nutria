@@ -21,7 +21,7 @@ fun depthFirst(children: List) {
             list.Append(stack, child)
         }
     }
-    ret visited
+    return visited
 }
 
 test "stack visits a tree in depth-first order" {

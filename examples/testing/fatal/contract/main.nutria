@@ -1,7 +1,7 @@
 pkg main
 
 fun Add(n: Int) {
-    ret n + 1
+    return n + 1
 }
 
 fun Main() {

@@ -19,7 +19,7 @@ fun Main() {
 
 fun shippable(stock: Int, ordered: Int, limit: Int) {
     let remaining = math.Max(0, stock - ordered)
-    ret math.Min(remaining, limit)
+    return math.Min(remaining, limit)
 }
 
 test "shipping count cannot be negative or exceed its limit" {

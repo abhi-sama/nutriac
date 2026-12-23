@@ -25,7 +25,7 @@ pkg main
 import collections/list
 
 fun Square(x: Int) Int {
-    ret x * x
+    return x * x
 }
 
 fun Main() {

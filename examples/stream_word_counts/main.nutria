@@ -12,7 +12,7 @@ fun Main() {
 }
 
 fun countWords(path: String) {
-    ret text.WordCounts(text.Lines(path), "lower")
+    return text.WordCounts(text.Lines(path), "lower")
 }
 
 test "streaming counts accented words and folds case across lines" {

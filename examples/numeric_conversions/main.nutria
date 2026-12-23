@@ -10,7 +10,7 @@ fun Main() {
     if Len(cli.Args()) > 0 {
         let seats = math.ToInt(3.7)
         Println(seats)
-        ret
+        return
     }
 
     let total = 5
@@ -19,7 +19,7 @@ fun Main() {
 }
 
 fun average(total: Int, count: Int) {
-    ret math.ToFloat(total) / math.ToFloat(count)
+    return math.ToFloat(total) / math.ToFloat(count)
 }
 
 test "integer inputs give a fractional average when converted explicitly" {

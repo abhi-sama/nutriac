@@ -22,7 +22,7 @@ fun Count(words: List) {
         let key = text.Lower(word)
         counts[key] = dict.Get(counts, key, 0) + 1
     }
-    ret counts
+    return counts
 }
 
 fun Rank(counts: Dict) {
@@ -30,16 +30,16 @@ fun Rank(counts: Dict) {
     for word, count := counts {
         list.Append(rows, {"word": word, "count": count})
     }
-    ret list.Sorted(rows, ComesBefore)
+    return list.Sorted(rows, ComesBefore)
 }
 
 fun ComesBefore(a: Dict, b: Dict) {
-    if a["count"] != b["count"] { ret a["count"] > b["count"] }
-    ret a["word"] < b["word"]
+    if a["count"] != b["count"] { return a["count"] > b["count"] }
+    return a["word"] < b["word"]
 }
 
 fun rankFile(path: String) {
-    ret Rank(Count(text.Words(text.Load(path))))
+    return Rank(Count(text.Words(text.Load(path))))
 }
 
 test "plain text is tokenized and ranked by frequency" {

@@ -8,11 +8,11 @@ fun Main() {
 
 fun describeAge(age: Int) {
     if age < 2 {
-        ret "You are a baby!"
+        return "You are a baby!"
     } elseif age >= 2 && age < 18 {
-        ret "You are a kid!"
+        return "You are a kid!"
     } else {
-        ret "You are an adult!"
+        return "You are an adult!"
     }
 }
 

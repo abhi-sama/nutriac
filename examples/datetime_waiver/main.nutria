@@ -9,7 +9,7 @@ import (
 
 fun readTimestamp(field: String, value: String) datetime.Timestamp {
     match datetime.TryParse(value) {
-        ok(timestamp) { ret timestamp }
+        ok(timestamp) { return timestamp }
         err(code, message) { cli.Fail(field + ": " + code + ": " + message) }
     }
 }
@@ -21,7 +21,7 @@ fun Audit(expiresText: String, evaluatedText: String) Dict {
     if datetime.Compare(evaluated, expires) < 0 {
         decision = "active"
     }
-    ret {
+    return {
         "decision": decision,
         "evaluated_at": datetime.FormatUTC(evaluated),
         "expires_at": datetime.Format(expires)

@@ -3,9 +3,9 @@ pkg geometry
 record Point { x: Int, y: Int }
 
 fun Point::Sum(self) {
-    ret self.x + self.y
+    return self.x + self.y
 }
 
 fun Point::WithX(self, x) {
-    ret Point { x: x, y: self.y }
+    return Point { x: x, y: self.y }
 }

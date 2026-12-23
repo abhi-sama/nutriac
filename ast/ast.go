@@ -61,12 +61,20 @@ type Stmt struct {
 	Kind       string
 	At         token.Pos
 	Names      []token.Token
-	Op         string // underlying operator for compound assignment
+	Op         string // compound assignment operator; canonical return spelling for diagnostics
 	Target     *Expr
 	Value      *Expr
 	Body, Else []Stmt
 	Match      *ResultMatch
 	Cases      []ValueMatchArm
+}
+
+// ReturnKeyword preserves the actual source spelling for diagnostic spans.
+func (s *Stmt) ReturnKeyword() string {
+	if s.Op == "return" {
+		return "return"
+	}
+	return "ret"
 }
 
 // ValueMatchArm is a scalar, enum variant, outer type, or flat tuple pattern.
