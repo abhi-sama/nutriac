@@ -127,7 +127,7 @@ def main(binary):
             assert term.exchange(b"}\n") == b"}\n" + PROMPT
             command = b"PhaseOf(Job { phase: Phase.Ready })\n"
             assert term.exchange(command) == command + b"Phase.Ready\n" + PROMPT
-            assert term.exchange(b"Job::PhaseNow(self) Phase {\n", more).endswith(more)
+            assert term.exchange(b"fun Job::PhaseNow(self) Phase {\n", more).endswith(more)
             assert term.exchange(b"    ret self.phase\n", more).endswith(more)
             assert term.exchange(b"}\n") == b"}\n" + PROMPT
             command = b"Job { phase: Phase.Ready }.PhaseNow()\n"

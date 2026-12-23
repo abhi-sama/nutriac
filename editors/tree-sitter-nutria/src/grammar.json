@@ -72,6 +72,23 @@
         "type": "SEQ",
         "members": [
           {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "STRING",
+                  "value": "fun"
+                },
+                "named": true,
+                "value": "keyword"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
+          },
+          {
             "type": "FIELD",
             "name": "receiver",
             "content": {
@@ -1294,6 +1311,7 @@
     ],
     [
       "function_head",
+      "method_head",
       "_piece"
     ],
     [

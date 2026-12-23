@@ -222,7 +222,7 @@ fun Main() {
 	}
 	at := occurrence(t, main, "w.Get(1).age", "Get")
 	hover := FindFunctionHover(entry, overlay, entry, at)
-	if hover == nil || hover.Signature != "Widget::Get(self, n: Int) Child" {
+	if hover == nil || hover.Signature != "fun Widget::Get(self, n: Int) Child" {
 		t.Fatalf("method hover = %+v", hover)
 	}
 	at = occurrence(t, main, "Keep(dt.Now())", "Keep")

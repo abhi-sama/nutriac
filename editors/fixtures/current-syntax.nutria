@@ -7,7 +7,7 @@ enum Event { Start, Stop }
 record Job { phase: Phase, attempt: Int }
 rec Legacy { value: Int }
 
-Job::Attempt(self) Int {
+fun Job::Attempt(self) Int {
     ret self.attempt
 }
 

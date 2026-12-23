@@ -16,7 +16,7 @@ fun move(phase: Phase, attempt: Int) Tuple {
 }
 
 // Return the next job and whether the event was accepted.
-Job::Step(self, event: Event) Tuple {
+fun Job::Step(self, event: Event) Tuple {
     let n = self.attempt
     match (self.phase, event) {
         case (Phase.Queued, Event.Start) { ret move(Phase.Running, 1) }

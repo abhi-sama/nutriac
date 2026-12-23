@@ -47,6 +47,7 @@ type LayoutInfo struct {
 	Roles                   map[token.Point]LayoutRole
 	BreakAfter              map[token.Point]bool
 	LegacyRecordIntroducers map[token.Point]bool
+	LegacyMethodReceivers   map[token.Point]bool
 }
 
 // Layout validates syntax and keeps formatting metadata out of runtime ASTs.
@@ -205,6 +206,12 @@ func (p *parser) program() *ast.Program {
 			continue
 		}
 		if p.at(token.Identifier) && p.peek("::") {
+			if p.layout != nil {
+				if p.layout.LegacyMethodReceivers == nil {
+					p.layout.LegacyMethodReceivers = make(map[token.Point]bool)
+				}
+				p.layout.LegacyMethodReceivers[p.cur().At.Point()] = true
+			}
 			out.Functions = append(out.Functions, p.methodDecl())
 			p.end()
 			continue
@@ -228,7 +235,7 @@ func (p *parser) program() *ast.Program {
 			continue
 		}
 		p.need("fun")
-		out.Functions = append(out.Functions, p.functionTail(p.need(token.Identifier), true))
+		out.Functions = append(out.Functions, p.namedFunctionDecl())
 		p.end()
 	}
 	return out
@@ -287,6 +294,15 @@ func (p *parser) propertyBound() (token.Token, int64) {
 			Code: token.InvalidPropertyDomain, Message: "property range bound is outside the Int range"})
 	}
 	return start, n
+}
+
+// The fun introducer has already been consumed. A receiver followed by
+// :: distinguishes a method from a free function before parsing parameters.
+func (p *parser) namedFunctionDecl() ast.Function {
+	if p.at(token.Identifier) && p.peek("::") {
+		return p.methodDecl()
+	}
+	return p.functionTail(p.need(token.Identifier), true)
 }
 
 func (p *parser) methodDecl() ast.Function {

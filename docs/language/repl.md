@@ -39,7 +39,7 @@ ordinary explicit `self` receiver and cannot replace existing members.
 ```text
 nutria> enum Phase { Ready, Done }
 nutria> record Job { phase: Phase, retries: Int }
-nutria> Job::PhaseNow(self) Phase {
+nutria> fun Job::PhaseNow(self) Phase {
 ...     ret self.phase
 ... }
 nutria> let job = Job { phase: Phase.Ready, retries: 0 }

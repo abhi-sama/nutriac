@@ -6,7 +6,7 @@ module.exports = grammar({
   word: $ => $.identifier,
   conflicts: $ => [
     [$.type_declaration, $._piece], [$.test_declaration, $._piece],
-    [$.function_head, $._piece],
+    [$.function_head, $.method_head, $._piece],
     [$.import_declaration, $._piece], [$.call, $._piece],
   ],
   rules: {
@@ -19,7 +19,7 @@ module.exports = grammar({
       alias('fun', $.keyword), field('name', $.identifier), $.paren_group,
     )),
     method_head: $ => prec.dynamic(3, seq(
-      field('receiver', $.identifier), alias('::', $.operator),
+      optional(alias('fun', $.keyword)), field('receiver', $.identifier), alias('::', $.operator),
       field('name', $.identifier), $.paren_group,
     )),
     import_declaration: $ => prec.dynamic(3, seq(
