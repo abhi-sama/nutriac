@@ -312,8 +312,8 @@ Named functions and record methods can use the same contracts plus
 `Result` after the parameter list, with no colon.
 
 ```nutria
-rec Point { x: Int, y: Int }
-rec Segment { start: Point, end: Point }
+record Point { x: Int, y: Int }
+record Segment { start: Point, end: Point }
 
 fun MoveRight(p: Point, distance: Int) Point {
     ret Point { ...p, x: p.x + distance }
@@ -336,8 +336,8 @@ Unknown values are checked at runtime, including for indirect calls. For a
 return contract, a bare `ret` or reaching the closing brace without returning
 a value is always an error; dynamic paths are not required to prove termination.
 
-Required record-field cycles are rejected. For example, `rec Node { next: Node }`
-has no finite value. In contrast, `rec Node { children: List }` can represent
+Required record-field cycles are rejected. For example, `record Node { next: Node }`
+has no finite value. In contrast, `record Node { children: List }` can represent
 a leaf with an empty list. See [Record contracts](../../examples/record_contracts).
 
 ### Numbers and operators

@@ -5,6 +5,10 @@ import (
 	"github.com/nutria-lang/nutriac/token"
 )
 
+func isRecordIntroducer(t token.Token) bool {
+	return t.Kind == token.Identifier && (t.Text == "record" || t.Text == "rec")
+}
+
 func (p *parser) recordDecl() ast.Record {
 	out := ast.Record{Name: p.need(token.Identifier)}
 	p.need("{")

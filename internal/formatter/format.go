@@ -1,4 +1,4 @@
-// Package formatter rewrites whitespace without rewriting the program.
+// Package formatter rewrites layout and canonicalizes legacy record declarations.
 package formatter
 
 import (
@@ -12,7 +12,8 @@ import (
 
 const MaxSourceBytes = 1 << 20
 
-// Format preserves existing line breaks, comments, and raw token spelling.
+// Format preserves existing line breaks, comments, and raw token spelling
+// except for the legacy record declaration introducer, rec.
 // It inserts new breaks only at parser-confirmed continuation boundaries.
 // It parses only this file; it does not resolve names or run user code.
 func Format(file, src string) (string, error) {
@@ -29,6 +30,21 @@ func Format(file, src string) (string, error) {
 	}
 
 	roles := layout.Roles
+	// Only parser-confirmed legacy declaration introducers may change
+	// spelling. Normalize the expected token stream before the final safety
+	// check; identifiers, string contents, and comments are untouched.
+	if legacy := layout.LegacyRecordIntroducers; len(legacy) != 0 {
+		for i := range tokens {
+			if tokens[i].Kind == token.Identifier && legacy[tokens[i].At.Point()] {
+				tokens[i].Text = "record"
+			}
+		}
+		for i := range pieces {
+			if pieces[i].Kind == token.Identifier && legacy[pieces[i].At] {
+				pieces[i].Raw = "record"
+			}
+		}
+	}
 	wrap := plannedBreaks(pieces, layout)
 	var inserted map[int]bool
 	mixedEndings := strings.ContainsRune(src, '\r')

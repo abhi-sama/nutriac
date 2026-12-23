@@ -51,25 +51,29 @@ printf '%s\n' 'PASS: triple-quoted prompts and inline call arguments each have o
 
 cat > "$fixture/records.nutria" <<'NUTRIA'
 pkg main
-rec Point { x: Int }
+record Point { x: Int }
+rec Old { x: Int }
 Point::X(self) { ret self.x }
 fun rec() { ret 1 }
+fun record() { ret 2 }
 fun Main() {
     let rec = Point { x: rec() }
+    let record = Old { x: record() }
     Println(rec.X())
 }
 NUTRIA
 tree-sitter parse --quiet "$fixture/records.nutria"
 tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/records.nutria" > "$fixture/record-captures"
 test "$(grep -c 'keyword.*text: `rec`' "$fixture/record-captures")" = 1
+test "$(grep -c 'keyword.*text: `record`' "$fixture/record-captures")" = 1
 grep 'operator' "$fixture/record-captures" | grep -F 'text: `::`' >/dev/null
-printf '%s\n' 'PASS: only the record declaration highlights as rec; :: is one token'
+printf '%s\n' 'PASS: only declaration heads highlight as record or rec; :: is one token'
 
 # Shared fixture covers the syntax introduced after the first Zed extension.
 cp ../fixtures/current-syntax.nutria "$fixture/current.nutria"
 tree-sitter parse --quiet "$fixture/current.nutria"
 tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/current.nutria" > "$fixture/current-captures"
-for entry in 'enum 2' 'rec 1' 'test 1' 'case 2' 'if 1'; do
+for entry in 'enum 2' 'rec 1' 'record 1' 'test 1' 'case 2' 'if 1'; do
     set -- $entry
     test "$(grep -c "keyword.*text: \`$1\`" "$fixture/current-captures")" = "$2"
 done

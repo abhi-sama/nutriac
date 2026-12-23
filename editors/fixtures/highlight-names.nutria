@@ -7,7 +7,7 @@ import (
     strconv; core/test
 )
 
-rec Counter { value: Int }
+record Counter { value: Int }
 Counter::Add(self, n: Int) Int { ret self.value + n }
 
 fun double(n: Int) Int {

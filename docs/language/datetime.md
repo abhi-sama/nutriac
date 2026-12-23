@@ -37,7 +37,7 @@ or a user-defined record named `Timestamp`.
 ```nutria
 import datetime
 
-rec Waiver { expiresAt: datetime.Timestamp }
+record Waiver { expiresAt: datetime.Timestamp }
 
 fun Expiry(waiver: Waiver) datetime.Timestamp {
     ret waiver.expiresAt

@@ -131,7 +131,7 @@ func TestNominalCompletionProtocol(t *testing.T) {
 	}
 	const head = "pkg main\nimport (models as m, datetime as dt, io/text)\n"
 	const lead = "fun Main() { let job = m.New(); Println(\"😀\", "
-	const model = "pkg models\nrec Job { count: Int }\nJob::Get(self) Int { ret self.count }\nJob::Add(self, n: Int) Int { ret n }\nenum Phase { Idle, Running }\nfun New() Job { ret Job { count: 0 } }"
+	const model = "pkg models\nrecord Job { count: Int }\nJob::Get(self) Int { ret self.count }\nJob::Add(self, n: Int) Int { ret n }\nenum Phase { Idle, Running }\nfun New() Job { ret Job { count: 0 } }"
 	capabilities := json.RawMessage(`{"textDocument":{"completion":{"completionItem":{"snippetSupport":true}}}}`)
 	send("init", "initialize", map[string]any{"rootUri": pathURI(root), "capabilities": capabilities})
 	open(dep, model)

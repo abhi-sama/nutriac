@@ -221,7 +221,7 @@ func TestREPLEnumsAndRecordsKeepNominalContracts(t *testing.T) {
 	for _, src := range []string{
 		"enum Phase {\n  Ready,\n  Done\n}",
 		"enum Other { Ready }",
-		"rec Job {\n  phase: Phase,\n  retries: Int\n}",
+		"record Job {\n  phase: Phase,\n  retries: Int\n}",
 		"rec OtherJob { phase: Phase, retries: Int }",
 		"rec Box { job: Job }",
 		`fun Make(phase: Phase) Job {
@@ -255,7 +255,7 @@ func TestREPLEnumsAndRecordsKeepNominalContracts(t *testing.T) {
 	}
 	for _, tc := range []struct{ src, diagnostic string }{
 		{"Phase.Missing", "no variant"},
-		{"rec Phase { x }", "conflicts with a session enum"},
+		{"record Phase { x }", "conflicts with a session enum"},
 		{"enum Phase { Other }", "duplicate session enum"},
 		{"let Phase = 7", "conflicts with a session enum"},
 		{"import math as Job", "conflicts with a session record"},

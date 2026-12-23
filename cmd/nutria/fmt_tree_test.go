@@ -10,7 +10,7 @@ import (
 )
 
 const recursiveFmtRaw = "pkg main\nrec Options {a,b,c,d}\n"
-const recursiveFmtExpected = "pkg main\nrec Options {\n    a,\n    b,\n    c,\n    d\n}\n"
+const recursiveFmtExpected = "pkg main\nrecord Options {\n    a,\n    b,\n    c,\n    d\n}\n"
 
 func writeTreeFixture(t *testing.T, root, relative, source string, mode os.FileMode) string {
 	t.Helper()

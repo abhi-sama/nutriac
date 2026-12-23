@@ -44,13 +44,14 @@ const (
 // LayoutInfo reports grammatical roles and boundaries where the parser
 // accepts an optional newline without ending the current statement.
 type LayoutInfo struct {
-	Roles      map[token.Point]LayoutRole
-	BreakAfter map[token.Point]bool
+	Roles                   map[token.Point]LayoutRole
+	BreakAfter              map[token.Point]bool
+	LegacyRecordIntroducers map[token.Point]bool
 }
 
 // Layout validates syntax and keeps formatting metadata out of runtime ASTs.
 func Layout(ts []token.Token) (*LayoutInfo, error) {
-	info := &LayoutInfo{make(map[token.Point]LayoutRole), make(map[token.Point]bool)}
+	info := &LayoutInfo{Roles: make(map[token.Point]LayoutRole), BreakAfter: make(map[token.Point]bool)}
 	if _, err := parseTokens(ts, info); err != nil {
 		return nil, err
 	}
@@ -208,8 +209,14 @@ func (p *parser) program() *ast.Program {
 			p.end()
 			continue
 		}
-		if p.at(token.Identifier) && p.cur().Text == "rec" {
-			p.read()
+		if isRecordIntroducer(p.cur()) {
+			introducer := p.read()
+			if p.layout != nil && introducer.Text == "rec" {
+				if p.layout.LegacyRecordIntroducers == nil {
+					p.layout.LegacyRecordIntroducers = make(map[token.Point]bool)
+				}
+				p.layout.LegacyRecordIntroducers[introducer.At.Point()] = true
+			}
 			out.Records = append(out.Records, p.recordDecl())
 			p.end()
 			continue
