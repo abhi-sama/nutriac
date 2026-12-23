@@ -84,14 +84,21 @@ func (m *machine) jsonRead(at token.Pos, dec *json.Decoder, depth int) any {
 			out := newOrdered(false)
 			for dec.More() {
 				key, err := dec.Token()
-				s, ok := key.(string)
+				_, ok := key.(string)
 				if err != nil || !ok {
 					failInput("invalid_json", "invalid JSON object key")
 				}
-				if _, ok := out.items[s]; ok {
+				if _, ok := out.items[key]; ok {
 					failInput("invalid_json", "duplicate JSON object key")
 				}
-				out.put(s, m.jsonRead(at, dec, depth+1))
+				child := m.jsonRead(at, dec, depth+1)
+				// The key was already checked for absence. Reuse its existing
+				// boxed string and reserve small key storage only when needed.
+				if len(out.keys) == 0 {
+					out.keys = make([]any, 0, 2)
+				}
+				out.keys = append(out.keys, key)
+				out.items[key] = child
 			}
 			end, err := dec.Token()
 			if err != nil || end != json.Delim('}') {
