@@ -44,8 +44,11 @@ Implementation: [#64](https://github.com/nutria-lang/nutriac/pull/64),
 ## Evolution (December 23, 2026)
 
 [ADR 0034](0034-hybrid-executor-selection.md) records an additional
-experimental activation route in draft PR #100: an explicitly selected
+experimental activation route in merged PR #100: an explicitly selected
 combined native VM/typed-loop build uses typed IR at eligible VM range
 boundaries. The default release and the standalone typed-loop research
 profile remain unchanged. [ADR 0035](0035-referenced-slot-bridge.md)
 describes the referenced-slot transfer and success-only write-back.
+
+[ADR 0036](0036-borrowed-typed-lowering-frame.md) records the follow-up
+frame ownership correction for the shared lowering code.

@@ -52,14 +52,14 @@ func lowerTypedTransform(fn *function, first any, filter bool) *typedTransformPl
 	f := frame{fn: fn}
 	f.params[0] = first
 	p := &loopPlan{iteratorKind: kind}
-	l := loopLowerer{plan: p, frame: &f, names: map[string]int{}, kinds: map[int]loopType{}, iterator: fn.decl.Params[0].Text}
+	l := loopLowerer{plan: p, names: map[string]int{}, kinds: map[int]loopType{}, iterator: fn.decl.Params[0].Text}
 	p.index = l.register(kind)
 	l.names[l.iterator] = p.index
 	// transformItem and the return statement each charge a step, then
 	// every expression node charges one as in the ordinary evaluator.
 	l.tick()
 	l.tick()
-	result, outKind := l.expression(ret.Value, 1)
+	result, outKind := l.expression(&f, ret.Value, 1)
 	if l.bad || len(p.slots) != 0 || outKind == 0 || filter && outKind != loopBool {
 		return nil
 	}

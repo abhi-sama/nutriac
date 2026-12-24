@@ -1,6 +1,6 @@
 # ADR 0034: Select the executor at guarded range boundaries
 
-**Status:** Experimental (draft PRs #98 and #100; not a default release commitment).
+**Status:** Experimental (merged PRs #98 and #100; not a default release commitment).
 
 **Source:** [#98](https://github.com/nutria-lang/nutriac/pull/98),
 [#100](https://github.com/nutria-lang/nutriac/pull/100),
