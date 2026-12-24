@@ -124,7 +124,6 @@ func loopLocal(f *frame, name string) (any, bool) {
 
 type loopLowerer struct {
 	plan              *loopPlan
-	frame             *frame
 	names             map[string]int
 	kinds             map[int]loopType
 	iterator          string
@@ -163,7 +162,11 @@ func (l *loopLowerer) emit(i loopInstruction) int {
 	return pc
 }
 
-func (l *loopLowerer) slot(name string) (int, loopType) {
+// Borrow the runtime frame explicitly during lowering. Storing its address
+// beside the lowerer's heap-owned maps and plan makes Go's field-insensitive
+// escape analysis move every ordinary caller frame onto the heap, even when
+// specialization is not selected. Only scalar type facts enter a plan.
+func (l *loopLowerer) slot(f *frame, name string) (int, loopType) {
 	if id, ok := l.names[name]; ok {
 		if l.shapeOnly {
 			return id, loopInt
@@ -184,7 +187,7 @@ func (l *loopLowerer) slot(name string) (int, loopType) {
 		}
 		return id, loopInt
 	}
-	v, ok := loopLocal(l.frame, name)
+	v, ok := loopLocal(f, name)
 	kind, _ := loopScalar(v)
 	if !ok || kind == 0 || name == "_" {
 		l.bad = true
@@ -198,7 +201,7 @@ func (l *loopLowerer) slot(name string) (int, loopType) {
 
 func (l *loopLowerer) tick() { l.emit(loopInstruction{op: loopTick}) }
 
-func (l *loopLowerer) expression(e *ast.Expr, depth int) (int, loopType) {
+func (l *loopLowerer) expression(f *frame, e *ast.Expr, depth int) (int, loopType) {
 	if e == nil || depth > 32 || l.bad {
 		l.bad = true
 		return 0, 0
@@ -208,7 +211,7 @@ func (l *loopLowerer) expression(e *ast.Expr, depth int) (int, loopType) {
 	var kind loopType
 	switch e.Kind {
 	case "identifier":
-		return l.slot(e.Text)
+		return l.slot(f, e.Text)
 	case "integer":
 		v, err := strconv.ParseInt(e.Text, 10, 64)
 		if err != nil {
@@ -227,8 +230,8 @@ func (l *loopLowerer) expression(e *ast.Expr, depth int) (int, loopType) {
 			bits = 1
 		}
 	case "binary":
-		a, ak := l.expression(e.Args[0], depth+1)
-		b, bk := l.expression(e.Args[1], depth+1)
+		a, ak := l.expression(f, e.Args[0], depth+1)
+		b, bk := l.expression(f, e.Args[1], depth+1)
 		if !l.shapeOnly && (ak != bk || ak == 0) {
 			l.bad = true
 			return 0, 0
@@ -285,7 +288,7 @@ func (l *loopLowerer) binary(op string, a, b int, kind loopType) (int, loopType)
 	return id, result
 }
 
-func (l *loopLowerer) block(stmts []ast.Stmt, depth int) {
+func (l *loopLowerer) block(f *frame, stmts []ast.Stmt, depth int) {
 	if depth > 16 {
 		l.bad = true
 		return
@@ -302,11 +305,11 @@ func (l *loopLowerer) block(stmts []ast.Stmt, depth int) {
 				l.bad = true
 				return
 			}
-			dst, dk := l.slot(name)
+			dst, dk := l.slot(f, name)
 			if s.Op != "" {
 				l.tick()
 			}
-			src, sk := l.expression(s.Value, 1)
+			src, sk := l.expression(f, s.Value, 1)
 			if !l.shapeOnly && (dk != sk || dk == 0) {
 				l.bad = true
 				return
@@ -325,18 +328,18 @@ func (l *loopLowerer) block(stmts []ast.Stmt, depth int) {
 				}
 			}
 		case "if":
-			src, kind := l.expression(s.Value, 1)
+			src, kind := l.expression(f, s.Value, 1)
 			if !l.shapeOnly && kind != loopBool {
 				l.bad = true
 				return
 			}
 			branch := l.emit(loopInstruction{op: loopBranch, a: src})
-			l.block(s.Body, depth+1)
+			l.block(f, s.Body, depth+1)
 			jump := l.emit(loopInstruction{op: loopJump})
 			if !l.shapeOnly {
 				l.plan.code[branch].dst = len(l.plan.code)
 			}
-			l.block(s.Else, depth+1)
+			l.block(f, s.Else, depth+1)
 			if !l.shapeOnly {
 				l.plan.code[jump].dst = len(l.plan.code)
 			}
@@ -373,7 +376,7 @@ func lowerLoop(f *frame, s ast.Stmt, shapeOnly bool, iteratorKind loopType, coll
 		return nil
 	}
 	p := &loopPlan{iteratorKind: iteratorKind}
-	l := &loopLowerer{plan: p, frame: f, names: map[string]int{}, iterator: s.Names[0].Text, shapeOnly: shapeOnly, collectShapeSlots: collectShapeSlots}
+	l := &loopLowerer{plan: p, names: map[string]int{}, iterator: s.Names[0].Text, shapeOnly: shapeOnly, collectShapeSlots: collectShapeSlots}
 	if !shapeOnly {
 		l.kinds = make(map[int]loopType)
 	}
@@ -381,7 +384,7 @@ func lowerLoop(f *frame, s ast.Stmt, shapeOnly bool, iteratorKind loopType, coll
 	l.names[l.iterator] = p.index
 	// The interpreter charges one loop step per iteration.
 	l.tick()
-	l.block(s.Body, 0)
+	l.block(f, s.Body, 0)
 	if l.bad {
 		return nil
 	}

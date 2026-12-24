@@ -259,3 +259,31 @@ func TestHybridBridgeOnlyReferencedSlots(t *testing.T) {
 		}
 	}
 }
+
+// The VM can fall back to the reference evaluator even while both
+// experiments are enabled. An unreachable list literal keeps this function
+// unsupported by the VM but does not allocate when evaluated.
+func TestHybridFallbackCallFrameAllocation(t *testing.T) {
+	path := source(t, t.TempDir(), "main.nutria", `pkg main
+fun Work(n) { if false { let unused = [] }; return n }
+fun Main() {}
+`)
+	var m machine
+	m.enableBytecode(true)
+	entry := m.prepare(path, io.Discard, true)
+	fn := entry.pkg.funcs["Work"]
+	args := []any{int64(7)}
+	if got := m.call(fn, fn.decl.Name.At, args); got != args[0] || m.bytecode.plans[fn] != nil || m.bytecode.executed != 0 {
+		t.Fatalf("expected VM fallback, result %v, VM calls=%d", got, m.bytecode.executed)
+	}
+	steps := m.steps
+	allocs := testing.AllocsPerRun(1000, func() {
+		m.steps = 0
+		if got := m.call(fn, fn.decl.Name.At, args); got != args[0] || m.steps != steps {
+			panic("fallback call parity changed")
+		}
+	})
+	if allocs != 0 || m.typedLoopHits != 0 || m.bytecode.executed != 0 {
+		t.Fatalf("fallback call allocations=%.2f typed=%d VM=%d", allocs, m.typedLoopHits, m.bytecode.executed)
+	}
+}

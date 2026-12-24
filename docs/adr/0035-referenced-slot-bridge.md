@@ -1,6 +1,6 @@
 # ADR 0035: Bridge only referenced typed-loop slots and commit the write set
 
-**Status:** Experimental (draft PR #100, not enabled in ordinary releases).
+**Status:** Experimental (merged PR #100, not enabled in ordinary releases).
 
 **Source:** [Referenced-slot fix](https://github.com/nutria-lang/nutriac/commit/b396ad3fe5dd32c592b6631e6ca42e3e902f7e0c),
 [release isolation](https://github.com/nutria-lang/nutriac/commit/5367583ec1ba0791b3c971b5a8a8a895dcf732ca),
