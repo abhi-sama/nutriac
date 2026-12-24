@@ -67,7 +67,7 @@ type loopPlan struct {
 type loopNative func(*[loopMaxRegisters]uint64, int64, int64, bool, int64) (int64, bool)
 
 type typedLoopState struct {
-	// No public flags or API: only explicitly enabled by the local benchmark.
+	// Private opt-in: benchmarks, or an explicitly selected combined VM build.
 	typedLoopMode                                 bool
 	typedLoopUnfused                              bool // benchmark only: retain the original per-op dispatcher
 	typedLoopPlans                                map[*ast.Expr]*loopSite
@@ -503,7 +503,7 @@ func (p *loopPlan) execute(v *[loopMaxRegisters]uint64, start, end int64, inclus
 func (m *machine) tryTypedLoop(f *frame, s ast.Stmt, iterable any) bool {
 	// Preserve cancellation/depth and parallel accounting exactly by using the
 	// original evaluator for these contexts until a native polling protocol exists.
-	if !m.typedLoopMode || parallelExperimentEnabled || m.embedded != nil && m.embedded.done != nil || m.nesting > maxEvalNesting-32 {
+	if !m.typedLoopMode || parallelExperimentEnabled && m.parallelWorkerActive() || m.embedded != nil && m.embedded.done != nil || m.nesting > maxEvalNesting-32 {
 		return false
 	}
 	if xs, ok := iterable.(*list); ok {

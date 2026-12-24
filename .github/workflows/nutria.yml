@@ -81,6 +81,11 @@ jobs:
           test "$("$bin" "$example")" = '5050'
           test "$("$bin" --experimental-vm "$example")" = '5050'
           test "$("$bin" --experimental-vm --experimental-vm-fusion "$example")" = '5050'
+      - name: Verify combined typed IR and fused VM
+        run: |
+          CGO_ENABLED=0 go test -tags 'nutria_experimental_vm nutria_experimental_typed_loop' ./...
+          CGO_ENABLED=0 go test -tags 'nutria_experimental_vm nutria_experimental_typed_loop nutria_experimental_parallel' ./...
+          go test -race -tags 'nutria_experimental_vm nutria_experimental_typed_loop nutria_experimental_parallel' ./compiler -run '^Test(Hybrid|BytecodeParallel)' -count=1
       - name: Verify the CLI from outside the repository
         shell: bash
         run: |

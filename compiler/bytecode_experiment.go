@@ -22,6 +22,10 @@ const ExperimentalVMAvailable = true
 func (m *machine) enableBytecode(fuse bool) {
 	m.bytecode = newBytecodeState()
 	m.bytecode.compactOnly = !fuse
+	// Combining the build tags still requires explicit VM activation.
+	if fuse && typedLoopExperimentEnabled {
+		m.typedLoopMode = true
+	}
 }
 func (m *machine) tryBytecode(fn *function, args []any) (any, flow, bool) {
 	// Guarded serial replay can enter the original machine. Until VM
@@ -87,6 +91,7 @@ type bcCallSite struct {
 type bcRange struct {
 	first, last, stride int // a bound register or -1 for the implicit stride.
 	open                bool
+	typed               *bcTypedRange
 }
 type bcStmtSite struct {
 	value   *ast.Expr
@@ -300,7 +305,11 @@ func (c *bcLowerer) loop(s ast.Stmt) {
 			c.emit(bcIntBound, arg.At, 0, bounds[i], 0, 0)
 		}
 		index := len(c.ranges)
-		c.ranges = append(c.ranges, bcRange{bounds[0], bounds[1], bounds[2], e.Kind == "halfOpenRange"})
+		r := bcRange{first: bounds[0], last: bounds[1], stride: bounds[2], open: e.Kind == "halfOpenRange"}
+		if typedLoopExperimentEnabled {
+			r.typed = c.typedRange(s)
+		}
+		c.ranges = append(c.ranges, r)
 		c.emit(bcRangeInit, e.At, 0, 0, 0, index)
 		head = len(c.lowered)
 		name, slot = s.Names[0].Text, c.reg()
@@ -572,6 +581,19 @@ func (m *machine) executeBytecodeRegisters(fn *function, p *bytecodePlan, args [
 			empty := r.open && first >= last
 			if r.open && !empty {
 				last--
+			}
+			// The range expression has already been evaluated and charged.
+			// Try the typed executor before the first iteration. On failure
+			// it publishes neither steps nor registers, so the VM resumes
+			// at its ordinary range head without replaying the prefix.
+			if typedLoopExperimentEnabled && !empty && stride == 1 && r.typed != nil {
+				before := m.steps
+				if m.tryBytecodeTypedRange(fn, r.typed, regs, first, last) {
+					empty = true
+					if measure {
+						subcalls += m.steps - before
+					}
+				}
 			}
 			iter[ins.data] = bcIterator{first, last, stride, empty}
 		case bcRangeNext:
