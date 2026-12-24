@@ -57,6 +57,30 @@ jobs:
         run: |
           command -v clang
           go test -tags nutria_experimental_typed_loop ./compiler -run '^TestTypedLoopLLVM' -count=1
+      - name: Test the opt-in native bytecode VM
+        shell: bash
+        run: |
+          go vet -tags nutria_experimental_vm ./...
+          go test -tags nutria_experimental_vm ./...
+          bin="$RUNNER_TEMP/nutria-experimental-vm"
+          go build -tags nutria_experimental_vm -o "$bin" ./cmd/nutria
+          cat > "$RUNNER_TEMP/vm-loop.nutria" <<'NUTRIA'
+          pkg main
+          fun Add(a: Int, b: Int) Int {
+              return a + b
+          }
+          fun Main() {
+              let sum = 0
+              for i := 1..100 {
+                  sum = Add(sum, i)
+              }
+              Println(sum)
+          }
+          NUTRIA
+          example="$RUNNER_TEMP/vm-loop.nutria"
+          test "$("$bin" "$example")" = '5050'
+          test "$("$bin" --experimental-vm "$example")" = '5050'
+          test "$("$bin" --experimental-vm --experimental-vm-fusion "$example")" = '5050'
       - name: Verify the CLI from outside the repository
         shell: bash
         run: |

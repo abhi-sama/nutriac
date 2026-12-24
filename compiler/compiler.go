@@ -79,6 +79,7 @@ const (
 type machine struct {
 	typedLoopState
 	parallelState
+	bytecode                       *bytecodeState
 	stringIndex                    stringIndexCursor
 	embedded                       *embeddedRun
 	extension                      string
@@ -140,6 +141,12 @@ const MaxRunSteps = 10_000_000
 
 // RunOptions controls script arguments, host permissions, and runtime options.
 type RunOptions struct {
+	// ExperimentalBytecode enables the experimental fused native VM.
+	ExperimentalBytecode bool
+	// ExperimentalBytecodeFusion is retained for compatibility with the
+	// earlier experimental API. The VM now always fuses source charges.
+	// Unfused execution is available only to internal benchmarks and tests.
+	ExperimentalBytecodeFusion bool
 	// Args contains only tokens after the program path.
 	Args []string
 	// Input supplies stdin for a native script run. A nil Input disables it.
@@ -170,6 +177,18 @@ func RunWithOptions(filename string, out io.Writer, options RunOptions) (err err
 		return err
 	}
 	m := machine{network: policy, testFixture: options.TestFixture, input: options.Input}
+	if options.ExperimentalBytecodeFusion && !options.ExperimentalBytecode {
+		return fmt.Errorf("experimental VM fusion requires the experimental VM")
+	}
+	if options.ExperimentalBytecode {
+		if !ExperimentalVMAvailable {
+			return fmt.Errorf("experimental VM is not included; build with -tags nutria_experimental_vm")
+		}
+		if options.TestFixture {
+			return fmt.Errorf("experimental VM is only available for native script runs")
+		}
+		m.enableBytecode(true)
+	}
 	if options.AllowClock {
 		if options.TestFixture || runtime.GOOS == "js" || runtime.GOOS == "wasip1" {
 			return fmt.Errorf("clock access is only available for native script runs")
@@ -733,12 +752,13 @@ func (m *machine) call(fn *function, at token.Pos, args []any, argExprs ...*ast.
 	if len(args) > len(f.params) {
 		f.extraParams = append([]any(nil), args[len(f.params):]...)
 	}
-	var value any
-	var outcome flow
-	if fn.compactLocals {
-		value, outcome = m.callCompact(&f)
-	} else {
-		value, outcome = m.block(&f, fn.decl.Body, nil)
+	value, outcome, ranVM := m.tryBytecode(fn, args)
+	if !ranVM {
+		if fn.compactLocals {
+			value, outcome = m.callCompact(&f)
+		} else {
+			value, outcome = m.block(&f, fn.decl.Body, nil)
+		}
 	}
 	if fn.decl.Return != nil && outcome != flowReturn {
 		failReturnContract(fn, fn.decl.Return.Close, "}", "no value returned")
