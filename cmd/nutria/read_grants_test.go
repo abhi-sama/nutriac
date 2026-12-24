@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -194,6 +195,33 @@ fun Main() {
 				}
 			}
 		})
+	}
+}
+
+func TestReadGrantPreflightClosesDescriptors(t *testing.T) {
+	entry := writeFixture(t, "pkg main\nfun Main() {}\n")
+	if err := os.Mkdir(filepath.Join(filepath.Dir(entry), "data"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	openFiles := func() int {
+		t.Helper()
+		entries, err := os.ReadDir("/dev/fd")
+		if err != nil {
+			t.Skipf("cannot count open descriptors: %v", err)
+		}
+		return len(entries)
+	}
+	// Many grants make a leak stand out from descriptors the Go runtime opens.
+	grants := make([]string, 100)
+	for i := range grants {
+		grants[i] = "data/absent.txt"
+	}
+	before := openFiles()
+	if err := compiler.RunWithOptions(entry, io.Discard, compiler.RunOptions{AllowRead: grants}); err != nil {
+		t.Fatal(err)
+	}
+	if after := openFiles(); after-before >= len(grants)/2 {
+		t.Fatalf("open descriptors grew from %d to %d", before, after)
 	}
 }
 
