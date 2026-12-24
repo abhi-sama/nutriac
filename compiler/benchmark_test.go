@@ -82,15 +82,31 @@ func benchRunnerWithMachine(b *testing.B, program string) (func(...any) any, *ma
 	}, &m
 }
 
-func benchEvalLoopCalls(b *testing.B) {
-	run := benchRunner(b, `pkg main
+const loopCallsProgram = `pkg main
 fun Double(n) { ret n * 2 }
 fun Work() {
   let total = 0
   for i := 1..1000 { total = total + Double(i) }
   ret total
 }
-`)
+`
+
+const fractalProgram = `pkg main
+import io/text
+fun Main() {
+    let size = %d
+    for row := 0..(size - 1) {
+        Print(text.Repeat(" ", size - 1 - row))
+        for col := 0..row {
+            if row & col == col { Print("# ") } else { Print("  ") }
+        }
+        Println()
+    }
+}
+`
+
+func benchEvalLoopCalls(b *testing.B) {
+	run := benchRunner(b, loopCallsProgram)
 	const want = int64(1001000)
 	if got := run(); got != want {
 		b.Fatalf("got %v, want %d", got, want)
@@ -111,19 +127,7 @@ func benchEvalFractal(b *testing.B) {
 	const size = 128
 	// Warm interpretation: no startup, source loading or filesystem I/O
 	// in the measured loop, and a fresh in-memory output buffer each draw.
-	program := fmt.Sprintf(`pkg main
-import io/text
-fun Main() {
-    let size = %d
-    for row := 0..(size - 1) {
-        Print(text.Repeat(" ", size - 1 - row))
-        for col := 0..row {
-            if row & col == col { Print("# ") } else { Print("  ") }
-        }
-        Println()
-    }
-}
-`, size)
+	program := fmt.Sprintf(fractalProgram, size)
 	path := filepath.Join(b.TempDir(), "main.nutria")
 	if err := os.WriteFile(path, []byte(program), 0600); err != nil {
 		b.Fatal(err)

@@ -94,6 +94,8 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	// The test runner starts fatal fixtures in script mode with entropy disabled.
 	testFixture := parser.Bool("test-fixture", false, "")
 	check := parser.Bool("check", false, "")
+	vm := parser.Bool("experimental-vm", false, "")
+	vmFusion := parser.Bool("experimental-vm-fusion", false, "")
 	repl := parser.Bool("repl", false, "")
 	format := parser.String("diagnostic-format", "text", "")
 	color := parser.String("color", "auto", "")
@@ -107,6 +109,10 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		}
 		fmt.Fprintln(stderr, safeText(err.Error(), 240))
 		usage(stderr)
+		return 2
+	}
+	if (*vm || *vmFusion) && !compiler.ExperimentalVMAvailable {
+		fmt.Fprintln(stderr, "experimental VM is not included; build with -tags nutria_experimental_vm")
 		return 2
 	}
 	clockFlag := false
@@ -179,6 +185,14 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		usage(stderr)
 		return 2
 	}
+	if *vmFusion && !*vm {
+		fmt.Fprintln(stderr, "--experimental-vm-fusion requires --experimental-vm")
+		return 2
+	}
+	if *vm && (*repl || *check || *testFixture) {
+		fmt.Fprintln(stderr, "--experimental-vm requires a native script run")
+		return 2
+	}
 	if *repl {
 		return runREPL(stdin, stdout, stderr, *format, *color)
 	}
@@ -193,7 +207,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		return 0
 	}
 	err := compiler.RunWithOptions(parser.Arg(0), stdout, compiler.RunOptions{
-		Args: parser.Args()[1:], Input: stdin, AllowNet: allowNet, AllowEnv: allowEnv, AllowClock: *allowClock, AllowRead: allowRead, IncludeSource: *format == "text", TestFixture: *testFixture, MaxSteps: maxSteps,
+		Args: parser.Args()[1:], Input: stdin, AllowNet: allowNet, AllowEnv: allowEnv, AllowClock: *allowClock, AllowRead: allowRead, IncludeSource: *format == "text", TestFixture: *testFixture, MaxSteps: maxSteps, ExperimentalBytecode: *vm, ExperimentalBytecodeFusion: *vmFusion,
 	})
 	if err == nil {
 		return 0
