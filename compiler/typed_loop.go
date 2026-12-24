@@ -123,14 +123,15 @@ func loopLocal(f *frame, name string) (any, bool) {
 }
 
 type loopLowerer struct {
-	plan      *loopPlan
-	frame     *frame
-	names     map[string]int
-	kinds     map[int]loopType
-	iterator  string
-	bad       bool
-	shapeOnly bool
-	shapePC   int
+	plan              *loopPlan
+	frame             *frame
+	names             map[string]int
+	kinds             map[int]loopType
+	iterator          string
+	bad               bool
+	shapeOnly         bool
+	collectShapeSlots bool
+	shapePC           int
 }
 
 func (l *loopLowerer) register(kind loopType) int {
@@ -176,6 +177,9 @@ func (l *loopLowerer) slot(name string) (int, loopType) {
 		}
 		id := l.register(loopInt)
 		l.names[name] = id
+		if l.collectShapeSlots {
+			l.plan.slots = append(l.plan.slots, loopSlot{name: name, id: id})
+		}
 		return id, loopInt
 	}
 	v, ok := loopLocal(l.frame, name)
@@ -341,21 +345,33 @@ func (l *loopLowerer) block(stmts []ast.Stmt, depth int) {
 }
 
 func lowerTypedLoop(f *frame, s ast.Stmt, iteratorKind loopType) *loopPlan {
-	return lowerLoop(f, s, false, iteratorKind)
+	return lowerLoop(f, s, false, iteratorKind, false)
 }
 
 // The same lowering walk checks structural eligibility without consulting
 // runtime values, creating instructions, or building a fused execution plan.
 func structurallyEligibleLoop(s ast.Stmt) bool {
-	return lowerLoop(nil, s, true, loopInt) != nil
+	return lowerLoop(nil, s, true, loopInt, false) != nil
 }
 
-func lowerLoop(f *frame, s ast.Stmt, shapeOnly bool, iteratorKind loopType) *loopPlan {
+// typedLoopShapeSlots uses the same bounded structural proof to describe
+// the outer bindings needed by a range. Slot kinds are deliberately unknown
+// until runtime; the iterator is not an outer binding. Assignment analysis
+// marks every potentially written slot, including both branches.
+func typedLoopShapeSlots(s ast.Stmt) ([]loopSlot, bool) {
+	plan := lowerLoop(nil, s, true, loopInt, true)
+	if plan == nil {
+		return nil, false
+	}
+	return plan.slots, true
+}
+
+func lowerLoop(f *frame, s ast.Stmt, shapeOnly bool, iteratorKind loopType, collectShapeSlots bool) *loopPlan {
 	if len(s.Names) != 1 || s.Names[0].Text == "_" {
 		return nil
 	}
 	p := &loopPlan{iteratorKind: iteratorKind}
-	l := &loopLowerer{plan: p, frame: f, names: map[string]int{}, iterator: s.Names[0].Text, shapeOnly: shapeOnly}
+	l := &loopLowerer{plan: p, frame: f, names: map[string]int{}, iterator: s.Names[0].Text, shapeOnly: shapeOnly, collectShapeSlots: collectShapeSlots}
 	if !shapeOnly {
 		l.kinds = make(map[int]loopType)
 	}

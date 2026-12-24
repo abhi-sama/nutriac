@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -209,5 +210,52 @@ fun Main() {
 	m.call(entry, entry.decl.Name.At, nil)
 	if m.steps != ref.steps || m.typedLoopHits != 0 || m.bytecode.executed != 1 {
 		t.Fatalf("cancellable run steps=%d/%d typed=%d vm=%d", m.steps, ref.steps, m.typedLoopHits, m.bytecode.executed)
+	}
+}
+
+func TestHybridBridgeOnlyReferencedSlots(t *testing.T) {
+	// The loop evaluates its range before handoff. Neither the range bound
+	// nor unrelated values that remain live after it are typed inputs.
+	for _, gate := range []bool{false, true} {
+		var src strings.Builder
+		fmt.Fprintf(&src, "pkg main\nfun Main() {\nlet gate = %t\nlet total = 0\nlet alternate = 1\nlet delta = 3\nlet limit = 80\n", gate)
+		for i := 0; i < 32; i++ {
+			fmt.Fprintf(&src, "let unrelated%d = %d\n", i, 300+i)
+		}
+		src.WriteString(`for i := 1..limit {
+            if gate { total += delta*i } else { alternate += delta }
+        }
+        Println(total)
+        Println(alternate)
+        Println(delta)
+        Println(limit)
+        Println(unrelated31)
+        }`)
+		path := source(t, t.TempDir(), "main.nutria", src.String())
+		ref, want, err := hybridRun(path, "tree", 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var m machine
+		var out bytes.Buffer
+		m.enableBytecode(true)
+		entry := m.prepare(path, &out, true)
+		plan := m.bytecodePlan(entry)
+		if plan == nil || len(plan.ranges) != 1 || plan.ranges[0].typed == nil {
+			t.Fatal("missing typed range bridge")
+		}
+		bindings := plan.ranges[0].typed.bindings
+		actual := make(map[string]bool, len(bindings))
+		for _, binding := range bindings {
+			actual[binding.name] = binding.written
+		}
+		expected := map[string]bool{"gate": false, "total": true, "alternate": true, "delta": false}
+		if len(bindings) != len(expected) || !reflect.DeepEqual(actual, expected) {
+			t.Fatalf("bridge bindings = %v; want %v", actual, expected)
+		}
+		m.call(entry, entry.decl.Name.At, nil)
+		if out.String() != want || m.steps != ref.steps || m.typedLoopHits != 1 || m.bytecode.executed != 1 {
+			t.Fatalf("output=%q/%q steps=%d/%d typed=%d vm=%d", out.String(), want, m.steps, ref.steps, m.typedLoopHits, m.bytecode.executed)
+		}
 	}
 }

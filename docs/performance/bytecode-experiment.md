@@ -472,3 +472,45 @@ ordinary release-script build retains exactly 7,988,146 raw bytes
 (before and after); local gzip before 3,429,698 / after 3,429,708.
 These local measurements include build metadata differences in the
 release-script build; the signed-tree release-size gate remains authoritative.
+
+### Referenced-slot bridge follow-up
+
+The initial hybrid bridge copied every lexically visible VM register into
+a temporary frame and copied every value back on successful execution.
+The existing bounded structural typed-loop walk can also describe the
+outer slots it references. During VM lowering it now captures only those
+slots and marks every potentially written slot (including either branch).
+The iterator and already-evaluated range bounds do not need bridge slots.
+Unsupported bodies retain no bridge mapping. The runtime still uses its
+original type/shape guards and reconstructs the VM state only for the
+write set after success. Dynamic failure and step-budget replay are unchanged.
+The ordinary structural-only walk does not collect slots.
+
+Pinned narrow-loop fixture: `total += delta*i`, with two referenced locals
+(total and delta), one range-bound parameter (n), and 0–64 unrelated
+visible variables declared before the range. Five randomized paired warm
+blocks, M1/Go 1.27.4/GOMAXPROCS=1; verified output, typed + VM hits, and
+identical steps for every call. Each row has 64 iterations; timing includes
+the entire prepared function, including the other local declarations.
+
+| Visible locals | Time before → after | B/op before → after | Allocations before → after |
+|---|---:|---:|---:|
+| 3 | 1.429 → 1.414 µs | 560 → 560 | 5 → 5 |
+| 7 | 1.684 → 1.501 µs | 592 → 560 | 9 → 5 |
+| 15 | 2.739 → 1.659 µs | 1,904 → 560 | 22 → 5 |
+| 35 | 4.399 → 2.150 µs | 3,216 → 560 | 42 → 5 |
+| 67 | 7.128 → 2.844 µs | 6,032 → 560 | 74 → 5 |
+
+The 67-local, 20,000-iteration workload changes 274.897 → 269.833 µs
+(6,040 → 560 B/op, 75 → 5 allocations). Compute dominates that longer
+loop; the primary win is eliminating proportional bridge allocation and
+work, especially for shorter ranges. Cold VM lowering (same pinned
+LoopCalls and Fractal128 benchmarks, five randomized paired blocks):
+6.342 → 6.503 µs / 12,432 → 12,608 B/op; 11.431 → 11.329 µs /
+30,504 → 30,712 B/op respectively. The extra structural walk is bounded
+and the existing runtime planning threshold remains unchanged.
+
+A new test asserts the exact four captured slots (two read-only, two
+potentially written) in a branch-bearing loop surrounded by 32 unrelated
+locals and the separately evaluated bound. It exercises either branch and
+checks identical output, billed steps and actual typed/VM execution.

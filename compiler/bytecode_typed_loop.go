@@ -5,11 +5,7 @@
 
 package compiler
 
-import (
-	"sort"
-
-	"github.com/nutria-lang/nutriac/ast"
-)
+import "github.com/nutria-lang/nutriac/ast"
 
 // Retain only the binding-to-register mapping and source statement, never
 // the lowerer's scratch map or runtime values. The mapping is taken before
@@ -19,20 +15,28 @@ type bcTypedRange struct {
 	bindings []bcTypedBinding
 }
 type bcTypedBinding struct {
-	name string
-	reg  int
+	name    string
+	reg     int
+	written bool
 }
 
 func (c *bcLowerer) typedRange(s ast.Stmt) *bcTypedRange {
-	// The existing typed range executor supports a single named iterator.
-	if len(s.Names) != 1 || s.Names[0].Text == "_" {
+	// Reuse the typed lowerer's structural walk rather than implementing
+	// a second AST liveness analysis. Only input/output slots referenced
+	// by the loop body cross the boundary; bound expressions have already
+	// been evaluated by the VM.
+	slots, ok := typedLoopShapeSlots(s)
+	if !ok {
 		return nil
 	}
-	bindings := make([]bcTypedBinding, 0, len(c.bindings))
-	for name, reg := range c.bindings {
-		bindings = append(bindings, bcTypedBinding{name, reg})
+	bindings := make([]bcTypedBinding, 0, len(slots))
+	for _, slot := range slots {
+		reg, ok := c.bindings[slot.name]
+		if !ok {
+			return nil // Not a lexically visible VM register.
+		}
+		bindings = append(bindings, bcTypedBinding{name: slot.name, reg: reg, written: slot.written})
 	}
-	sort.Slice(bindings, func(i, j int) bool { return bindings[i].reg < bindings[j].reg })
 	return &bcTypedRange{stmt: s, bindings: bindings}
 }
 
@@ -48,7 +52,7 @@ func (m *machine) tryBytecodeTypedRange(fn *function, site *bcTypedRange, regs [
 		return false
 	}
 
-	// Bridge scalar locals once at the loop boundary, not per iteration.
+	// Bridge only scalar locals referenced by the loop once, not per iteration.
 	// Existing typed entry guards, plan cache, arithmetic and step checks
 	// remain the sole authority. The compact frame handles common cases
 	// without a scope map; larger frames use the ordinary local lookup.
@@ -73,6 +77,9 @@ func (m *machine) tryBytecodeTypedRange(fn *function, site *bcTypedRange, regs [
 	// the private frame. Commit them to the VM exactly once. Other VM
 	// registers and bindings are unaffected.
 	for _, binding := range site.bindings {
+		if !binding.written {
+			continue
+		}
 		value, _ := loopLocal(&f, binding.name)
 		regs[binding.reg] = packBC(value)
 	}
