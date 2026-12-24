@@ -43,6 +43,8 @@ They are not new language requirements or guarantees of universal speedups.
 | [0030](0030-exact-filter-result-allocation.md) | Exact Filter allocation using an ordered predicate mask | Accepted (v0.50.0, PR #89) |
 | [0031](0031-parallel-crossover-and-platform-fallback.md) | Private crossover policy and guarded serial platform fallback | Accepted (v0.50.0, PR #89) |
 | [0032](0032-graduate-collection-transforms.md) | Regular typed collection APIs, isolated loop research, 7% fixed size tolerance | Accepted (v0.50.0, PR #89) |
+| [0034](0034-hybrid-executor-selection.md) | Hybrid executor selection at guarded range boundaries | Experimental (draft PRs #98, #100) |
+| [0035](0035-referenced-slot-bridge.md) | Referenced-slot transfer and transactional write-back | Experimental (draft PR #100) |
 
 ## How to maintain these records
 
