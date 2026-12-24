@@ -24,7 +24,20 @@ func TestBytecodeCurrentReturnSpelling(t *testing.T) {
 			}
 			for _, fused := range []bool{false, true} {
 				var output bytes.Buffer
-				got := RunWithOptions(path, &output, RunOptions{IncludeSource: true, ExperimentalBytecode: true, ExperimentalBytecodeFusion: fused})
+				var got error
+				if fused {
+					got = RunWithOptions(path, &output, RunOptions{IncludeSource: true, ExperimentalBytecode: true})
+				} else {
+					// Unfused execution is no longer selected by the CLI;
+					// retain a direct internal correctness oracle.
+					var m machine
+					m.enableBytecode(false)
+					func() {
+						defer m.captureDiagnostic(&got)
+						entry := m.prepare(path, &output, true)
+						m.call(entry, entry.decl.Name.At, nil)
+					}()
+				}
 				if !reflect.DeepEqual(want, got) || baseline.String() != output.String() {
 					t.Fatalf("%s fused=%t: tree=%q %v; VM=%q %v", keyword, fused, baseline.String(), want, output.String(), got)
 				}

@@ -194,13 +194,14 @@ Earlier measurements in this note use the base and fixtures stated above.
 go build -tags nutria_experimental_vm -o /tmp/nutria-vm ./cmd/nutria
 /tmp/nutria-vm examples/numeric_bounds/main.nutria
 /tmp/nutria-vm --experimental-vm examples/numeric_bounds/main.nutria
-/tmp/nutria-vm --experimental-vm --experimental-vm-fusion examples/numeric_bounds/main.nutria
 ```
 
 An ordinary build omits the VM; the build tag includes it for local tests.
-No runtime flag selects the existing tree walker. The first flag opts into compact
-bytecode for eligible functions; the second additionally tests fused
-metering. Unsupported functions are interpreted from entry. The switches
+No runtime flag selects the existing tree walker. After the review follow-up
+below, `--experimental-vm` opts into fused bytecode for eligible functions;
+the previous combination with `--experimental-vm-fusion` is still accepted
+as a compatibility alias. Compact-only mode is private benchmark/test
+control. Unsupported functions are interpreted from entry. The switches
 are limited to native script execution. Test runner, embedding, REPL and
 Playground execution are not switched to bytecode. This branch is not a
 release candidate.
@@ -307,3 +308,68 @@ single-engine allocation/dispatch profiles and coverage of useful
 float and collection paths, preserving reference fallbacks. Avoid a
 second general-purpose runtime or enabling both optimizers without a
 clear plan-selection policy.
+
+
+## Review follow-up: plan lifetime (Dec 23, 2026)
+
+Two independent retention bugs were reproduced on the exact v0.50
+revisit tree:
+
+1. Dynamic anonymous closure instances are always ineligible. The old
+   plan cache nevertheless inserted a nil entry keyed by each instance,
+   retaining its captured values until run end. Reject anonymous functions
+   before the cache, preserving negative caching for stable named declarations.
+2. Returning an interior pointer to an embedded plan in the lowerer kept
+   the entire scratch lowerer alive, including wide operations and the
+   bindings map. Allocate the compact plan independently; the lowerer
+   and scratch buffers now die when lowering returns.
+
+Same Apple M1, Go 1.27.4, three samples each; post-GC heap allocation
+deltas with the machine/plan slice kept alive (not peak RSS, total
+allocation traffic, or whole-program memory). A synthetic closure loop
+creates and calls 50,000 capturing closures. The other experiment retains
+10,000 fused plans for the same pre-parsed budget fixture; each has 59
+instructions, with capacity 118, before and after.
+
+| Retention measurement | Before | After |
+|---|---:|---:|
+| 50,000 closure calls: cache entries | 50,001 | 1 (named Main) |
+| 50,000 closure calls: retained heap delta | 36,380,496 B (34.69 MiB) | 2,512 B (2.45 KiB) |
+| Finalized plan: retained bytes/plan | 19,656 | 8,368 (−57.4%) |
+
+The closure outputs matched (1,250,075,000) and both paths billed 650,012
+steps. The reference evaluator's retained delta was 2,368 B. An assertion
+test with capturing and captureless closures, positive and negative cached
+named functions, and repeat execution failed before the fix (2,003 keys
+instead of 3) and passed afterward. The existing compact instruction
+capacity and side-table layout remain unchanged; no extra copying pass.
+
+Seven randomized before/after matched benchmark blocks, GOMAXPROCS=1,
+180 ms, existing warm/pinned fixtures:
+
+| Measurement | Before | After | B/op before → after |
+|---|---:|---:|---:|
+| Fused LoopCalls | 82.52 µs | 82.26 µs | 24 → 24 |
+| Fused Fractal128 | 657.05 µs | 674.82 µs | 2,032 → 2,032 |
+| Lowering LoopCalls | 3.88 µs | 3.79 µs | 12,448 → 12,160 |
+| Lowering Fractal128 | 6.89 µs | 6.72 µs | 29,960 → 29,864 |
+
+Warm ranges overlap; Fractal reference tree also moved +2.7% over
+the matched runs. No stable warm regression established. Do not compare
+these timings directly with the previous session on the same machine.
+Billed steps unchanged. Match stripped builds: tagged raw
+8,055,698 → 8,039,058 B; gzip 3,451,883 → 3,451,000 B. Untagged gzip
+3,429,237 → 3,429,117 B. These are local matches, not the full release gate.
+
+The runtime opt-in now enables fused metering by default. The old
+experimental fusion flag and Go field remain compatibility aliases;
+unfused mode is retained only in internal correctness tests and benchmarks.
+The main evaluator and tagged build still default to the reference engine
+without explicit VM activation. No automatic typed-loop/VM selection yet.
+
+Validation: default and tagged Go 1.27.4 suites, tagged Go 1.21.13 suite,
+combined experimental compiler tests, vet, targeted race, 30 deterministic
+examples, eight pinned CLI workloads and 110 budget settings across old
+fused/new fused/legacy alias. No changes to release-size limits, parallel
+worker fallback, or public language semantics. Benchmark harness and raw
+measurements remain outside production source.

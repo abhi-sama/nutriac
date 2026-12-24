@@ -106,7 +106,7 @@ type bytecodePlan struct {
 	stepSites []bcStepSite
 }
 type bcLowerer struct {
-	bytecodePlan
+	*bytecodePlan
 	fn       *function
 	valid    bool
 	bindings map[string]int
@@ -119,7 +119,10 @@ type bcLoop struct {
 }
 
 func (m *machine) bytecodePlan(fn *function) *bytecodePlan {
-	if m.bytecode == nil {
+	// Anonymous functions are distinct runtime capture snapshots, not
+	// stable declarations. They are never lowered; even a nil cache entry
+	// would retain the closure and its captures until the run ends.
+	if m.bytecode == nil || fn.anonymous {
 		return nil
 	}
 	if plan, known := m.bytecode.plans[fn]; known {
@@ -137,7 +140,10 @@ func lowerBytecodeMode(fn *function, fuse bool) *bytecodePlan {
 	if fn.anonymous || fn.decl.Receiver.Text != "" || len(fn.decl.Params) > 4 {
 		return nil
 	}
-	c := bcLowerer{fn: fn, valid: true, bindings: make(map[string]int)}
+	// The finalized plan must own its own allocation. Returning an interior
+	// pointer to an embedded value would keep the lowerer and its wide
+	// instruction buffer, binding map and loop scratch reachable.
+	c := bcLowerer{bytecodePlan: new(bytecodePlan), fn: fn, valid: true, bindings: make(map[string]int)}
 	for _, p := range fn.decl.Params {
 		r := c.reg()
 		if p.Text != "_" {
@@ -149,7 +155,7 @@ func lowerBytecodeMode(fn *function, fuse bool) *bytecodePlan {
 		return nil
 	}
 	c.bytecodePlan.pack(c.lowered, fuse)
-	return &c.bytecodePlan
+	return c.bytecodePlan
 }
 func (c *bcLowerer) reg() int {
 	r := c.nextReg

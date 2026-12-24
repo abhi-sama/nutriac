@@ -141,9 +141,11 @@ const MaxRunSteps = 10_000_000
 
 // RunOptions controls script arguments, host permissions, and runtime options.
 type RunOptions struct {
-	// ExperimentalBytecode enables the local native VM spike.
+	// ExperimentalBytecode enables the experimental fused native VM.
 	ExperimentalBytecode bool
-	// ExperimentalBytecodeFusion also bundles contiguous source charges.
+	// ExperimentalBytecodeFusion is retained for compatibility with the
+	// earlier experimental API. The VM now always fuses source charges.
+	// Unfused execution is available only to internal benchmarks and tests.
 	ExperimentalBytecodeFusion bool
 	// Args contains only tokens after the program path.
 	Args []string
@@ -185,7 +187,7 @@ func RunWithOptions(filename string, out io.Writer, options RunOptions) (err err
 		if options.TestFixture {
 			return fmt.Errorf("experimental VM is only available for native script runs")
 		}
-		m.enableBytecode(options.ExperimentalBytecodeFusion)
+		m.enableBytecode(true)
 	}
 	if options.AllowClock {
 		if options.TestFixture || runtime.GOOS == "js" || runtime.GOOS == "wasip1" {

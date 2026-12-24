@@ -95,6 +95,8 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	testFixture := parser.Bool("test-fixture", false, "")
 	check := parser.Bool("check", false, "")
 	vm := parser.Bool("experimental-vm", false, "")
+	// Compatibility alias for earlier experimental invocations. Fusion is now
+	// always enabled when --experimental-vm is selected.
 	vmFusion := parser.Bool("experimental-vm-fusion", false, "")
 	repl := parser.Bool("repl", false, "")
 	format := parser.String("diagnostic-format", "text", "")
