@@ -22,6 +22,7 @@ func TestEmbeddedTypedDiagnostics(t *testing.T) {
 		{"create denied", "N3020", nutria.RunOptions{Source: "pkg main\nimport io/text\nfun Main() { text.TryCreate(\"x\", \"y\") }"}, 3},
 		{"config", "N3021", nutria.RunOptions{Args: make([]string, 1025)}, 0},
 		{"runtime", "N3019", nutria.RunOptions{Source: "pkg main\nfun Main() { let x = 1 / 0 }"}, 2},
+		{"float division by zero", "N3019", nutria.RunOptions{Source: "pkg main\nfun Main() { let x = 1.0 / 0.0 }"}, 2},
 		{"unknown export", "N3019", nutria.RunOptions{Source: "pkg main\nimport collections/list\nfun Main() { list.Push([], 1) }"}, 3},
 		{"step exhaustion", "N3022", nutria.RunOptions{Source: "pkg main\nfun Main() { for true {} }"}, 2},
 		{"missing file", "N3023", nutria.RunOptions{ReadFS: fstest.MapFS{}, Source: "pkg main\nimport io/text\nfun Main() { text.Load(\"x\") }"}, 3},

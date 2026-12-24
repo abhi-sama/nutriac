@@ -25,7 +25,7 @@ type wireDiagnostic struct {
 }
 
 // Only native script runs support --max-steps and CLI capability grants.
-func withCLIRunHint(err error, policyFile bool) error {
+func withCLIRunHint(err error, policyFile bool, maxSteps int) error {
 	var d *token.Diagnostic
 	if !errors.As(err, &d) || (!d.MissingGrant && d.Code != token.StepLimit) {
 		return err
@@ -33,7 +33,11 @@ func withCLIRunHint(err error, policyFile bool) error {
 	next := *d
 	switch d.Code {
 	case token.StepLimit:
-		next.Hint = fmt.Sprintf("Set --max-steps=N before the script path (maximum %d).", compiler.MaxRunSteps)
+		if maxSteps == compiler.MaxRunSteps {
+			next.Hint = fmt.Sprintf("--max-steps is already at the maximum of %d.", compiler.MaxRunSteps)
+		} else {
+			next.Hint = fmt.Sprintf("Set --max-steps=N before the script path (maximum %d).", compiler.MaxRunSteps)
+		}
 	case token.FileReadDenied:
 		next.Hint = "Pass --allow-read=PATH with the exact script-relative path shown above."
 		if policyFile {

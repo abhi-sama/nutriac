@@ -30,7 +30,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | Code | Meaning |
 | --- | --- |
 | N1001 | Unexpected token or character |
-| N2001 | Undefined name, including a missing or private package member |
+| N2001 | Undefined name, including a missing or private package member used as a value or call target |
 | N2002 | Unknown match type or unreachable case |
 | N2005 | A local binding would shadow an import alias |
 | N2006 | Invalid enum declaration or reference, incomplete enum match, or cross-enum equality |
@@ -70,7 +70,7 @@ A direct contract mismatch marks the argument expression. An index error
 marks the index expression. An undefined name receives a spelling hint
 only when there is a single nearby name; Nutria does not apply edits.
 
-For an unknown package export, both `--check` and normal execution mark the member name.
+For example, both `--check` and normal execution mark `Push` in `list.Push([], 1)` when `list` does not export it.
 For native script runs, set `--max-steps=N` before the script path to adjust the step limit up to 10,000,000.
 The [Go embedding API](../../examples/go_embed/README.md) retains its own runtime, access and step-limit codes.
 

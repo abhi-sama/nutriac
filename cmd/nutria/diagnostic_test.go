@@ -200,3 +200,75 @@ func TestStepLimitInTestHasNoScriptFlagHint(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", status, out.String(), stderr.String())
 	}
 }
+
+func TestStepLimitHints(t *testing.T) {
+	path := writeFixture(t, "pkg main\nfun Main() { for true {} }\n")
+	const raise = "Set --max-steps=N before the script path (maximum 10000000)."
+	for _, tc := range []struct{ name, flag, hint string }{
+		{"default", "", raise},
+		{"below maximum", "--max-steps=9999999", raise},
+		{"maximum", "--max-steps=10000000", "--max-steps is already at the maximum of 10000000."},
+		{"fatal fixture", "--test-fixture", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			args := []string{"--diagnostic-format=json"}
+			if tc.flag != "" {
+				args = append(args, tc.flag)
+			}
+			var out, stderr bytes.Buffer
+			status := runCLI(append(args, path), &out, &stderr)
+			var d wireDiagnostic
+			if status != 1 || out.Len() != 0 || json.Unmarshal(stderr.Bytes(), &d) != nil ||
+				d.Code != token.StepLimit || d.Hint != tc.hint {
+				t.Fatalf("exit %d, stdout %q, stderr %q, want hint %q", status, out.String(), stderr.String(), tc.hint)
+			}
+		})
+	}
+}
+
+func TestPackageErrorsAreNotUnresolvedImports(t *testing.T) {
+	verify := func(t *testing.T, path, message string) {
+		t.Helper()
+		for _, args := range [][]string{{"--check"}, nil} {
+			var out, stderr bytes.Buffer
+			status := runCLI(append(args, "--diagnostic-format=json", path), &out, &stderr)
+			var d wireDiagnostic
+			if status != 1 || out.Len() != 0 || json.Unmarshal(stderr.Bytes(), &d) != nil ||
+				d.Code == token.UnresolvedImport || !strings.Contains(d.Message, message) {
+				t.Fatalf("%v exit %d, stdout %q, stderr %q", args, status, out.String(), stderr.String())
+			}
+		}
+	}
+	const main = "pkg main\nimport lib\nfun Main() {}\n"
+	t.Run("cycle", func(t *testing.T) {
+		path := writeFixture(t, main)
+		lib := filepath.Join(filepath.Dir(path), "lib")
+		if err := os.Mkdir(lib, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(lib, "lib.nutria"), []byte("pkg lib\nimport lib\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		verify(t, path, "import cycle")
+	})
+	t.Run("escaping symlink", func(t *testing.T) {
+		path := writeFixture(t, main)
+		if err := os.Symlink(t.TempDir(), filepath.Join(filepath.Dir(path), "lib")); err != nil {
+			t.Skipf("symlinks unavailable: %v", err)
+		}
+		verify(t, path, "escapes the program directory")
+	})
+	t.Run("unreadable entry directory", func(t *testing.T) {
+		path := writeFixture(t, "pkg main\nfun Main() {}\n")
+		root := filepath.Dir(path)
+		// Allow lookup of the entry file but deny listing its directory.
+		if err := os.Chmod(root, 0100); err != nil {
+			t.Fatal(err)
+		}
+		defer os.Chmod(root, 0700)
+		if _, err := os.ReadDir(root); err == nil {
+			t.Skip("directory permissions are not enforced for this user")
+		}
+		verify(t, path, "cannot read package directory")
+	})
+}
