@@ -373,3 +373,144 @@ examples, eight pinned CLI workloads and 110 budget settings across old
 fused/new fused/legacy alias. No changes to release-size limits, parallel
 worker fallback, or public language semantics. Benchmark harness and raw
 measurements remain outside production source.
+
+## Hybrid executor selection (stacked experiment)
+
+The previous VM-first call boundary hid eligible numeric ranges from the
+typed-loop executor. Selecting both experiments now preserves the faster
+executor at a finer granularity: the VM executes a function's prefix and
+evaluates its range exactly once, then attempts typed IR immediately before
+the first iteration. The VM's existing lexical register mapping supplies the
+outer scalar bindings to the same checked typed-loop planner used by the
+reference evaluator. On success, publish scalar updates and billed source
+steps once, skip the completed VM range, and resume the next instruction.
+
+If the range is descending, non-unit stride, empty, smaller than 64
+iterations, structurally unsupported, dynamically incompatible, or cannot
+finish within the budget, continue through the ordinary VM range without
+re-evaluating the prefix. Type mismatches can retry on later invocations.
+A failed typed attempt publishes no register or step changes. The existing
+reference evaluator remains responsible for functions the VM cannot lower
+(including closures and numeric-list traversal), and its ordinary typed
+range/list and dictionary-sum paths still work. The existing typed
+collection transforms retain their independent entry guards. Guarded
+parallel worker execution/replay never enters either experimental executor;
+outside a worker, the caller owns its ordinary budget.
+
+```mermaid
+flowchart TD
+    A[Function call] --> B{Fused VM eligible?}
+    B -->|No| C[Reference evaluator]
+    B -->|Yes| D[VM prefix and range evaluation]
+    D --> E{Typed range structure, types, size and budget}
+    E -->|Success| F[Typed IR: commit registers and steps once]
+    E -->|Unsupported or failed speculation| G[Ordinary VM range]
+    F --> H[Resume VM]
+    G --> H
+    C --> I[Existing guarded typed range/list and collection paths]
+```
+
+### Activation
+
+The ordinary release and both tagged builds without runtime activation
+remain unchanged. For a native experiment with all regular collection
+parallel APIs linked:
+
+```sh
+go build -tags 'nutria_experimental_vm nutria_experimental_typed_loop nutria_experimental_parallel' -o /tmp/nutria-hybrid ./cmd/nutria
+/tmp/nutria-hybrid --experimental-vm examples/numeric_bounds/main.nutria
+```
+
+The existing VM-only build tag selects just fused bytecode. A combined
+VM/typed-loop build without the parallel tag retains the historical isolated
+typed-loop profile (regular parallel APIs excluded). Both combined profiles
+are exercised in CI on both supported Go versions; the three-tag profile
+also runs targeted race/isolation tests. No LLVM dependency or new default
+activation.
+
+### Paired warm evidence
+
+Same five pinned workloads, Apple M1, Go 1.27.4, CGO_ENABLED=0,
+GOMAXPROCS=1, five randomized before/after blocks at 120 ms, loaded source
+and warmed plans. Both experiments explicitly enabled in the before arm
+(PR #98 at ea6f7e4) and after arm. Each mode verified byte-identical output
+and the exact same billed steps; measurements exclude CLI process startup.
+
+| Workload | Reference after (ms) | Previous both (ms) | Typed alone after (ms) | Fused alone after (ms) | Hybrid after (ms) | Typed hits / VM calls (first) |
+|---|---:|---:|---:|---:|---:|---:|
+| Integer 20k | 3.723 | 1.296 | 0.272 | 1.326 | 0.270 | 1 / 2 |
+| Branch 20k | 6.397 | 2.435 | 0.492 | 2.471 | 0.495 | 1 / 2 |
+| Float 20k | 6.393 | 0.374 | 0.373 | 6.446 | 0.373 | 1 / 0 |
+| Call-heavy 50× | 25.233 | 9.454 | 26.043 | 6.729 | 6.731 | 0 / 50,051 |
+| Fractal128 | 2.862 | 1.051 | 2.875 | 1.067 | 1.061 | 0 / 1 |
+
+Integer and branch loops improve 4.81× and 4.92× over the previous
+combined mode, matching typed-only throughput while retaining VM function
+execution. Float was already routed through the typed reference path because
+float literals are not VM-lowerable. Call-heavy and fractal workloads match
+the fused-only measurements on the same new build; the between-build
+call-heavy timing difference is not attributed to typed IR (zero typed hits).
+The bridge adds fixed per-loop boundary allocations (integer 600 B/8,
+branch 584 B/8 vs previous fused 168 B/4 and 152 B/4); no per-iteration
+boxing or allocation. Float, call-heavy and fractal allocation counts
+are unchanged. Billed steps: 120,017; 213,349; 140,017; 550,662; 102,464.
+The benchmark harness and raw samples are kept outside the production PR.
+
+Differential tests assert executor hits, 63/64 boundaries, changed runtime
+types, ordinary and nested scopes, larger binding frames, closures,
+read-only numeric-list traversal, exact diagnostics/step counts and
+output for arithmetic and budget failures, no repeated effects, and
+the real API's explicitly activated path. Cancellable contexts and
+guarded worker replay retain ordinary metering. Existing typed Map and
+ParallelMap kernels remain selected in the combined parallel build.
+
+Local Darwin arm64 size, stripped builds with the same Go toolchain:
+VM-only before 8,039,058 raw / 3,451,671 gzip bytes; VM-only after
+8,055,698 / 3,452,746; combined three-tag experiment 8,088,994 /
+3,467,871. Tagged executables are not the default distribution. The
+ordinary release-script build retains exactly 7,988,146 raw bytes
+(before and after); local gzip before 3,429,698 / after 3,429,708.
+These local measurements include build metadata differences in the
+release-script build; the signed-tree release-size gate remains authoritative.
+
+### Referenced-slot bridge follow-up
+
+The initial hybrid bridge copied every lexically visible VM register into
+a temporary frame and copied every value back on successful execution.
+The existing bounded structural typed-loop walk can also describe the
+outer slots it references. During VM lowering it now captures only those
+slots and marks every potentially written slot (including either branch).
+The iterator and already-evaluated range bounds do not need bridge slots.
+Unsupported bodies retain no bridge mapping. The runtime still uses its
+original type/shape guards and reconstructs the VM state only for the
+write set after success. Dynamic failure and step-budget replay are unchanged.
+The ordinary structural-only walk does not collect slots.
+
+Pinned narrow-loop fixture: `total += delta*i`, with two referenced locals
+(total and delta), one range-bound parameter (n), and 0–64 unrelated
+visible variables declared before the range. Five randomized paired warm
+blocks, M1/Go 1.27.4/GOMAXPROCS=1; verified output, typed + VM hits, and
+identical steps for every call. Each row has 64 iterations; timing includes
+the entire prepared function, including the other local declarations.
+
+| Visible locals | Time before → after | B/op before → after | Allocations before → after |
+|---|---:|---:|---:|
+| 3 | 1.429 → 1.414 µs | 560 → 560 | 5 → 5 |
+| 7 | 1.684 → 1.501 µs | 592 → 560 | 9 → 5 |
+| 15 | 2.739 → 1.659 µs | 1,904 → 560 | 22 → 5 |
+| 35 | 4.399 → 2.150 µs | 3,216 → 560 | 42 → 5 |
+| 67 | 7.128 → 2.844 µs | 6,032 → 560 | 74 → 5 |
+
+The 67-local, 20,000-iteration workload changes 274.897 → 269.833 µs
+(6,040 → 560 B/op, 75 → 5 allocations). Compute dominates that longer
+loop; the primary win is eliminating proportional bridge allocation and
+work, especially for shorter ranges. Cold VM lowering (same pinned
+LoopCalls and Fractal128 benchmarks, five randomized paired blocks):
+6.342 → 6.503 µs / 12,432 → 12,608 B/op; 11.431 → 11.329 µs /
+30,504 → 30,712 B/op respectively. The extra structural walk is bounded
+and the existing runtime planning threshold remains unchanged.
+
+A new test asserts the exact four captured slots (two read-only, two
+potentially written) in a branch-bearing loop surrounded by 32 unrelated
+locals and the separately evaluated bound. It exercises either branch and
+checks identical output, billed steps and actual typed/VM execution.
