@@ -410,7 +410,13 @@ func (m *machine) inside(base, path string, at token.Pos) string {
 	m.relativeParts(path, at)
 	resolved, err := filepath.EvalSymlinks(filepath.Join(base, filepath.FromSlash(path)))
 	if err != nil {
-		panic(&token.Diagnostic{At: at, Code: token.UnresolvedImport, Message: fmt.Sprintf("cannot resolve %q: %v", path, err)})
+		d := &token.Diagnostic{At: at, Code: token.UnresolvedImport, Message: fmt.Sprintf("cannot resolve %q: %v", path, err)}
+		// A path that starts in a local file or directory is about the local tree.
+		first, _, _ := strings.Cut(path, "/")
+		if _, missing := os.Lstat(base + "/" + first); os.IsNotExist(missing) {
+			d.Hint = foreignImportHint(path)
+		}
+		panic(d)
 	}
 	m.requireInside(base, resolved, path, at)
 	return resolved
@@ -590,7 +596,8 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 					imports[a.Text] = host.modules[spec.Path]
 					continue
 				}
-				m.fail(a.At, "embedded runs accept only standard-library imports and registered host modules; %q is not available", spec.Path)
+				panic(&token.Diagnostic{At: a.At, Hint: foreignImportHint(spec.Path),
+					Message: fmt.Sprintf("embedded runs accept only standard-library imports and registered host modules; %q is not available", spec.Path)})
 			}
 			if !m.tryCheck(func() { imports[a.Text] = m.load(m.inside(m.root, spec.Path, a.At), a.At) }) {
 				imports[a.Text] = &module{partial: true}

@@ -218,7 +218,7 @@ func (r *REPL) evalSubmission(src, file string, submission parser.REPLSubmission
 			r.frame.fn.imports[a.Text] = mod
 			r.frame.fn.importSites[a.Text] = a.At
 		} else {
-			panic(&token.Diagnostic{At: a.At, Code: token.UnresolvedImport,
+			panic(&token.Diagnostic{At: a.At, Code: token.UnresolvedImport, Hint: foreignImportHint(spec.Path),
 				Message: fmt.Sprintf("the REPL only imports standard-library packages; got %q", spec.Path)})
 		}
 		return nil
