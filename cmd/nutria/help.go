@@ -21,7 +21,8 @@ Commands:
   inspect                  Analyze program effects without executing
 
 Options:
-  --check                  Check source without running it
+  --check                  Check source, except test bodies, without running it
+  --tests                  Include test bodies in --check, without running them
   --max-steps=N            Set a native script's execution step limit
   --diagnostic-format=FMT  Diagnostic output: text (default), json
   --color=WHEN             Color: auto (default), always, never

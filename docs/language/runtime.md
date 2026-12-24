@@ -247,8 +247,10 @@ execution, including in unreachable code. Dynamic operations such as
 dictionary keys and qualified member access are still checked at runtime.
 
 A file can also declare package-local `test "description" { ... }` blocks.
-Ordinary runs parse these blocks but do not check their bindings or execute
-them. `nutria test` discovers blocks in the entry package, not its imports.
+Ordinary runs and plain `nutria --check` parse these blocks but do not check
+their bindings or execute them. `nutria --check --tests` checks them without
+executing them. `nutria test` discovers blocks in the entry package, not its
+imports.
 See [Testing](testing.md) for fixtures, assertions, and command options.
 
 ### Compound assignment

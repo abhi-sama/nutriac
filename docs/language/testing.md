@@ -35,6 +35,42 @@ with `--diagnostic-format=json` (before the entry file) for one JSON record
 per case, or rerun a single case with `--match "exact test name"`. The suite
 exits with status 1 for failed tests and 2 for invalid invocation or setup.
 
+## Check tests without running them
+
+Plain `nutria --check` validates test names, parameter syntax and domains, and
+rejects value returns.
+It does not check the names that tests bind or use, such as a parameter that
+hides an import.
+Add `--tests` to check those and the rest of each body, without executing it:
+
+```sh
+nutria --check --tests path/to/file.nutria
+```
+
+This applies the ordinary checker rules to every test body in the entry package,
+including sibling source files, and reports the results together with those that
+plain `--check` finds.
+It includes every source error that `nutria test` reports before it runs a body,
+and can find more, because `nutria test` stops at the first error in each test.
+For example, it reports a wrong argument count in a branch that is never taken.
+
+It also checks the setup that `nutria test` does for each test:
+`.nutria-tests.json`, the declared fixture files, and loading the package from
+its temporary copy.
+Setup errors follow the source errors and have the same code, message and
+location as in `nutria test`.
+A source error outside test bodies can prevent this check, because the tests
+cannot be discovered until it is fixed.
+At most 100 diagnostics are reported in total.
+Assertions, and errors that depend on running the code, still need `nutria test`.
+Fatal fixtures are separate programs, so only their manifest entries are checked.
+
+A package that declares tests does not need a `Main` here, just as with
+`nutria test`.
+The command exits with status 1 if it reports a problem.
+`--tests` is only valid with `--check`, before the entry file, and works with
+`--diagnostic-format`, `--color` and `--capabilities`.
+
 ## Property tests
 
 In Nutria v0.9.0 and later, give a test one `Int` parameter to check the same rule against many inputs:

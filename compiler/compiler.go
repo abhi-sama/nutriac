@@ -29,6 +29,7 @@ type module struct {
 	native    map[string]builtin
 	lineArgs  map[string]bool // Only builtins that never retain stream bindings.
 	tests     []*function
+	hasTests  bool // The entry package declares tests, even if their domains are invalid.
 	partial   bool
 	datetime  bool            // The standard module, independent of its local import name.
 	ambiguous map[string]bool // populated only for navigation in invalid programs
@@ -591,6 +592,7 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 					m.fail(decl.Name.At, "test block limit exceeded")
 				}
 				testNames[name] = true
+				pkg.hasTests = true
 				testFunc := ast.Function{Name: decl.Name, Body: decl.Body, Params: decl.Inputs}
 				var domains []propertyDomain
 				if len(decl.Domains) != 0 {
@@ -650,9 +652,10 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 	for _, fn := range declarations {
 		m.validateBindings(fn)
 	}
-	// Test bodies are checked on execution; editor queries still need
-	// their lexical scope and declared finite-domain parameters.
-	if m.check != nil && m.check.definition != nil {
+	// Test bodies are checked on execution, or ahead of it by CheckOptions.Tests.
+	// Editor queries always need their lexical scope and declared
+	// finite-domain parameters.
+	if m.check != nil && (m.check.tests || m.check.definition != nil) {
 		for _, fn := range pkg.tests {
 			m.validateBindings(fn)
 		}

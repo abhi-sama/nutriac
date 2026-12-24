@@ -9,7 +9,8 @@ import (
 	"github.com/nutria-lang/nutriac/token"
 )
 
-const diagnosticLimit = 100
+// DiagnosticLimit is the most diagnostics that one check reports.
+const DiagnosticLimit = 100
 
 type checkState struct {
 	overlay     map[string]string
@@ -17,6 +18,7 @@ type checkState struct {
 	halted      bool
 	diagnostics []*token.Diagnostic
 	definition  *definitionQuery
+	tests       bool // also check the entry package's test bodies
 }
 
 // CheckResult includes the exact source snapshot for converting diagnostic
@@ -41,10 +43,29 @@ func newCheckState(overlay map[string]string) *checkState {
 
 // Check validates an entry package and its reachable local imports. Overlay
 // entries replace source files for this invocation only; nothing is written.
+// Test declarations are checked, but not their bodies; see CheckOptions.
 func Check(filename string, overlay map[string]string) CheckResult {
+	return CheckWithOptions(filename, overlay, CheckOptions{})
+}
+
+// CheckOptions selects checks beyond those of Check.
+type CheckOptions struct {
+	// Tests includes the bodies of the entry package's tests. Like RunTest, it
+	// accepts a package that declares tests but no Main.
+	Tests bool
+}
+
+// CheckWithOptions is Check with additional checks. It never evaluates user code.
+func CheckWithOptions(filename string, overlay map[string]string, options CheckOptions) CheckResult {
 	state := newCheckState(overlay)
+	state.tests = options.Tests
 	m := machine{check: state}
-	m.tryCheck(func() { m.prepare(filename, io.Discard, true) })
+	m.tryCheck(func() {
+		pkg, at := m.preparePackage(filename, io.Discard, true)
+		if !options.Tests || !pkg.hasTests || pkg.name == "main" && pkg.funcs["Main"] != nil {
+			m.mainEntry(pkg, at)
+		}
+	})
 	return finishCheckResult(&m, state)
 }
 
@@ -81,7 +102,7 @@ func (m *machine) overlay(path string) (string, bool) {
 }
 
 func (m *machine) diagnosticLimitReached() bool {
-	return m.check != nil && len(m.check.diagnostics) >= diagnosticLimit
+	return m.check != nil && len(m.check.diagnostics) >= DiagnosticLimit
 }
 
 // Keep the diagnostic limit and append logic out of each checker error site.

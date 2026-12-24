@@ -94,6 +94,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	// The test runner starts fatal fixtures in script mode with entropy disabled.
 	testFixture := parser.Bool("test-fixture", false, "")
 	check := parser.Bool("check", false, "")
+	tests := parser.Bool("tests", false, "")
 	vm := parser.Bool("experimental-vm", false, "")
 	// Compatibility alias for earlier experimental invocations. Fusion is now
 	// always enabled when --experimental-vm is selected.
@@ -187,6 +188,10 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		usage(stderr)
 		return 2
 	}
+	if *tests && !*check {
+		fmt.Fprintln(stderr, "--tests requires --check")
+		return 2
+	}
 	if *vmFusion && !*vm {
 		fmt.Fprintln(stderr, "--experimental-vm-fusion requires --experimental-vm")
 		return 2
@@ -199,11 +204,18 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		return runREPL(stdin, stdout, stderr, *format, *color)
 	}
 	if *check {
-		diagnostics := compiler.Check(parser.Arg(0), nil).Diagnostics
+		diagnostics := compiler.CheckWithOptions(parser.Arg(0), nil, compiler.CheckOptions{Tests: *tests}).Diagnostics
 		for _, diagnostic := range diagnostics {
 			writeDiagnostic(stderr, diagnostic, *format, useColor(stderr, *color))
 		}
-		if len(diagnostics) != 0 {
+		failed := len(diagnostics) != 0
+		if *tests {
+			for _, err := range checkTestSetup(parser.Arg(0), len(diagnostics)) {
+				writeDiagnostic(stderr, err, *format, useColor(stderr, *color))
+				failed = true
+			}
+		}
+		if failed {
 			return 1
 		}
 		return 0

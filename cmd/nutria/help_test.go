@@ -13,7 +13,7 @@ func TestCLIHelpScreens(t *testing.T) {
 		want   string
 		labels []string
 	}{
-		{[]string{"--help"}, rootHelp, []string{"Commands:", "Capabilities:", "--caps=FILE", "--version"}},
+		{[]string{"--help"}, rootHelp, []string{"Commands:", "Capabilities:", "--caps=FILE", "--version", "--tests", "except test bodies"}},
 		{[]string{"-h"}, rootHelp, nil},
 		{[]string{"test", "--help"}, testHelp, []string{"--match NAME", "--seed N", "--replay VALUES"}},
 		{[]string{"fmt", "--help"}, fmtHelp, []string{"--write", "--recursive", "--color=WHEN"}},

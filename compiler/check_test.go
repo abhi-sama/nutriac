@@ -72,3 +72,19 @@ fun Main() { text.DoesNotExist(); text.lower() }
 		t.Fatalf("want static imported member errors, got %v", got)
 	}
 }
+
+func TestCheckTestsIsOptIn(t *testing.T) {
+	entry := source(t, t.TempDir(), "main.nutria", "pkg main\nfun Main() {}\ntest \"t\" {}\n")
+	overlay := map[string]string{entry: "pkg main\nfun Main() {}\ntest \"t\"(n: Int) { Println(n, typo) }\n"}
+	// The language server shares Check, so its diagnostics stay the same.
+	if got := Check(entry, overlay).Diagnostics; len(got) != 0 {
+		t.Fatalf("Check included a test body: %v", got)
+	}
+	got := CheckWithOptions(entry, overlay, CheckOptions{Tests: true})
+	if len(got.Diagnostics) != 1 || got.Diagnostics[0].Message != "undefined name typo" {
+		t.Fatalf("wanted the test body diagnostic, got %v", got.Diagnostics)
+	}
+	if got := CheckWithOptions(entry, nil, CheckOptions{Tests: true}).Diagnostics; len(got) != 0 {
+		t.Fatalf("unedited source: %v", got)
+	}
+}

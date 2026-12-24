@@ -41,6 +41,7 @@ type fatalFixture struct {
 type suiteCase struct {
 	name     string
 	property *compiler.PropertySpec
+	stage    func(func(entry string) error) error // nil for a fatal fixture
 	run      func([]compiler.PropertyValue) (compiler.TestObservation, error)
 }
 
@@ -185,6 +186,32 @@ func testShellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "'\"'\"'") + "'"
 }
 
+// checkTestSetup returns the errors that nutria test reports before running any
+// body, after a check that already reported some source diagnostics. It loads
+// each test's isolated copy of the sources, since a package can load in place
+// but not from the copy.
+func checkTestSetup(entry string, reported int) []error {
+	var failures []error
+	cases, err := prepareTestSuite(entry)
+	// Test discovery stops at a source error that the check has reported.
+	var source *token.Diagnostic
+	if err != nil && (reported == 0 || !errors.As(err, &source)) {
+		failures = append(failures, err)
+	}
+	for _, test := range cases {
+		if test.stage == nil {
+			break // Fatal fixtures come last and are programs of their own.
+		}
+		if err := test.stage(func(entry string) error {
+			_, err := compiler.DiscoverTests(entry)
+			return err
+		}); err != nil {
+			failures = append(failures, err)
+		}
+	}
+	return failures[:min(len(failures), compiler.DiagnosticLimit-reported)]
+}
+
 func prepareTestSuite(entry string) ([]suiteCase, error) {
 	abs, err := filepath.Abs(entry)
 	if err != nil {
@@ -228,12 +255,17 @@ func prepareTestSuite(entry string) ([]suiteCase, error) {
 		if spec, ok := plan.PropertySpecs[n]; ok {
 			property = &spec
 		}
-		cases = append(cases, suiteCase{name: n, property: property, run: func(input []compiler.PropertyValue) (compiler.TestObservation, error) {
+		stage := func(use func(entry string) error) error {
+			return withTestFiles(root, files, func(tmp string) error {
+				return testDiagnosticPath(use(filepath.Join(tmp, filename)), tmp, root)
+			})
+		}
+		cases = append(cases, suiteCase{name: n, property: property, stage: stage, run: func(input []compiler.PropertyValue) (compiler.TestObservation, error) {
 			var observed compiler.TestObservation
-			err := withTestFiles(root, files, func(tmp string) error {
+			err := stage(func(entry string) error {
 				var err error
-				observed, err = compiler.ObservePropertyInput(filepath.Join(tmp, filename), n, io.Discard, input, responses)
-				return testDiagnosticPath(err, tmp, root)
+				observed, err = compiler.ObservePropertyInput(entry, n, io.Discard, input, responses)
+				return err
 			})
 			return observed, err
 		}})

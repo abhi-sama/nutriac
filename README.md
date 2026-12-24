@@ -135,6 +135,7 @@ for supported input, terminal controls, and color settings.
 
 - **Checks without running your code.** Use `nutria --check main.nutria` for
   syntax and name diagnostics, or add `--diagnostic-format=json` for tools.
+  Add `--tests` to include test bodies.
 - **Explicit permissions.** Scripts need runner-granted access to reach the
   network or read named environment variables. The Playground makes no live
   network requests on behalf of scripts.
