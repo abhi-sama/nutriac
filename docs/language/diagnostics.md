@@ -69,10 +69,22 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 A direct contract mismatch marks the argument expression. An index error
 marks the index expression. An undefined name receives a spelling hint
 only when there is a single nearby name; Nutria does not apply edits.
+An unknown package export gets the same kind of hint, drawn only from the names that package exports.
+Where a member is read from the unknown name, as in `lib.Colr.Red`, only exported enum names are suggested, and otherwise only exported functions.
 
 For example, both `--check` and normal execution mark `Push` in `list.Push([], 1)` when `list` does not export it.
 For native script runs, set `--max-steps=N` before the script path to adjust the step limit up to 10,000,000.
 The [Go embedding API](../../examples/go_embed/README.md) retains its own runtime, access and step-limit codes.
+
+## Hints for Go and Python forms
+
+`else if` is not Nutria syntax, so the hint names `elseif`.
+
+An unresolved import of a familiar Go or Python standard package, such as `os/exec` or `strings`, says that no such standard package exists.
+It also names the closest Nutria package when one does the same job.
+The list is short and matches whole paths only.
+A local package may use any of those names.
+There is no hint when the first segment of the path exists under the import root.
 
 ## Size check
 
