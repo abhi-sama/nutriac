@@ -53,6 +53,7 @@ Resolve the policy filename from the caller's working directory. Resolve
 `fs.read` paths from the script directory, exactly as with `--allow-read`;
 the example grants `tools/inputs/findings.json`. Reading the policy as
 configuration does not make it a data file the script can read.
+An `fs.read` entry naming an existing directory is a policy error, including in `--check`.
 
 Each HTTPS rule requires one exact host and an explicit `["GET"]`;
 all paths on that host are in scope, subject to the existing HTTPS
@@ -147,6 +148,8 @@ grants, globs, or symlinks in data paths are supported. Grants name paths, not
 snapshots of their contents. Keep the source directory and its ancestors under
 the runner's control; this is not an operating-system sandbox.
 
+A grant naming an existing directory fails before the script starts.
+Nutria reports `N2010` and exits with status 2.
 An ungranted file or a symlink stops the program with `N3024`; a granted
 ordinary path that is missing is still `not_found` for recoverable APIs.
 Grant flags must come before the script path. Granted native reads are

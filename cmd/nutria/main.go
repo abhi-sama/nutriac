@@ -119,32 +119,37 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	}
 	clockFlag := false
 	parser.Visit(func(f *flag.Flag) { clockFlag = clockFlag || f.Name == "allow-clock" })
+	failCapabilities := func(path, message string) int {
+		writeDiagnostic(stderr, &token.Diagnostic{
+			At: token.Pos{File: path}, Code: token.InvalidCapabilities, Message: message,
+		}, *format, useColor(stderr, *color))
+		return 2
+	}
+	var policyPath string
 	if len(capabilities) != 0 {
-		fail := func(path, message string) int {
-			writeDiagnostic(stderr, &token.Diagnostic{
-				At: token.Pos{File: path}, Code: token.InvalidCapabilities, Message: message,
-			}, *format, useColor(stderr, *color))
-			return 2
-		}
 		if len(capabilities) != 1 || capabilities[0] == "" {
-			return fail("", "specify --capabilities exactly once with a file path")
+			return failCapabilities("", "specify --capabilities exactly once with a file path")
 		}
 		if len(allowNet)+len(allowEnv)+len(allowRead) != 0 || clockFlag {
-			return fail("", "--capabilities cannot be combined with --allow-net, --allow-env, --allow-read or --allow-clock")
+			return failCapabilities("", "--capabilities cannot be combined with --allow-net, --allow-env, --allow-read or --allow-clock")
 		}
 		if *repl || *testFixture || parser.NArg() == 0 || (*check && parser.NArg() != 1) {
-			return fail("", "--capabilities requires a native script entry (run or --check)")
+			return failCapabilities("", "--capabilities requires a native script entry (run or --check)")
 		}
 		if (*format != "text" && *format != "json") || (*color != "auto" && *color != "always" && *color != "never") {
 			usage(stderr)
 			return 2
 		}
-		path := capabilities[0]
-		policy, err := loadCapabilities(path)
+		policyPath = capabilities[0]
+		policy, err := loadCapabilities(policyPath)
 		if err != nil {
-			return fail(path, err.Error())
+			return failCapabilities(policyPath, err.Error())
 		}
-		if !*check {
+		if *check {
+			if d := compiler.CheckReadGrantDirectories(parser.Arg(0), policy.read); d != nil {
+				return failCapabilities(policyPath, d.Message)
+			}
+		} else {
 			allowRead = append(allowRead, policy.read...)
 			// The current network runtime only dispatches HTTPS GET.
 			// A future method must not interpret AllowNet as its grant.
@@ -213,6 +218,9 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	})
 	if err == nil {
 		return 0
+	}
+	if d, ok := err.(*token.Diagnostic); ok && d.Code == token.InvalidCapabilities {
+		return failCapabilities(policyPath, d.Message)
 	}
 	if !*testFixture {
 		err = withCLIMissingGrantHint(err, len(capabilities) != 0)

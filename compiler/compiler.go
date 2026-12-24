@@ -199,6 +199,9 @@ func RunWithOptions(filename string, out io.Writer, options RunOptions) (err err
 		if err := ValidateReadGrants(options.AllowRead); err != nil {
 			return err
 		}
+		if d := CheckReadGrantDirectories(filename, options.AllowRead); d != nil {
+			return d
+		}
 		m.readGrants = make(map[string]struct{}, len(options.AllowRead))
 		for _, name := range options.AllowRead {
 			m.readGrants[name] = struct{}{}

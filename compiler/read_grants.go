@@ -12,7 +12,7 @@ import (
 // particular a grant may name an input that does not exist yet.
 func ValidateReadGrants(names []string) error {
 	for _, name := range names {
-		if name == "." || !validReadGrant(name) {
+		if !validReadGrant(name) {
 			return fmt.Errorf("expected an exact relative file path for --allow-read, got %q", name)
 		}
 	}
@@ -20,7 +20,7 @@ func ValidateReadGrants(names []string) error {
 }
 
 func validReadGrant(name string) bool {
-	return name != "" && name != ".." && !strings.HasPrefix(name, "../") &&
+	return name != "" && name != "." && name != ".." && !strings.HasPrefix(name, "../") &&
 		!strings.HasPrefix(name, "/") && !strings.ContainsAny(name, "\\:\x00") &&
 		path.Clean(name) == name
 }

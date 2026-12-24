@@ -33,7 +33,7 @@ Options:
 Capabilities:
   --capabilities=FILE      Load a strict JSON capability policy
   --caps=FILE              Alias for --capabilities
-  --allow-read=PATH        Grant a script-relative file read (repeatable)
+  --allow-read=PATH        Grant one exact script-relative file (repeatable)
   --allow-net=HOST|all     Grant HTTPS GET to an exact host or all public hosts
   --allow-env=NAME         Grant an environment read (repeatable)
   --allow-clock            Grant wall-clock reads
