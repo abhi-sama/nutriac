@@ -647,6 +647,10 @@ func (p *parser) conditional(at token.Pos) ast.Stmt {
 		s.Else = []ast.Stmt{p.conditional(p.ts[p.i-1].At)}
 	} else if p.eat("else") {
 		p.nl()
+		if t := p.cur(); t.Kind == "if" {
+			panic(&token.Diagnostic{At: t.At, Range: t.Span(), Code: token.Unexpected,
+				Message: "expected {, found if", Hint: `Use "elseif" instead of "else if".`})
+		}
 		s.Else = p.block()
 	} else {
 		p.i = mark
