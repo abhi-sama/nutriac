@@ -37,3 +37,18 @@ its release gate is evaluated separately. No claim of universal VM speedup.
 [Experimental branch](https://github.com/nutria-lang/nutriac/tree/experiment/bytecode-vm),
 [ADR-0015](0015-fixed-release-size-gate.md). Measurements are local experiment
 results, not published default release performance.
+
+## Evolution (December 23, 2026)
+
+The original prototype remains historical. [PR #98](https://github.com/nutria-lang/nutriac/pull/98)
+refreshes the experiment from v0.50.0; explicit VM activation now selects
+fusion, retaining the historical fusion flag as an alias and the unfused
+mode only for internal measurement. Keep plans per run and keyed by stable
+named declarations; never retain closure instances even as rejected cache
+keys. Compact plans own their allocation, not an interior pointer into
+the lowering scratch buffer. The retention measurements and regression
+tests are in the [updated performance notes](../performance/bytecode-experiment.md).
+[ADR 0034](0034-hybrid-executor-selection.md) describes the follow-up
+hybrid policy rather than replacing the reference evaluator;
+[ADR 0035](0035-referenced-slot-bridge.md) records its refined handoff.
+Both PRs remain experimental.
