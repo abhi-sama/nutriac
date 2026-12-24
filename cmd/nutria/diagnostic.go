@@ -12,6 +12,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/nutria-lang/nutriac/compiler"
 	"github.com/nutria-lang/nutriac/token"
 )
 
@@ -23,14 +24,16 @@ type wireDiagnostic struct {
 	Hint    string      `json:"hint,omitempty"`
 }
 
-// The runtime identifies missing grants; only the CLI knows the grant source.
-func withCLIMissingGrantHint(err error, policyFile bool) error {
+// Only native script runs support --max-steps and CLI capability grants.
+func withCLIRunHint(err error, policyFile bool) error {
 	var d *token.Diagnostic
-	if !errors.As(err, &d) || !d.MissingGrant {
+	if !errors.As(err, &d) || (!d.MissingGrant && d.Code != token.StepLimit) {
 		return err
 	}
 	next := *d
 	switch d.Code {
+	case token.StepLimit:
+		next.Hint = fmt.Sprintf("Set --max-steps=N before the script path (maximum %d).", compiler.MaxRunSteps)
 	case token.FileReadDenied:
 		next.Hint = "Pass --allow-read=PATH with the exact script-relative path shown above."
 		if policyFile {

@@ -121,6 +121,11 @@ func TestUnsavedImportDiagnostics(t *testing.T) {
 	}
 	change(7, strings.Replace(shadow, "let x =", "let x_ =", 1))
 	check(7, 0)
+	change(8, "pkg report\nimport missing\nfun Report(){ missing.Do() }")
+	diags = check(8, 1)
+	if diags[0].Code != "N2012" || diags[0].Range.Start != (position{1, 7}) {
+		t.Fatalf("incorrect unresolved import diagnostic: %+v", diags[0])
+	}
 	data, err := os.ReadFile(path)
 	if err != nil || string(data) != good {
 		t.Fatal("editor overlay changed disk")

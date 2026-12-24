@@ -44,7 +44,7 @@ null
 		t.Errorf("stdout = %q, want %q", out, expected)
 	}
 	diag := stderr.String()
-	for _, s := range []string{"division by zero", "undefined name missing", "already exists", "one operation per line",
+	for _, s := range []string{"error[N3035]: division by zero", "undefined name missing", "already exists", "one operation per line",
 		"undefined name z", "expected )", "^"} {
 		if !strings.Contains(diag, s) {
 			t.Errorf("diagnostics missing %q: %s", s, diag)
@@ -71,7 +71,7 @@ func TestREPLUsesExistingFileBoundaries(t *testing.T) {
 	if code := runREPLFrom(root, in, &out, &stderr, "text", false, false, false); code != 0 || out.String() != "\"hello\"\n7\n" {
 		t.Fatalf("run = %d, %q, %q", code, out.String(), stderr.String())
 	}
-	for _, s := range []string{"must not contain", "escapes the program directory", "standard-library"} {
+	for _, s := range []string{"must not contain", "escapes the program directory", "error[N2012]: the REPL only imports standard-library"} {
 		if !strings.Contains(stderr.String(), s) {
 			t.Errorf("missing %q: %q", s, stderr.String())
 		}

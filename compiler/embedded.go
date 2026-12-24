@@ -221,10 +221,8 @@ func (m *machine) tryCreateText(at token.Pos, args []any) any {
 		m.fail(at, "text.TryCreate expects a String path and String contents")
 	}
 	if m.embedded == nil || m.embedded.create == nil {
-		if m.embedded != nil {
-			failEmbedded(at, token.EmbeddedDenied, "text.TryCreate: the Go host did not grant filesystem create access")
-		}
-		m.fail(at, "text.TryCreate: the Go host did not grant filesystem create access")
+		panic(m.runtimeDiagnostic(at, token.FileCreateDenied, token.EmbeddedDenied,
+			"text.TryCreate: the Go host did not grant filesystem create access"))
 	}
 	m.embeddedPath(at, path)
 	if len(contents) > sourceLimit {

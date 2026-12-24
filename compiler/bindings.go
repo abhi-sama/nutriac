@@ -266,8 +266,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 						} else if !imported.partial {
 							_, native := imported.native[e.Text]
 							if !exported(e.Text) || (target == nil && !native) {
-								m.report(&token.Diagnostic{At: e.At, Range: token.WordSpan(e.At, e.Text), Code: token.UndefinedName,
-									Message: fmt.Sprintf("%s does not export %s", alias, e.Text)})
+								m.report(m.missingExport(e, fmt.Sprintf("%s does not export %s", alias, e.Text)))
 							}
 						}
 					}

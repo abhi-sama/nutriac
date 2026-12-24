@@ -30,7 +30,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | Code | Meaning |
 | --- | --- |
 | N1001 | Unexpected token or character |
-| N2001 | Undefined name |
+| N2001 | Undefined name, including a missing or private package member |
 | N2002 | Unknown match type or unreachable case |
 | N2005 | A local binding would shadow an import alias |
 | N2006 | Invalid enum declaration or reference, incomplete enum match, or cross-enum equality |
@@ -39,6 +39,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N2009 | A record literal omits a required field or repeats a field |
 | N2010 | Invalid CLI capabilities file or incompatible capability options |
 | N2011 | Invalid or oversized exhaustive property domain or product |
+| N2012 | Cannot resolve an imported package |
 | N3001 | Argument contract mismatch |
 | N3002 | Index out of bounds |
 | N3008 | Invalid random-number call or system entropy unavailable |
@@ -57,6 +58,9 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N3031 | A condition, Boolean operator, or `Len` receives an unsupported value type |
 | N3032 | An invalid datetime operation or timestamp |
 | N3033 | The current run does not grant wall-clock access |
+| N3034 | Execution exceeded the configured step limit |
+| N3035 | Division or remainder by zero, including `/=` and `%=` |
+| N3036 | `text.TryCreate` requires filesystem create access from a Go host |
 | N4001 | Program reported failure with `cli.Fail` |
 | N5002 | An HTTP call has no fixture for that exact URL in the current test |
 | N5003 | Required property input did not reach a test assertion |
@@ -65,6 +69,10 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 A direct contract mismatch marks the argument expression. An index error
 marks the index expression. An undefined name receives a spelling hint
 only when there is a single nearby name; Nutria does not apply edits.
+
+For an unknown package export, both `--check` and normal execution mark the member name.
+For native script runs, set `--max-steps=N` before the script path to adjust the step limit up to 10,000,000.
+The [Go embedding API](../../examples/go_embed/README.md) retains its own runtime, access and step-limit codes.
 
 ## Size check
 

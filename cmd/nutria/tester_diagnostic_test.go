@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/nutria-lang/nutriac/token"
 )
@@ -15,6 +16,9 @@ func TestTesterDiagnosticsAgreeAtCheckAndRun(t *testing.T) {
 		marked                 string
 		line                   int
 	}{
+		{"unknown export", "import collections/list\n", "list.Push([], 1)", token.UndefinedName, "Push", 3},
+		{"aliased export value", "import collections/list as ls\n", `Println("漢", ls.Prüf)`, token.UndefinedName, "Prüf", 3},
+		{"private export", "import collections/list\n", "let f = list.append", token.UndefinedName, "append", 3},
 		{"builtin arity", "", "Println(Len())", token.ArgumentCount, "(", 2},
 		{"entry arity", "", "ret", token.ArgumentCount, "Main", 2},
 		{"unknown override", "rec Point { x }\n", "let p = Point { x: 1 }; let _ = Point { ...p, typo: 2 }", token.UnknownRecordMember, "typo", 3},
@@ -31,8 +35,8 @@ func TestTesterDiagnosticsAgreeAtCheckAndRun(t *testing.T) {
 				main = "fun Main(n) { ret }"
 			}
 			path := writeFixture(t, "pkg main\n"+tc.decl+main+"\n")
-			column := strings.LastIndex(main, tc.marked) + 1
-			width := len(tc.marked)
+			column := utf8.RuneCountInString(main[:strings.LastIndex(main, tc.marked)]) + 1
+			width := utf8.RuneCountInString(tc.marked)
 			switch tc.name {
 			case "if condition", "loop condition":
 				width = 0

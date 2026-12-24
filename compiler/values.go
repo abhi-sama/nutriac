@@ -293,7 +293,7 @@ func (m *machine) binary(at token.Pos, op string, a, b any) any {
 				result = x * y
 			case "/":
 				if y == 0 {
-					m.fail(at, "division by zero")
+					panic(m.runtimeDiagnostic(at, token.DivisionByZero, token.EmbeddedRuntime, "division by zero"))
 				}
 				result = x / y
 			default:
@@ -373,7 +373,7 @@ func (m *machine) intArithmetic(at token.Pos, op intArithmeticOp, x, y int64) in
 		}
 	case intDiv, intRem:
 		if y == 0 {
-			m.fail(at, "division by zero")
+			panic(m.runtimeDiagnostic(at, token.DivisionByZero, token.EmbeddedRuntime, "division by zero"))
 		}
 		if op == intRem {
 			return x % y

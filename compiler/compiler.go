@@ -349,9 +349,19 @@ func (m *machine) preparePackage(filename string, out io.Writer, includeSource b
 }
 
 func isSource(name string) bool { e := filepath.Ext(name); return e == ".nutria" || e == ".nu" }
+
 func (m *machine) fail(at token.Pos, format string, args ...any) {
 	panic(&token.Diagnostic{At: at, Message: fmt.Sprintf(format, args...)})
 }
+
+// Keep the established Go embedding codes for failures also reported by the CLI.
+func (m *machine) runtimeDiagnostic(at token.Pos, code, embeddedCode, message string) *token.Diagnostic {
+	if m.embedded != nil {
+		code = embeddedCode
+	}
+	return &token.Diagnostic{At: at, Code: code, Message: message}
+}
+
 func (m *machine) boundedRead(path string, max int64, at token.Pos) []byte {
 	stat, err := os.Stat(path)
 	if err != nil || !stat.Mode().IsRegular() {
@@ -387,11 +397,20 @@ func (m *machine) relativeParts(path string, at token.Pos) []string {
 	}
 	return parts
 }
+
+func (m *machine) packageLoadError(dir string, at token.Pos, message string) *token.Diagnostic {
+	d := &token.Diagnostic{At: at, Message: message}
+	if dir != m.root {
+		d.Code = token.UnresolvedImport
+	}
+	return d
+}
+
 func (m *machine) inside(base, path string, at token.Pos) string {
 	m.relativeParts(path, at)
 	resolved, err := filepath.EvalSymlinks(filepath.Join(base, filepath.FromSlash(path)))
 	if err != nil {
-		m.fail(at, "cannot resolve %q: %v", path, err)
+		panic(&token.Diagnostic{At: at, Code: token.UnresolvedImport, Message: fmt.Sprintf("cannot resolve %q: %v", path, err)})
 	}
 	m.requireInside(base, resolved, path, at)
 	return resolved
@@ -440,7 +459,7 @@ func (m *machine) load(dir string, at token.Pos) *module {
 	defer delete(m.loading, dir)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		m.fail(at, "cannot read package directory: %v", err)
+		panic(m.packageLoadError(dir, at, fmt.Sprintf("cannot read package directory: %v", err)))
 	}
 	var files []*ast.Program
 	pkg := &module{funcs: map[string]*function{}}
@@ -519,7 +538,7 @@ func (m *machine) load(dir string, at token.Pos) *module {
 		}
 	}
 	if len(files) == 0 && !pkg.partial {
-		m.fail(at, "no Nutria source files in %s", filepath.Base(dir))
+		panic(m.packageLoadError(dir, at, fmt.Sprintf("no Nutria source files in %s", filepath.Base(dir))))
 	}
 	m.linkPackage(pkg, files, dir)
 	m.loaded[dir] = pkg
@@ -719,10 +738,8 @@ func (m *machine) charge(at token.Pos, n int) {
 	}
 	limit := DefaultRunSteps + m.stepBudgetDelta
 	if n > limit-m.steps && !(parallelExperimentEnabled && replenishParallelBudget(m, n)) {
-		if m.embedded != nil {
-			failEmbedded(at, token.EmbeddedStepLimit, fmt.Sprintf("execution step limit exceeded (configured limit: %d)", limit))
-		}
-		m.fail(at, "execution step limit exceeded (configured limit: %d)", limit)
+		panic(m.runtimeDiagnostic(at, token.StepLimit, token.EmbeddedStepLimit,
+			fmt.Sprintf("execution step limit exceeded (configured limit: %d)", limit)))
 	}
 	m.steps += n
 }

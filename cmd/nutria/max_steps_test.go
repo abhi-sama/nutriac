@@ -55,7 +55,9 @@ fun Main() {
 				return
 			}
 			if result != 1 || stdout.Len() != 0 || !strings.Contains(stderr.String(), "configured limit: "+tc.limit+")") ||
-				!strings.Contains(stderr.String(), ".nutria:") {
+				!strings.Contains(stderr.String(), ".nutria:") || !strings.Contains(stderr.String(), "error[N3034]") ||
+				!strings.Contains(stderr.String(), "hint:") || !strings.Contains(stderr.String(), "--max-steps") ||
+				!strings.Contains(stderr.String(), "10000000") {
 				t.Fatalf("exit=%d, stdout=%q, stderr=%q", result, stdout.String(), stderr.String())
 			}
 			if tc.name == "default" && !strings.Contains(stderr.String(), "work.nutria:4:") {

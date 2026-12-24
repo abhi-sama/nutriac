@@ -55,7 +55,7 @@ func TestTextReplaceDiagnostics(t *testing.T) {
 		{`text.Replace(text.NewReplacer([["a", text.Repeat("x", 1024)]]), text.Repeat("a", 1025))`, token.InvalidTextReplace, "output exceeds 1 MiB"},
 		{`text.Replace(text.NewReplacer([["a", text.Repeat("x", 1048575)]]), "abc")`, token.InvalidTextReplace, "output exceeds 1 MiB"},
 		{`text.Replace(text.NewReplacer([]), 17)`, token.InvalidTextReplace, "expected a replacer and a String"},
-		{`text.Replace(text.NewReplacer([[text.Repeat("a", 8192) + "b", "c"]]), text.Repeat("a", 11000))`, "", "execution step limit exceeded"},
+		{`text.Replace(text.NewReplacer([[text.Repeat("a", 8192) + "b", "c"]]), text.Repeat("a", 11000))`, token.StepLimit, "execution step limit exceeded"},
 	} {
 		t.Run(tc.msg, func(t *testing.T) {
 			path := source(t, t.TempDir(), "main.nutria", "pkg main\nimport io/text\nfun Main() {\n    "+tc.call+"\n}\n")
