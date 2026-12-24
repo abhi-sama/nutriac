@@ -177,7 +177,9 @@ func (l *loopLowerer) slot(name string) (int, loopType) {
 		}
 		id := l.register(loopInt)
 		l.names[name] = id
-		if l.collectShapeSlots {
+		// The ordinary typed collection kernels share this lowerer.
+		// Do not link the experimental bridge metadata path in releases.
+		if typedLoopExperimentEnabled && l.collectShapeSlots {
 			l.plan.slots = append(l.plan.slots, loopSlot{name: name, id: id})
 		}
 		return id, loopInt
