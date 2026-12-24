@@ -107,6 +107,6 @@ type Expr struct {
 	Text        string
 	Args        []*Expr
 	Lambda      *Function
-	StringValue any // decoded string cached in its runtime representation
+	StringValue any // decoded string cached in its runtime representation; set on a member that another member reads from
 	Range       token.Span
 }

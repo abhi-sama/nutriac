@@ -255,7 +255,7 @@ func (m *machine) hostFunctionAt(e *ast.Expr, owner *function, visible map[strin
 	fn := pkg.hostCalls[e.Text]
 	if fn == nil {
 		m.report(&token.Diagnostic{At: e.At, Range: token.WordSpan(e.At, e.Text), Code: token.UndefinedName,
-			Message: fmt.Sprintf("%s does not export %s", pkg.name, e.Text)})
+			Message: fmt.Sprintf("%s does not export %s", pkg.name, e.Text), Hint: exportHint(e, pkg)})
 	}
 	return fn
 }

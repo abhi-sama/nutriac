@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
 )
 
@@ -26,37 +27,79 @@ func diagnosticLine(src string, line int) string {
 }
 
 func nameHint(wrong string, visible map[string]token.Pos, fn *function) string {
-	if n := utf8.RuneCountInString(wrong); n < 3 || n > 48 {
+	if !canSuggest(wrong) {
 		return ""
 	}
-	var best string
-	ambiguous := false
-	check := func(name string) {
-		if name == best || len(name) > 192 || !oneEdit([]rune(wrong), []rune(name)) {
-			return
-		}
-		if best != "" {
-			ambiguous = true
-		} else {
-			best = name
-		}
-	}
+	n := nearName{wrong: wrong}
 	for name := range visible {
-		check(name)
+		n.offer(name)
 	}
 	for name := range fn.imports {
-		check(name)
+		n.offer(name)
 	}
 	for name := range fn.pkg.funcs {
-		check(name)
+		n.offer(name)
 	}
 	for name := range core {
-		check(name)
+		n.offer(name)
 	}
-	if ambiguous || best == "" {
+	return n.hint()
+}
+
+// exportHint offers only what another package can use where e stands: an enum
+// name if a member is read from it, and otherwise a function.
+func exportHint(e *ast.Expr, pkg *module) string {
+	if !canSuggest(e.Text) {
 		return ""
 	}
-	return fmt.Sprintf("Did you mean %q?", best)
+	n := nearName{wrong: e.Text}
+	if e.StringValue != nil { // Another member access reads from e.
+		for name := range pkg.enums {
+			if exported(name) {
+				n.offer(name)
+			}
+		}
+	} else {
+		for name := range pkg.funcs {
+			if exported(name) {
+				n.offer(name)
+			}
+		}
+		for name := range pkg.native {
+			n.offer(name)
+		}
+	}
+	return n.hint()
+}
+
+// canSuggest rules out very short and very long names before any scan.
+func canSuggest(wrong string) bool {
+	n := utf8.RuneCountInString(wrong)
+	return n >= 3 && n <= 48
+}
+
+// nearName suggests the only candidate one edit from wrong, if there is one.
+type nearName struct {
+	wrong, best string
+	ambiguous   bool
+}
+
+func (n *nearName) offer(name string) {
+	if name == n.best || len(name) > 192 || !oneEdit([]rune(n.wrong), []rune(name)) {
+		return
+	}
+	if n.best != "" {
+		n.ambiguous = true
+	} else {
+		n.best = name
+	}
+}
+
+func (n *nearName) hint() string {
+	if n.ambiguous || n.best == "" {
+		return ""
+	}
+	return fmt.Sprintf("Did you mean %q?", n.best)
 }
 
 func oneEdit(a, b []rune) bool {

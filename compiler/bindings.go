@@ -266,7 +266,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 						} else if !imported.partial {
 							_, native := imported.native[e.Text]
 							if !exported(e.Text) || (target == nil && !native) {
-								m.report(m.missingExport(e, fmt.Sprintf("%s does not export %s", alias, e.Text)))
+								m.report(m.missingExport(e, imported, fmt.Sprintf("%s does not export %s", alias, e.Text)))
 							}
 						}
 					}
@@ -303,6 +303,11 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					m.report(&token.Diagnostic{At: e.At, Range: token.WordSpan(e.At, e.Text), Code: token.UndefinedName,
 						Message: fmt.Sprintf("undefined name %s", e.Text), Hint: nameHint(e.Text, visible, fn)})
 				}
+			}
+			// Tell the inner member's diagnostic that a member is read from it,
+			// for this walk and for a later run.
+			if e.Kind == "member" && e.Args[0].Kind == "member" {
+				e.Args[0].StringValue = true
 			}
 			for i := len(e.Args) - 1; i >= 0; i-- {
 				pending = append(pending, e.Args[i])

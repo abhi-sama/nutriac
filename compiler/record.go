@@ -297,9 +297,10 @@ func (m *machine) constructRecord(f *frame, e *ast.Expr) *recordValue {
 	return out
 }
 
-func (m *machine) missingExport(e *ast.Expr, message string) *token.Diagnostic {
+func (m *machine) missingExport(e *ast.Expr, pkg *module, message string) *token.Diagnostic {
 	d := m.runtimeDiagnostic(e.At, token.UndefinedName, token.EmbeddedRuntime, message)
 	d.Range = token.WordSpan(e.At, e.Text)
+	d.Hint = exportHint(e, pkg)
 	return d
 }
 
@@ -328,7 +329,7 @@ func (m *machine) member(f *frame, e *ast.Expr, base any, calling bool) (any, *r
 		panic(missingRecordMember(e, v.kind))
 	case *module:
 		if !exported(e.Text) {
-			panic(m.missingExport(e, fmt.Sprintf("%s.%s is not exported", v.name, e.Text)))
+			panic(m.missingExport(e, v, fmt.Sprintf("%s.%s is not exported", v.name, e.Text)))
 		}
 		if fn, ok := v.funcs[e.Text]; ok {
 			return fn, nil
@@ -339,7 +340,7 @@ func (m *machine) member(f *frame, e *ast.Expr, base any, calling bool) (any, *r
 			}
 			return fn, nil
 		}
-		panic(m.missingExport(e, fmt.Sprintf("package %s does not export %s", v.name, e.Text)))
+		panic(m.missingExport(e, v, fmt.Sprintf("package %s does not export %s", v.name, e.Text)))
 	default:
 		m.fail(e.At, "qualified access requires an imported package or record")
 	}
