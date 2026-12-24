@@ -84,6 +84,9 @@ func (m *machine) diagnosticLimitReached() bool {
 	return m.check != nil && len(m.check.diagnostics) >= diagnosticLimit
 }
 
+// Keep the diagnostic limit and append logic out of each checker error site.
+//
+//go:noinline
 func (m *machine) report(d *token.Diagnostic) {
 	if m.check == nil {
 		panic(d)
