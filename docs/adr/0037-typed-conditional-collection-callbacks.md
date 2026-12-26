@@ -1,6 +1,6 @@
 # ADR 0037: Specialize complete scalar conditional returns in collection transforms
 
-**Status:** Experimental (opt-in build prototype, not a regular release change).
+**Status:** Accepted (conditional callbacks graduated; hybrid VM activation remains opt-in).
 
 **Source:** [Issue #92](https://github.com/nutria-lang/nutriac/issues/92);
 baseline [f0260d2](https://github.com/nutria-lang/nutriac/commit/f0260d2a4197b0e08f45b319a47759a5b7f941da).
@@ -14,8 +14,9 @@ their inputs, comparison and arithmetic are scalar.
 
 ## Decision
 
-Behind the opt-in `nutria_experimental_conditional_transform` build tag,
-reuse the existing typed scalar lowerer and fused branch machinery. A named,
+Originally behind the opt-in `nutria_experimental_conditional_transform` build tag,
+reuse the existing typed scalar lowerer and fused branch machinery. The
+graduation below makes this the regular collection path. A named,
 uncaptured callback with one numeric parameter may use nested `if` and
 scalar `return` statements, with complete return paths and a single
 consistent result kind. Prove both sides of every conditional, including
@@ -58,8 +59,8 @@ Ordinary straight-line Map/Filter remains on its existing eight-item fast path.
 Conditional admission requires at least 64 items before lowering a plan.
 Small, mixed/unsupported inputs, embedded contexts and worker replay retain
 the existing guards. JS/WASM and WASI use the existing serial worker policy.
-The tagged feature remains opt-in until correctness, real-data results,
-binary footprint and representative workloads support graduation.
+The original tagged feature remained opt-in until correctness, real-data
+results, binary footprint and representative workloads supported graduation.
 
 ## Alternatives considered
 
@@ -207,3 +208,72 @@ crossover guarantee. Regression tests assert boundaries 7/8 and 63/64/65,
 Map/Filter and explicit parallel entry points. Existing conditional parity,
 fallibility, mixed types and budget tests use full 64-item inputs so they
 continue to exercise specialization, not only the short-list fallback.
+
+
+## Graduation after v0.52.0
+
+The Linux x86-64 v0.52.0 Diamonds experiment verified identical ordered
+results and logical step charges on the same 53,940 prices. The conditional
+prototype improved warm tiered discount Map 19.463 → 3.719 ms (5.23×) and
+four-worker ParallelMap 9.412 → 2.185 ms (4.31×). The CPython comprehension
+was 1.871 ms; the four-process Python pool was 2.644 ms. This is evidence
+for specializing control flow, not a universal language ranking.
+
+Share the numeric input/contract checks, lowering, typed plan, admission,
+worker orchestration, ordered compaction and replay with ordinary
+straight-line transforms. Keep each hot item loop separate. Conditional
+chunks hoist constants once instead of re-entering the range executor
+on every item; they dispatch only forward fused instructions with the
+existing checked scalar arithmetic. The return register is written on
+every proved path. Per-item path charges are accumulated and committed
+only after all chunks succeed. The conservative maximum reserves the
+budget logically, not as a new allocation or advance charge. A failed
+item discards the speculative result and replays in original order.
+Reject a leading local binding before allocating a plan. Preserve the
+eight-item straight-line and 64-item conditional crossover thresholds.
+
+```mermaid
+flowchart TD
+    A[Map / Filter or explicit parallel] --> B{Eligible numeric callback?}
+    B -->|No| R[Existing guarded evaluator]
+    B -->|Yes| C{Straight-line or conditional?}
+    C -->|Straight-line ≥8| D[Fixed-cost typed plan]
+    C -->|Conditional ≥64| E[Forward branches + min/max cost]
+    C -->|Below threshold| R
+    D --> F[Common budget and worker policy]
+    E --> F
+    F -->|Insufficient budget| R
+    F -->|Fits| G[Separate scalar item kernels]
+    G -->|All succeed| H[Bill exact steps and publish ordered result]
+    G -->|Failure| R
+```
+
+Five alternating paired 100-ms benchmark blocks on Apple M1, Go 1.27.4,
+same frozen price projection, preloaded data and complete ordered result.
+The tier callback returns cents after discounts of 10%/5%/0%;
+the tax control uses integer 8.25% tax rounded to cents, the cheap filter
+keeps prices at least $10,000. Branch Filter uses the earlier mixed
+predicate described above. Preparation and JSON loading are excluded.
+
+| Workload | main at 1266a4e | Graduated candidate | Speedup |
+| --- | ---: | ---: | ---: |
+| Discount Map | 11.324 ms | 1.974 ms | 5.74× |
+| Discount ParallelMap (4 slots) | 3.488 ms | 0.681 ms | 5.12× |
+| Branch Filter | 8.538 ms | 1.216 ms | 7.02× |
+| Branch ParallelFilter (4 slots) | 2.744 ms | 0.472 ms | 5.81× |
+| Tax Map | 1.607 ms | 1.608 ms | 1.00× |
+| Tax ParallelMap (4 slots) | 0.552 ms | 0.551 ms | 1.00× |
+| Cheap Filter | 0.336 ms | 0.332 ms | 1.01× |
+| Cheap ParallelFilter (4 slots) | 0.194 ms | 0.194 ms | 1.00× |
+
+The serial discount allocation count fell from 156,599 to 53,974;
+branching Filter from 102,660 to 35. The straight-line serial controls
+preserve their allocation counts. Explicit parallel straight-line
+transforms have one additional small worker-step array allocation.
+All cases preserve ordered outputs and exact logical steps. Retain
+ordinary and accelerated parity tests; JS/WASM and WASI exercise the
+same regular conditional serial fallback without requiring a tag.
+A separate release-size decision raises the regular tolerance from
+7% to 7.5% against the same frozen baseline; the accelerated limit
+remains 9%. The conditional tag is no longer necessary, while VM and
+typed-loop research remain explicitly opt-in. See ADR 0015 and ADR 0043.

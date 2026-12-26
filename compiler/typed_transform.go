@@ -9,15 +9,17 @@ import (
 	"github.com/nutria-lang/nutriac/token"
 )
 
-// First slice: one straight-line, scalar return expression without calls,
-// captures, local bindings or branches. Reuse the existing typed IR and its
-// checked arithmetic; each transform lowers its callback once. All output is
-// speculative until every item succeeds. No worker executes Nutria code.
+// Named scalar callbacks with straight-line or complete conditional returns.
+// Reuse the typed IR and checked arithmetic; each transform lowers its
+// callback once. All output is speculative until every item succeeds.
+// No worker executes Nutria code. The straight-line item loop is separate
+// from the conditional dispatcher to preserve its measured hot path.
 type typedTransformPlan struct {
-	fast          loopFastPlan
-	input, output loopType
-	result        uint8
-	steps         int
+	fast               loopFastPlan
+	input, output      loopType
+	result             uint8
+	minSteps, maxSteps uint16
+	conditional        bool
 }
 
 func typedTransformContract(kind loopType) string {
@@ -32,12 +34,17 @@ func typedTransformContract(kind loopType) string {
 	return ""
 }
 
-func lowerTypedTransform(fn *function, first any, filter bool) *typedTransformPlan {
-	if fn.anonymous || len(fn.captured) != 0 || len(fn.decl.Params) != 1 || fn.decl.Receiver.Text != "" || len(fn.decl.Body) != 1 {
+func lowerTypedTransform(fn *function, first any, filter, conditional bool) *typedTransformPlan {
+	if fn.anonymous || len(fn.captured) != 0 || len(fn.decl.Params) != 1 || fn.decl.Receiver.Text != "" ||
+		len(fn.decl.Body) == 0 || fn.decl.Params[0].Text == "_" {
 		return nil
 	}
 	ret := fn.decl.Body[0]
-	if ret.Kind != "ret" || ret.Value == nil || fn.decl.Params[0].Text == "_" {
+	if conditional {
+		if ret.Kind != "if" {
+			return nil
+		}
+	} else if len(fn.decl.Body) != 1 || ret.Kind != "ret" || ret.Value == nil {
 		return nil
 	}
 	kind, _ := loopScalar(first)
@@ -55,11 +62,24 @@ func lowerTypedTransform(fn *function, first any, filter bool) *typedTransformPl
 	l := loopLowerer{plan: p, names: map[string]int{}, kinds: map[int]loopType{}, iterator: fn.decl.Params[0].Text}
 	p.index = l.register(kind)
 	l.names[l.iterator] = p.index
-	// transformItem and the return statement each charge a step, then
-	// every expression node charges one as in the ordinary evaluator.
+	// Charge transformItem, followed by the original statement/expression
+	// steps along the executed path.
 	l.tick()
-	l.tick()
-	result, outKind := l.expression(&f, ret.Value, 1)
+	var result int
+	var outKind loopType
+	if conditional {
+		returns := conditionalReturns{result: l.register(loopInt)}
+		if !returns.block(&l, &f, fn.decl.Body, 0) || l.bad {
+			return nil
+		}
+		result, outKind = returns.result, returns.kind
+		for _, jump := range returns.jumps {
+			p.code[jump].dst = len(p.code)
+		}
+	} else {
+		l.tick()
+		result, outKind = l.expression(&f, ret.Value, 1)
+	}
 	if l.bad || len(p.slots) != 0 || outKind == 0 || filter && outKind != loopBool {
 		return nil
 	}
@@ -67,6 +87,13 @@ func lowerTypedTransform(fn *function, first any, filter bool) *typedTransformPl
 		return nil
 	}
 	fast := fuseLoopPlan(p)
+	if conditional {
+		low, high, ok := conditionalPathCosts(fast.code)
+		if !ok {
+			return nil
+		}
+		return &typedTransformPlan{fast: fast, input: kind, output: outKind, result: uint8(result), minSteps: uint16(low), maxSteps: uint16(high), conditional: true}
+	}
 	if len(fast.code) == 0 || fast.code[0].op != fastCharge {
 		return nil
 	}
@@ -75,10 +102,14 @@ func lowerTypedTransform(fn *function, first any, filter bool) *typedTransformPl
 			return nil
 		}
 	}
-	return &typedTransformPlan{fast: fast, input: kind, output: outKind, result: uint8(result), steps: int(fast.code[0].steps)}
+	steps := fast.code[0].steps
+	return &typedTransformPlan{fast: fast, input: kind, output: outKind, result: uint8(result), minSteps: steps, maxSteps: steps}
 }
 
-func (p *typedTransformPlan) chunk(items []any, out []any, selected []bool) (int, bool) {
+func (p *typedTransformPlan) chunk(items []any, out []any, selected []bool) (int, int, bool) {
+	if p.conditional {
+		return p.conditionalChunk(items, out, selected)
+	}
 	count := 0
 	var regs [loopMaxRegisters]uint64
 	for _, c := range p.fast.constants {
@@ -87,7 +118,7 @@ func (p *typedTransformPlan) chunk(items []any, out []any, selected []bool) (int
 	for i, item := range items {
 		kind, bits := loopScalar(item)
 		if kind != p.input {
-			return 0, false
+			return 0, 0, false
 		}
 		regs[0] = bits
 		for _, op := range p.fast.code[1:] {
@@ -104,11 +135,11 @@ func (p *typedTransformPlan) chunk(items []any, out []any, selected []bool) (int
 				arithmetic = loopEq + loopOp(op.op-fastFloatEq)
 				k = loopFloat
 			default:
-				return 0, false
+				return 0, 0, false
 			}
 			v, ok := loopArithmetic(arithmetic, k, regs[op.a], regs[op.b])
 			if !ok {
-				return 0, false
+				return 0, 0, false
 			}
 			regs[op.dst] = v
 		}
@@ -128,10 +159,10 @@ func (p *typedTransformPlan) chunk(items []any, out []any, selected []bool) (int
 				out[i] = keep
 			}
 		default:
-			return 0, false
+			return 0, 0, false
 		}
 	}
-	return count, true
+	return count, len(items) * int(p.maxSteps), true
 }
 
 // Cold plan construction loses for 1–4 items on the calibrated workloads;
@@ -146,22 +177,21 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 	if !m.typedTransformEnabled(len(xs.items)) || m.embedded != nil || m.calls >= 128 || m.nesting >= maxEvalNesting-32 {
 		return nil, false
 	}
-	p := lowerTypedTransform(fn, xs.items[0], filter)
+	conditional := len(fn.decl.Body) != 0 && fn.decl.Body[0].Kind == "if"
+	if conditional && len(xs.items) < conditionalTransformMinItems {
+		return nil, false
+	}
+	p := lowerTypedTransform(fn, xs.items[0], filter, conditional)
 	if p == nil {
-		// Keep the experimental branch plan out of ordinary builds and
-		// preserve the straight-line plan layout and worker hot path.
-		if typedConditionalTransformEnabled {
-			return m.tryConditionalTransform(at, xs, fn, filter, parallel)
-		}
 		return nil, false
 	}
 	remaining := DefaultRunSteps + m.stepBudgetDelta - m.steps
-	// All supported callbacks have a fixed cost. Check the entire logical
-	// budget first (division avoids overflow), then charge once on success.
+	// Check the maximum logical path cost first (division avoids overflow),
+	// then charge the exact executed cost once on success.
 	// A known insufficient budget must not start another speculative
 	// (interpreted) parallel execution. Preserve precise source diagnostics
 	// and billed steps by entering the guarded sequential oracle directly.
-	if p.steps <= 0 || remaining < 0 || len(xs.items) > remaining/p.steps {
+	if p.maxSteps == 0 || remaining < 0 || len(xs.items) > remaining/int(p.maxSteps) {
 		if parallel {
 			return m.replayTransform(at, xs, fn, filter), true
 		}
@@ -174,25 +204,25 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 	} else {
 		out = make([]any, len(xs.items))
 	}
-	count, ok := 0, true
+	count, steps, ok := 0, 0, true
 	workers := 0
 	if parallel {
-		workers = m.parallelWorkerCount(len(xs.items), p.steps, filter)
+		workers = m.parallelWorkerCount(len(xs.items), int(p.minSteps), filter)
 	}
 	if workers != 0 {
 		m.parallelRuns++
 		var wg sync.WaitGroup
 		var success [8]bool
-		var counts [8]int
+		var counts, used [8]int
 		for i := 0; i < workers; i++ {
 			start, end := len(xs.items)*i/workers, len(xs.items)*(i+1)/workers
 			wg.Add(1)
 			go func(i, start, end int) {
 				defer wg.Done()
 				if filter {
-					counts[i], success[i] = p.chunk(xs.items[start:end], nil, selected[start:end])
+					counts[i], used[i], success[i] = p.chunk(xs.items[start:end], nil, selected[start:end])
 				} else {
-					counts[i], success[i] = p.chunk(xs.items[start:end], out[start:end], nil)
+					counts[i], used[i], success[i] = p.chunk(xs.items[start:end], out[start:end], nil)
 				}
 			}(i, start, end)
 		}
@@ -200,9 +230,10 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 		for i := 0; i < workers; i++ {
 			ok = ok && success[i]
 			count += counts[i]
+			steps += used[i]
 		}
 	} else {
-		count, ok = p.chunk(xs.items, out, selected)
+		count, steps, ok = p.chunk(xs.items, out, selected)
 	}
 	if !ok {
 		// No speculative steps or values have been published. Replay only
@@ -214,7 +245,7 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 		}
 		return m.seqTransform(at, xs, fn, filter, false), true
 	}
-	m.charge(at, len(xs.items)*p.steps)
+	m.charge(at, steps)
 	m.typedTransformHits++
 	if filter {
 		return filterResult(xs.items, selected, count), true
