@@ -34,7 +34,7 @@ func TestTypedNumericListParity(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m, run := typedLoopRunner(t, listWorkProgram)
-			xs := &list{items: append([]any(nil), c.values...)}
+			xs := &list{boxed: append([]any(nil), c.values...)}
 			want := run(xs, c.seed)
 			steps := m.steps
 			m.typedLoopMode = true
@@ -53,7 +53,7 @@ func TestTypedNumericListParity(t *testing.T) {
 				if !loopSame(v, v2) || !reflect.DeepEqual(e, e2) || m.steps != n {
 					t.Fatalf("limit %d changed behavior", limit)
 				}
-				if xs.iterating != 0 || !reflect.DeepEqual(xs.items, c.values) {
+				if xs.iterating != 0 || !reflect.DeepEqual(xs.boxed, c.values) {
 					t.Fatal("specialization changed the source list")
 				}
 			}
@@ -65,15 +65,15 @@ func TestTypedNumericListMixedReplay(t *testing.T) {
 	for _, body := range []string{"total += value", "total += 1"} {
 		t.Run(body, func(t *testing.T) {
 			m, run := typedLoopRunner(t, "pkg main\nfun Work(xs) { let total = 0; for value := xs { "+body+" }; ret total }\n")
-			xs := &list{items: []any{int64(1), int64(2), int64(3), int64(4)}}
+			xs := &list{boxed: []any{int64(1), int64(2), int64(3), int64(4)}}
 			// Populate the numeric plan first, then replace an element via the
 			// same list alias. The plan must not assume homogeneity forever.
 			m.typedLoopMode = true
 			run(xs)
 			for _, index := range []int{0, 2, 3} {
-				old := xs.items[index]
-				xs.items[index] = "not numeric"
-				input := append([]any(nil), xs.items...)
+				old := xs.boxed[index]
+				xs.boxed[index] = "not numeric"
+				input := append([]any(nil), xs.boxed...)
 				m.typedLoopMode = false
 				want, fail := loopCapture(run, xs)
 				steps := m.steps
@@ -83,10 +83,10 @@ func TestTypedNumericListMixedReplay(t *testing.T) {
 				if !loopSame(got, want) || !reflect.DeepEqual(err, fail) || m.steps != steps || m.typedLoopListHits != hits {
 					t.Fatalf("mixed element %d: changed result, diagnostic or steps", index)
 				}
-				if xs.iterating != 0 || !reflect.DeepEqual(xs.items, input) {
+				if xs.iterating != 0 || !reflect.DeepEqual(xs.boxed, input) {
 					t.Fatal("source modified or iteration leaked")
 				}
-				xs.items[index] = old
+				xs.boxed[index] = old
 				run(xs)
 				if m.typedLoopListHits != hits+1 {
 					t.Fatal("numeric input did not recover after mixed list")
@@ -100,10 +100,10 @@ func TestTypedNumericListReusesPerIteratorKind(t *testing.T) {
 	m, run := typedLoopRunner(t, listWorkProgram)
 	inputs := []struct{ xs, seed any }{
 		{interval{start: 1, end: 4, step: 1}, int64(0)},
-		{&list{items: []any{float64(1), float64(2), float64(3)}}, float64(0)},
-		{&list{items: []any{int64(1), int64(2), int64(3)}}, int64(0)},
+		{&list{boxed: []any{float64(1), float64(2), float64(3)}}, float64(0)},
+		{&list{boxed: []any{int64(1), int64(2), int64(3)}}, int64(0)},
 		{interval{start: 1, end: 3, step: 1}, int64(0)},
-		{&list{items: []any{float64(1), float64(2), float64(3)}}, float64(0)},
+		{&list{boxed: []any{float64(1), float64(2), float64(3)}}, float64(0)},
 	}
 	for _, c := range inputs {
 		m.typedLoopMode = false
@@ -136,7 +136,7 @@ func TestTypedNumericListFailuresAndNonNumeric(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			m, run := typedLoopRunner(t, listWorkProgram)
-			xs := &list{items: c.items}
+			xs := &list{boxed: c.items}
 			v, e := loopCapture(run, xs, c.seed)
 			steps := m.steps
 			m.typedLoopMode = true
@@ -152,13 +152,13 @@ func TestTypedNumericListMutationFallsBack(t *testing.T) {
 	for _, body := range []string{"xs[0] = xs[0] + 1; total += value", "list.Append(xs, 1)"} {
 		t.Run(body, func(t *testing.T) {
 			m, run := typedLoopRunner(t, "pkg main\nimport collections/list\nfun Work(xs) { let total = 0; for value := xs { "+body+" }; ret total }\n")
-			first := &list{items: []any{int64(1), int64(2), int64(3)}}
-			second := &list{items: append([]any(nil), first.items...)}
+			first := &list{boxed: []any{int64(1), int64(2), int64(3)}}
+			second := &list{boxed: append([]any(nil), first.boxed...)}
 			want, fail := loopCapture(run, first)
 			steps := m.steps
 			m.typedLoopMode = true
 			got, err := loopCapture(run, second)
-			if !loopSame(got, want) || !reflect.DeepEqual(err, fail) || m.steps != steps || !reflect.DeepEqual(first.items, second.items) || m.typedLoopListHits != 0 || second.iterating != 0 {
+			if !loopSame(got, want) || !reflect.DeepEqual(err, fail) || m.steps != steps || !reflect.DeepEqual(first.boxed, second.boxed) || m.typedLoopListHits != 0 || second.iterating != 0 {
 				t.Fatal("mutation behavior changed")
 			}
 			if m.typedLoopStructuralChecks != 1 || m.typedLoopLowerings != 0 {
@@ -173,9 +173,9 @@ func TestTypedNumericListThreshold(t *testing.T) {
 	m.typedLoopMode = true
 	m.typedLoopBypassThreshold = false
 	for _, n := range []int{0, typedLoopMinIterations - 1, typedLoopMinIterations, typedLoopMinIterations + 1} {
-		xs := &list{items: make([]any, n)}
-		for i := range xs.items {
-			xs.items[i] = int64(i + 1)
+		xs := &list{boxed: make([]any, n)}
+		for i := range xs.boxed {
+			xs.boxed[i] = int64(i + 1)
 		}
 		want := int64(n * (n + 1) / 2)
 		if got := run(xs, int64(0)); got != want {
@@ -213,9 +213,9 @@ func BenchmarkTypedNumericList(b *testing.B) {
 		for _, mode := range []string{"Interpreter", "GatedCold", "GatedWarm"} {
 			b.Run(fmt.Sprintf("ExampleTotal/N%d/%s", n, mode), func(b *testing.B) {
 				m, run := listExampleRunner(b)
-				xs := &list{items: make([]any, n)}
-				for i := range xs.items {
-					xs.items[i] = int64(i + 1)
+				xs := &list{boxed: make([]any, n)}
+				for i := range xs.boxed {
+					xs.boxed[i] = int64(i + 1)
 				}
 				want := run(xs)
 				steps := m.steps
@@ -254,11 +254,11 @@ func BenchmarkTypedNumericListMixedLate(b *testing.B) {
 			m, run := typedLoopRunner(b, `pkg main
 fun Work(xs) { let n = 0; for value := xs { n += 1 }; ret n }
 `)
-			xs := &list{items: make([]any, n)}
-			for i := range xs.items {
-				xs.items[i] = int64(i)
+			xs := &list{boxed: make([]any, n)}
+			for i := range xs.boxed {
+				xs.boxed[i] = int64(i)
 			}
-			xs.items[n-1] = "late mismatch"
+			xs.boxed[n-1] = "late mismatch"
 			want := run(xs)
 			steps := m.steps
 			m.typedLoopMode = mode == "Gated"
@@ -280,9 +280,9 @@ fun Work(xs) { let n = 0; for value := xs { n += 1 }; ret n }
 
 func TestTypedNumericListCancellationAndLowBudget(t *testing.T) {
 	m, run := typedLoopRunner(t, listWorkProgram)
-	xs := &list{items: make([]any, 128)}
-	for i := range xs.items {
-		xs.items[i] = int64(1)
+	xs := &list{boxed: make([]any, 128)}
+	for i := range xs.boxed {
+		xs.boxed[i] = int64(1)
 	}
 	m.typedLoopMode = true
 	m.typedLoopBypassThreshold = false
@@ -314,9 +314,9 @@ func BenchmarkTypedNumericFloatList(b *testing.B) {
 	for _, mode := range []string{"Interpreter", "GatedCold", "GatedWarm"} {
 		b.Run(mode, func(b *testing.B) {
 			m, run := typedLoopRunner(b, listWorkProgram)
-			xs := &list{items: make([]any, n)}
-			for i := range xs.items {
-				xs.items[i] = float64(i) * 0.125
+			xs := &list{boxed: make([]any, n)}
+			for i := range xs.boxed {
+				xs.boxed[i] = float64(i) * 0.125
 			}
 			args := []any{xs, float64(0)}
 			want := run(args...)
@@ -367,8 +367,8 @@ func BenchmarkTypedNumericListSalesReduction(b *testing.B) {
 			record := newOrdered(false)
 			record.put("item", x.Item)
 			record.put("cents", x.Cents)
-			orders.items = append(orders.items, record)
-			amounts.items = append(amounts.items, x.Cents)
+			orders.boxed = append(orders.boxed, record)
+			amounts.boxed = append(amounts.boxed, x.Cents)
 		}
 	}
 	const want int64 = 2046976
@@ -444,7 +444,7 @@ func TestTypedNumericListAllScalarOperations(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m, run := typedLoopRunner(t, "pkg main\nfun Work(xs,seed) { let total = seed; let flag = false; for value := xs { "+c.body+" }; ret total }\n")
-			xs := &list{items: c.items}
+			xs := &list{boxed: c.items}
 			want := run(xs, c.seed)
 			steps := m.steps
 			m.typedLoopMode = true
@@ -468,7 +468,7 @@ func TestTypedNumericListAllScalarOperations(t *testing.T) {
 
 func TestTypedNumericListIndexedTraversalFallsBack(t *testing.T) {
 	m, run := typedLoopRunner(t, "pkg main\nfun Work(xs) { let total = 0; for i, x := xs { total += i + x }; ret total }\n")
-	xs := &list{items: []any{int64(1), int64(2), int64(3)}}
+	xs := &list{boxed: []any{int64(1), int64(2), int64(3)}}
 	want := run(xs)
 	steps := m.steps
 	m.typedLoopMode = true

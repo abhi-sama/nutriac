@@ -104,15 +104,15 @@ func TestParallelPlatformSemantics(t *testing.T) {
 					for _, workers := range []int{0, 4} {
 						m.steps, m.typedTransformDisabled, m.parallelWorkers, m.parallelRuns = 0, !typed, workers, 0
 						got, err := attemptTransform(m, at, args, tc.filter, true)
-						if !reflect.DeepEqual(want, got) || !reflect.DeepEqual(werr, err) || steps != m.steps || xs.mapping != 0 || m.parallelWorker {
+						if !sameListResult(want, got) || !reflect.DeepEqual(werr, err) || steps != m.steps || xs.mapping != 0 || m.parallelWorker {
 							t.Fatalf("typed=%v workers=%d limit=%d steps=%d/%d err=%v/%v", typed, workers, limit, m.steps, steps, err, werr)
 						}
 						if wasm && m.parallelRuns != 0 {
 							t.Fatal("WASM started a worker")
 						}
 						if got != nil {
-							for i, v := range got.boxed {
-								if f, ok := v.(float64); ok && math.Float64bits(f) != math.Float64bits(want.boxed[i].(float64)) {
+							for i, v := range got.boxedView() {
+								if f, ok := v.(float64); ok && math.Float64bits(f) != math.Float64bits(want.item(i).(float64)) {
 									t.Fatal("float bits changed")
 								}
 							}

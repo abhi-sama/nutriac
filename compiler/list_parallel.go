@@ -221,7 +221,11 @@ func transformList(filter, parallel bool) builtin {
 					m.fail(at, "%s requires scalar or approved immutable captures", name)
 				}
 			}
-			typedCandidate = m.validateParallelInputs(at, name, xs.boxedView())
+			// Compact numeric Lists are necessarily homogeneous finite scalars.
+			// Never materialize a boxed view simply to prove that fact.
+			if !numericStorageEnabled || xs.rawNumbers() == nil {
+				typedCandidate = m.validateParallelInputs(at, name, xs.boxedView())
+			}
 		}
 		m.charge(at, xs.length())
 		xs.mapping++
@@ -262,6 +266,26 @@ func (m *machine) transformItem(at token.Pos, fn *function, item any, filter, st
 // After all callbacks succeed, allocate exactly the selected output slots.
 // Dense results also get an independent backing array, not a view of xs.
 func filterResult(xs *list, selected []bool, count int) *list {
+	if numericStorageEnabled {
+		if raw := xs.rawNumbers(); raw != nil {
+			if count == 0 {
+				return &list{boxed: []any{}}
+			}
+			out := make([]uint64, count)
+			if count == len(raw.bits) {
+				copy(out, raw.bits)
+			} else {
+				j := 0
+				for i, keep := range selected {
+					if keep {
+						out[j] = raw.bits[i]
+						j++
+					}
+				}
+			}
+			return newNumericList(raw.kind, out)
+		}
+	}
 	items := xs.boxedView()
 	out := make([]any, count)
 	if count == len(items) {

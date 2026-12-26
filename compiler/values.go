@@ -11,6 +11,7 @@ import (
 )
 
 type list struct {
+	listNumericState
 	parallelListState
 	boxed     []any
 	iterating int

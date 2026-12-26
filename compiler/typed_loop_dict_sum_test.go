@@ -13,7 +13,7 @@ func dictSumTestList(values ...any) *list {
 	for _, value := range values {
 		d := newOrdered(false)
 		d.put("cents", value)
-		xs.items = append(xs.items, d)
+		xs.boxed = append(xs.boxed, d)
 	}
 	return xs
 }
@@ -68,9 +68,9 @@ fun Work(xs) { let total = 0; for order := xs { total += order["cents"] }; ret t
 	if got := run(xs); got != int64(6) || m.typedLoopListHits != 1 {
 		t.Fatal("initial dictionary path did not specialize")
 	}
-	for _, wrong := range []any{newOrdered(false), newOrdered(true), int64(2), &list{items: []any{int64(2)}}} {
-		old := xs.items[2]
-		xs.items[2] = wrong
+	for _, wrong := range []any{newOrdered(false), newOrdered(true), int64(2), &list{boxed: []any{int64(2)}}} {
+		old := xs.boxed[2]
+		xs.boxed[2] = wrong
 		m.typedLoopMode = false
 		want, fail := loopCapture(run, xs)
 		steps := m.steps
@@ -80,10 +80,10 @@ fun Work(xs) { let total = 0; for order := xs { total += order["cents"] }; ret t
 		if !loopSame(got, want) || !reflect.DeepEqual(err, fail) || steps != m.steps || m.typedLoopListHits != hits || xs.iterating != 0 {
 			t.Fatal("late invalid dictionary did not replay")
 		}
-		xs.items[2] = old
+		xs.boxed[2] = old
 	}
 	// Same dictionary object: updates must be visible on the next call.
-	xs.items[2].(*ordered).put("cents", int64(10))
+	xs.boxed[2].(*ordered).put("cents", int64(10))
 	if got := run(xs); got != int64(13) {
 		t.Fatal("cached dictionary value")
 	}

@@ -197,6 +197,9 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 		}
 		return nil, false
 	}
+	if numericStorageEnabled && (xs.rawNumbers() != nil || !filter && xs.length() >= numericListMinItems && (p.output == loopInt || p.output == loopFloat)) {
+		return m.compactTypedTransform(at, xs, fn, p, filter, parallel)
+	}
 	items := xs.boxedView()
 	var out []any
 	var selected []bool

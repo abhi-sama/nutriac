@@ -1,4 +1,13 @@
+//go:build !nutria_experimental_numeric_storage
+
 package compiler
+
+const numericStorageEnabled = false
+
+type listNumericState struct{}
+
+func (*list) rawNumbers() *numericListBacking { return nil }
+func newNumericList(loopType, []uint64) *list { panic("numeric storage is not enabled") }
 
 // A List owns one mutable storage object. Consumers address logical indices,
 // not backing slots. Producer-only allocations fill boxed storage directly.

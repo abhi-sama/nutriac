@@ -25,7 +25,7 @@ func TestTypedListReductionRecognition(t *testing.T) {
 	} {
 		t.Run(c.body, func(t *testing.T) {
 			m, run := typedLoopRunner(t, "pkg main\nfun Work(xs) { let total = 0; for value := xs { "+c.body+" }; ret total }")
-			xs := &list{items: []any{int64(1), int64(2), int64(3)}}
+			xs := &list{boxed: []any{int64(1), int64(2), int64(3)}}
 			want := run(xs)
 			steps := m.steps
 			m.typedLoopMode = true
@@ -61,7 +61,7 @@ func TestTypedListReductionLateFailures(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			for _, body := range []string{"total += value", "total = value + total"} {
 				m, run := typedLoopRunner(t, "pkg main\nfun Work(xs, seed) { let total = seed; for value := xs { "+body+" }; ret total }")
-				xs := &list{items: c.items}
+				xs := &list{boxed: c.items}
 				for limit := 0; limit <= 64; limit++ {
 					m.stepBudgetDelta = limit - DefaultRunSteps
 					m.typedLoopMode = false

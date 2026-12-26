@@ -31,6 +31,22 @@ func (m *machine) decodeFlatJSONNumbers(at token.Pos, data []byte) *list {
 		return nil
 	}
 	m.step(at)
+	// Compact only flat all-Int arrays in the first decoder producer slice.
+	// Mixed and Float JSON retain the original conversion and allocation path.
+	if numericStorageEnabled && m.loaded != nil && m.embedded == nil && !m.parallelWorkerActive() && count >= numericListMinItems && !bytes.ContainsAny(body, ".eE") {
+		bits := make([]uint64, count)
+		for i := range bits {
+			m.step(at)
+			var number []byte
+			number, body, _ = bytes.Cut(body, []byte{','})
+			n, err := strconv.ParseInt(string(bytes.TrimSpace(number)), 10, 64)
+			if err != nil {
+				failInput("invalid_json", "JSON integer is out of range")
+			}
+			bits[i] = uint64(n)
+		}
+		return newNumericList(loopInt, bits)
+	}
 	out := &list{boxed: make([]any, count)}
 	for i := range out.boxed {
 		m.step(at)

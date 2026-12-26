@@ -101,7 +101,7 @@ func TestParallelMapFilterParity(t *testing.T) {
 			for _, workers := range []int{1, 2, 4, 8} {
 				m.steps, m.parallelWorkers, m.parallelRuns, m.parallelReplays = 0, workers, 0, 0
 				got, err := attemptTransform(m, at, []any{xs, fn}, filter, true)
-				if err != nil || !reflect.DeepEqual(want.boxed, got.boxed) || m.steps != steps {
+				if err != nil || !sameListResult(want, got) || m.steps != steps {
 					t.Fatalf("workers %d got=%v want=%v err=%v steps=%d/%d", workers, got, want, err, m.steps, steps)
 				}
 				wantRuns := 1
@@ -111,8 +111,8 @@ func TestParallelMapFilterParity(t *testing.T) {
 				if m.parallelRuns != wantRuns || m.parallelReplays != 0 || xs.mapping != 0 || !reflect.DeepEqual(xs.boxed, original) {
 					t.Fatalf("runs=%d replays=%d source=%v", m.parallelRuns, m.parallelReplays, xs)
 				}
-				if len(got.boxed) > 0 {
-					got.boxed[0] = int64(999)
+				if got.length() > 0 {
+					got.replace(0, int64(999))
 				}
 				if !reflect.DeepEqual(xs.boxed, original) {
 					t.Fatal("output aliases source storage")
@@ -136,7 +136,7 @@ func TestParallelErrorAndBudgetParity(t *testing.T) {
 			for _, workers := range []int{1, 2, 4, 8} {
 				m.steps, m.parallelWorkers = 0, workers
 				got, gotErr := attemptTransform(m, at, []any{xs, fn}, filter, true)
-				if !reflect.DeepEqual(wantErr, gotErr) || !reflect.DeepEqual(want, got) || m.steps != wantSteps || xs.mapping != 0 {
+				if !reflect.DeepEqual(wantErr, gotErr) || !sameListResult(want, got) || m.steps != wantSteps || xs.mapping != 0 {
 					t.Fatalf("%s budget=%d workers=%d got=%v/%v/%d want=%v/%v/%d", name, budget, workers, got, gotErr, m.steps, want, wantErr, wantSteps)
 				}
 			}
@@ -265,7 +265,7 @@ fun Predicate(x: Int) Bool {
 						v := transformList(filter, workers != 0)
 						m.steps, m.parallelReplays = 0, 0
 						got := v(m, at, args).(*list)
-						if !reflect.DeepEqual(got.boxed, baseline.boxed) || m.steps != steps || m.parallelReplays != 0 {
+						if !sameListResult(got, baseline) || m.steps != steps || m.parallelReplays != 0 {
 							b.Fatalf("not equivalent: steps %d/%d replay %d", m.steps, steps, m.parallelReplays)
 						}
 						b.ReportAllocs()
@@ -296,7 +296,7 @@ func TestParallelSharedBudgetSuccess(t *testing.T) {
 	steps := m.steps
 	m.steps, m.stepBudgetDelta, m.parallelWorkers = 0, steps-DefaultRunSteps, 4
 	got, err := attemptTransform(m, at, args, false, true)
-	if err != nil || !reflect.DeepEqual(want, got) || m.steps != steps || m.parallelReplays != 0 {
+	if err != nil || !sameListResult(want, got) || m.steps != steps || m.parallelReplays != 0 {
 		t.Fatalf("got=%v err=%v steps=%d/%d replays=%d", got, err, m.steps, steps, m.parallelReplays)
 	}
 }
@@ -402,7 +402,7 @@ func TestParallelExactBudgetSkew(t *testing.T) {
 			m.steps, m.parallelReplays, m.parallelDiscardedSteps, m.parallelWorkers = 0, 0, 0, workers
 			m.stepBudgetDelta = steps - DefaultRunSteps
 			got, err := attemptTransform(m, at, args, false, true)
-			if err != nil || !reflect.DeepEqual(want, got) || m.steps != steps || m.parallelReplays != 0 || m.parallelDiscardedSteps != 0 {
+			if err != nil || !sameListResult(want, got) || m.steps != steps || m.parallelReplays != 0 || m.parallelDiscardedSteps != 0 {
 				t.Fatalf("worker count %d: err=%v steps=%d/%d replays=%d discarded=%d", workers, err, m.steps, steps, m.parallelReplays, m.parallelDiscardedSteps)
 			}
 		}
@@ -431,7 +431,7 @@ fun Match(s: String) Bool {
 		for _, workers := range []int{1, 2, 4, 8} {
 			m.steps, m.parallelReplays, m.parallelDiscardedSteps, m.parallelWorkers = 0, 0, 0, workers
 			got, gotErr := attemptTransform(m, at, args, true, true)
-			if !reflect.DeepEqual(want, got) || fmt.Sprint(wantErr) != fmt.Sprint(gotErr) || m.steps != wantSteps || m.parallelDiscardedSteps > limit {
+			if !sameListResult(want, got) || fmt.Sprint(wantErr) != fmt.Sprint(gotErr) || m.steps != wantSteps || m.parallelDiscardedSteps > limit {
 				t.Fatalf("limit=%d workers=%d: got=%v/%v wanted=%v/%v steps=%d/%d", limit, workers, got, gotErr, want, wantErr, m.steps, wantSteps)
 			}
 			if wantErr == nil && m.parallelReplays != 0 {

@@ -1,8 +1,8 @@
 # ADR 0038: Investigate homogeneous numeric backing for existing mutable Lists
 
-**Status:** Proposed following an isolated feasibility experiment; no
-production representation or runtime behavior change. ADR 0037 is reserved
-for the independent conditional callback experiment.
+**Status:** Experimental local prototype. No default activation; ordinary
+List semantics and existing release profiles remain unchanged. ADR 0037
+covers the independent conditional callback experiment.
 
 **Source:** Baseline [f0260d2](https://github.com/nutria-lang/nutriac/commit/f0260d2a4197b0e08f45b319a47759a5b7f941da);
 related [#91](https://github.com/nutria-lang/nutriac/issues/91) and
@@ -72,6 +72,48 @@ machine activity: no production throughput claim. Aliasing, incompatible
 type demotion, signed zero, checked overflow rejection and exact value/step
 tests passed in the isolated probe only. Binary-size integration cost
 remains unknown; the current release does not change.
+
+## Integrated experiment (December 26, 2026)
+
+Branch based on main e295a7b. The accessor-only commit separates logical
+access and mutation from the private physical representation. The independent
+`nutria_experimental_numeric_storage` tag admits homogeneous finite Int/Float
+typed Map results at 64+ elements, raw input to typed transforms and typed loop
+IR, independent compact Filter/Slice/Reverse results, and flat all-Int JSON
+arrays in script runs. Float/mixed JSON decoding, arbitrary list construction,
+REPL and host adapter producers retain boxed storage. Generic consumers may box
+temporary scalar views; mutations through aliases demote incompatible values
+without changing object identity. JSON output writes raw numbers with the same
+logical validation checkpoints. Do not change execution limits based on storage
+bytes. The tag is not included in either distribution.
+
+Apple M1, Go 1.27.4, five alternating 100-ms samples, 53,940 actual Diamonds
+prices with the projection hash above. Baseline is the same logical-accessor
+implementation with the tag off. Inputs, ordered output, errors and logical
+steps are compared; the pipeline uses an explicit 5,000,000-step allowance
+because it bills 1,705,190 steps for decode, tiered discount, tax, filter and
+encode. Single Map inputs start boxed so the producer benefit is isolated.
+
+| Operation | Tag off → on | Cumulative B/op off → on | allocs/op off → on |
+| --- | ---: | ---: | ---: |
+| Decode all Ints | 2.295 → 1.773 ms | 1,300,214 → 434,402 | 53,943 → 3 |
+| Tiered Map | 2.000 → 1.263 ms | 1,307,064 → 441,488 | 53,974 → 38 |
+| Tax Map | 1.603 → 1.015 ms | 1,302,152 → 436,576 | 53,962 → 26 |
+| Serial pipeline | 6.753 → 4.897 ms | 5,975,715 → 2,944,893 | 161,902 → 95 |
+| Four-worker pipeline | 4.878 → 3.377 ms | 5,977,998 → 2,947,110 | 161,938 → 131 |
+| Encode prices | 0.835 → 0.598 ms | 917,504 → 917,511 | 2 → 2 |
+
+Filter on boxed inputs remains within a few percent and the allocation count
+is unchanged. The regular tag-off typed transforms retain identical allocation
+counts compared with the accessor-only commit. However, three 50-ms ordinary
+boxed-control samples found potential tag-on regressions: 100k-item REPL
+mutation 345.6 → 384.0 µs, Set.FromList with 25k unique values
+2.288 → 2.438 ms. These warrant follow-up profiling; do not graduate this
+experiment based solely on the numeric workload. Measurements are cumulative
+allocation traffic, not peak RSS. Raw values occupy eight bytes per element
+with no per-element box, but actual retained-heap measurements are pending.
+Cross-platform throughput and full portable execution parity also remain
+graduation gates.
 
 ## Alternatives considered
 

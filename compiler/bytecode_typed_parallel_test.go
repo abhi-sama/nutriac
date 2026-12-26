@@ -33,7 +33,7 @@ func TestHybridParallelExecutorIsolation(t *testing.T) {
 		m.steps, m.parallelWorkers = 0, workers
 		m.typedTransformDisabled = true
 		got, err := attemptTransform(m, at, []any{&list{boxed: items}, pkg.funcs["Uneven"]}, false, true)
-		if err != nil || !reflect.DeepEqual(expected, got) || ref.steps != m.steps ||
+		if err != nil || !sameListResult(expected, got) || ref.steps != m.steps ||
 			m.typedLoopHits != 1 || m.bytecode.executed != 1 || m.parallelWorkerActive() {
 			t.Fatalf("workers=%d got=%v err=%v steps=%d/%d typed=%d vm=%d", workers, got, err, m.steps, ref.steps, m.typedLoopHits, m.bytecode.executed)
 		}
@@ -44,7 +44,7 @@ func TestHybridParallelExecutorIsolation(t *testing.T) {
 	items = []any{int64(1), int64(2), int64(3), int64(4), int64(5), int64(6), int64(7), int64(8)}
 	for _, parallel := range []bool{false, true} {
 		got, err := attemptTransform(m, at, []any{&list{boxed: items}, pkg.funcs["Square"]}, false, parallel)
-		if err != nil || got.boxed[7] != int64(64) || m.bytecode.executed != 1 || m.typedLoopHits != 1 {
+		if err != nil || got.item(7) != int64(64) || m.bytecode.executed != 1 || m.typedLoopHits != 1 {
 			t.Fatalf("parallel=%v got=%v err=%v", parallel, got, err)
 		}
 	}

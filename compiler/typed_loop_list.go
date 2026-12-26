@@ -46,7 +46,7 @@ func (m *machine) tryTypedNumericList(f *frame, s ast.Stmt, xs *list) bool {
 	// Keep the preflight for general IR loops, where speculative arithmetic
 	// before a late type mismatch may be much more expensive.
 	sum, isSum := p.fast.listSum(uint8(p.index), kind)
-	if budget < int64(xs.length()) || !isSum && !numericListHomogeneous(xs.boxedView(), kind) {
+	if budget < int64(xs.length()) || !isSum && (!numericStorageEnabled || xs.rawNumbers() == nil) && !numericListHomogeneous(xs.boxedView(), kind) {
 		m.typedLoopFallbacks++
 		return false
 	}
@@ -56,7 +56,14 @@ func (m *machine) tryTypedNumericList(f *frame, s ast.Stmt, xs *list) bool {
 	defer func() { xs.iterating-- }()
 	var used int64
 	var ok bool
-	if isSum {
+	if numericStorageEnabled && xs.rawNumbers() != nil {
+		raw := xs.rawNumbers()
+		if isSum {
+			used, ok = executeRawListSum(&registers, sum, raw.bits, budget)
+		} else {
+			used, ok = p.fast.executeRawList(&registers, p.index, raw.bits, kind, budget)
+		}
+	} else if isSum {
 		used, ok = executeListSum(&registers, sum, xs.boxedView(), budget)
 	} else {
 		used, ok = p.fast.executeList(&registers, p.index, xs.boxedView(), kind, budget)

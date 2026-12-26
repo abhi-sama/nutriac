@@ -74,7 +74,7 @@ func TestTypedConditionalTransformCrossover(t *testing.T) {
 				m.steps, m.typedTransformDisabled, m.parallelWorkers, m.typedTransformHits = 0, false, workers, 0
 				got, err := attemptTransform(m, at, args, tc.filter, workers != 0)
 				hit := m.typedTransformHits == 1
-				if err != nil || werr != nil || !reflect.DeepEqual(want, got) || m.steps != steps || hit != (n >= tc.minimum) || xs.mapping != 0 {
+				if err != nil || werr != nil || !sameListResult(want, got) || m.steps != steps || hit != (n >= tc.minimum) || xs.mapping != 0 {
 					t.Fatalf("%s n=%d workers=%d hits=%d steps=%d/%d errors=%v/%v", tc.name, n, workers, m.typedTransformHits, m.steps, steps, err, werr)
 				}
 			}
@@ -109,19 +109,19 @@ func TestTypedConditionalTransformParity(t *testing.T) {
 			for _, workers := range []int{0, -1, 1, 2, 4, 8} {
 				m.steps, m.parallelWorkers, m.typedTransformDisabled, m.typedTransformHits, m.typedTransformFallbacks, m.parallelRuns = 0, workers, false, 0, 0, 0
 				got, err := attemptTransform(m, at, args, tc.filter, workers != 0)
-				if err != nil || !reflect.DeepEqual(want, got) || m.steps != steps || m.typedTransformHits != 1 || m.typedTransformFallbacks != 0 || xs.mapping != 0 || m.parallelWorkerActive() {
+				if err != nil || !sameListResult(want, got) || m.steps != steps || m.typedTransformHits != 1 || m.typedTransformFallbacks != 0 || xs.mapping != 0 || m.parallelWorkerActive() {
 					t.Fatalf("workers=%d want=%v got=%v steps=%d/%d hits=%d err=%v", workers, want, got, steps, m.steps, m.typedTransformHits, err)
 				}
 				if (runtime.GOOS == "js" || runtime.GOOS == "wasip1") && m.parallelRuns != 0 {
 					t.Fatal("WASM started a conditional worker")
 				}
-				for i, v := range want.boxed {
-					if f, ok := v.(float64); ok && math.Float64bits(f) != math.Float64bits(got.boxed[i].(float64)) {
+				for i, v := range want.boxedView() {
+					if f, ok := v.(float64); ok && math.Float64bits(f) != math.Float64bits(got.item(i).(float64)) {
 						t.Fatal("float bits changed")
 					}
 				}
-				if len(got.boxed) > 0 {
-					got.boxed[0] = nil
+				if got.length() > 0 {
+					got.replace(0, nil)
 				}
 				if !reflect.DeepEqual(xs.boxed, tc.items) {
 					t.Fatal("source mutated or aliased")
@@ -154,7 +154,7 @@ func TestTypedConditionalTransformExactBudgetAndFailure(t *testing.T) {
 				for _, workers := range []int{0, 4} {
 					m.steps, m.typedTransformDisabled, m.parallelWorkers = 0, false, workers
 					got, err := attemptTransform(m, at, args, tc.filter, workers > 0)
-					if !reflect.DeepEqual(want, got) || !reflect.DeepEqual(werr, err) || m.steps != steps || xs.mapping != 0 || m.parallelWorkerActive() {
+					if !sameListResult(want, got) || !reflect.DeepEqual(werr, err) || m.steps != steps || xs.mapping != 0 || m.parallelWorkerActive() {
 						t.Fatalf("limit=%d workers=%d result=%v/%v err=%v/%v steps=%d/%d", limit, workers, got, want, err, werr, m.steps, steps)
 					}
 				}
@@ -193,7 +193,7 @@ func TestTypedConditionalLocalBindingFallback(t *testing.T) {
 	for _, workers := range []int{0, 4} {
 		m.steps, m.typedTransformDisabled, m.parallelWorkers, m.typedTransformHits = 0, false, workers, 0
 		got, err := attemptTransform(m, at, args, false, workers != 0)
-		if werr != nil || err != nil || !reflect.DeepEqual(want, got) || m.steps != steps || m.typedTransformHits != 0 {
+		if werr != nil || err != nil || !sameListResult(want, got) || m.steps != steps || m.typedTransformHits != 0 {
 			t.Fatalf("workers=%d result=%v/%v errors=%v/%v steps=%d/%d hits=%d", workers, got, want, err, werr, m.steps, steps, m.typedTransformHits)
 		}
 	}
