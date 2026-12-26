@@ -354,6 +354,10 @@ func (m *machine) preparePackage(filename string, out io.Writer, includeSource b
 
 func isSource(name string) bool { e := filepath.Ext(name); return e == ".nutria" || e == ".nu" }
 
+// Keep building this fatal diagnostic out of its more than 200 callers, which
+// matters for release size.
+//
+//go:noinline
 func (m *machine) fail(at token.Pos, format string, args ...any) {
 	panic(&token.Diagnostic{At: at, Message: fmt.Sprintf(format, args...)})
 }
