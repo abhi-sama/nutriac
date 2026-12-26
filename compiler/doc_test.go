@@ -199,7 +199,7 @@ var docCalls = map[string]string{
 	"math.TryCeilToInt":      "1.5",
 	"math.TryFloorToInt":     "1.5",
 	"math.TryTruncToInt":     "1.5",
-	"http.TryGetJSON":        `"https://example.com/"`,
+	"http.TryGetJSON":        `"https://127.0.0.1/"`,
 	"cli.Args":               "",
 	"cli.Fail":               `"stop"`,
 	"env.Lookup":             `"NUTRIA_DOC_TEST"`,
@@ -217,11 +217,20 @@ var docCalls = map[string]string{
 	"strconv.TryParseInt":    `"1"`,
 }
 
-// The code that a valid call reports here, where it cannot simply succeed.
-var docCallCodes = map[string]string{
-	"http.TryGetJSON": token.NetworkDenied, // No live request in tests.
-	"text.TryCreate":  token.FileCreateDenied,
-	"cli.Fail":        token.ProgramFailure,
+// How a valid call stops here, where it cannot simply succeed.
+var docCallStops = map[string]struct{ code, message string }{
+	// Loopback passes a matching grant, then stops before any connection.
+	"http.TryGetJSON": {token.NetworkDenied, "http.TryGetJSON: non-public network destinations are not allowed"},
+	"text.TryCreate":  {token.FileCreateDenied, "text.TryCreate: the Go host did not grant filesystem create access"},
+	"cli.Fail":        {token.ProgramFailure, "stop"},
+}
+
+// How a call stops without the grant for its effect.
+var docGrantDenials = map[string]string{
+	"--allow-read=PATH": token.FileReadDenied,
+	"--allow-net=HOST":  token.NetworkDenied,
+	"--allow-env=NAME":  token.InvalidEnvLookup,
+	"--allow-clock":     token.ClockDenied,
 }
 
 func TestDocSignaturesMatchFunctions(t *testing.T) {
@@ -267,34 +276,34 @@ func TestDocSignaturesMatchFunctions(t *testing.T) {
 					t.Helper()
 					return runDocCall(t, export, name, returns, args, grant)
 				}
-				code := func(d *token.Diagnostic) string {
+				stop := docCallStops[name]
+				valid := func(d *token.Diagnostic) bool {
 					if d == nil {
-						return ""
+						return stop.code == ""
 					}
-					return d.Code
+					return d.Code == stop.code && d.Message == stop.message
 				}
-				want := docCallCodes[name]
-				if d := run(returns, args, export.Grant); code(d) != want {
-					t.Fatalf("a valid call reports %v, want code %q", d, want)
+				if d := run(returns, args, export.Grant); !valid(d) {
+					t.Fatalf("a valid call reports %v, want %q", d, stop)
 				}
-				if export.CLI != (want != token.FileCreateDenied) {
+				if export.CLI != (stop.code != token.FileCreateDenied) {
 					t.Errorf("cli is %v", export.CLI)
 				}
 				if export.Grant != "" {
-					if d := run(returns, args, ""); d == nil || !d.MissingGrant && d.Code != token.FileReadDenied {
+					if d := run(returns, args, ""); d == nil || valid(d) || d.Code != docGrantDenials[export.Grant] {
 						t.Errorf("without %s the call reports %v", export.Grant, d)
 					}
 				}
 				rejects := func(why string, args []string) {
 					t.Helper()
-					if d := run("", args, export.Grant); d == nil || want != "" && d.Code == want {
+					if d := run("", args, export.Grant); valid(d) || d == nil {
 						t.Errorf("%s: accepted %q", why, args)
 					}
 				}
 				if required > 0 {
 					rejects("one argument too few", args[:required-1])
 				}
-				if d := run("", args[:required], export.Grant); !variadic && code(d) != want {
+				if d := run("", args[:required], export.Grant); !variadic && !valid(d) {
 					t.Errorf("only the required arguments: %v", d)
 				}
 				if !variadic {
@@ -354,7 +363,9 @@ func runDocProgram(t *testing.T, export *ExportDoc, body, grant string) *token.D
 			options.AllowEnv = []string{"NUTRIA_DOC_TEST"}
 		case "--allow-clock":
 			options.AllowClock = true
-		case "", "--allow-net=HOST":
+		case "--allow-net=HOST":
+			options.AllowNet = []string{"127.0.0.1"}
+		case "":
 		default:
 			t.Fatalf("unknown grant %q", grant)
 		}
