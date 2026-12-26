@@ -303,7 +303,11 @@ func TestDocSignaturesMatchFunctions(t *testing.T) {
 				if required > 0 {
 					rejects("one argument too few", args[:required-1])
 				}
-				if d := run("", args[:required], export.Grant); !variadic && !valid(d) {
+				minimal := args[:required]
+				if name == "text.Format" {
+					minimal = []string{`"plain"`} // The full template needs its values.
+				}
+				if d := run("", minimal, export.Grant); !valid(d) {
 					t.Errorf("only the required arguments: %v", d)
 				}
 				if !variadic {
