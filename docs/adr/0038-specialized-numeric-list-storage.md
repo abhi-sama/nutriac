@@ -113,7 +113,21 @@ experiment based solely on the numeric workload. Measurements are cumulative
 allocation traffic, not peak RSS. Raw values occupy eight bytes per element
 with no per-element box, but actual retained-heap measurements are pending.
 Cross-platform throughput and full portable execution parity also remain
-graduation gates.
+graduation gates. Native full suites passed in the regular, numeric-only,
+typed-loop-only plus numeric, and combined experimental profiles; focused
+combined race tests passed. The eight frozen release size gates for existing
+profiles pass (regular macOS arm64 3,436,024 gzip bytes against 3,445,869;
+accelerated 3,473,440 against 3,493,951). The experimental tag adds about
+8 KiB at gzip -9 to the regular arm64 binary; this is not a graduation gate
+measurement.
+
+Eleven randomized fresh CLI runs (identical stdout), main / accessor-based
+regular / compact: Hello World 5.230 / 5.290 / 5.308 ms; existing Diamonds
+Map fixture 8.678 / 8.772 / 8.222 ms; ParallelMap 8.753 / 8.780 / 8.238 ms;
+Filter 8.730 / 8.766 / 8.200 ms. These short scripts include startup and use
+the default step budget; don't extrapolate the bulk kernel improvements to
+overall application latency. The tag-on ordinary-control slowdown remains a
+reason to keep this local and experimental.
 
 ## Alternatives considered
 
