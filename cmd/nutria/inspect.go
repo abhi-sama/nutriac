@@ -21,7 +21,9 @@ func parseReport(name, operand, help string, minArgs int, args []string, stdout,
 		printHelp(stdout, "auto", help)
 		return "", "", 0, true
 	}
-	if err != nil || p.NArg() < minArgs || p.NArg() > 1 || (format != "text" && format != "json") {
+	// An optional operand that is present but empty is likely an unset variable.
+	emptyOperand := p.NArg() > minArgs && p.Arg(0) == ""
+	if err != nil || emptyOperand || p.NArg() < minArgs || p.NArg() > 1 || (format != "text" && format != "json") {
 		usageHint(stderr, "nutria "+name+" [OPTIONS] "+operand, "nutria "+name)
 		return "", "", 2, true
 	}

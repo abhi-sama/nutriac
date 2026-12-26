@@ -95,7 +95,7 @@ func TestDocCLIErrors(t *testing.T) {
 	if out != "" || errout != `{"code":"N2012","message":"no standard package or builtin is named \"strings.Split\"","hint":"No standard package \"strings\" exists. The closest is \"io/text\"."}`+"\n" {
 		t.Errorf("stdout %q, stderr %q", out, errout)
 	}
-	for _, args := range [][]string{{"--format=xml"}, {"--unknown"}, {"io/text", "Split"}, {"io/text", "--format=json"}} {
+	for _, args := range [][]string{{"--format=xml"}, {"--unknown"}, {"io/text", "Split"}, {"io/text", "--format=json"}, {""}, {"--format=json", ""}} {
 		if out, errout := runDocCLI(t, 2, args...); out != "" || !strings.HasPrefix(errout, "usage: nutria doc [OPTIONS] [PACKAGE | PACKAGE.NAME]\n") {
 			t.Errorf("%q: stdout %q, stderr %q", args, out, errout)
 		}

@@ -81,4 +81,4 @@ hint: Did you mean "Split"?
 
 An unknown export is N2001 and an unknown package is N2012.
 With `--format=json` the diagnostic is JSON too.
-Invalid options exit with status 2.
+Invalid options and an empty name exit with status 2.
