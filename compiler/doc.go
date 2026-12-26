@@ -110,6 +110,7 @@ func documentPackage(path string, mod *module) *PackageDoc {
 	_, section, _ := strings.Cut(standardDocs, "\n"+path+" // ")
 	pkg := &PackageDoc{Path: path, Name: mod.name}
 	pkg.Summary, _, _ = strings.Cut(section, "\n")
+	section += jpDocs
 	prefix, effectPrefix := mod.name+".", mod.name+"."
 	if mod.name == "" {
 		prefix, effectPrefix = "", "core."
@@ -121,7 +122,7 @@ func documentPackage(path string, mod *module) *PackageDoc {
 				export.Grant = e.grant
 			}
 		}
-		_, line, _ := strings.Cut(section+jpDocs, "\n\t"+name+next)
+		_, line, _ := strings.Cut(section, "\n\t"+name+next)
 		line, _, _ = strings.Cut(line, "\n")
 		line, export.Summary, _ = strings.Cut(next+line, " // ")
 		export.Signature = prefix + name + line
