@@ -52,7 +52,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0040](0040-flat-numeric-json-decoding.md) | Decode validated flat numeric arrays into exactly sized Lists | Accepted (PR #115) |
 | [0041](0041-bounded-jsonpath.md) | Bounded RFC 9535 JSONPath over existing Nutria JSON values | Experimental (issue #112) |
 | [0042](0042-adaptive-lexer-token-capacity.md) | Bounded, lazy lexer token preallocation | Accepted (v0.52.0, PR #126) |
-| [0043](0043-separate-accelerated-edition.md) | Separate experimental accelerated native distribution | Proposed CI profile (v0.52.0 edition published) |
+| [0043](0043-separate-accelerated-edition.md) | Separate experimental accelerated native distribution | Accepted CI profile (v0.52.0 edition published) |
 
 ## How to maintain these records
 
