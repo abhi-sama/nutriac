@@ -43,11 +43,11 @@ func equalJSON91(a, b any) bool {
 		return ok && math.Float64bits(x) == math.Float64bits(y)
 	case *list:
 		y, ok := b.(*list)
-		if !ok || len(x.items) != len(y.items) {
+		if !ok || len(x.boxed) != len(y.boxed) {
 			return false
 		}
-		for i, item := range x.items {
-			if !equalJSON91(item, y.items[i]) {
+		for i, item := range x.boxed {
+			if !equalJSON91(item, y.boxed[i]) {
 				return false
 			}
 		}
@@ -127,12 +127,12 @@ func TestJSONNumericFastPathResultAndOrder(t *testing.T) {
 	m := machine{}
 	data := []byte("[" + strings.Repeat("12345,", 40) + "-0.0, 9007199254740993]")
 	got := m.decodeFlatJSONNumbers(token.Pos{}, data)
-	if got == nil || len(got.items) != 42 || got.items[41] != int64(9007199254740993) || !math.Signbit(got.items[40].(float64)) || m.steps != 43 {
+	if got == nil || len(got.boxed) != 42 || got.boxed[41] != int64(9007199254740993) || !math.Signbit(got.boxed[40].(float64)) || m.steps != 43 {
 		t.Fatalf("fast path result or billed steps changed: %#v %d", got, m.steps)
 	}
 	other := m.decodeFlatJSONNumbers(token.Pos{}, data)
-	got.items[0] = int64(9)
-	if other.items[0] != int64(12345) {
+	got.boxed[0] = int64(9)
+	if other.boxed[0] != int64(12345) {
 		t.Fatal("different decoded arrays alias each other")
 	}
 }

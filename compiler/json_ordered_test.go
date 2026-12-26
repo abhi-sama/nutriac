@@ -14,23 +14,23 @@ func TestJSONDecodedObjectOrderAndMutation(t *testing.T) {
 	at := token.Pos{File: "fixture.nutria", Line: 1, Column: 1}
 	m := machine{}
 	v := m.decodeJSON(at, []byte(`[{},{"é":null},{"b":1.0,"a":-0.0},{"b":1},{"nested":{"z":[true,null],"a":{}}}]`)).(*list)
-	empty := v.items[0].(*ordered)
+	empty := v.boxed[0].(*ordered)
 	if len(empty.keys) != 0 || len(empty.items) != 0 || empty.set {
 		t.Fatal("empty object shape changed")
 	}
-	one := v.items[1].(*ordered)
+	one := v.boxed[1].(*ordered)
 	if !reflect.DeepEqual(one.keys, []any{"é"}) {
 		t.Fatalf("single key changed: %v", one.keys)
 	}
 	if value, ok := one.items["é"]; !ok || value != nil {
 		t.Fatal("null value absent")
 	}
-	x, y := v.items[2].(*ordered), v.items[3].(*ordered)
+	x, y := v.boxed[2].(*ordered), v.boxed[3].(*ordered)
 	if x == y || !reflect.DeepEqual(x.keys, []any{"b", "a"}) || x.items["b"] != float64(1) || y.items["b"] != int64(1) || !math.Signbit(x.items["a"].(float64)) {
 		t.Fatal("order, type, object isolation, or negative zero changed")
 	}
-	nested := v.items[4].(*ordered).items["nested"].(*ordered)
-	if !reflect.DeepEqual(nested.keys, []any{"z", "a"}) || !reflect.DeepEqual(nested.items["z"].(*list).items, []any{true, nil}) {
+	nested := v.boxed[4].(*ordered).items["nested"].(*ordered)
+	if !reflect.DeepEqual(nested.keys, []any{"z", "a"}) || !reflect.DeepEqual(nested.items["z"].(*list).boxed, []any{true, nil}) {
 		t.Fatal("nested object changed")
 	}
 	x.put("b", int64(3))

@@ -39,8 +39,8 @@ fun Main() {}
 		}
 		m.steps = 0
 		got := m.call(pkg.funcs["Collect"], at, []any{input}).(*list)
-		if len(got.items) != len(expected) || (len(expected) > 0 && !reflect.DeepEqual(got.items, expected)) {
-			t.Fatalf("input %q: got %q, want %q", input, got.items, expected)
+		if len(got.boxed) != len(expected) || (len(expected) > 0 && !reflect.DeepEqual(got.boxed, expected)) {
+			t.Fatalf("input %q: got %q, want %q", input, got.boxed, expected)
 		}
 		t.Logf("collect len=%d steps=%d", len(expected), m.steps)
 	}

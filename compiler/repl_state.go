@@ -36,8 +36,8 @@ func replStateFits(locals map[string]any, imports map[string]*module) bool {
 			var length int
 			switch x := f.value.(type) {
 			case *list:
-				length = len(x.items)
-				item = x.items[f.next]
+				length = x.length()
+				item = x.item(int(f.next))
 			case *tupleValue:
 				length = len(x.items)
 				item = x.items[f.next]
@@ -90,7 +90,7 @@ func (m *replStateMeter) visit(value any) {
 		case textTryLines:
 			m.budget -= 64 + len(v.path)
 		case *list:
-			m.collection(v, len(v.items), 32+24*cap(v.items))
+			m.collection(v, v.length(), 32+24*v.capacity())
 		case *tupleValue:
 			m.collection(v, len(v.items), 32+24*len(v.items))
 		case *recordValue:

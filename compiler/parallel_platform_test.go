@@ -90,7 +90,7 @@ func TestParallelPlatformSemantics(t *testing.T) {
 		{"Square", nil, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			xs := &list{items: tc.items}
+			xs := &list{boxed: tc.items}
 			args := []any{xs, pkg.funcs[tc.name]}
 			// Compare a full run and two budget boundaries on each target.
 			m.steps, m.typedTransformDisabled, m.stepBudgetDelta = 0, true, 0
@@ -111,8 +111,8 @@ func TestParallelPlatformSemantics(t *testing.T) {
 							t.Fatal("WASM started a worker")
 						}
 						if got != nil {
-							for i, v := range got.items {
-								if f, ok := v.(float64); ok && math.Float64bits(f) != math.Float64bits(want.items[i].(float64)) {
+							for i, v := range got.boxed {
+								if f, ok := v.(float64); ok && math.Float64bits(f) != math.Float64bits(want.boxed[i].(float64)) {
 									t.Fatal("float bits changed")
 								}
 							}
@@ -132,7 +132,7 @@ func TestParallelPlatformGuardAndCancellation(t *testing.T) {
 	// even when the small-work policy runs on the original machine.
 	m.parallelProofs().pure[pkg.funcs["Noisy"].decl.Name.At] = true
 	m.parallelWorkers = 0
-	_, err := attemptTransform(m, at, []any{&list{items: []any{int64(1)}}, pkg.funcs["Noisy"]}, false, true)
+	_, err := attemptTransform(m, at, []any{&list{boxed: []any{int64(1)}}, pkg.funcs["Noisy"]}, false, true)
 	if err == nil || !strings.Contains(err.Error(), "worker isolation") || out.Len() != 0 || m.parallelWorker {
 		t.Fatalf("fallback guard: %v, output %q", err, out.String())
 	}

@@ -43,24 +43,24 @@ fun ScanOnce(xs: List) List {
     ret out
 }
 `)
-	logs := &list{items: make([]any, 100_000)}
+	logs := &list{boxed: make([]any, 100_000)}
 	expected := make([]any, 0, 20_000)
 	status := []int{200, 200, 200, 200, 401, 200, 404, 200, 403, 500}
-	for i := range logs.items {
+	for i := range logs.boxed {
 		row := fmt.Sprintf("2026-12-20T12:00:00Z status=%d id=%06d path=/api", status[i%10], i)
-		logs.items[i] = row
+		logs.boxed[i] = row
 		if status[i%10] == 401 || status[i%10] == 403 {
 			expected = append(expected, row)
 		}
 	}
-	even := &list{items: make([]any, 2048)}
-	skew := &list{items: make([]any, 2048)}
-	for i := range even.items {
-		even.items[i] = int64(128)
+	even := &list{boxed: make([]any, 2048)}
+	skew := &list{boxed: make([]any, 2048)}
+	for i := range even.boxed {
+		even.boxed[i] = int64(128)
 		if i >= 1536 {
-			skew.items[i] = int64(512)
+			skew.boxed[i] = int64(512)
 		} else {
-			skew.items[i] = int64(0)
+			skew.boxed[i] = int64(0)
 		}
 	}
 	m.parallelWorkers = 4
@@ -75,7 +75,7 @@ fun ScanOnce(xs: List) List {
 		got := fn()
 		elapsed := time.Since(start)
 		runtime.ReadMemStats(&after)
-		if want != nil && !reflect.DeepEqual(got.items, want) {
+		if want != nil && !reflect.DeepEqual(got.boxed, want) {
 			t.Fatalf("%s wrong output", label)
 		}
 		if strings.Contains(label, "_4") && (m.parallelRuns != 1 || m.parallelReplays != 0) {
@@ -84,7 +84,7 @@ fun ScanOnce(xs: List) List {
 		if wantSteps > 0 && m.steps != wantSteps {
 			t.Fatalf("%s steps %d != %d", label, m.steps, wantSteps)
 		}
-		fmt.Printf("RESULT %s sample=%d ms=%.3f bytes=%d allocs=%d steps=%d replay=%d discarded=%d count=%d\n", label, n, float64(elapsed)/float64(time.Millisecond), after.TotalAlloc-before.TotalAlloc, after.Mallocs-before.Mallocs, m.steps, m.parallelReplays, m.parallelDiscardedSteps, len(got.items))
+		fmt.Printf("RESULT %s sample=%d ms=%.3f bytes=%d allocs=%d steps=%d replay=%d discarded=%d count=%d\n", label, n, float64(elapsed)/float64(time.Millisecond), after.TotalAlloc-before.TotalAlloc, after.Mallocs-before.Mallocs, m.steps, m.parallelReplays, m.parallelDiscardedSteps, len(got.boxed))
 		return m.steps
 	}
 	mode := os.Getenv("REAL_BENCH_MODE")
@@ -131,8 +131,8 @@ fun ScanOnce(xs: List) List {
 			continue
 		}
 		args := []any{data.xs, pkg.funcs["Uneven"]}
-		want := make([]any, len(data.xs.items))
-		for i, x := range data.xs.items {
+		want := make([]any, len(data.xs.boxed))
+		for i, x := range data.xs.boxed {
 			n := x.(int64)
 			want[i] = n * (n - 1) / 2
 		}

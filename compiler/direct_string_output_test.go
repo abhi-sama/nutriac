@@ -121,7 +121,7 @@ func TestDirectStringOutputLimitPrecedence(t *testing.T) {
 func TestDirectStringOutputNestedRenderingUnchanged(t *testing.T) {
 	var out strings.Builder
 	m := machine{out: &out}
-	m.writeValue(token.Pos{}, &list{items: []any{"hello", "a\n", int64(7)}}, true)
+	m.writeValue(token.Pos{}, &list{boxed: []any{"hello", "a\n", int64(7)}}, true)
 	if out.String() != `["hello", "a\n", 7]` || m.steps != 4 || m.written != out.Len() {
 		t.Fatalf("output %q, steps %d", out.String(), m.steps)
 	}

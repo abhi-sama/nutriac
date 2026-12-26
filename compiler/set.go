@@ -77,9 +77,10 @@ func setFromList(m *machine, at token.Pos, args []any) any {
 	}
 	xs := m.requireList(at, "set.FromList", args[0])
 	// Charge for all input items, including duplicates, before allocating.
-	m.charge(at, len(xs.items))
+	m.charge(at, xs.length())
 	out := newOrdered(true)
-	for i, member := range xs.items {
+	for i := 0; i < xs.length(); i++ {
+		member := xs.item(i)
 		switch member.(type) {
 		case string, int64, bool:
 		default:

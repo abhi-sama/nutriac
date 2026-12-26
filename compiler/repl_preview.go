@@ -65,7 +65,7 @@ func (p *replPreview) value(v any, depth int) {
 			p.b.WriteString("...")
 		}
 	case *list:
-		p.collection(x, depth, "[", "]", len(x.items), func(i int) { p.value(x.items[i], depth+1) })
+		p.collection(x, depth, "[", "]", x.length(), func(i int) { p.value(x.item(int(i)), depth+1) })
 	case *tupleValue:
 		p.collection(x, depth, "(", ")", len(x.items), func(i int) { p.value(x.items[i], depth+1) })
 	case *ordered:

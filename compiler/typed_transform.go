@@ -174,14 +174,14 @@ func (m *machine) typedTransformEnabled(items int) bool {
 }
 
 func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter, parallel bool) (*list, bool) {
-	if !m.typedTransformEnabled(len(xs.items)) || m.embedded != nil || m.calls >= 128 || m.nesting >= maxEvalNesting-32 {
+	if !m.typedTransformEnabled(xs.length()) || m.embedded != nil || m.calls >= 128 || m.nesting >= maxEvalNesting-32 {
 		return nil, false
 	}
 	conditional := len(fn.decl.Body) != 0 && fn.decl.Body[0].Kind == "if"
-	if conditional && len(xs.items) < conditionalTransformMinItems {
+	if conditional && xs.length() < conditionalTransformMinItems {
 		return nil, false
 	}
-	p := lowerTypedTransform(fn, xs.items[0], filter, conditional)
+	p := lowerTypedTransform(fn, xs.item(0), filter, conditional)
 	if p == nil {
 		return nil, false
 	}
@@ -191,23 +191,24 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 	// A known insufficient budget must not start another speculative
 	// (interpreted) parallel execution. Preserve precise source diagnostics
 	// and billed steps by entering the guarded sequential oracle directly.
-	if p.maxSteps == 0 || remaining < 0 || len(xs.items) > remaining/int(p.maxSteps) {
+	if p.maxSteps == 0 || remaining < 0 || xs.length() > remaining/int(p.maxSteps) {
 		if parallel {
 			return m.replayTransform(at, xs, fn, filter), true
 		}
 		return nil, false
 	}
+	items := xs.boxedView()
 	var out []any
 	var selected []bool
 	if filter {
-		selected = make([]bool, len(xs.items))
+		selected = make([]bool, xs.length())
 	} else {
-		out = make([]any, len(xs.items))
+		out = make([]any, xs.length())
 	}
 	count, steps, ok := 0, 0, true
 	workers := 0
 	if parallel {
-		workers = m.parallelWorkerCount(len(xs.items), int(p.minSteps), filter)
+		workers = m.parallelWorkerCount(xs.length(), int(p.minSteps), filter)
 	}
 	if workers != 0 {
 		m.parallelRuns++
@@ -215,14 +216,14 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 		var success [8]bool
 		var counts, used [8]int
 		for i := 0; i < workers; i++ {
-			start, end := len(xs.items)*i/workers, len(xs.items)*(i+1)/workers
+			start, end := xs.length()*i/workers, xs.length()*(i+1)/workers
 			wg.Add(1)
 			go func(i, start, end int) {
 				defer wg.Done()
 				if filter {
-					counts[i], used[i], success[i] = p.chunk(xs.items[start:end], nil, selected[start:end])
+					counts[i], used[i], success[i] = p.chunk(items[start:end], nil, selected[start:end])
 				} else {
-					counts[i], used[i], success[i] = p.chunk(xs.items[start:end], out[start:end], nil)
+					counts[i], used[i], success[i] = p.chunk(items[start:end], out[start:end], nil)
 				}
 			}(i, start, end)
 		}
@@ -233,7 +234,7 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 			steps += used[i]
 		}
 	} else {
-		count, steps, ok = p.chunk(xs.items, out, selected)
+		count, steps, ok = p.chunk(items, out, selected)
 	}
 	if !ok {
 		// No speculative steps or values have been published. Replay only
@@ -248,7 +249,7 @@ func (m *machine) tryTypedTransform(at token.Pos, xs *list, fn *function, filter
 	m.charge(at, steps)
 	m.typedTransformHits++
 	if filter {
-		return filterResult(xs.items, selected, count), true
+		return filterResult(xs, selected, count), true
 	}
-	return &list{items: out}, true
+	return &list{boxed: out}, true
 }

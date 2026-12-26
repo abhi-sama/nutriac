@@ -61,7 +61,7 @@ func TestSetFromListCallSiteDiagnostics(t *testing.T) {
 func TestSetFromListChargesAllItemsBeforeScanning(t *testing.T) {
 	pos := token.Pos{Line: 7, Column: 9}
 	m := &machine{steps: DefaultRunSteps - 3}
-	xs := &list{items: []any{"same", "same", "same"}}
+	xs := &list{boxed: []any{"same", "same", "same"}}
 	s := setFromList(m, pos, []any{xs}).(*ordered)
 	if m.steps != DefaultRunSteps || len(s.keys) != 1 {
 		t.Fatalf("charged %d steps; want 3 for the three items", m.steps-(DefaultRunSteps-3))
@@ -74,7 +74,7 @@ func TestSetFromListChargesAllItemsBeforeScanning(t *testing.T) {
 			t.Fatal("budget must fail at the call before reading the invalid first item")
 		}
 	}()
-	setFromList(m, pos, []any{&list{items: []any{nil, "second"}}})
+	setFromList(m, pos, []any{&list{boxed: []any{nil, "second"}}})
 }
 
 func BenchmarkSetFromList(b *testing.B) {
@@ -85,9 +85,9 @@ func BenchmarkSetFromList(b *testing.B) {
 			for i := range want {
 				want[i] = fmt.Sprintf("src/group-%03d/file-%05d.nutria", i%100, i)
 			}
-			input := &list{items: make([]any, total)}
-			for i := range input.items {
-				input.items[i] = want[i%unique]
+			input := &list{boxed: make([]any, total)}
+			for i := range input.boxed {
+				input.boxed[i] = want[i%unique]
 			}
 			// Both paths receive the same prebuilt list and return a new set.
 			for _, variant := range []struct{ name, body string }{

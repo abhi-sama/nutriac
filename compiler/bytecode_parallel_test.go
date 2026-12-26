@@ -24,7 +24,7 @@ func TestBytecodeParallelReplayIsolation(t *testing.T) {
 		for _, name := range []string{"Noisy", "NoisyDeep"} {
 			fn := pkg.funcs[name]
 			m.parallelProofs().pure[fn.decl.Name.At] = true
-			xs := &list{items: []any{int64(2)}}
+			xs := &list{boxed: []any{int64(2)}}
 			got, err := attemptTransform(m, at, []any{xs, fn}, false, true)
 			if got != nil || err == nil || !strings.Contains(err.Error(), "worker isolation") || output.Len() != 0 || m.bytecode.executed != 0 || xs.mapping != 0 || m.parallelWorker {
 				t.Fatalf("fused=%t %s: err=%v output=%q VM calls=%d", fused, name, err, &output, m.bytecode.executed)

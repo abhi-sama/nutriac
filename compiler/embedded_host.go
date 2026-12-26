@@ -437,7 +437,10 @@ func (t *hostType) convert(v any, intoGuest bool, b *hostBudget, depth int) (any
 			if !ok || l == nil {
 				return nil, false
 			}
-			source = l.items
+			if l.length() > b.nodes {
+				return nil, false
+			}
+			source = l.boxedView()
 		}
 		if len(source) > b.nodes {
 			return nil, false
@@ -451,7 +454,7 @@ func (t *hostType) convert(v any, intoGuest bool, b *hostBudget, depth int) (any
 			out[i] = item
 		}
 		if intoGuest {
-			return &list{items: out}, true
+			return &list{boxed: out}, true
 		}
 		return out, true
 	}

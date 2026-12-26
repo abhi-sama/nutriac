@@ -31,12 +31,12 @@ func (m *machine) decodeFlatJSONNumbers(at token.Pos, data []byte) *list {
 		return nil
 	}
 	m.step(at)
-	out := &list{items: make([]any, count)}
-	for i := range out.items {
+	out := &list{boxed: make([]any, count)}
+	for i := range out.boxed {
 		m.step(at)
 		var number []byte
 		number, body, _ = bytes.Cut(body, []byte{','})
-		out.items[i] = decodeJSONNumber(string(bytes.TrimSpace(number)))
+		out.boxed[i] = decodeJSONNumber(string(bytes.TrimSpace(number)))
 	}
 	return out
 }

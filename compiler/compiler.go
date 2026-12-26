@@ -1148,14 +1148,16 @@ func (m *machine) loop(f *frame, s ast.Stmt) (result any, returned bool) {
 		v.iterating++
 		defer func() { v.iterating-- }()
 		if len(s.Names) == 1 {
-			for _, item := range v.items {
+			for i := 0; i < v.length(); i++ {
+				item := v.item(i)
 				if each(nil, item) {
 					break
 				}
 			}
 			break
 		}
-		for i, item := range v.items {
+		for i := 0; i < v.length(); i++ {
+			item := v.item(i)
 			if each(int64(i), item) {
 				break
 			}
@@ -1294,7 +1296,7 @@ func (m *machine) evalExpr(f *frame, e *ast.Expr, borrowLine bool) any {
 			m.requireStorable(item.At, value)
 			out = append(out, value)
 		}
-		return &list{items: out}
+		return &list{boxed: out}
 	case "set", "dict":
 		isSet := e.Kind == "set"
 		size := len(e.Args) / 2
@@ -1475,7 +1477,7 @@ var core = map[string]builtin{
 		case string:
 			return int64(utf8.RuneCountInString(v))
 		case *list:
-			return int64(len(v.items))
+			return int64(v.length())
 		case *ordered:
 			return int64(len(v.keys))
 		}
@@ -1527,7 +1529,8 @@ func (m *machine) writeValue(at token.Pos, v any, repr bool) {
 			}
 		case *list:
 			appendText("[")
-			for i, y := range x.items {
+			for i := 0; i < x.length(); i++ {
+				y := x.item(i)
 				if i > 0 {
 					appendText(", ")
 				}

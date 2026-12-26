@@ -62,7 +62,7 @@ func textModule() *module {
 			s := m.textArgument(at, "text.Words", args)
 			out := &list{}
 			m.scanWordRuns(at, s, true, func(word string) {
-				out.items = append(out.items, word)
+				out.boxed = append(out.boxed, word)
 			})
 			return out
 		},
@@ -145,11 +145,12 @@ func (m *machine) hasAnySuffix(at token.Pos, args []any) any {
 	if !sok || !lok {
 		fail("expected a String and a List of Strings")
 	}
-	if len(in) > sourceLimit || len(suffixes.items) > 64 {
+	if len(in) > sourceLimit || suffixes.length() > 64 {
 		fail("input must be at most 1 MiB and the list at most 64 suffixes")
 	}
 	matched := false
-	for _, item := range suffixes.items {
+	for i := 0; i < suffixes.length(); i++ {
+		item := suffixes.item(i)
 		suffix, ok := item.(string)
 		if !ok || len(suffix) > sourceLimit {
 			fail("each suffix must be a String of at most 1 MiB")
@@ -292,7 +293,7 @@ func (m *machine) splitText(at token.Pos, args []any) any {
 		s = s[offset+len(sep):]
 	}
 	items[fields-1] = s
-	return &list{items: items}
+	return &list{boxed: items}
 }
 
 func (m *machine) trimTextSpace(at token.Pos, args []any) any {
@@ -325,7 +326,7 @@ func (m *machine) joinText(at token.Pos, args []any) any {
 	if !partsOK || !sepOK {
 		fail(fmt.Sprintf("expected a List and a String separator, got %s and %s", typeName(args[0]), typeName(args[1])))
 	}
-	count := len(parts.items)
+	count := parts.length()
 	if count == 0 {
 		return ""
 	}
@@ -335,7 +336,8 @@ func (m *machine) joinText(at token.Pos, args []any) any {
 		fail("output exceeds 1 MiB")
 	}
 	size := (count - 1) * len(sep)
-	for i, item := range parts.items {
+	for i := 0; i < parts.length(); i++ {
+		item := parts.item(i)
 		part, ok := item.(string)
 		if !ok {
 			fail(fmt.Sprintf("item at index %d must be a String, got %s", i, typeName(item)))
@@ -347,11 +349,12 @@ func (m *machine) joinText(at token.Pos, args []any) any {
 	}
 	m.charge(at, (size+15)/16)
 	if count == 1 {
-		return parts.items[0].(string)
+		return parts.item(int(0)).(string)
 	}
 	var builder strings.Builder
 	builder.Grow(size)
-	for i, item := range parts.items {
+	for i := 0; i < parts.length(); i++ {
+		item := parts.item(i)
 		if i != 0 {
 			builder.WriteString(sep)
 		}

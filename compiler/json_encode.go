@@ -55,10 +55,11 @@ func (m *machine) validateJSONOutput(at token.Pos, v any, depth int, budget *int
 		// Non-finite values are rejected in sorted serialization order,
 		// after all structural and resource validation has succeeded.
 	case *list:
-		if len(x.items) > *budget/8 {
+		if x.length() > *budget/8 {
 			m.fail(at, "JSON value exceeds size limit")
 		}
-		for _, y := range x.items {
+		for i := 0; i < x.length(); i++ {
+			y := x.item(i)
 			m.validateJSONOutput(at, y, depth+1, budget, active)
 		}
 	case *ordered:
@@ -109,7 +110,8 @@ func (m *machine) appendJSON(at token.Pos, dst []byte, v any) []byte {
 		return append(dst, '.', '0')
 	case *list:
 		dst = append(dst, '[')
-		for i, y := range x.items {
+		for i := 0; i < x.length(); i++ {
+			y := x.item(i)
 			if i > 0 {
 				dst = append(dst, ',')
 			}

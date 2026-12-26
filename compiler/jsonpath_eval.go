@@ -63,7 +63,8 @@ func (e *jpEvaluator) validate(v any, depth int, active map[any]bool) {
 			failInput("invalid_json_value", "JSONPath cannot query cyclic collections")
 		}
 		active[x] = true
-		for _, v := range x.items {
+		for i := 0; i < x.length(); i++ {
+			v := x.item(i)
 			e.validate(v, depth+1, active)
 		}
 		delete(active, x)
@@ -140,13 +141,13 @@ func (e *jpEvaluator) single(p *jsonPath, current any, paths bool) (jpNode, bool
 			}
 			i := s.index
 			if i < 0 {
-				i += int64(len(x.items))
+				i += int64(x.length())
 			}
-			if i < 0 || i >= int64(len(x.items)) {
+			if i < 0 || i >= int64(x.length()) {
 				return jpNode{}, false
 			}
 			e.match()
-			n = e.child(n, int(i), x.items[i], paths)
+			n = e.child(n, int(i), x.item(int(i)), paths)
 		}
 	}
 	return n, true
@@ -257,7 +258,8 @@ func (e *jpEvaluator) child(n jpNode, k any, v any, paths bool) jpNode {
 func (e *jpEvaluator) each(n jpNode, paths bool, visit func(jpNode)) {
 	switch x := n.value.(type) {
 	case *list:
-		for i, v := range x.items {
+		for i := 0; i < x.length(); i++ {
+			v := x.item(i)
 			e.step()
 			visit(e.child(n, i, v, paths))
 		}
@@ -293,27 +295,28 @@ func (e *jpEvaluator) selectAll(n jpNode, selectors []jpSelector, paths bool, ou
 			if x, ok := n.value.(*list); ok {
 				i := s.index
 				if i < 0 {
-					i += int64(len(x.items))
+					i += int64(x.length())
 				}
-				if i >= 0 && i < int64(len(x.items)) {
-					e.add(out, e.child(n, int(i), x.items[i], paths))
+				if i >= 0 && i < int64(x.length()) {
+					e.add(out, e.child(n, int(i), x.item(int(i)), paths))
 				}
 			}
 		case '*':
 			e.each(n, paths, func(ch jpNode) { e.add(out, ch) })
 		case ':':
 			if x, ok := n.value.(*list); ok && s.step != 0 {
-				size := int64(len(x.items))
+				size := int64(x.length())
 				start, end := jpSlice(s, size)
 				for i := start; (s.step > 0 && i < end) || (s.step < 0 && i > end); i += s.step {
-					e.add(out, e.child(n, int(i), x.items[i], paths))
+					e.add(out, e.child(n, int(i), x.item(int(i)), paths))
 				}
 			}
 		case '?':
 			// Evaluate the filter without constructing rejected match paths.
 			switch x := n.value.(type) {
 			case *list:
-				for i, v := range x.items {
+				for i := 0; i < x.length(); i++ {
+					v := x.item(i)
 					e.step()
 					if e.logical(s.filter, v) {
 						e.add(out, e.child(n, i, v, paths))
@@ -434,7 +437,7 @@ func (e *jpEvaluator) value(q *jpExpr, current any) any {
 			e.reserve(len(x))
 			return int64(utf8.RuneCountInString(x))
 		case *list:
-			return int64(len(x.items))
+			return int64(x.length())
 		case *ordered:
 			return int64(len(x.keys))
 		}
@@ -502,11 +505,12 @@ func (e *jpEvaluator) equal(a, b any) bool {
 		return ok && x == y
 	case *list:
 		y, ok := b.(*list)
-		if !ok || len(x.items) != len(y.items) {
+		if !ok || x.length() != y.length() {
 			return false
 		}
-		for i, v := range x.items {
-			if !e.equal(v, y.items[i]) {
+		for i := 0; i < x.length(); i++ {
+			v := x.item(i)
+			if !e.equal(v, y.item(int(i))) {
 				return false
 			}
 		}

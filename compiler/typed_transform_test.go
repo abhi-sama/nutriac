@@ -54,7 +54,7 @@ func TestTypedTransformParity(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			items := typedTestItems(tc.items)
-			xs := &list{items: append([]any(nil), items...)}
+			xs := &list{boxed: append([]any(nil), items...)}
 			args := []any{xs, pkg.funcs[tc.name]}
 			m.steps, m.typedTransformDisabled = 0, true
 			want, err := attemptTransform(m, at, args, tc.filter, false)
@@ -65,20 +65,20 @@ func TestTypedTransformParity(t *testing.T) {
 			for _, workers := range []int{0, 1, 2, 4, 8} {
 				m.steps, m.parallelWorkers, m.typedTransformDisabled, m.typedTransformHits, m.typedTransformFallbacks = 0, workers, false, 0, 0
 				got, err := attemptTransform(m, at, args, tc.filter, workers > 0)
-				if err != nil || !reflect.DeepEqual(got, want) || m.steps != steps || xs.mapping != 0 || !reflect.DeepEqual(xs.items, items) {
-					t.Fatalf("workers %d got=%v want=%v err=%v steps=%d/%d input=%v", workers, got, want, err, m.steps, steps, xs.items)
+				if err != nil || !reflect.DeepEqual(got, want) || m.steps != steps || xs.mapping != 0 || !reflect.DeepEqual(xs.boxed, items) {
+					t.Fatalf("workers %d got=%v want=%v err=%v steps=%d/%d input=%v", workers, got, want, err, m.steps, steps, xs.boxed)
 				}
 				if (m.typedTransformHits == 1) != tc.hit || m.typedTransformFallbacks != 0 {
 					t.Fatalf("workers %d hits=%d fallback=%d", workers, m.typedTransformHits, m.typedTransformFallbacks)
 				}
-				for i, x := range want.items {
-					if f, ok := x.(float64); ok && math.Float64bits(f) != math.Float64bits(got.items[i].(float64)) {
+				for i, x := range want.boxed {
+					if f, ok := x.(float64); ok && math.Float64bits(f) != math.Float64bits(got.boxed[i].(float64)) {
 						t.Fatal("float bits changed")
 					}
 				}
-				if len(got.items) > 0 {
-					got.items[0] = nil
-					if !reflect.DeepEqual(xs.items, items) {
+				if len(got.boxed) > 0 {
+					got.boxed[0] = nil
+					if !reflect.DeepEqual(xs.boxed, items) {
 						t.Fatal("result aliases source")
 					}
 				}
@@ -102,7 +102,7 @@ func TestTypedTransformFailureAndBudgetParity(t *testing.T) {
 		{"Square", false, []any{int64(3), int64(2), int64(1), int64(0)}},
 	} {
 		for _, items := range [][]any{tc.items, typedTestItems(tc.items)} {
-			args := []any{&list{items: items}, pkg.funcs[tc.name]}
+			args := []any{&list{boxed: items}, pkg.funcs[tc.name]}
 			for budget := 1; budget <= 80; budget++ {
 				m.steps, m.stepBudgetDelta, m.typedTransformDisabled = 0, budget-DefaultRunSteps, true
 				want, werr := attemptTransform(m, at, args, tc.filter, false)
@@ -121,7 +121,7 @@ func TestTypedTransformFailureAndBudgetParity(t *testing.T) {
 
 func TestTypedTransformFallbackAndOracleControl(t *testing.T) {
 	m, pkg, at := parallelMachine(t, typedTransformFixture)
-	xs := &list{items: typedTestItems([]any{int64(3), int64(2), int64(1)})}
+	xs := &list{boxed: typedTestItems([]any{int64(3), int64(2), int64(1)})}
 	args := []any{xs, pkg.funcs["Square"]}
 	for _, workers := range []int{0, 4} {
 		m.steps, m.parallelWorkers, m.typedTransformDisabled, m.typedTransformHits, m.typedTransformFallbacks = 0, workers, true, 0, 0
@@ -129,7 +129,7 @@ func TestTypedTransformFallbackAndOracleControl(t *testing.T) {
 			t.Fatal("oracle control did not disable specialization", e)
 		}
 		m.steps, m.typedTransformDisabled = 0, false
-		xs.items[2] = "bad"
+		xs.boxed[2] = "bad"
 		wantFallbacks := 1
 		if workers > 0 {
 			wantFallbacks = 0 // Mixed kinds rejected from specialization during scalar validation.
@@ -137,7 +137,7 @@ func TestTypedTransformFallbackAndOracleControl(t *testing.T) {
 		if _, e := attemptTransform(m, at, args, false, workers > 0); e == nil || m.typedTransformFallbacks != wantFallbacks || m.typedTransformHits != 0 {
 			t.Fatal("guard failure did not use expected path", e, m.typedTransformFallbacks)
 		}
-		xs.items[2] = int64(1)
+		xs.boxed[2] = int64(1)
 		m.steps = 0
 		if _, e := attemptTransform(m, at, args, false, workers > 0); e != nil || m.typedTransformHits != 1 {
 			t.Fatal("did not retry", e)
@@ -151,7 +151,7 @@ func TestTypedTransformFallbackAndOracleControl(t *testing.T) {
 
 func TestTypedTransformKnownBudgetSkipsWorkers(t *testing.T) {
 	m, pkg, at := parallelMachine(t, typedTransformFixture)
-	xs := &list{items: []any{int64(1), int64(2), int64(3), int64(4), int64(5), int64(6), int64(7), int64(8)}}
+	xs := &list{boxed: []any{int64(1), int64(2), int64(3), int64(4), int64(5), int64(6), int64(7), int64(8)}}
 	for _, tc := range []struct {
 		name   string
 		filter bool
@@ -162,7 +162,7 @@ func TestTypedTransformKnownBudgetSkipsWorkers(t *testing.T) {
 			t.Fatal(err)
 		}
 		full := m.steps
-		for _, limit := range []int{len(xs.items), full - 1, full, full + 1} {
+		for _, limit := range []int{len(xs.boxed), full - 1, full, full + 1} {
 			m.steps, m.stepBudgetDelta, m.parallelWorkers, m.typedTransformDisabled = 0, limit-DefaultRunSteps, -1, true
 			want, werr := attemptTransform(m, at, args, tc.filter, true)
 			steps := m.steps
@@ -189,7 +189,7 @@ func TestTypedTransformMixedInputsPreflight(t *testing.T) {
 			items[i] = int64(i)
 		}
 		items[len(items)-1] = tail
-		xs := &list{items: items}
+		xs := &list{boxed: items}
 		args := []any{xs, pkg.funcs["Identity"]}
 		m.steps, m.parallelWorkers, m.typedTransformDisabled = 0, -1, true
 		want, werr := attemptTransform(m, at, args, false, true)
@@ -200,8 +200,8 @@ func TestTypedTransformMixedInputsPreflight(t *testing.T) {
 			t.Fatalf("tail=%T err=%v steps=%d/%d typed hits=%d fallbacks=%d replays=%d", tail, err, m.steps, steps, m.typedTransformHits, m.typedTransformFallbacks, m.parallelReplays)
 		}
 		// A mismatch must not short-circuit scalar validation of later items.
-		xs.items[0] = "mixed"
-		xs.items[len(items)-1] = &list{}
+		xs.boxed[0] = "mixed"
+		xs.boxed[len(items)-1] = &list{}
 		m.steps, m.parallelRuns = 0, 0
 		if got, err = attemptTransform(m, at, args, false, true); got != nil || err == nil || m.steps != 0 || m.parallelRuns != 0 {
 			t.Fatalf("invalid tail escaped preflight: %v steps=%d", err, m.steps)
@@ -219,9 +219,9 @@ func TestTypedTransformMinimumItems(t *testing.T) {
 		filter bool
 	}{{"Square", false}, {"Even", true}, {"Polynomial", false}} {
 		for n := 0; n <= 10; n++ {
-			xs := &list{items: make([]any, n)}
-			for i := range xs.items {
-				xs.items[i] = int64(i + 1)
+			xs := &list{boxed: make([]any, n)}
+			for i := range xs.boxed {
+				xs.boxed[i] = int64(i + 1)
 			}
 			args := []any{xs, pkg.funcs[tc.name]}
 			for _, parallel := range []bool{false, true} {
@@ -257,8 +257,8 @@ func TestParallelDefaultActivation(t *testing.T) {
 	}
 	for _, parallel := range []bool{false, true} {
 		m.steps, m.typedTransformHits = 0, 0
-		got, err := attemptTransform(m, at, []any{&list{items: items}, pkg.funcs["Square"]}, false, parallel)
-		if err != nil || got == nil || got.items[7] != int64(64) || m.typedTransformHits != 1 || m.steps != 48 || m.typedLoopMode || m.typedLoopHits != 0 {
+		got, err := attemptTransform(m, at, []any{&list{boxed: items}, pkg.funcs["Square"]}, false, parallel)
+		if err != nil || got == nil || got.boxed[7] != int64(64) || m.typedTransformHits != 1 || m.steps != 48 || m.typedLoopMode || m.typedLoopHits != 0 {
 			t.Fatalf("parallel=%v result=%v err=%v steps=%d hits=%d ordinary loop hits=%d", parallel, got, err, m.steps, m.typedTransformHits, m.typedLoopHits)
 		}
 	}

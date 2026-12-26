@@ -12,7 +12,7 @@ import (
 
 type list struct {
 	parallelListState
-	items     []any
+	boxed     []any
 	iterating int
 	sorting   int
 }
@@ -395,10 +395,10 @@ func (m *machine) index(at token.Pos, keyExpr *ast.Expr, container, key any) any
 		if !ok {
 			m.fail(at, "list index must be an integer")
 		}
-		if i < 0 || i >= int64(len(v.items)) {
-			listIndexBounds(at, keyExpr.Range, i, len(v.items))
+		if i < 0 || i >= int64(v.length()) {
+			listIndexBounds(at, keyExpr.Range, i, v.length())
 		}
-		return v.items[i]
+		return v.item(int(i))
 	case string:
 		i, ok := key.(int64)
 		if !ok {
