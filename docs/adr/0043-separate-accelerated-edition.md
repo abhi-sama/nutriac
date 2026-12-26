@@ -1,6 +1,6 @@
 # ADR-0043: Separate accelerated native distribution
 
-**Status:** Proposed CI profile; experimental edition published in v0.52.0.
+**Status:** Accepted CI profile; experimental edition published in v0.52.0.
 
 ## Context
 
@@ -17,12 +17,14 @@ callbacks. Parallel support must be included with typed loops, otherwise
 the standard collection exports are absent under the historical research tag.
 Do not enable LLVM, JSONPath, WASI packaging or direct self-tail-call tags.
 The hybrid executor remains explicitly activated with `--experimental-vm`.
-Conditional collection callbacks are compiled in. Do not imply additional
+Conditional collection callbacks are compiled in, now also in the regular
+build after ADR 0037 graduation; remove their formerly necessary fourth tag.
+Do not imply additional
 capability grants or weaken budget/error semantics.
 
 Keep separate archive/executable names, checksum manifest and Homebrew formula.
 Use a separate CI size gate of 9% against the unchanged, fixed baseline and
-separate filenames. The default stock path must still reject growth over 7%.
+separate filenames. The default stock path has its own 7.5% growth limit (7% at v0.52.0).
 The same pinned toolchain and linker flags apply. Do not overwrite released
 archives or change existing tags.
 

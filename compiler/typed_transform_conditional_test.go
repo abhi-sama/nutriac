@@ -1,4 +1,4 @@
-//go:build nutria_experimental_conditional_transform && (!nutria_experimental_typed_loop || nutria_experimental_parallel)
+//go:build !nutria_experimental_typed_loop || nutria_experimental_parallel
 
 // Copyright 2026 Naren Yellavula
 // SPDX-License-Identifier: Apache-2.0
@@ -8,6 +8,7 @@ package compiler
 import (
 	"math"
 	"reflect"
+	"runtime"
 	"testing"
 )
 
@@ -33,6 +34,7 @@ fun BadPredicate(x: Int) Bool {
    if x == 0 { return 5/x>0 }
    return x>0
 }
+fun StartsWithBinding(x: Int) Int { let y = x+1; if y>0 { return y }; return x }
 fun Mixed(x) { if x>0 { return 1 }; return true }
 fun Incomplete(x) { if x>0 { return 1 } }
 fun Called(x) { if x>0 { return Square(x) }; return x }
@@ -94,7 +96,7 @@ func TestTypedConditionalTransformParity(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			xs := &list{items: append([]any(nil), tc.items...)}
 			args := []any{xs, pkg.funcs[tc.name]}
-			p := lowerConditionalTypedTransform(pkg.funcs[tc.name], xs.items[0], tc.filter)
+			p := lowerTypedTransform(pkg.funcs[tc.name], xs.items[0], tc.filter, true)
 			if p == nil || p.minSteps >= p.maxSteps {
 				t.Fatalf("missing variable-path typed plan: %+v", p)
 			}
@@ -105,10 +107,13 @@ func TestTypedConditionalTransformParity(t *testing.T) {
 			}
 			steps := m.steps
 			for _, workers := range []int{0, -1, 1, 2, 4, 8} {
-				m.steps, m.parallelWorkers, m.typedTransformDisabled, m.typedTransformHits, m.typedTransformFallbacks = 0, workers, false, 0, 0
+				m.steps, m.parallelWorkers, m.typedTransformDisabled, m.typedTransformHits, m.typedTransformFallbacks, m.parallelRuns = 0, workers, false, 0, 0, 0
 				got, err := attemptTransform(m, at, args, tc.filter, workers != 0)
 				if err != nil || !reflect.DeepEqual(want, got) || m.steps != steps || m.typedTransformHits != 1 || m.typedTransformFallbacks != 0 || xs.mapping != 0 || m.parallelWorkerActive() {
 					t.Fatalf("workers=%d want=%v got=%v steps=%d/%d hits=%d err=%v", workers, want, got, steps, m.steps, m.typedTransformHits, err)
+				}
+				if (runtime.GOOS == "js" || runtime.GOOS == "wasip1") && m.parallelRuns != 0 {
+					t.Fatal("WASM started a conditional worker")
 				}
 				for i, v := range want.items {
 					if f, ok := v.(float64); ok && math.Float64bits(f) != math.Float64bits(got.items[i].(float64)) {
@@ -160,8 +165,8 @@ func TestTypedConditionalTransformExactBudgetAndFailure(t *testing.T) {
 
 func TestTypedConditionalRejectsUnsupportedPaths(t *testing.T) {
 	_, pkg, _ := parallelMachine(t, conditionalFixture)
-	for _, name := range []string{"Mixed", "Incomplete", "Called", "Changed", "NoisyBranch"} {
-		if p := lowerConditionalTypedTransform(pkg.funcs[name], int64(7), false); p != nil {
+	for _, name := range []string{"StartsWithBinding", "Mixed", "Incomplete", "Called", "Changed", "NoisyBranch"} {
+		if p := lowerTypedTransform(pkg.funcs[name], int64(7), false, true); p != nil {
 			t.Fatalf("%s unexpectedly typed", name)
 		}
 	}
@@ -176,5 +181,20 @@ func TestTypedConditionalParallelRejectsEffectfulBranch(t *testing.T) {
 	got, err := attemptTransform(m, at, []any{xs, pkg.funcs["NoisyBranch"]}, false, true)
 	if got != nil || err == nil || m.typedTransformHits != 0 || xs.mapping != 0 {
 		t.Fatalf("effectful branch accepted: result=%v err=%v hits=%d", got, err, m.typedTransformHits)
+	}
+}
+
+func TestTypedConditionalLocalBindingFallback(t *testing.T) {
+	m, pkg, at := parallelMachine(t, conditionalFixture)
+	args := []any{&list{items: conditionalTestItems([]any{int64(-2), int64(0), int64(7)})}, pkg.funcs["StartsWithBinding"]}
+	m.typedTransformDisabled = true
+	want, werr := attemptTransform(m, at, args, false, false)
+	steps := m.steps
+	for _, workers := range []int{0, 4} {
+		m.steps, m.typedTransformDisabled, m.parallelWorkers, m.typedTransformHits = 0, false, workers, 0
+		got, err := attemptTransform(m, at, args, false, workers != 0)
+		if werr != nil || err != nil || !reflect.DeepEqual(want, got) || m.steps != steps || m.typedTransformHits != 0 {
+			t.Fatalf("workers=%d result=%v/%v errors=%v/%v steps=%d/%d hits=%d", workers, got, want, err, werr, m.steps, steps, m.typedTransformHits)
+		}
 	}
 }

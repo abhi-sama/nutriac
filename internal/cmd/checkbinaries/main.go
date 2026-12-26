@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	maxGrowthPercent            = 7
-	acceleratedMaxGrowthPercent = 9
+	maxGrowthBasisPoints            = 750
+	acceleratedMaxGrowthBasisPoints = 900
 )
 
 var targets = []string{"darwin-amd64", "darwin-arm64", "linux-amd64", "linux-arm64"}
@@ -107,18 +107,20 @@ func validTarget(s string) bool {
 	return false
 }
 
-func budget(base, percent int64) int64 { return base * (100 + percent) / 100 }
+// Basis points keep the fractional percentage exact and round down to whole bytes.
+// validatedBaseline bounds base to 100 MiB, so this multiplication fits int64.
+func budget(base, basisPoints int64) int64 { return base * (10_000 + basisPoints) / 10_000 }
 
 // A separate filename namespace prevents checking the wrong edition by accident.
-func profile(accelerated bool) (prefix string, percent int64) {
+func profile(accelerated bool) (prefix string, basisPoints int64) {
 	if accelerated {
-		return "nutria-accelerated-", acceleratedMaxGrowthPercent
+		return "nutria-accelerated-", acceleratedMaxGrowthBasisPoints
 	}
-	return "nutria-", maxGrowthPercent
+	return "nutria-", maxGrowthBasisPoints
 }
 
 func check(dir string, baseline map[string]int64, out io.Writer, accelerated bool) error {
-	prefix, percent := profile(accelerated)
+	prefix, basisPoints := profile(accelerated)
 	fmt.Fprintln(out, "| Target | Baseline gzip bytes | Build gzip bytes | Change | Limit | Result |")
 	fmt.Fprintln(out, "|---|---:|---:|---:|---:|---|")
 	var over []string
@@ -128,7 +130,7 @@ func check(dir string, baseline map[string]int64, out io.Writer, accelerated boo
 			return err
 		}
 		base := baseline[target]
-		limit := budget(base, percent)
+		limit := budget(base, basisPoints)
 		result := "PASS"
 		if n > limit {
 			result = "FAIL"

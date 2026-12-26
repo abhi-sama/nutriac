@@ -46,13 +46,13 @@ They are not new language requirements or guarantees of universal speedups.
 | [0034](0034-hybrid-executor-selection.md) | Hybrid executor selection at guarded range boundaries | Experimental (merged PRs #98, #100) |
 | [0035](0035-referenced-slot-bridge.md) | Referenced-slot transfer and transactional write-back | Experimental (merged PR #100) |
 | [0036](0036-borrowed-typed-lowering-frame.md) | Borrow the runtime frame explicitly during typed lowering | Experimental (merged PR #102) |
-| [0037](0037-typed-conditional-collection-callbacks.md) | Prove complete scalar conditional returns with exact dynamic path metering | Experimental (issue #92) |
+| [0037](0037-typed-conditional-collection-callbacks.md) | Prove complete scalar conditional returns with exact dynamic path metering | Accepted (issue #92, graduated after v0.52.0) |
 | [0038](0038-specialized-numeric-list-storage.md) | Investigate homogeneous numeric backing for mutable Lists | Proposed; isolated feasibility |
 | [0039](0039-direct-self-tail-calls.md) | Reuse physical frames for direct self-tail calls | Experimental (issue #111) |
 | [0040](0040-flat-numeric-json-decoding.md) | Decode validated flat numeric arrays into exactly sized Lists | Accepted (PR #115) |
 | [0041](0041-bounded-jsonpath.md) | Bounded RFC 9535 JSONPath over existing Nutria JSON values | Experimental (issue #112) |
 | [0042](0042-adaptive-lexer-token-capacity.md) | Bounded, lazy lexer token preallocation | Accepted (v0.52.0, PR #126) |
-| [0043](0043-separate-accelerated-edition.md) | Separate experimental accelerated native distribution | Proposed CI profile (v0.52.0 edition published) |
+| [0043](0043-separate-accelerated-edition.md) | Separate experimental accelerated native distribution | Accepted CI profile (v0.52.0 edition published) |
 
 ## How to maintain these records
 
