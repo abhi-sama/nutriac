@@ -302,8 +302,8 @@ func TestEffectsEveryNativeExportClassified(t *testing.T) {
 			t.Errorf("unclassified core.%s", name)
 		}
 	}
-	for _, path := range strings.Fields("net/http enc/json collections/dict collections/list collections/set io/text core/test core/result math regex random glob strconv datetime os/cli os/env") {
-		mod := standardModule(path)
+	for _, standard := range standardPackages {
+		mod := standard.build()
 		for name := range mod.native {
 			if _, ok := nativeEffect(mod.name + "." + name); !ok {
 				t.Errorf("unclassified %s.%s", mod.name, name)

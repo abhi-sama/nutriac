@@ -19,6 +19,7 @@ Commands:
   test                     Run tests and properties
   fmt                      Format source files or directory trees
   inspect                  Analyze program effects without executing
+  doc                      Look up standard packages and functions
 
 Options:
   --check                  Check source, except test bodies, without running it
@@ -78,6 +79,21 @@ const inspectHelp = `Inspect possible program effects without executing
 
 Usage:
   nutria inspect [OPTIONS] <file.nutria>
+
+Options:
+  --format=FMT             Output: text (default), json
+  -h, --help               Show this help
+`
+
+const docHelp = `Look up standard packages and functions
+
+Usage:
+  nutria doc [OPTIONS] [PACKAGE | PACKAGE.NAME]
+
+Examples:
+  nutria doc               List the packages and show an example program
+  nutria doc io/text       Show every function in a package
+  nutria doc text.Split    Show one function
 
 Options:
   --format=FMT             Output: text (default), json

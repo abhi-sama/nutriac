@@ -43,6 +43,9 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	if len(args) > 0 && args[0] == "inspect" {
 		return runInspect(args[1:], stdout, stderr)
 	}
+	if len(args) > 0 && args[0] == "doc" {
+		return runDoc(args[1:], stdout, stderr)
+	}
 	if len(args) > 0 && args[0] == "test" {
 		return runTestSuite(args[1:], stdout, stderr)
 	}

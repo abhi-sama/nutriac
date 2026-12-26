@@ -72,6 +72,8 @@ only when there is a single nearby name; Nutria does not apply edits.
 An unknown package export gets the same kind of hint, drawn only from the names that package exports.
 Where a member is read from the unknown name, as in `lib.Colr.Red`, only exported enum names are suggested, and otherwise only exported functions.
 
+[`nutria doc`](doc.md) reports N2001 for an unknown export and N2012 for an unknown package, without a file or span.
+
 For example, both `--check` and normal execution mark `Push` in `list.Push([], 1)` when `list` does not export it.
 For native script runs, set `--max-steps=N` before the script path to adjust the step limit up to 10,000,000.
 The [Go embedding API](../../examples/go_embed/README.md) retains its own runtime, access and step-limit codes.

@@ -64,7 +64,7 @@ Homebrew adds the tap automatically. The fully qualified name trusts only the Nu
 Afterward, `brew upgrade nutria` works when the name is unambiguous.
 
 Each command has its own help: `nutria test --help`, `nutria fmt --help`,
-and `nutria inspect --help`. `nutria --version`
+`nutria inspect --help`, and `nutria doc --help`. `nutria --version`
 (or `nutria -V`) prints the release version. Ordinary local Go builds report
 `devel`.
 
@@ -186,6 +186,7 @@ the [language specification](docs/language/spec.md) for semantics, and the
 Go embedders can [register typed host adapters](docs/language/host-adapters.md)
 with per-run function grants.
 Use [effect inspection](docs/language/effects.md) to examine possible program effects without running it.
+Use [`nutria doc`](docs/language/doc.md) to look up a standard package or function, as text or JSON.
 See the [testing guide](docs/language/testing.md), [Zed setup](editors/zed),
 [Vim and Neovim setup](editors/vim), or [interactive prompt](docs/language/repl.md)
 for your workflow.
