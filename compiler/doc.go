@@ -52,6 +52,11 @@ func Document(query string) (Documentation, *token.Diagnostic) {
 		return doc, nil
 	}
 	near := nearName{wrong: query}
+	owner, member := "", query
+	if dot := strings.LastIndexByte(query, '.'); dot > 0 {
+		owner, member = query[:dot], query[dot+1:]
+		near.wrong = owner
+	}
 	unknown := &token.Diagnostic{Code: token.UnresolvedImport,
 		Message: "no standard package or builtin is named " + strconv.Quote(query)}
 	for _, pkg := range doc.Packages {
@@ -61,10 +66,6 @@ func Document(query string) (Documentation, *token.Diagnostic) {
 		}
 		near.offer(pkg.Path)
 		near.offer(pkg.Name)
-	}
-	owner, member := "", query
-	if dot := strings.LastIndexByte(query, '.'); dot > 0 {
-		owner, member = query[:dot], query[dot+1:]
 	}
 	for _, pkg := range doc.Packages {
 		if owner != pkg.Name && owner != pkg.Path {

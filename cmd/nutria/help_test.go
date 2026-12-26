@@ -18,7 +18,7 @@ func TestCLIHelpScreens(t *testing.T) {
 		{[]string{"test", "--help"}, testHelp, []string{"--match NAME", "--seed N", "--replay VALUES"}},
 		{[]string{"fmt", "--help"}, fmtHelp, []string{"--write", "--recursive", "--color=WHEN"}},
 		{[]string{"inspect", "--help"}, inspectHelp, []string{"--format=FMT"}},
-		{[]string{"doc", "--help"}, docHelp, []string{"--format=FMT", "nutria doc text.Split"}},
+		{[]string{"doc", "--help"}, docHelp, []string{"--format=FMT", "nutria doc text.Split", "nutria doc Println"}},
 	} {
 		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
 			var out, errout bytes.Buffer

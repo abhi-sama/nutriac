@@ -377,6 +377,8 @@ func TestDocUnknownNames(t *testing.T) {
 		{"Prnt", token.UnresolvedImport, `no standard package or builtin is named "Prnt"`, `Did you mean "Print"?`},
 		{"io/txt", token.UnresolvedImport, `no standard package or builtin is named "io/txt"`, `Did you mean "io/text"?`},
 		{"strcnv", token.UnresolvedImport, `no standard package or builtin is named "strcnv"`, `Did you mean "strconv"?`},
+		{"tex.Split", token.UnresolvedImport, `no standard package or builtin is named "tex.Split"`, `Did you mean "text"?`},
+		{"io/txt.Split", token.UnresolvedImport, `no standard package or builtin is named "io/txt.Split"`, `Did you mean "io/text"?`},
 		{"strings", token.UnresolvedImport, `no standard package or builtin is named "strings"`, `No standard package "strings" exists. The closest is "io/text".`},
 		{"math/rand.Intn", token.UnresolvedImport, `no standard package or builtin is named "math/rand.Intn"`, `No standard package "math/rand" exists. The closest is "random".`},
 		{"os/exec", token.UnresolvedImport, `no standard package or builtin is named "os/exec"`, `No standard package "os/exec" exists. Nutria has no subprocess API.`},

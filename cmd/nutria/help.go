@@ -88,12 +88,13 @@ Options:
 const docHelp = `Look up standard packages and functions
 
 Usage:
-  nutria doc [OPTIONS] [PACKAGE | PACKAGE.NAME]
+  nutria doc [OPTIONS] [PACKAGE | PACKAGE.NAME | BUILTIN]
 
 Examples:
   nutria doc               List the packages and show an example program
   nutria doc io/text       Show every function in a package
   nutria doc text.Split    Show one function
+  nutria doc Println       Show a function that needs no import
 
 Options:
   --format=FMT             Output: text (default), json

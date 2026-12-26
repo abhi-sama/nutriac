@@ -96,7 +96,7 @@ func TestDocCLIErrors(t *testing.T) {
 		t.Errorf("stdout %q, stderr %q", out, errout)
 	}
 	for _, args := range [][]string{{"--format=xml"}, {"--unknown"}, {"io/text", "Split"}, {"io/text", "--format=json"}, {""}, {"--format=json", ""}} {
-		if out, errout := runDocCLI(t, 2, args...); out != "" || !strings.HasPrefix(errout, "usage: nutria doc [OPTIONS] [PACKAGE | PACKAGE.NAME]\n") {
+		if out, errout := runDocCLI(t, 2, args...); out != "" || !strings.HasPrefix(errout, "usage: nutria doc [OPTIONS] [PACKAGE | PACKAGE.NAME | BUILTIN]\n") {
 			t.Errorf("%q: stdout %q, stderr %q", args, out, errout)
 		}
 	}
