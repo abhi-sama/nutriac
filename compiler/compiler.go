@@ -1462,13 +1462,19 @@ func (m *machine) evalCall(f *frame, e *ast.Expr) any {
 		if parallelExperimentEnabled && m.parallelWorkerActive() {
 			m.guardParallelNative(v, e.At)
 		}
-		m.nativeCall = e
-		result := v(m, e.At, args)
-		m.nativeCall = nil
-		return result
+		return m.callSpanBuiltin(v, e, args)
 	}
 	m.fail(e.At, "cannot call %s", typeName(target))
 	return nil
+}
+
+// Keep panic-safe span bookkeeping out of the ordinary call path. A nested
+// span-aware invocation restores its caller's site even on failure.
+func (m *machine) callSpanBuiltin(v spanBuiltin, e *ast.Expr, args []any) any {
+	prior := m.nativeCall
+	m.nativeCall = e
+	defer func() { m.nativeCall = prior }()
+	return v(m, e.At, args)
 }
 
 var core = map[string]builtin{

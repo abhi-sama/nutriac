@@ -137,7 +137,6 @@ func (m *machine) failTextScalar(at token.Pos, name, message string) {
 		arg := e.Args[1]
 		at, span = arg.At, arg.Range
 	}
-	m.nativeCall = nil
 	panic(textScalarDiagnostic(at, span, name, message))
 }
 

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
 )
 
@@ -239,6 +240,9 @@ func TestTextCodePointREPLAlias(t *testing.T) {
 }
 
 func TestTextCodePointParallelParity(t *testing.T) {
+	if !parallelExperimentEnabled {
+		t.Skip("collection transforms are not included in the isolated typed-loop profile")
+	}
 	for _, name := range []string{"Map", "ParallelMap"} {
 		t.Run(name, func(t *testing.T) {
 			body := `pkg main
@@ -269,5 +273,49 @@ fun Main() {
 				t.Fatalf("wrong callback span: %v", d.Range)
 			}
 		})
+	}
+}
+
+func TestTextCodePointCallStateRestored(t *testing.T) {
+	for _, tc := range []struct{ name, expr, want string }{
+		{"wrong arity", `cp()`, token.ArgumentCount},
+		{"bad value", `cp("ab")`, token.InvalidCodePoint},
+		{"success", `cp("A")`, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			entry := source(t, t.TempDir(), "main.nutria", "pkg main\nimport io/text\nfun Main() { let cp = text.CodePoint; let _ = "+tc.expr+" }\n")
+			m := &machine{}
+			fn := m.prepare(entry, io.Discard, false)
+			_, failure := captureLeafEval(func() any { return m.call(fn, fn.decl.Name.At, nil) })
+			if tc.want == "" {
+				if failure != nil {
+					t.Fatal(failure)
+				}
+			} else if d, ok := failure.(*token.Diagnostic); !ok || d.Code != tc.want {
+				t.Fatalf("want %s, got %v", tc.want, failure)
+			}
+			if m.nativeCall != nil {
+				t.Fatalf("expired native call retained: %+v", m.nativeCall)
+			}
+		})
+	}
+}
+
+func TestTextCodePointPriorSpanRestoredOnBudgetAndCancellation(t *testing.T) {
+	at := token.Pos{File: "fixture", Line: 1, Column: 1}
+	prior := &ast.Expr{Kind: "call", At: at}
+	call := &ast.Expr{Kind: "call", At: token.Pos{File: "fixture", Line: 2, Column: 1}}
+	fn := spanBuiltin(textModule().native["CodePoint"])
+	m := &machine{nativeCall: prior, stepBudgetDelta: -DefaultRunSteps}
+	_, failure := captureLeafEval(func() any { return m.callSpanBuiltin(fn, call, []any{"A"}) })
+	if d, ok := failure.(*token.Diagnostic); !ok || d.Code != token.StepLimit || m.nativeCall != prior {
+		t.Fatalf("budget failure %v, restored %t", failure, m.nativeCall == prior)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	m = &machine{nativeCall: prior, embedded: &embeddedRun{ctx: ctx, done: ctx.Done()}}
+	_, failure = captureLeafEval(func() any { return m.callSpanBuiltin(fn, call, []any{"A"}) })
+	if c, ok := failure.(embeddedCancellation); !ok || c.err != context.Canceled || m.nativeCall != prior {
+		t.Fatalf("cancel failure %v, restored %t", failure, m.nativeCall == prior)
 	}
 }
