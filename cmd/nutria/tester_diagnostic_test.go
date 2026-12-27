@@ -53,6 +53,12 @@ func TestTesterDiagnosticsAgreeAtCheckAndRun(t *testing.T) {
 				if status := runCLI(append(args, path), &out, &stderr); status != 1 {
 					t.Fatalf("check=%t exit %d, stdout %q, stderr %q", check, status, out.String(), stderr.String())
 				}
+				// Preflight can highlight the exact argument; runtime retains its original call-site span.
+				want := want
+				if check && tc.name == "builtin type" {
+					want[1]++
+					want[3] += 2
+				}
 				var d wireDiagnostic
 				if err := json.Unmarshal(stderr.Bytes(), &d); err != nil || d.Code != tc.code || d.Span == nil || *d.Span != want {
 					t.Fatalf("check=%t got %q, want %s at %v", check, stderr.String(), tc.code, want)

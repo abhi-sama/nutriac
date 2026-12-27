@@ -73,6 +73,7 @@ type nominalNode struct {
 	expr   *ast.Expr
 	proof  nominalProof // validated literal kind, if there is one
 	target *function    // direct target already resolved for arity checking
+	rule   string       // resolved native argument rule, if available
 }
 
 // Bindings already validate expressions in parent-before-child order. Visit
@@ -146,12 +147,12 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 			if target != nil && offset != 0 && len(target.decl.Params) != len(e.Args) {
 				m.report(wrongArgumentCount(e.At, target.decl.Name.Text, len(target.decl.Params)-offset, len(e.Args)-1))
 			}
+			if nodes[i].rule != "" {
+				m.checkNativeArguments(e, fn, nodes[i].rule, proof)
+			}
 			if target != nil && len(target.decl.Params) == len(e.Args)-1+offset {
 				for _, c := range target.contracts {
-					want := nominalProof{record: c.record, enum: c.enum}
-					if c.timestamp {
-						want.other = timestampContractLabel
-					}
+					want := proofFromContract(c.record, c.enum, c.kind, c.timestamp)
 					if c.slot < offset || want == (nominalProof{}) {
 						continue
 					}

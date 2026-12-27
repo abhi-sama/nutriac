@@ -15,12 +15,12 @@ const effectNoParallel effectSet = 1 << 16
 
 // jpDocs extends the enc/json section of standardDocs.
 const jpDocs = `
-	CompilePath(path: String) // Compile an RFC 9535 JSONPath. A bad path stops the program.
-	Query(value, path) List // Return the values that a JSONPath String or compiled path selects.
-	QueryPaths(value, path) List // Return a Dict of path and value for each match.
-	TryCompilePath(path: String) Result // Compile a JSONPath, or return err invalid_jsonpath.
-	TryQuery(value, path) Result // Query, or return err invalid_jsonpath or invalid_json_value.
-	TryQueryPaths(value, path) Result // Query paths, or return err invalid_jsonpath or invalid_json_value.
+	CompilePath(path: String) // Compile an RFC 9535 JSONPath. A bad path stops the program. | 11/0/0/s
+	Query(value, path) List // Return the values that a JSONPath String or compiled path selects. | 22/0/0/?,sP
+	QueryPaths(value, path) List // Return a Dict of path and value for each match. | 22/0/0/?,sP
+	TryCompilePath(path: String) Result // Compile a JSONPath, or return err invalid_jsonpath. | 11/0/0/s
+	TryQuery(value, path) Result // Query, or return err invalid_jsonpath or invalid_json_value. | 22/0/0/?,?
+	TryQueryPaths(value, path) Result // Query paths, or return err invalid_jsonpath or invalid_json_value. | 22/0/0/?,?
 `
 
 func registerJSONPath(m *module) *module {
