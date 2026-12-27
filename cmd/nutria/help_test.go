@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"io"
 	"regexp"
 	"strings"
 	"testing"
@@ -18,6 +19,7 @@ func TestCLIHelpScreens(t *testing.T) {
 		{[]string{"test", "--help"}, testHelp, []string{"--match NAME", "--seed N", "--replay VALUES"}},
 		{[]string{"fmt", "--help"}, fmtHelp, []string{"--write", "--recursive", "--color=WHEN"}},
 		{[]string{"inspect", "--help"}, inspectHelp, []string{"--format=FMT"}},
+		{[]string{"doc", "--help"}, docHelp, []string{"--format=FMT", "nutria doc text.Split", "nutria doc Println"}},
 	} {
 		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
 			var out, errout bytes.Buffer
@@ -93,5 +95,24 @@ func TestCLIVersion(t *testing.T) {
 	errout.Reset()
 	if rc := runCLI([]string{"--version", entry}, &out, &errout); rc != 2 || out.Len() != 0 || errout.Len() == 0 {
 		t.Fatalf("version+script: exit %d, stdout %q, stderr %q", rc, out.String(), errout.String())
+	}
+}
+
+type shortHelpWriter struct{}
+
+func (shortHelpWriter) Write(p []byte) (int, error) { return len(p) - 1, nil }
+
+func TestCLIHelpWriteFailures(t *testing.T) {
+	for _, args := range [][]string{{"--help"}, {"--color=always", "--help"}, {"fmt", "--help"}, {"fmt", "--color=always", "--help"}, {"test", "--help"}, {"inspect", "--help"}, {"doc", "--help"}} {
+		for _, out := range []io.Writer{failingDocWriter{}, shortHelpWriter{}} {
+			var stderr bytes.Buffer
+			if code := runCLI(args, out, &stderr); code != 1 || stderr.String() != "unable to write help\n" {
+				t.Fatalf("%v: exit %d, stderr %q", args, code, stderr.String())
+			}
+		}
+	}
+	var stderr bytes.Buffer
+	if code := runCLI([]string{"doc", "strconv.FormatInt"}, shortHelpWriter{}, &stderr); code != 1 || stderr.String() != "unable to write documentation\n" {
+		t.Fatalf("short doc write: %d, %q", code, stderr.String())
 	}
 }

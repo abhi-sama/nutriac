@@ -25,8 +25,7 @@ func runFormat(args []string, stdout, stderr io.Writer) int {
 	}
 	if err := flags.Parse(args); err != nil {
 		if err == flag.ErrHelp {
-			printHelp(stdout, *color, fmtHelp)
-			return 0
+			return showHelp(stdout, stderr, *color, fmtHelp)
 		}
 		fmt.Fprintln(stderr, safeText(err.Error(), 240))
 		usage(stderr)

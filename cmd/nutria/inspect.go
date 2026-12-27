@@ -10,33 +10,38 @@ import (
 	"github.com/nutria-lang/nutriac/compiler"
 )
 
-func runInspect(args []string, stdout, stderr io.Writer) int {
-	usage := func(out io.Writer) {
-		usageHint(out, "nutria inspect [OPTIONS] <file.nutria>", "nutria inspect")
-	}
-	p := flag.NewFlagSet("inspect", flag.ContinueOnError)
+// parseReport handles the options shared by commands that print one report.
+// It returns done if there is nothing left to run.
+func parseReport(name, operand, help string, minArgs int, args []string, stdout, stderr io.Writer) (arg, format string, code int, done bool) {
+	p := flag.NewFlagSet(name, flag.ContinueOnError)
 	p.SetOutput(io.Discard) // Help text is maintained in help.go.
-	format := p.String("format", "text", "")
-	if err := p.Parse(args); err != nil {
-		if err == flag.ErrHelp {
-			printHelp(stdout, "auto", inspectHelp)
-			return 0
-		}
-		usage(stderr)
-		return 2
+	p.StringVar(&format, "format", "text", "")
+	err := p.Parse(args)
+	if err == flag.ErrHelp {
+		return "", "", showHelp(stdout, stderr, "auto", help), true
 	}
-	if p.NArg() != 1 || (*format != "text" && *format != "json") {
-		usage(stderr)
-		return 2
+	// An optional operand that is present but empty is likely an unset variable.
+	emptyOperand := p.NArg() > minArgs && p.Arg(0) == ""
+	if err != nil || emptyOperand || p.NArg() < minArgs || p.NArg() > 1 || (format != "text" && format != "json") {
+		usageHint(stderr, "nutria "+name+" [OPTIONS] "+operand, "nutria "+name)
+		return "", "", 2, true
 	}
-	report, checked := compiler.InspectEffects(p.Arg(0))
+	return p.Arg(0), format, 0, false
+}
+
+func runInspect(args []string, stdout, stderr io.Writer) int {
+	path, format, code, done := parseReport("inspect", "<file.nutria>", inspectHelp, 1, args, stdout, stderr)
+	if done {
+		return code
+	}
+	report, checked := compiler.InspectEffects(path)
 	if len(checked.Diagnostics) > 0 {
 		for _, d := range checked.Diagnostics {
-			writeDiagnostic(stderr, d, *format, false)
+			writeDiagnostic(stderr, d, format, false)
 		}
 		return 1
 	}
-	if *format == "json" {
+	if format == "json" {
 		enc := json.NewEncoder(stdout)
 		if err := enc.Encode(report); err != nil {
 			fmt.Fprintln(stderr, "unable to write effect report")

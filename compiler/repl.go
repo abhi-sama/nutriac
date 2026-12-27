@@ -62,40 +62,34 @@ func NewREPL(root string, out io.Writer) (*REPL, error) {
 	}}, nil
 }
 
+// standardPackages is the only list of importable standard packages.
+var standardPackages = []struct {
+	path  string
+	build func() *module
+}{
+	{"collections/dict", dictModule},
+	{"collections/list", listModule},
+	{"collections/set", setModule},
+	{"core/result", resultModule},
+	{"core/test", testModule},
+	{"datetime", datetimeModule},
+	{"enc/json", jsonModule},
+	{"glob", globModule},
+	{"io/text", textModule},
+	{"math", mathModule},
+	{"net/http", httpModule},
+	{"os/cli", cliModule},
+	{"os/env", envModule},
+	{"random", randomModule},
+	{"regex", regexModule},
+	{"strconv", strconvModule},
+}
+
 func standardModule(path string) *module {
-	switch path {
-	case "net/http":
-		return httpModule()
-	case "enc/json":
-		return jsonModule()
-	case "collections/dict":
-		return dictModule()
-	case "collections/list":
-		return listModule()
-	case "collections/set":
-		return setModule()
-	case "io/text":
-		return textModule()
-	case "core/test":
-		return testModule()
-	case "core/result":
-		return resultModule()
-	case "math":
-		return mathModule()
-	case "regex":
-		return regexModule()
-	case "random":
-		return randomModule()
-	case "glob":
-		return globModule()
-	case "strconv":
-		return strconvModule()
-	case "datetime":
-		return datetimeModule()
-	case "os/cli":
-		return cliModule()
-	case "os/env":
-		return envModule()
+	for _, standard := range standardPackages {
+		if standard.path == path {
+			return standard.build()
+		}
 	}
 	return nil
 }

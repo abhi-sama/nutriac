@@ -3,6 +3,7 @@
 Nutria is dynamically typed. These checks catch specific failures; they
 are not a substitute for a static type system or a sandbox for hostile code.
 
+Run [`nutria doc`](doc.md) to look up one package or function from the terminal.
 The native CLI also supports [source-only effect inspection](effects.md).
 This summarizes possible effects; it does not grant access or replace
 runtime capability checks. [Collection transforms](experimental-parallel.md)

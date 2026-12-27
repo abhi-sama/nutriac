@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"strings"
 )
@@ -19,6 +20,7 @@ Commands:
   test                     Run tests and properties
   fmt                      Format source files or directory trees
   inspect                  Analyze program effects without executing
+  doc                      Look up standard packages and functions
 
 Options:
   --check                  Check source, except test bodies, without running it
@@ -84,12 +86,27 @@ Options:
   -h, --help               Show this help
 `
 
+const docHelp = `Look up standard packages and functions
+
+Usage:
+  nutria doc [OPTIONS] [PACKAGE | PACKAGE.NAME | BUILTIN]
+
+Examples:
+  nutria doc               List the packages and show an example program
+  nutria doc io/text       Show every function in a package
+  nutria doc text.Split    Show one function
+  nutria doc Println       Show a function that needs no import
+
+Options:
+  --format=FMT             Output: text (default), json
+  -h, --help               Show this help
+`
+
 // Color only help headings and option/command labels. The same fixed-width
 // plain text is used in pipelines and tests; ANSI codes never affect alignment.
-func printHelp(out io.Writer, mode, help string) {
+func printHelp(out io.Writer, mode, help string) error {
 	if !useColor(out, mode) {
-		io.WriteString(out, help)
-		return
+		return writeCompleteString(out, help)
 	}
 	for help != "" {
 		var line string
@@ -102,8 +119,27 @@ func printHelp(out io.Writer, mode, help string) {
 				line = "  \x1b[1;36m" + line[2:i] + "\x1b[0m" + line[i:]
 			}
 		}
-		io.WriteString(out, line+"\n")
+		if err := writeCompleteString(out, line+"\n"); err != nil {
+			return err
+		}
 	}
+	return nil
+}
+
+func writeCompleteString(out io.Writer, s string) error {
+	n, err := io.WriteString(out, s)
+	if err == nil && n != len(s) {
+		return io.ErrShortWrite
+	}
+	return err
+}
+
+func showHelp(stdout, stderr io.Writer, mode, help string) int {
+	if err := printHelp(stdout, mode, help); err != nil {
+		fmt.Fprintln(stderr, "unable to write help")
+		return 1
+	}
+	return 0
 }
 
 func usageHint(out io.Writer, usage, command string) {

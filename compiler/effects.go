@@ -53,17 +53,18 @@ const (
 	effectBorrowAll
 )
 
+// grant is the CLI option that a script run needs for the effect, if any.
 var effectLabels = []struct {
-	bit  effectSet
-	name string
+	bit         effectSet
+	name, grant string
 }{
-	{effectArgs, "args.read"}, {effectClock, "clock.read"},
-	{effectEnv, "env.read"},
-	{effectCreate, "fs.create"}, {effectRead, "fs.read"},
-	{effectLocalMutation, "mutation.local"}, {effectSharedMutation, "mutation.shared"}, {effectNetwork, "net.https"},
-	{effectEntropy, "random.read"}, {effectStdin, "stdin.read"},
-	{effectStdout, "stdout.write"},
-	{effectAssert, "test.assert"},
+	{effectArgs, "args.read", ""}, {effectClock, "clock.read", "--allow-clock"},
+	{effectEnv, "env.read", "--allow-env=NAME"},
+	{effectCreate, "fs.create", ""}, {effectRead, "fs.read", "--allow-read=PATH"},
+	{effectLocalMutation, "mutation.local", ""}, {effectSharedMutation, "mutation.shared", ""}, {effectNetwork, "net.https", "--allow-net=HOST"},
+	{effectEntropy, "random.read", ""}, {effectStdin, "stdin.read", ""},
+	{effectStdout, "stdout.write", ""},
+	{effectAssert, "test.assert", ""},
 }
 
 // InspectEffects validates and links the same source graph as --check but
@@ -155,14 +156,19 @@ func (n *effectNode) summary(root string) EffectSummary {
 		file = d.Name.At.File
 	}
 	s := EffectSummary{Package: n.fn.pkg.name, Name: name, File: filepath.ToSlash(file), Line: d.Name.At.Line,
-		Effects: make([]string, 0), Unknown: n.effects&effectUnknown != 0, MayFail: n.effects&effectFailure != 0,
+		Effects: n.effects.labels(), Unknown: n.effects&effectUnknown != 0, MayFail: n.effects&effectFailure != 0,
 		Pure: n.effects&^(effectFailure|effectLocalMutation|effectNoParallel) == 0}
+	return s
+}
+
+func (effects effectSet) labels() []string {
+	out := make([]string, 0)
 	for _, e := range effectLabels {
-		if n.effects&e.bit != 0 {
-			s.Effects = append(s.Effects, e.name)
+		if effects&e.bit != 0 {
+			out = append(out, e.name)
 		}
 	}
-	return s
+	return out
 }
 
 type effectAnalysis struct {
