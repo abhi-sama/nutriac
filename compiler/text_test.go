@@ -2,11 +2,14 @@ package compiler
 
 import (
 	"bytes"
+	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"io"
+
+	"github.com/nutria-lang/nutriac/token"
 )
 
 const textImports = "pkg main\nimport (io/text, enc/json)\n"
@@ -74,7 +77,7 @@ func TestTextLoadUsesSameSymlinkBoundaryAsJSON(t *testing.T) {
 }
 
 func TestTextCodePointConversions(t *testing.T) {
-    entry := source(t, t.TempDir(), "main.nutria", `pkg main
+	entry := source(t, t.TempDir(), "main.nutria", `pkg main
 	import (io/text, core/result, core/test)
 
 	test "code points" {
@@ -97,7 +100,118 @@ func TestTextCodePointConversions(t *testing.T) {
     	}
 	}
 	`)
-    if err := RunTest(entry, "code points", io.Discard); err != nil {
-        t.Fatal(err)
-    }
+	if err := RunTest(entry, "code points", io.Discard); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Both static preflight and runtime diagnostics use the actual offending source
+// argument, not the call's opening parenthesis. Include aliased native calls
+// and nested evaluation; the tree evaluator also supplies the fallback path
+// in accelerated builds.
+func TestTextCodePointArgumentSpans(t *testing.T) {
+	for _, tc := range []struct {
+		name, body, marked, code string
+		check                    bool
+	}{
+		{"empty", `text.CodePoint("")`, `""`, token.InvalidCodePoint, true},
+		{"decomposed", `text.CodePoint("e\u0301")`, `"e\u0301"`, token.InvalidCodePoint, true},
+		{"surrogate", `text.FromCodePoint(55296)`, "55296", token.InvalidCodePoint, true},
+		{"max int", `text.FromCodePoint(9223372036854775807)`, "9223372036854775807", token.InvalidCodePoint, true},
+		{"min int", `text.FromCodePoint(-9223372036854775808)`, "-9223372036854775808", token.InvalidCodePoint, true},
+		{"large wrap", `text.FromCodePoint(4294967361)`, "4294967361", token.InvalidCodePoint, true},
+		{"dynamic type", `let bad = Identity(1); let _ = text.TryCodePoint(bad)`, "bad", token.InvalidCodePoint, false},
+		{"dynamic scalar", `text.FromCodePoint(Identity(-1))`, "Identity(-1)", token.InvalidCodePoint, false},
+		{"alias", `let f = text.CodePoint; f(Identity("ab"))`, `Identity("ab")`, token.InvalidCodePoint, false},
+		{"try wrong kind", `let _ = text.TryFromCodePoint("x")`, `"x"`, token.InvalidCodePoint, true},
+		{"wrong count", `let _ = text.TryCodePoint()`, "(", token.ArgumentCount, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "pkg main\nimport io/text\nfun Identity(x) { return x }\nfun Main() { " + tc.body + " }\n"
+			entry := source(t, t.TempDir(), "main.nutria", src)
+			assert := func(d *token.Diagnostic) {
+				t.Helper()
+				if d == nil || d.Code != tc.code || !d.Range.Valid() || d.Range[0] != d.Range[2] {
+					t.Fatalf("wrong diagnostic: %+v", d)
+				}
+				line := []rune(strings.Split(src, "\n")[d.Range[0]-1])
+				got := string(line[d.Range[1]-1 : d.Range[3]-1])
+				if got != tc.marked {
+					t.Fatalf("span %v: got %q, want %q", d.Range, got, tc.marked)
+				}
+			}
+			ds := Check(entry, nil).Diagnostics
+			if tc.check {
+				if len(ds) != 1 {
+					t.Fatal(ds)
+				}
+				assert(ds[0])
+			} else if len(ds) != 0 {
+				t.Fatal(ds)
+			}
+			for _, vm := range []bool{false, true} {
+				if vm && !ExperimentalVMAvailable {
+					continue
+				}
+				err := RunWithOptions(entry, io.Discard, RunOptions{ExperimentalBytecode: vm})
+				d, ok := err.(*token.Diagnostic)
+				if !ok {
+					t.Fatalf("runtime (VM=%t): %v", vm, err)
+				}
+				assert(d)
+			}
+		})
+	}
+}
+
+func TestTextCodePointLiteralRecoveryAndBoundary(t *testing.T) {
+	entry := source(t, t.TempDir(), "main.nutria", `pkg main
+import (io/text, core/result)
+fun Main() {
+    Println(text.CodePoint("\uFFFD"), text.CodePoint("\x00"), text.FromCodePoint(+65), text.CodePoint(text.FromCodePoint(-0)))
+    Println(result.Code(text.TryCodePoint("")), result.Code(text.TryFromCodePoint(-9223372036854775808)))
+}`)
+	if ds := Check(entry, nil).Diagnostics; len(ds) != 0 {
+		t.Fatal(ds)
+	}
+	var out bytes.Buffer
+	if err := Run(entry, &out); err != nil || out.String() != "65533 0 A 0\ninvalid_code_point_count invalid_code_point\n" {
+		t.Fatalf("got %q, %v", out.String(), err)
+	}
+}
+
+func TestTextCodePointBudgetAndCancel(t *testing.T) {
+	at := token.Pos{File: "fixture", Line: 1, Column: 1}
+	for _, name := range []string{"CodePoint", "TryCodePoint", "FromCodePoint", "TryFromCodePoint"} {
+		t.Run(name, func(t *testing.T) {
+			fn := textModule().native[name]
+			var value any = "A"
+			if strings.Contains(name, "From") {
+				value = int64(65)
+			}
+			m := &machine{}
+			_ = fn(m, at, []any{value})
+			if m.steps != 1 {
+				t.Fatalf("steps=%d", m.steps)
+			}
+			m = &machine{stepBudgetDelta: -DefaultRunSteps}
+			_, failure := captureLeafEval(func() any { return fn(m, at, []any{value}) })
+			d, ok := failure.(*token.Diagnostic)
+			if !ok || d.Code != token.StepLimit || m.steps != 0 {
+				t.Fatalf("step boundary %v, steps=%d", failure, m.steps)
+			}
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			m = &machine{embedded: &embeddedRun{ctx: ctx, done: ctx.Done()}}
+			_, failure = captureLeafEval(func() any { return fn(m, at, []any{value}) })
+			if e, ok := failure.(embeddedCancellation); !ok || e.err != context.Canceled || m.steps != 0 {
+				t.Fatalf("cancellation %v, steps=%d", failure, m.steps)
+			}
+		})
+	}
+	for _, s := range []string{"", "ab", "e\u0301", string([]byte{0xff}), strings.Repeat("a", sourceLimit)} {
+		if _, ok := singleTextScalar(s); ok {
+			t.Fatal("invalid scalar accepted")
+		}
+	}
 }

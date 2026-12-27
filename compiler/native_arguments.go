@@ -2,8 +2,8 @@ package compiler
 
 import (
 	"fmt"
-	"strings"
 	"strconv"
+	"strings"
 
 	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
@@ -248,10 +248,10 @@ func (m *machine) checkNativeArguments(e *ast.Expr, fn *function, raw string, pr
 			}
 		}
 		if mismatch < 0 {
-    		if actual == 1 && (name == "text.CodePoint" || name == "text.FromCodePoint") {
-        		m.checkTextScalarLiteral(name, e.Args[1])
-    		}
-    		return
+			if r.kindCode == "3038" && (name == "text.CodePoint" || name == "text.FromCodePoint") {
+				m.checkTextScalarLiteral(name, e.Args[1])
+			}
+			return
 		}
 		if mismatch > best {
 			best, masks = mismatch, mask
@@ -275,34 +275,25 @@ func (m *machine) checkNativeArguments(e *ast.Expr, fn *function, raw string, pr
 }
 
 func (m *machine) checkTextScalarLiteral(name string, arg *ast.Expr) {
-    if name == "text.CodePoint" {
-        if arg.Kind == "string" {
-            if _, ok := singleTextScalar(arg.Text); !ok {
-                m.report(textScalarDiagnostic(arg.At, arg.Range, name, codePointCountMessage))
-            }
-        }
-        return
-    }
+	if name == "text.CodePoint" {
+		if arg.Kind == "string" {
+			if _, ok := singleTextScalar(arg.Text); !ok {
+				m.report(textScalarDiagnostic(arg.At, arg.Range, name, codePointCountMessage))
+			}
+		}
+		return
+	}
 
-    literal := arg
-    sign := ""
-    if arg.Kind == "unary" && (arg.Text == "-" || arg.Text == "+") {
-        sign, literal = arg.Text, arg.Args[0]
-    }
-    if literal.Kind != "integer" {
-        return
-    }
-    if sign != "-" || literal.Text != "9223372036854775808" {
-        n, err := strconv.ParseInt(literal.Text, 10, 64)
-        if err != nil {
-            return
-        }
-        if sign == "-" {
-            n = -n
-        }
-        if validTextScalar(n) {
-            return
-        }
-    }
-    m.report(textScalarDiagnostic(arg.At, arg.Range, name, codePointValueMessage))
+	literal := arg
+	sign := ""
+	if arg.Kind == "unary" && (arg.Text == "-" || arg.Text == "+") {
+		sign, literal = arg.Text, arg.Args[0]
+	}
+	if literal.Kind != "integer" {
+		return
+	}
+	n, err := strconv.ParseInt(sign+literal.Text, 10, 64)
+	if err == nil && !validTextScalar(n) {
+		m.report(textScalarDiagnostic(arg.At, arg.Range, name, codePointValueMessage))
+	}
 }

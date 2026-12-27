@@ -45,6 +45,9 @@ func newTextLineReader(r io.Reader) *textLineReader {
 	return &textLineReader{reader: bufio.NewReaderSize(io.LimitReader(r, textStreamLimit+1), textLineLimit+2)}
 }
 
+// Keep error construction out of successful native call sites.
+//
+//go:noinline
 func stdinError(at token.Pos, operation, message string) {
 	panic(&token.Diagnostic{At: at, Code: token.InvalidStdin, Message: "text." + operation + ": " + message})
 }

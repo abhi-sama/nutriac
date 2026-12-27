@@ -23,6 +23,9 @@ type textReplacer struct {
 	ruleBytes int
 }
 
+// Keep error construction out of successful native call sites.
+//
+//go:noinline
 func failTextReplace(at token.Pos, message string) {
 	panic(&token.Diagnostic{At: at, Code: token.InvalidTextReplace, Message: message})
 }

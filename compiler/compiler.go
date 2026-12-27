@@ -103,6 +103,7 @@ type machine struct {
 	readGrants                     map[string]struct{}
 	httpTests                      HTTPTestResponses
 	callScratch                    *[callScratchDepth][callScratchWidth]any
+	nativeCall                     *ast.Expr // current native invocation, for cold-path argument diagnostics
 	compactFree                    *compactFrame
 	closures                       map[*ast.Expr]*closurePlan
 	knownCalls                     map[*ast.Expr]any
@@ -1444,7 +1445,10 @@ func (m *machine) evalCall(f *frame, e *ast.Expr) any {
 		if parallelExperimentEnabled && m.parallelWorkerActive() {
 			m.guardParallelNative(v, e.At)
 		}
-		return v(m, e.At, args)
+		m.nativeCall = e
+		result := v(m, e.At, args)
+		m.nativeCall = nil
+		return result
 	case lineBuiltin:
 		if parallelExperimentEnabled && m.parallelWorkerActive() {
 			m.guardParallelNative(v, e.At)

@@ -105,71 +105,87 @@ func (m *machine) loadTextResult(at token.Pos, args []any, name string) inputRes
 }
 
 const (
-    codePointCountMessage = "expected exactly one Unicode scalar"
-    codePointValueMessage = "expected a Unicode scalar value"
+	codePointCountMessage = "expected exactly one Unicode scalar"
+	codePointValueMessage = "expected a Unicode scalar value"
 )
 
 func singleTextScalar(s string) (int64, bool) {
-    r, width := utf8.DecodeRuneInString(s)
-    // A valid U+FFFD takes three bytes; RuneError with width 1 is invalid UTF-8.
-    return int64(r), width != 0 && width == len(s) &&
-        !(r == utf8.RuneError && width == 1)
+	r, width := utf8.DecodeRuneInString(s)
+	// A valid U+FFFD takes three bytes; RuneError with width 1 is invalid UTF-8.
+	return int64(r), width != 0 && width == len(s) &&
+		!(r == utf8.RuneError && width == 1)
 }
 
 func validTextScalar(n int64) bool {
-    return n >= 0 && n <= utf8.MaxRune && (n < 0xD800 || n > 0xDFFF)
+	return n >= 0 && n <= utf8.MaxRune && (n < 0xD800 || n > 0xDFFF)
 }
 
 func textScalarDiagnostic(at token.Pos, span token.Span, name, message string) *token.Diagnostic {
-    return &token.Diagnostic{
-        At: at, Range: span, Code: token.InvalidCodePoint,
-        Message: name + ": " + message,
-    }
+	return &token.Diagnostic{
+		At: at, Range: span, Code: token.InvalidCodePoint,
+		Message: name + ": " + message,
+	}
 }
 
+// Native calls receive the call position; the evaluator supplies the actual
+// source argument on this diagnostic path, including calls through aliases.
+//
+//go:noinline
+func (m *machine) failTextScalar(at token.Pos, name, message string) {
+	var span token.Span
+	if e := m.nativeCall; e != nil && e.At == at && len(e.Args) == 2 {
+		arg := e.Args[1]
+		at, span = arg.At, arg.Range
+	}
+	m.nativeCall = nil
+	panic(textScalarDiagnostic(at, span, name, message))
+}
+
+// Keep one conversion body instead of inlining four captured wrappers.
+//
+//go:noinline
 func textScalarConversion(name string, fromCodePoint, recoverData bool) builtin {
-    return func(m *machine, at token.Pos, args []any) any {
-        if len(args) != 1 {
-            panic(wrongArgumentCount(at, name, 1, len(args)))
-        }
-
-        var value any
-        var badCode, badMessage string
-        if fromCodePoint {
-            n, ok := args[0].(int64)
-            if !ok {
-                panic(textScalarDiagnostic(at, token.Span{}, name, "expected an Int"))
-            }
-            m.step(at)
-            if validTextScalar(n) {
-                value = string(rune(n))
-            } else {
-                badCode, badMessage = "invalid_code_point", codePointValueMessage
-            }
-        } else {
-            s, ok := args[0].(string)
-            if !ok {
-                panic(textScalarDiagnostic(at, token.Span{}, name, "expected a String"))
-            }
-            m.step(at)
-            if n, ok := singleTextScalar(s); ok {
-                value = n
-            } else {
-                badCode, badMessage = "invalid_code_point_count", codePointCountMessage
-            }
-        }
-
-        if badCode != "" {
-            if recoverData {
-                return inputResult{failure: &inputFailure{code: badCode, message: badMessage}}
-            }
-            panic(textScalarDiagnostic(at, token.Span{}, name, badMessage))
-        }
-        if recoverData {
-            return inputResult{value: value}
-        }
-        return value
-    }
+	return func(m *machine, at token.Pos, args []any) any {
+		if len(args) != 1 {
+			panic(wrongArgumentCount(at, name, 1, len(args)))
+		}
+		var value any
+		var ok bool
+		code, message := "invalid_code_point_count", codePointCountMessage
+		if fromCodePoint {
+			n, isInt := args[0].(int64)
+			if !isInt {
+				m.failTextScalar(at, name, "expected an Int")
+			}
+			m.step(at)
+			ok = validTextScalar(n)
+			if ok {
+				value = string(rune(n))
+			}
+			code, message = "invalid_code_point", codePointValueMessage
+		} else {
+			s, isString := args[0].(string)
+			if !isString {
+				m.failTextScalar(at, name, "expected a String")
+			}
+			m.step(at)
+			n, valid := singleTextScalar(s)
+			ok = valid
+			if ok {
+				value = n
+			}
+		}
+		if !ok {
+			if recoverData {
+				return inputResult{failure: &inputFailure{code: code, message: message}}
+			}
+			m.failTextScalar(at, name, message)
+		}
+		if recoverData {
+			return inputResult{value: value}
+		}
+		return value
+	}
 }
 
 // matchText implements literal predicates without allocating or normalizing strings.
