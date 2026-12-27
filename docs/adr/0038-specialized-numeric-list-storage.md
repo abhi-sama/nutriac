@@ -129,6 +129,44 @@ the default step budget; don't extrapolate the bulk kernel improvements to
 overall application latency. The tag-on ordinary-control slowdown remains a
 reason to keep this local and experimental.
 
+## Follow-up: append demotion and retained-state traversal
+
+An incompatible append on a full compact list previously boxed the complete
+buffer, then allocated and copied a larger boxed buffer. Reserve
+`max(raw capacity, length + 1)` in the initial demotion instead; replacement
+does not request extra capacity. Preserve the List identity and all value bits.
+This avoids a second full interface-slice allocation on the transition; normal
+boxed appends may still grow the backing normally on later mutations.
+
+The REPL state meter does not run guest code or mutate values. It traverses
+boxed List frames directly, and never schedules a frame for homogeneous
+finite raw Int/Float values, which hold no guest references and add no
+per-value retained-state charge. It still charges the same logical
+`32 + 24 * capacity` per distinct List and traverses demoted/nested boxed
+values normally. Neither optimization changes the state limit or makes
+raw storage cheaper in the logical budget.
+
+Apple M1, Go 1.27.4, seven randomized 150-ms paired samples from the
+same 9153ae7 baseline. For the demotion microbenchmark, a 53,940-element
+full raw Int backing is reused as read-only input and each iteration
+creates a fresh List, appends an incompatible String, and retains the
+result. The REPL mutation uses the existing retained-list benchmark;
+the raw-meter microbenchmark calls only the accounting helper over
+100,000 compact Ints (not an end-to-end REPL evaluation).
+
+| Operation | Before → after | Allocated bytes/op before → after | Allocations/op before → after |
+| --- | ---: | ---: | ---: |
+| Full compact append demotion | 909.3 → 521.1 µs | 2,389,505 → 1,299,989 | 53,944 → 53,943 |
+| Boxed 100k REPL mutation, tag off | 355.2 → 339.5 µs | 3,344 → 3,344 | 29 → 29 |
+| Boxed 100k REPL mutation, tag on | 386.4 → 339.5 µs | 3,344 → 3,344 | 29 → 29 |
+| Raw 100k state meter, tag on | 1,188.6 → 0.201 µs | 800,643 → 640 | 100,003 → 3 |
+
+The tagged boxed REPL regression disappears in these M1 measurements;
+cross-platform retesting and Set.FromList ordinary-control profiling
+remain graduation gates. CI explicitly exercises the experimental numeric
+storage tag, combined VM/typed-loop/parallel profile, and focused compact
+race tests. No default activation, release tag or size-budget change.
+
 ## Alternatives considered
 
 - A partial replacement of producer backing while retaining direct consumers:

@@ -44,6 +44,71 @@ func TestCompactListAliasingAndCopies(t *testing.T) {
 	}
 }
 
+func TestCompactDemotionAppendCapacity(t *testing.T) {
+	for _, capacity := range []int{0, 3, 8} {
+		length := min(3, capacity)
+		bits := make([]uint64, length, capacity)
+		for i := range bits {
+			bits[i] = uint64(i) + 9007199254740993
+		}
+		xs := newNumericList(loopInt, bits)
+		alias := xs
+		xs.appendItem("mixed")
+		if xs.rawNumbers() != nil || alias.length() != length+1 ||
+			alias.capacity() != max(capacity, length+1) || alias.item(length) != "mixed" {
+			t.Fatalf("append demotion length/cap/alias: %d/%d", alias.length(), alias.capacity())
+		}
+		for i, bit := range bits {
+			if alias.item(i) != int64(bit) {
+				t.Fatal("lost integer bits")
+			}
+		}
+	}
+	bits := make([]uint64, 2, 8)
+	bits[0] = math.Float64bits(math.Copysign(0, -1))
+	bits[1] = math.Float64bits(2.5)
+	xs := newNumericList(loopFloat, bits)
+	xs.replace(1, int64(7))
+	if xs.capacity() != 8 || xs.rawNumbers() != nil || !math.Signbit(xs.item(0).(float64)) || xs.item(1) != int64(7) {
+		t.Fatal("replace demotion changed capacity or signed zero")
+	}
+}
+
+func TestCompactREPLStateAccounting(t *testing.T) {
+	// Even though compact storage consumes less physical space, the same
+	// logical capacity and distinct-container accounting must be enforced.
+	for _, capacity := range []int{64, replStateLimit/24 + 1} {
+		xs := newNumericList(loopInt, make([]uint64, 1, capacity))
+		boxed := &list{boxed: make([]any, 1, capacity)}
+		boxed.boxed[0] = int64(0)
+		got := replStateFits(map[string]any{"xs": xs, "alias": xs}, nil)
+		want := replStateFits(map[string]any{"xs": boxed, "alias": boxed}, nil)
+		if got != want || got != (capacity == 64) {
+			t.Fatalf("capacity %d: compact=%v boxed=%v", capacity, got, want)
+		}
+	}
+	xs := newNumericList(loopFloat, []uint64{math.Float64bits(1.5)})
+	var meter replStateMeter
+	meter.budget = replStateLimit
+	meter.seen = make(map[any]struct{})
+	meter.visit(xs)
+	if len(meter.stack) != 0 || meter.budget != replStateLimit-32-24 {
+		t.Fatal("raw scalar collection must be charged without traversal")
+	}
+	meter.visit(xs)
+	if meter.budget != replStateLimit-32-24 {
+		t.Fatal("charged alias twice")
+	}
+	nested := &list{boxed: []any{xs}}
+	if !replStateFits(map[string]any{"nested": nested}, nil) {
+		t.Fatal("small nested raw list")
+	}
+	xs.appendItem(strings.Repeat("a", replStateLimit))
+	if xs.rawNumbers() != nil || replStateFits(map[string]any{"nested": nested}, nil) {
+		t.Fatal("demoted boxed list must count retained reference payloads")
+	}
+}
+
 func TestCompactJSONParity(t *testing.T) {
 	m := machine{loaded: map[string]*module{}}
 	at := token.Pos{}

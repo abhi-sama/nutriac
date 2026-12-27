@@ -47,9 +47,11 @@ func (xs *list) item(i int) any {
 // The only representation transition on an existing List. Called after
 // all language-level bounds, mutation, storable-value and budget checks.
 // Do not replace the List object: aliases must observe the transition.
-func (xs *list) demote() {
+func (xs *list) demote(extra int) {
 	if n := xs.numeric; n != nil {
-		boxed := make([]any, len(n.bits), cap(n.bits))
+		// An append may need one more slot. Reserve it in the first boxed
+		// allocation instead of copying the entire newly boxed slice again.
+		boxed := make([]any, len(n.bits), max(cap(n.bits), len(n.bits)+extra))
 		for i, bits := range n.bits {
 			boxed[i] = boxNumeric(n.kind, bits)
 		}
@@ -63,7 +65,7 @@ func (xs *list) replace(i int, value any) {
 			n.bits[i] = bits
 			return
 		}
-		xs.demote()
+		xs.demote(0)
 	}
 	xs.boxed[i] = value
 }
@@ -73,7 +75,7 @@ func (xs *list) appendItem(value any) {
 			n.bits = append(n.bits, bits)
 			return
 		}
-		xs.demote()
+		xs.demote(1)
 	}
 	xs.boxed = append(xs.boxed, value)
 }
