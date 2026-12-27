@@ -250,6 +250,8 @@ func (m *machine) checkNativeArguments(e *ast.Expr, fn *function, raw string, pr
 		if mismatch < 0 {
 			if r.kindCode == "3038" && (name == "text.CodePoint" || name == "text.FromCodePoint") {
 				m.checkTextScalarLiteral(name, e.Args[1])
+			} else if name == "result.Failure" && e.Args[1].Kind == "string" && !validResultCode(e.Args[1].Text) {
+				m.report(resultCodeDiagnostic(e.Args[1].At, e.Args[1].Range))
 			}
 			return
 		}

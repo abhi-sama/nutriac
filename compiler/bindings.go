@@ -218,7 +218,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 									if m.knownCalls == nil {
 										m.knownCalls = make(map[*ast.Expr]any)
 									}
-									if mod.lineArgs[callee.Text] {
+									if mod.callModes[callee.Text] == nativeLine {
 										m.knownCalls[e] = lineBuiltin(native)
 									} else {
 										m.knownCalls[e] = native

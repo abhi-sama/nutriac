@@ -84,6 +84,7 @@ const (
 	MissingHTTPFixture        = "N5002"
 	PropertyNotExercised      = "N5003"
 	InvalidCodePoint          = "N3038"
+	InvalidResultCode         = "N3039"
 )
 
 type Diagnostic struct {

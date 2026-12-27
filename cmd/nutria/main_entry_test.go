@@ -16,6 +16,8 @@ func TestMainRejectsValueReturnsBeforeExecution(t *testing.T) {
 	}{
 		{"contract", "fun Main() Result { ret strconv.TryParseInt(\"oops\") }", token.Span{3, 12, 3, 18}},
 		{"failed result", "fun Main() {\n    Println(\"no output\")\n    ret strconv.TryParseInt(\"oops\")\n}", token.Span{5, 5, 5, 8}},
+		{"constructed failure", "fun Main() { return result.Failure(\"bad\", \"message\") }", token.Span{3, 14, 3, 20}},
+		{"constructed success", "fun Main() { return result.Success(null) }", token.Span{3, 14, 3, 20}},
 		{"null", "fun Main() { ret null }", token.Span{3, 14, 3, 17}},
 		{"if", "fun Main() { if false { ret 1 } }", token.Span{3, 25, 3, 28}},
 		{"else", "fun Main() { if true {} else { ret 1 } }", token.Span{3, 32, 3, 35}},
@@ -24,7 +26,7 @@ func TestMainRejectsValueReturnsBeforeExecution(t *testing.T) {
 		{"result match", "fun Main() {\n    match strconv.TryParseInt(\"0\") {\n        ok(n) { ret n }\n        err(_, _) {}\n    }\n}", token.Span{5, 17, 5, 20}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			path := writeFixture(t, "pkg main\nimport strconv\n"+tc.declaration+"\n")
+			path := writeFixture(t, "pkg main\nimport (strconv, core/result)\n"+tc.declaration+"\n")
 			for _, check := range []bool{false, true} {
 				args := []string{"--diagnostic-format=json"}
 				if check {

@@ -10,7 +10,7 @@ import (
 )
 
 func textModule() *module {
-	return &module{name: "text", lineArgs: map[string]bool{"HasPrefix": true, "HasSuffix": true, "Contains": true, "HasAnySuffix": true, "IsBlank": true}, native: map[string]builtin{
+	return &module{name: "text", callModes: map[string]nativeCallMode{"HasPrefix": nativeLine, "HasSuffix": nativeLine, "Contains": nativeLine, "HasAnySuffix": nativeLine, "IsBlank": nativeLine, "CodePoint": nativeSpan, "FromCodePoint": nativeSpan, "TryCodePoint": nativeSpan, "TryFromCodePoint": nativeSpan}, native: map[string]builtin{
 		"CodePoint":        textScalarConversion("text.CodePoint", false, false),
 		"FromCodePoint":    textScalarConversion("text.FromCodePoint", true, false),
 		"TryCodePoint":     textScalarConversion("text.TryCodePoint", false, true),

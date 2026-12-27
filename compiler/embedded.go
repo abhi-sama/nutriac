@@ -167,6 +167,9 @@ func embeddedConfigError(message string) error {
 	return &token.Diagnostic{Code: token.InvalidEmbedConfig, Message: "nutria: " + message}
 }
 
+// Keep cold diagnostic construction out of callers.
+//
+//go:noinline
 func failEmbedded(at token.Pos, code, message string) {
 	panic(&token.Diagnostic{At: at, Code: code, Message: message})
 }

@@ -335,16 +335,11 @@ func (m *machine) member(f *frame, e *ast.Expr, base any, calling bool) (any, *r
 			return fn, nil
 		}
 		if fn, ok := v.native[e.Text]; ok {
-			if v.lineArgs[e.Text] {
+			switch v.callModes[e.Text] {
+			case nativeLine:
 				return lineBuiltin(fn), nil
-			}
-			// Only the four scalar conversions need a call-site span. Keep
-			// the hot path for ordinary native calls free of span bookkeeping.
-			if v.name == "text" && v.hostCalls == nil {
-				switch e.Text {
-				case "CodePoint", "FromCodePoint", "TryCodePoint", "TryFromCodePoint":
-					return spanBuiltin(fn), nil
-				}
+			case nativeSpan:
+				return spanBuiltin(fn), nil
 			}
 			return fn, nil
 		}

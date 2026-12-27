@@ -3,7 +3,7 @@ package compiler
 import "github.com/nutria-lang/nutriac/token"
 
 func setModule() *module {
-	return &module{name: "set", lineArgs: map[string]bool{"Add": true, "Contains": true}, native: map[string]builtin{
+	return &module{name: "set", callModes: map[string]nativeCallMode{"Add": nativeLine, "Contains": nativeLine}, native: map[string]builtin{
 		"New": func(m *machine, at token.Pos, args []any) any {
 			if len(args) != 0 {
 				m.fail(at, "set.New expects no arguments")

@@ -87,10 +87,12 @@ collections/set // Build and query sets.
 	Contains(s: Set, member) Bool // Report whether member is in s. | 22/0/0/e,sib
 	FromList(xs: List) Set // Return a set of the items in first-seen order. | 11/0/0/l
 	New() Set // Return an empty set. | 00/0/0/
-core/result // Inspect a Result without match.
+core/result // Construct and inspect Results.
 	Code(result) String // Return the error code. A successful Result stops the program. | 11/0/0/r
 	Error(result) String // Return the error message. A successful Result stops the program. | 11/0/0/r
+	Failure(code: String, message: String) Result // Construct a failed Result with a 1–64 character snake_case code. | 22/3025/3031/s,s
 	Ok(result) Bool // Report whether the Result is a success. | 11/0/0/r
+	Success(value) Result // Construct a successful Result containing a storable value, including null. | 11/3025/0/?
 	Value(result) // Return the success value. A failed Result stops the program. | 11/0/0/r
 core/test // Make assertions. Only available while nutria test runs.
 	Equal(got, want) // Fail unless two scalars have the same type and value. | 22/5001/5001/nbsif,nbsif

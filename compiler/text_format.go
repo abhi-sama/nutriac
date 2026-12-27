@@ -121,6 +121,9 @@ func (m *machine) checkFormatLiteral(e *ast.Expr, fn *function, visible map[stri
 	}
 }
 
+// Keep cold diagnostic construction out of callers.
+//
+//go:noinline
 func failTextFormat(at token.Pos, issue string) {
 	panic(&token.Diagnostic{At: at, Code: token.InvalidTextFormat, Message: "text.Format: " + issue})
 }
