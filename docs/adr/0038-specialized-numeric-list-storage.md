@@ -223,3 +223,83 @@ public-REPL speedup.
 [ADR 0035](0035-referenced-slot-bridge.md),
 [ADR 0032](0032-graduate-collection-transforms.md).
 Benchmark and probe harness retained separately from the production tree.
+
+## Follow-up: direct comparison Filter over compact backing
+
+The independent v0.53.0 Diamonds benchmark found a sequential Filter
+regression when the numeric-storage tag is enabled; compact result
+construction is cheaper, but generic dispatch within `compactChunk`
+repeatedly checks the input/output representation and decodes arithmetic
+for each element. The supplied patch specializes only a nonconditional,
+single-comparison plan whose result is the predicate, with compact input
+and a Filter selection buffer. The compiled input kind is already proved
+by the enclosing transform; the only operands are the input register and
+hoisted constants. It uses the existing `fastLoopCompare` implementation,
+preserves signed integer ordering and Float comparisons (including zero
+signs and subnormals), and returns the same fixed logical step count.
+Conditional, mixed, arithmetic and general Map paths are unchanged.
+Existing admission, bounded speculative execution, guarded replay and
+ordered exact-size result construction remain authoritative.
+
+Independent local reproduction: Apple M1, Go 1.27.4, current main
+`238a9fb38b84538d8c548bf2ad2c1880aeae0de5` (after #135). Seven randomized
+100-ms matched blocks with the same 53,940 original Diamonds prices
+(projection hash above), preloaded through the real JSON decoder; boxed
+default versus compact tag before and after the supplied patch. Serial
+uses one scheduler slot and explicit parallel modes use the indicated
+slots. All ordered results and input values matched the reference
+evaluator; exact steps, typed hits and zero replays/fallbacks verified.
+The benchmark allows up to 10M steps, but all measured transforms fit the
+normal 1M-step budget. Regression tests exercise the exact budget and one
+step below it, in all worker configurations.
+
+| Cheap Filter mode | Default ms | Compact before ms | Compact fixed ms | Paired compact speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Serial | 0.336 | 0.368 | 0.162 | 2.27× |
+| 1 slot | 0.356 | 0.366 | 0.160 | 2.30× |
+| 2 slots | 0.235 | 0.223 | 0.115 | 1.95× |
+| 4 slots | 0.193 | 0.170 | 0.101 | 1.68× |
+| 8 slots | 0.194 | 0.175 | 0.109 | 1.64× |
+
+All seven pairs improved in every cheap Filter mode. Exactly 5,223 matches
+and 323,640 billed transform steps in all profiles. Sequential cumulative
+allocation traffic is unchanged between tagged before/after
+(108,064 B/op, 23 allocations); regular baseline 148,904 B/op, 19
+allocations. This corroborates the independent reviewer’s Linux AMD64
+sequential improvement (0.515 → 0.192 ms), without treating cross-machine
+times as directly comparable. The optimal worker count differs between
+hosts; do not change the scheduling policy in this experiment.
+
+| Other control | Default ms | Compact before ms | Compact fixed ms | Paired compact speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Tax Map | 1.633 | 0.956 | 0.910 | 1.042× |
+| Tax ParallelMap (4) | 0.611 | 0.342 | 0.333 | 1.019× |
+| Tiered Map | 2.026 | 1.320 | 1.299 | 1.017× |
+| Tiered ParallelMap (4) | 0.717 | 0.446 | 0.453 | 0.986× |
+| Branch Filter | 1.244 | 1.282 | 1.274 | 1.009× |
+| Branch ParallelFilter (4) | 0.476 | 0.451 | 0.439 | 1.008× |
+
+No material measured regression in the unchanged tagged paths. The general
+branch Filter remains slightly slower than the tag-off serial control;
+this change does not address unrelated conditional-dispatch costs.
+
+To reproduce the exact independent benchmark, set `NUTRIA_DIAMONDS` to
+the absolute path of the pinned JSON projection above (compact UTF-8 JSON
+array of 53,940 integer prices, source CSV SHA256
+`fc2f171cc18eae2138d01dcca7179db3bb30ff047dceae4467a056d52133810a`).
+The data-free `BenchmarkDiamondsFilterFix` verifies the projection hash.
+Copy the identical benchmark test to an isolated checkout of the base
+commit. Build the base test binary normally (`default.test`) and with
+`-tags nutria_experimental_numeric_storage` (`numeric-before.test`); build
+the patched checkout with that tag (`numeric-fixed.test`). Use Go 1.27.4
+and the same working directory. For each of seven blocks shuffle the three
+executables with seeded Python `random.Random(94530)`, running each with
+`GOMAXPROCS=4` (the benchmark sets the actual slot count for each subcase),
+`-test.run=^$ -test.bench=^BenchmarkDiamondsFilterFix$ -test.benchmem
+-test.benchtime=100ms -test.count=1`. Retain each raw sample and compare
+the median per-block before/after ns/op ratios, not a ratio of independent
+unpaired samples. No dataset is committed.
+
+The tag remains independently experimental; both distributed release tags
+and frozen binary-size limits are unchanged. The retained-heap,
+ordinary-workload and broader graduation gates in this ADR still apply.
