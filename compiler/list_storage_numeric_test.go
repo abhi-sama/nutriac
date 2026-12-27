@@ -3,6 +3,8 @@
 package compiler
 
 import (
+	"errors"
+	"fmt"
 	"github.com/nutria-lang/nutriac/token"
 	"io"
 	"math"
@@ -142,6 +144,109 @@ func TestCompactREPLStateAccounting(t *testing.T) {
 	xs.appendItem(strings.Repeat("a", replStateLimit))
 	if xs.rawNumbers() != nil || replStateFits(map[string]any{"nested": nested}, nil) {
 		t.Fatal("demoted boxed list must count retained reference payloads")
+	}
+}
+
+// Both review witnesses require a compact List to enter a public REPL.
+// The only origin producers are script-only. Exercise actual prompt
+// submissions for JSON, numeric Map, Slice, Reverse and Filter.
+func TestCompactREPLPublicProducersStayBoxed(t *testing.T) {
+	r, err := NewREPL(t.TempDir(), io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []string{"import enc/json", "import collections/list"} {
+		if err = r.Eval(line); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, definition := range []string{"fun Identity(x: Int) Int { return x }", "fun Positive(x: Int) Bool { return x > 0 }"} {
+		if incomplete, err := r.SubmitInteractive(definition, "=> ", nil); incomplete || err != nil {
+			t.Fatal(incomplete, err)
+		}
+	}
+	data := "[" + strings.Repeat("1,", 64) + "1]"
+	lines := []string{fmt.Sprintf("let decoded = json.Loads(%q)", data)}
+	names := []string{"decoded", "sliced", "reversed"}
+	source := "decoded"
+	if parallelExperimentEnabled {
+		lines = append(lines, "let mapped = list.Map(decoded, Identity)", "let filtered = list.Filter(mapped, Positive)")
+		names = append(names, "mapped", "filtered")
+		source = "mapped"
+	}
+	lines = append(lines, "let sliced = list.Slice("+source+", 0, 65)", "let reversed = list.Reverse("+source+")")
+	for _, line := range lines {
+		if err = r.Eval(line); err != nil {
+			t.Fatal(line, err)
+		}
+	}
+	for _, name := range names {
+		xs, ok := r.frame.scopes[0][name].(*list)
+		if !ok || xs.rawNumbers() != nil || xs.length() != 65 {
+			t.Fatalf("%s escaped boxed REPL storage", name)
+		}
+	}
+}
+
+// Compare prompt-level outcomes to the actual boxed growth/copy policies at
+// exactly the retained-state boundary. The padding is a normal String inserted
+// by the test harness; no compact or otherwise inaccessible value is injected.
+func TestCompactREPLPublicBudgetParity(t *testing.T) {
+	for _, operation := range []string{"append", "slice"} {
+		for _, delta := range []int{0, 1} {
+			t.Run(fmt.Sprintf("%s/%d", operation, delta), func(t *testing.T) {
+				r, err := NewREPL(t.TempDir(), io.Discard)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, line := range []string{"import enc/json", "import collections/list", fmt.Sprintf("let xs = json.Loads(%q)", "["+strings.Repeat("1,", 64)+"1]")} {
+					if err = r.Eval(line); err != nil {
+						t.Fatal(line, err)
+					}
+				}
+				locals := r.frame.scopes[0]
+				xs := locals["xs"].(*list)
+				if xs.rawNumbers() != nil {
+					t.Fatal("REPL JSON escaped boxed storage")
+				}
+				oldCap := xs.capacity()
+				// Account for module imports, local names, list headers/slot
+				// capacities and the padding String's own header.
+				total := 32 + len("xs") + 32 + 24*oldCap + 32 + len("padding") + 16
+				for name := range r.frame.fn.imports {
+					total += 1024 + len(name)
+				}
+				var line string
+				var expected int
+				if operation == "append" {
+					expected = cap(append(make([]any, xs.length(), oldCap), int64(7)))
+					total += 24 * (expected - oldCap)
+					line = "let _ = list.Append(xs, 7)"
+				} else {
+					expected = cap(append([]any(nil), xs.boxed...))
+					total += 32 + len("copy") + 32 + 24*expected
+					line = "let copy = list.Slice(xs, 0, 65)"
+				}
+				locals["padding"] = strings.Repeat("p", replStateLimit-total+delta)
+				err = r.Eval(line)
+				if delta == 1 {
+					if !errors.Is(err, ErrREPLStateLimit) || !r.closed {
+						t.Fatalf("expected fatal over-budget error: %v", err)
+					}
+					return
+				}
+				if err != nil || r.closed {
+					t.Fatalf("exact capacity boundary rejected: %v", err)
+				}
+				got := locals["xs"].(*list)
+				if operation == "slice" {
+					got = locals["copy"].(*list)
+				}
+				if got.rawNumbers() != nil || got.capacity() != expected {
+					t.Fatalf("got cap %d expected boxed %d", got.capacity(), expected)
+				}
+			})
+		}
 	}
 }
 

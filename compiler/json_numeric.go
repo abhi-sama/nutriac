@@ -33,7 +33,7 @@ func (m *machine) decodeFlatJSONNumbers(at token.Pos, data []byte) *list {
 	m.step(at)
 	// Compact only flat all-Int arrays in the first decoder producer slice.
 	// Mixed and Float JSON retain the original conversion and allocation path.
-	if numericStorageEnabled && m.loaded != nil && m.embedded == nil && !m.parallelWorkerActive() && count >= numericListMinItems && !bytes.ContainsAny(body, ".eE") {
+	if m.compactListsAllowed() && count >= numericListMinItems && !bytes.ContainsAny(body, ".eE") {
 		bits := make([]uint64, count)
 		for i := range bits {
 			m.step(at)

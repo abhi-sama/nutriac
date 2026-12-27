@@ -177,6 +177,32 @@ remain graduation gates. CI explicitly exercises the experimental numeric
 storage tag, combined VM/typed-loop/parallel profile, and focused compact
 race tests. No default activation, release tag or size-budget change.
 
+## Scope of the REPL parity findings
+
+The reviewer correctly demonstrated physical capacity differences for
+same-kind append and slice copy of a compact List, using a compact List
+injected into the REPL state meter. Those are valid limitations of a
+hypothetical compact REPL, but the public REPL currently cannot introduce
+a compact List: both origin producers (flat JSON decode and typed numeric
+Map) require a loaded non-embedded script package outside a parallel
+worker. A REPL prompt creates a fresh machine with no loaded package and
+imports only built-in modules; copies, reverse and filter can propagate
+compact storage only when their source is already compact. Host inputs
+are boxed. We share the script-only producer predicate and keep it explicit
+at both origin sites. No undocumented Go growth model is introduced.
+
+Tagged public-REPL tests exercise JSON decoding, numeric Map and Filter
+where available, slicing and reverse, and assert boxed backing. Actual
+prompt-level compatible append and slice operations are also exercised
+at the exact boxed retained-state limit and one byte above it, without
+injecting any compact value or forging a capacity. These tests guard the
+scope restriction rather than claiming general raw-vs-boxed capacity
+parity. Enabling compact producers in the REPL is deferred until a
+representation-independent capacity accounting design is agreed.
+The previous incompatible-append fix is retained; the faster raw meter
+benchmark is a synthetic accounting microbenchmark, not a current
+public-REPL speedup.
+
 ## Alternatives considered
 
 - A partial replacement of producer backing while retaining direct consumers:
