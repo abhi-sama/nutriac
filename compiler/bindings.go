@@ -116,6 +116,11 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				compactEligible = false
 				template := m.newFunction(*e.Lambda, fn.pkg, fn.imports, fn.importSites, fn.ambiguousImports)
 				template.anonymous = true
+				// A single return statement cannot introduce lexical bindings.
+				// Its arguments and captured snapshot are already available in
+				// the call frame. Reuse the ordinary no-locals execution path
+				// without allocating an empty scope for every callback.
+				template.noLocals = len(template.decl.Body) == 1 && template.decl.Body[0].Kind == "ret"
 				scope := captureScope{}
 				if m.check == nil {
 					if m.closures == nil {
