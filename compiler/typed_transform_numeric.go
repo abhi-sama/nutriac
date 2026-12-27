@@ -16,6 +16,26 @@ func (p *typedTransformPlan) compactChunk(items []any, rawIn, rawOut []uint64, o
 	for _, c := range p.fast.constants {
 		regs[c.dst] = c.bits
 	}
+	// A single comparison cannot fail for a proved homogeneous input.
+	// Select the comparison loop once per chunk, avoiding per-item
+	// storage checks and generic arithmetic dispatch. Register 0 is the
+	// input; any other operands are constants already hoisted by lowering.
+	if rawIn != nil && selected != nil && !p.conditional && len(p.fast.code) == 2 {
+		op := p.fast.code[1]
+		if op.dst == p.result && (op.op >= fastIntEq && op.op <= fastIntGe ||
+			op.op >= fastFloatEq && op.op <= fastFloatGe) {
+			count := 0
+			for i := start; i < end; i++ {
+				regs[0] = rawIn[i]
+				keep := fastLoopCompare(op.op, regs[op.a], regs[op.b])
+				selected[i] = keep
+				if keep {
+					count++
+				}
+			}
+			return count, (end - start) * int(p.maxSteps), true
+		}
+	}
 	count, steps := 0, 0
 	for i := start; i < end; i++ {
 		if rawIn != nil {

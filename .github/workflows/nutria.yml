@@ -52,6 +52,7 @@ jobs:
           GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -exec "$runner" ./compiler -run '^Test(Parallel|TypedTransform|TypedConditional|FilterExactBacking|FilterFailureReplay|MapFilter|JSONNumericFastPath|SingleReturnClosure|RegexCallbackScope)' -count=1
           NUTRIA_JSONPATH_CTS="$RUNNER_TEMP/jsonpath-cts.json" NUTRIA_JSONPATH_CTS_EXPECTED_CASES=753 GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_jsonpath -exec "$runner" ./compiler -run '^TestJSONPath' -count=1
           GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags 'nutria_experimental_tail nutria_experimental_vm' -exec "$runner" ./compiler -run '^TestTail' -count=1
+          GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_numeric_storage -exec "$runner" ./compiler -run '^TestCompact(ComparisonFilter|TransformChainingAndReplay)$' -count=1
       - name: Run default collection and numeric JSON parity on WASI
         shell: bash
         run: |
@@ -67,6 +68,11 @@ jobs:
             --dir "$RUNNER_TEMP/wasi-fixtures::/tmp" --dir "$RUNNER_TEMP/wasi-fixtures::." \
             --env TMPDIR=/tmp --env PWD=/tmp "$RUNNER_TEMP/parallel-wasi.test" \
             -test.run='^Test(Parallel|TypedTransform|TypedConditional|FilterExactBacking|FilterFailureReplay|MapFilter|JSONNumericFastPath|SingleReturnClosure|RegexCallbackScope)' -test.count=1 -test.timeout=90s
+          GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_numeric_storage -c -o "$RUNNER_TEMP/compact-wasi.test" ./compiler
+          "$RUNNER_TEMP/wasmtime/wasmtime" run -W max-wasm-stack=8388608 \
+            --dir "$RUNNER_TEMP/wasi-fixtures::/tmp" --dir "$RUNNER_TEMP/wasi-fixtures::." \
+            --env TMPDIR=/tmp --env PWD=/tmp "$RUNNER_TEMP/compact-wasi.test" \
+            -test.run='^TestCompact(ComparisonFilter|TransformChainingAndReplay)$' -test.count=1 -test.timeout=90s
           cp "$RUNNER_TEMP/jsonpath-cts.json" "$RUNNER_TEMP/wasi-fixtures/jsonpath-cts.json"
           GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_jsonpath -c -o "$RUNNER_TEMP/jsonpath-wasi.test" ./compiler
           "$RUNNER_TEMP/wasmtime/wasmtime" run -W max-wasm-stack=8388608 \
