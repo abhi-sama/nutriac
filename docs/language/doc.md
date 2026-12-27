@@ -55,7 +55,12 @@ nutria doc --format=json text.TryLoad
           "summary": "Read a whole file, or return err not_found, io_error or invalid_utf8.",
           "effects": ["fs.read"],
           "grant": "--allow-read=PATH",
-          "cli": true
+          "cli": true,
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [[["String"]]]
+          }
         }
       ]
     }
@@ -69,6 +74,14 @@ The overview has no `exports`, and adds an `example` field with the source of a 
 `name` in a package is its default alias, and is empty for `builtin`, which is not imported.
 `grant` is left out if a script run needs none.
 `cli` is false if only a Go host can grant what the function needs, as for `text.TryCreate`.
+Functions include additive `arguments` metadata. `min_args` and `max_args` are
+inclusive; `max_args: -1` means variadic. Each alternative lists accepted
+outer kinds per argument position (the final position repeats for variadic
+calls). A null position means no statically enforced kind rule. Correlated
+alternatives distinguish, for example, two Ints or two Floats in
+`math.Min` from arbitrary mixed numeric arguments. Types have no argument
+metadata. These rules are conservative, not a promise that a call will
+succeed: runtime validation still checks values, grants and other conditions.
 A consumer should reject an unknown schema version.
 
 An unknown name prints a [diagnostic](diagnostics.md) to stderr and exits with status 1:

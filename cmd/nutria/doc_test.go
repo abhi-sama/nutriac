@@ -70,7 +70,7 @@ Println(values...)
 
 func TestDocCLIJSON(t *testing.T) {
 	out, errout := runDocCLI(t, 0, "--format=json", "text.TryLoad")
-	const want = `{"schema_version":1,"packages":[{"path":"io/text","name":"text","summary":"Read, search, split and format text.","exports":[{"name":"TryLoad","kind":"function","signature":"text.TryLoad(path: String) Result","summary":"Read a whole file, or return err not_found, io_error or invalid_utf8.","effects":["fs.read"],"grant":"--allow-read=PATH","cli":true}]}]}` + "\n"
+	const want = `{"schema_version":1,"packages":[{"path":"io/text","name":"text","summary":"Read, search, split and format text.","exports":[{"name":"TryLoad","kind":"function","signature":"text.TryLoad(path: String) Result","summary":"Read a whole file, or return err not_found, io_error or invalid_utf8.","effects":["fs.read"],"grant":"--allow-read=PATH","cli":true,"arguments":{"min_args":1,"max_args":1,"alternatives":[[["String"]]]}}]}]}` + "\n"
 	if out != want || errout != "" {
 		t.Errorf("got %s, stderr %q", out, errout)
 	}

@@ -19,6 +19,7 @@ type checkState struct {
 	diagnostics []*token.Diagnostic
 	definition  *definitionQuery
 	tests       bool // also check the entry package's test bodies
+	nativeRules map[nativeRuleKey]string
 }
 
 // CheckResult includes the exact source snapshot for converting diagnostic

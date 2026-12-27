@@ -38,6 +38,8 @@ type ExportDoc struct {
 	Grant string `json:"grant,omitempty"`
 	// CLI is false if only a Go host can grant what the call needs.
 	CLI bool `json:"cli"`
+	// Arguments is absent for a type or an unavailable descriptor.
+	Arguments *ArgumentRules `json:"arguments,omitempty"`
 }
 
 // Document describes the standard library, or the one package or export that
@@ -159,17 +161,18 @@ func missingDoc(name string) *token.Diagnostic {
 	return &token.Diagnostic{Code: token.ProgramFailure, Message: "missing standard documentation for " + strconv.Quote(name)}
 }
 
-func docExportLine(entries, path, name, next string) (signature, summary string, ok bool) {
+func docExportLine(entries, path, name, next string) (signature, summary, rule string, ok bool) {
 	_, line, found := strings.Cut(entries, "\n\t"+name+next)
 	if !found && path == "enc/json" {
 		_, line, found = strings.Cut(jpDocs, "\n\t"+name+next)
 	}
 	if !found {
-		return "", "", false
+		return "", "", "", false
 	}
 	line, _, _ = strings.Cut(line, "\n")
 	signature, summary, ok = strings.Cut(next+line, " // ")
-	return signature, summary, ok && summary != ""
+	summary, rule, _ = strings.Cut(summary, " | ")
+	return signature, summary, rule, ok && summary != ""
 }
 
 // Construct only the selected package/export, using runtime exports as
@@ -184,11 +187,14 @@ func documentPackage(path string, mod *module, member string, single bool) (*Pac
 		prefix, effectPrefix = "", "core."
 	}
 	add := func(name, kind, next string, effects effectSet) *token.Diagnostic {
-		signature, summary, ok := docExportLine(section, path, name, next)
+		signature, summary, rule, ok := docExportLine(section, path, name, next)
 		if !ok {
 			return missingDoc(path + "." + name)
 		}
 		export := &ExportDoc{Name: name, Kind: kind, Signature: prefix + name + signature, Summary: summary, Effects: effects.labels(), CLI: effects&effectCreate == 0}
+		if kind == "function" {
+			export.Arguments = docArgumentRules(rule)
+		}
 		for _, e := range effectLabels {
 			if effects&e.bit != 0 && e.grant != "" {
 				export.Grant = e.grant

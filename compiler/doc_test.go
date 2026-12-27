@@ -269,6 +269,13 @@ func TestDocSignaturesMatchFunctions(t *testing.T) {
 						required, variadic = i, strings.HasSuffix(param, "...")
 					}
 				}
+				maxArgs := len(params)
+				if variadic {
+					maxArgs = -1
+				}
+				if export.Arguments == nil || export.Arguments.MinArgs != required || export.Arguments.MaxArgs != maxArgs {
+					t.Fatalf("argument metadata does not match documented arity: %+v", export.Arguments)
+				}
 				if len(args) != len(params) && !(variadic && len(args) > len(params)) {
 					t.Fatalf("docCalls has %d arguments for %s", len(args), export.Signature)
 				}
@@ -422,10 +429,10 @@ func TestDocMissingDescriptionIsNotInherited(t *testing.T) {
 		t.Fatal("missing package documentation accepted")
 	}
 	_, entries := docSection(standardDocs, "collections/dict")
-	if _, _, ok := docExportLine(entries, "collections/dict", "Get", "("); !ok {
+	if _, _, _, ok := docExportLine(entries, "collections/dict", "Get", "("); !ok {
 		t.Fatal("own export missing")
 	}
-	if _, _, ok := docExportLine(entries, "collections/dict", "TryQuery", "("); ok {
+	if _, _, _, ok := docExportLine(entries, "collections/dict", "TryQuery", "("); ok {
 		t.Fatal("JSONPath extension attached to wrong package")
 	}
 }

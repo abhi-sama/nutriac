@@ -8,8 +8,8 @@ import (
 )
 
 // Validate lexical names after registration of all functions and imports, but
-// before any entry code runs. This checks bindings, not runtime value types
-// or dynamically selected members.
+// before any entry code runs. Ordinary execution checks bindings; explicit
+// preflight also checks provable argument kinds, without evaluating code.
 func (m *machine) validateBindings(fn *function) {
 	m.validateBindingsIn(fn, nil)
 }
@@ -204,8 +204,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					continue
 				}
 			}
-			if checkValueFacts && (e.Kind == "member" || contractFn.decl.Return != nil &&
-				(e.Kind == "binary" || e.Kind == "unary" || e.Kind == "index")) {
+			if checkValueFacts && (e.Kind == "member" || (e.Kind == "binary" || e.Kind == "unary" || e.Kind == "index")) {
 				nominalNodes = append(nominalNodes, nominalNode{expr: e})
 			}
 			if m.check == nil && e.Kind == "call" {
@@ -245,10 +244,14 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					m.checkJSONPathLiteral(e, fn, visible)
 					if e.Kind == "call" {
 						target := m.checkCallArity(e, fn, visible)
-						// Only annotated calls and potential methods need a second visit.
-						if target != nil && (len(target.contracts) != 0 || target.decl.Return != nil) ||
+						rule := ""
+						if target == nil {
+							rule = m.nativeCallRule(e.Args[0], fn, visible)
+						}
+						// Annotated calls, known natives and potential methods need a second visit.
+						if rule != "" || target != nil && (len(target.contracts) != 0 || target.decl.Return != nil) ||
 							target == nil && e.Args[0].Kind == "member" {
-							nominalNodes = append(nominalNodes, nominalNode{expr: e, target: target, proof: datetimeCallProof(e, fn, visible)})
+							nominalNodes = append(nominalNodes, nominalNode{expr: e, target: target, proof: datetimeCallProof(e, fn, visible), rule: rule})
 						}
 					}
 					m.checkLiteralArithmetic(e)
@@ -517,7 +520,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				// existing conservative nominal alias rules; built-in aliases
 				// have independent bindings and cannot change outer kind via
 				// collection mutation. Reassignment still kills the fact.
-				builtinFact := checkValueFacts && contractFn.decl.Return != nil && (knownReturnContract(kindOfValue.other) || kindOfValue.other == "null")
+				builtinFact := checkValueFacts && (knownReturnContract(kindOfValue.other) || kindOfValue.other == "null")
 				if trackFacts && (s.Value.Kind != "identifier" || builtinFact) &&
 					(kindOfValue.record != nil || kindOfValue.enum != nil || builtinFact || checkValueFacts &&
 						(s.Value.Kind == "closure" || kindOfValue.other == timestampContractLabel || kindOfValue.other == "Result")) &&
