@@ -104,7 +104,7 @@ func (p *replPreview) value(v any, depth int) {
 		p.b.WriteString("<function ")
 		p.label(x.decl.Name.Text)
 		p.b.WriteByte('>')
-	case builtin, lineBuiltin:
+	case builtin, lineBuiltin, spanBuiltin:
 		p.b.WriteString("<builtin>")
 	case inputResult:
 		// Inspection does not run an ok/err arm or expose an error message.

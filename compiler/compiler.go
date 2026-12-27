@@ -59,6 +59,10 @@ type builtin func(*machine, token.Pos, []any) any
 // retain them or return them as language values.
 type lineBuiltin builtin
 
+// spanBuiltin retains ordinary function-value semantics while supplying the
+// evaluated call site only to native APIs with exact argument diagnostics.
+type spanBuiltin builtin
+
 type streamBinding struct {
 	line  string
 	boxed any
@@ -103,6 +107,7 @@ type machine struct {
 	readGrants                     map[string]struct{}
 	httpTests                      HTTPTestResponses
 	callScratch                    *[callScratchDepth][callScratchWidth]any
+	nativeCall                     *ast.Expr // current native invocation, for cold-path argument diagnostics
 	compactFree                    *compactFrame
 	closures                       map[*ast.Expr]*closurePlan
 	knownCalls                     map[*ast.Expr]any
@@ -1425,6 +1430,14 @@ func (m *machine) evalCall(f *frame, e *ast.Expr) any {
 	for i, x := range e.Args[1:] {
 		args[i+offset] = m.evalArg(f, x, acceptsLine)
 	}
+	// Keep plain native calls on a short path; span-aware native values are
+	// uncommon and take the general callable dispatch below.
+	if v, ok := target.(builtin); ok {
+		if parallelExperimentEnabled && m.parallelWorkerActive() {
+			m.guardParallelNative(v, e.At)
+		}
+		return v(m, e.At, args)
+	}
 	switch v := target.(type) {
 	case *function:
 		// Only a binder-marked whole return can produce this private
@@ -1440,19 +1453,28 @@ func (m *machine) evalCall(f *frame, e *ast.Expr) any {
 			return flowTail
 		}
 		return m.call(v, e.At, args, e.Args[1:]...)
-	case builtin:
-		if parallelExperimentEnabled && m.parallelWorkerActive() {
-			m.guardParallelNative(v, e.At)
-		}
-		return v(m, e.At, args)
 	case lineBuiltin:
 		if parallelExperimentEnabled && m.parallelWorkerActive() {
 			m.guardParallelNative(v, e.At)
 		}
 		return v(m, e.At, args)
+	case spanBuiltin:
+		if parallelExperimentEnabled && m.parallelWorkerActive() {
+			m.guardParallelNative(v, e.At)
+		}
+		return m.callSpanBuiltin(v, e, args)
 	}
 	m.fail(e.At, "cannot call %s", typeName(target))
 	return nil
+}
+
+// Keep panic-safe span bookkeeping out of the ordinary call path. A nested
+// span-aware invocation restores its caller's site even on failure.
+func (m *machine) callSpanBuiltin(v spanBuiltin, e *ast.Expr, args []any) any {
+	prior := m.nativeCall
+	m.nativeCall = e
+	defer func() { m.nativeCall = prior }()
+	return v(m, e.At, args)
 }
 
 var core = map[string]builtin{
@@ -1584,7 +1606,7 @@ func (m *machine) writeValue(at token.Pos, v any, repr bool) {
 			appendText("<package " + x.name + ">")
 		case *function:
 			appendText("<function " + x.decl.Name.Text + ">")
-		case builtin, lineBuiltin:
+		case builtin, lineBuiltin, spanBuiltin:
 			appendText("<builtin>")
 		case *regexPattern:
 			appendText("<compiled regex>")

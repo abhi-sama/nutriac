@@ -173,6 +173,9 @@ func numericRangeFailure(at token.Pos, message string, recoverRange bool) any {
 	return nil // failNumericConversion does not return
 }
 
+// Keep error construction out of successful native call sites.
+//
+//go:noinline
 func failNumericConversion(at token.Pos, format string, args ...any) {
 	panic(&token.Diagnostic{At: at, Code: token.NumericConversion, Message: fmt.Sprintf(format, args...)})
 }

@@ -338,6 +338,14 @@ func (m *machine) member(f *frame, e *ast.Expr, base any, calling bool) (any, *r
 			if v.lineArgs[e.Text] {
 				return lineBuiltin(fn), nil
 			}
+			// Only the four scalar conversions need a call-site span. Keep
+			// the hot path for ordinary native calls free of span bookkeeping.
+			if v.name == "text" && v.hostCalls == nil {
+				switch e.Text {
+				case "CodePoint", "FromCodePoint", "TryCodePoint", "TryFromCodePoint":
+					return spanBuiltin(fn), nil
+				}
+			}
 			return fn, nil
 		}
 		panic(m.missingExport(e, v, fmt.Sprintf("package %s does not export %s", v.name, e.Text)))

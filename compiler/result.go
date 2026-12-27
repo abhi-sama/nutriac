@@ -26,6 +26,9 @@ type inputResult struct {
 	failure *inputFailure
 }
 
+// Keep error construction out of successful native call sites.
+//
+//go:noinline
 func failInput(code, format string, args ...any) {
 	panic(&inputFailure{code, fmt.Sprintf(format, args...)})
 }
