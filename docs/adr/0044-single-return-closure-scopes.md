@@ -109,21 +109,84 @@ Path("messages.json").write_bytes(out)
 PY
 ```
 
-Set `NUTRIA_SMS_JSON` to the absolute path, and run the same
-`compiler/regex_callback_benchmark_test.go` on both revisions:
+Use the same benchmark source in both pinned revisions, with the corpus
+path set to an absolute path. From a clone containing both revisions,
+prepare the separate benchmark binaries (outside your working tree):
 
 ```sh
-NUTRIA_SMS_JSON=/absolute/path/messages.json GOMAXPROCS=4 \
-  go test ./compiler -run '^$' -bench '^BenchmarkCompiledRegexCallbacks$/^filter$/^4$' -benchmem -count=7
+export NUTRIA_SMS_JSON=/absolute/path/messages.json
+work=$(mktemp -d)
+git worktree add --detach "$work/before" f32df2f53cfe4f1944b28db4bb86f69da385597f
+git worktree add --detach "$work/after" 63385f30ff58bbbe57aa95a5c1bc8e2c5e3926c4
+cp "$work/after/compiler/regex_callback_benchmark_test.go" "$work/before/compiler/"
+(cd "$work/before" && go test -c -o "$work/before.test" ./compiler)
+(cd "$work/after" && go test -c -o "$work/after.test" ./compiler)
 ```
 
-Set `GOMAXPROCS=1`, and select `filter/0` for ordinary serial execution.
-Select 1, 2, 4 or 8 with the corresponding scheduler slots for explicit
-parallel execution. Add `NUTRIA_SMS_PATTERN=all` or `none` for selectivity
-controls; the default original ordered output SHA256 is
+Run seven paired 150-ms blocks with a fixed random seed, randomizing
+both workload and revision order per block. The workload labeled 0
+uses ordinary serial Filter at one scheduler slot; 1, 2, 4 and 8 invoke
+ParallelFilter with the corresponding slots. Run on an otherwise idle
+native host. Each subprocess checks the pinned input/result, step count
+and replay parity. Keep the printed raw pairs and compute speedup as
+the median of the individual before/after ratios:
+
+```sh
+python3 - "$work" <<'PY'
+import os, random, statistics, subprocess, sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+rng = random.Random(93530)
+pairs = {w: [] for w in (0, 1, 2, 4, 8)}
+for block in range(7):
+    workloads = list(pairs)
+    rng.shuffle(workloads)
+    for w in workloads:
+        editions = ["before", "after"]
+        rng.shuffle(editions)
+        sample = {}
+        for edition in editions:
+            env = dict(os.environ, GOMAXPROCS=str(max(1, w)))
+            out = subprocess.check_output([
+                str(root / (edition + ".test")), "-test.run=^$",
+                "-test.bench=^BenchmarkCompiledRegexCallbacks$/^filter$/^" + str(w) + "$",
+                "-test.benchmem", "-test.benchtime=150ms",
+                "-test.count=1",
+            ], env=env, text=True)
+            line = next(x for x in out.splitlines()
+                        if x.startswith("BenchmarkCompiledRegexCallbacks/"))
+            fields = line.split()[2:]
+            metrics = {unit: float(value) for value, unit in
+                       zip(fields[::2], fields[1::2])}
+            assert metrics["steps/op"] == 587222
+            assert metrics["workerRuns/op"] == (1 if w else 0)
+            sample[edition] = metrics
+        print(block, w, sample, flush=True)
+        pairs[w].append((sample["before"], sample["after"]))
+
+for w, samples in pairs.items():
+    for metric in ("ns/op", "B/op", "allocs/op"):
+        before = statistics.median(a[metric] for a, _ in samples)
+        after = statistics.median(b[metric] for _, b in samples)
+        print(w, metric, before, "->", after)
+    print(w, "paired speedup", statistics.median(
+        a["ns/op"] / b["ns/op"] for a, b in samples))
+PY
+```
+
+For selectivity controls, use the same procedure with five blocks,
+seed 93531, 75-ms samples, four scheduler slots and workloads 0 and 4
+(remove the original-regex fixed step assertion; verify equal steps
+between revisions for each pattern). Set `NUTRIA_SMS_PATTERN=all`
+or `none` for selectivity controls; the default original ordered output SHA256 is
 `77377e27d8ebc186f702acea86480022dd5988868adf4bc5e42169ef31735c26`.
 The engine, metered native and named/anonymous callback controls exclude
 source load, JSON decode, compilation and collection materialization.
+
+The documented seven-pair procedure was independently rerun: serial allocation
+counts again fell from 5,577 to 3 and bytes from 60,256 to 15,664. Paired
+median speedups ranged from 0.991–1.009×; the latency conclusion remains parity.
 
 ## Consequences
 
