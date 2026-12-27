@@ -3,6 +3,7 @@ package compiler
 import (
 	"fmt"
 	"strings"
+	"strconv"
 
 	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
@@ -247,7 +248,10 @@ func (m *machine) checkNativeArguments(e *ast.Expr, fn *function, raw string, pr
 			}
 		}
 		if mismatch < 0 {
-			return
+    		if actual == 1 && (name == "text.CodePoint" || name == "text.FromCodePoint") {
+        		m.checkTextScalarLiteral(name, e.Args[1])
+    		}
+    		return
 		}
 		if mismatch > best {
 			best, masks = mismatch, mask
@@ -268,4 +272,37 @@ func (m *machine) checkNativeArguments(e *ast.Expr, fn *function, raw string, pr
 		got := proof(arg)
 		m.report(&token.Diagnostic{At: e.At, Range: arg.Range, Code: nativeCode(r.kindCode), Message: fmt.Sprintf("%s: argument %d expects %s, got %s", name, best+1, strings.Join(nativeLabels(masks), " or "), got.label())})
 	}
+}
+
+func (m *machine) checkTextScalarLiteral(name string, arg *ast.Expr) {
+    if name == "text.CodePoint" {
+        if arg.Kind == "string" {
+            if _, ok := singleTextScalar(arg.Text); !ok {
+                m.report(textScalarDiagnostic(arg.At, arg.Range, name, codePointCountMessage))
+            }
+        }
+        return
+    }
+
+    literal := arg
+    sign := ""
+    if arg.Kind == "unary" && (arg.Text == "-" || arg.Text == "+") {
+        sign, literal = arg.Text, arg.Args[0]
+    }
+    if literal.Kind != "integer" {
+        return
+    }
+    if sign != "-" || literal.Text != "9223372036854775808" {
+        n, err := strconv.ParseInt(literal.Text, 10, 64)
+        if err != nil {
+            return
+        }
+        if sign == "-" {
+            n = -n
+        }
+        if validTextScalar(n) {
+            return
+        }
+    }
+    m.report(textScalarDiagnostic(arg.At, arg.Range, name, codePointValueMessage))
 }

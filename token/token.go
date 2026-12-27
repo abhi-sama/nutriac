@@ -83,6 +83,7 @@ const (
 	TestAssertion             = "N5001"
 	MissingHTTPFixture        = "N5002"
 	PropertyNotExercised      = "N5003"
+	InvalidCodePoint          = "N3038"
 )
 
 type Diagnostic struct {

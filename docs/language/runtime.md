@@ -634,6 +634,19 @@ Unicode lowercasing; it does not normalize or perform full case folding.
 Tokenization and lowercasing charge the existing execution budget.
 The text API does not implement locale-specific word segmentation.
 
+`text.CodePoint(ch)` returns the Unicode scalar value of a String containing
+exactly one code point. `text.FromCodePoint(n)` returns the single-code-point
+String for an Int from U+0000 through U+10FFFF, excluding the surrogate range
+U+D800–U+DFFF. NUL, U+FFFD, unassigned scalars, and noncharacters are accepted.
+Neither operation normalizes text: `"\u00e9"` is one code point,
+while `"e\u0301"` is two.
+
+The strict forms fail on invalid data, and `--check` also rejects invalid
+literals passed directly to them. Use `text.TryCodePoint` to recover from
+`invalid_code_point_count` and `text.TryFromCodePoint` to recover from
+`invalid_code_point`. Wrong arity and wrong argument types remain fatal for
+all four functions. None requires a capability grant.
+
 Use `text.Lines(path)` to read one line at a time without loading the
 whole file:
 

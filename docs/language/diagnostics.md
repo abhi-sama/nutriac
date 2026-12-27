@@ -61,6 +61,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N3034 | Execution exceeded the configured step limit |
 | N3035 | Division or remainder by zero, including `/=` and `%=` |
 | N3036 | `text.TryCreate` requires filesystem create access from a Go host |
+| N3038 | Invalid Unicode code-point conversion argument |
 | N4001 | Program reported failure with `cli.Fail` |
 | N5002 | An HTTP call has no fixture for that exact URL in the current test |
 | N5003 | Required property input did not reach a test assertion |

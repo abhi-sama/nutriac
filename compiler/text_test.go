@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"io"
 )
 
 const textImports = "pkg main\nimport (io/text, enc/json)\n"
@@ -70,4 +71,33 @@ func TestTextLoadUsesSameSymlinkBoundaryAsJSON(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "escapes the program directory") || out.Len() != 0 {
 		t.Fatalf("got %q, %v", out.String(), err)
 	}
+}
+
+func TestTextCodePointConversions(t *testing.T) {
+    entry := source(t, t.TempDir(), "main.nutria", `pkg main
+	import (io/text, core/result, core/test)
+
+	test "code points" {
+    	for cp := [65, 233, 128512, 0, 65533, 888, 64976, 1114111] {
+        	let ch = text.FromCodePoint(cp)
+        	test.Equal(Len(ch), 1)
+        	test.Equal(text.CodePoint(ch), cp)
+        	test.Equal(result.Value(text.TryCodePoint(ch)), cp)
+        	test.Equal(result.Value(text.TryFromCodePoint(cp)), ch)
+    	}
+
+    	test.Equal(text.FromCodePoint(0), "\x00")
+    	test.Equal(text.FromCodePoint(233), "\u00e9")
+    	test.Equal(text.CodePoint("\uFFFD"), 65533)
+    	test.ExpectError(text.TryCodePoint(""), "invalid_code_point_count")
+    	test.ExpectError(text.TryCodePoint("e\u0301"), "invalid_code_point_count")
+
+    	for cp := [-1, 55296, 57343, 1114112, 4294967361] {
+        	test.ExpectError(text.TryFromCodePoint(cp), "invalid_code_point")
+    	}
+	}
+	`)
+    if err := RunTest(entry, "code points", io.Discard); err != nil {
+        t.Fatal(err)
+    }
 }

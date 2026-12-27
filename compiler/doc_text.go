@@ -139,6 +139,10 @@ io/text // Read, search, split and format text.
 	TryNewReplacer(rules: List) Result // Prepare replacement pairs, or return err invalid_rule. | 11/3017/3017/l
 	WordCounts(lines, mode = "exact") Dict // Count the words in a line stream. Mode "lower" lowercases them. | 12/0/0/L,s
 	Words(s: String) List // Return each run of letters. | 11/0/0/s
+	CodePoint(ch: String) Int // Return the scalar value of a one-code-point String. | 11/3025/3038/s
+    FromCodePoint(n: Int) String // Encode one Unicode scalar value as a String. | 11/3025/3038/i
+    TryCodePoint(ch: String) Result // Return the scalar value, or err invalid_code_point_count. | 11/3025/3038/s
+    TryFromCodePoint(n: Int) Result // Encode the scalar, or return err invalid_code_point. | 11/3025/3038/i
 math // Convert, round and compare numbers.
 	Abs(x) // Return the absolute value as the same type. The smallest Int stops the program. | 11/3003/3003/if
 	CeilToInt(x) Int // Round up. A result outside the Int range stops the program. | 11/3003/3003/if

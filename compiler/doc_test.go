@@ -215,6 +215,10 @@ var docCalls = map[string]string{
 	"strconv.ParseInt":       `"1"`,
 	"strconv.TryParseFloat":  `"1.5"`,
 	"strconv.TryParseInt":    `"1"`,
+	"text.CodePoint":         `"A"`,
+	"text.FromCodePoint":     "65",
+	"text.TryCodePoint":      `"A"`,
+	"text.TryFromCodePoint":  "65",
 }
 
 // How a valid call stops here, where it cannot simply succeed.

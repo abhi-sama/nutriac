@@ -131,6 +131,9 @@ fun Main() { let r = R { n: "x" }; math.Abs(r.n) }`, "N3003", "r.n"},
 		{"unknown alias", `fun Main() { let f = math.Abs; f("x") }`, "", ""},
 		{"optional", `fun Main() { let _ = text.WordCounts(text.StdinLines()) }`, "", ""},
 		{"variadic", `fun Main() { Println(1, "a", null) }`, "", ""},
+		{"code point count", `fun Main() { text.CodePoint("ab") }`, token.InvalidCodePoint, `"ab"`},
+		{"negative code point", `fun Main() { text.FromCodePoint(-1) }`, token.InvalidCodePoint, "-1"},
+		{"recoverable code point", `fun Main() { let _ = text.TryFromCodePoint(-1) }`, "", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
