@@ -18,8 +18,7 @@ func parseReport(name, operand, help string, minArgs int, args []string, stdout,
 	p.StringVar(&format, "format", "text", "")
 	err := p.Parse(args)
 	if err == flag.ErrHelp {
-		printHelp(stdout, "auto", help)
-		return "", "", 0, true
+		return "", "", showHelp(stdout, stderr, "auto", help), true
 	}
 	// An optional operand that is present but empty is likely an unset variable.
 	emptyOperand := p.NArg() > minArgs && p.Arg(0) == ""

@@ -406,3 +406,42 @@ func TestDocUnknownNames(t *testing.T) {
 		}
 	}
 }
+
+// A runtime export absent from its own section must never inherit the
+// description of an identically named function in another package.
+func TestDocMissingDescriptionIsNotInherited(t *testing.T) {
+	mod := &module{name: "dict", native: map[string]builtin{"Append": nil}}
+	for _, single := range []bool{false, true} {
+		_, err := documentPackage("collections/dict", mod, "Append", single)
+		if err == nil || err.Code != token.ProgramFailure || !strings.Contains(err.Message, "collections/dict.Append") {
+			t.Fatalf("single=%v: %v", single, err)
+		}
+	}
+	_, err := documentPackage("missing/package", mod, "", false)
+	if err == nil || err.Code != token.ProgramFailure {
+		t.Fatal("missing package documentation accepted")
+	}
+	_, entries := docSection(standardDocs, "collections/dict")
+	if _, _, ok := docExportLine(entries, "collections/dict", "Get", "("); !ok {
+		t.Fatal("own export missing")
+	}
+	if _, _, ok := docExportLine(entries, "collections/dict", "TryQuery", "("); ok {
+		t.Fatal("JSONPath extension attached to wrong package")
+	}
+}
+
+func TestDocJSONPathRecoverableErrors(t *testing.T) {
+	if jpDocs == "" {
+		t.Skip("JSONPath feature disabled")
+	}
+	for _, name := range []string{"TryQuery", "TryQueryPaths"} {
+		d, err := Document("json." + name)
+		if err != nil || len(d.Packages) != 1 || len(d.Packages[0].Exports) != 1 {
+			t.Fatalf("%s: %v", name, err)
+		}
+		summary := d.Packages[0].Exports[0].Summary
+		if !strings.Contains(summary, "invalid_jsonpath") || !strings.Contains(summary, "invalid_json_value") {
+			t.Fatal(summary)
+		}
+	}
+}

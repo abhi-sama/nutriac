@@ -19,8 +19,8 @@ const jpDocs = `
 	Query(value, path) List // Return the values that a JSONPath String or compiled path selects.
 	QueryPaths(value, path) List // Return a Dict of path and value for each match.
 	TryCompilePath(path: String) Result // Compile a JSONPath, or return err invalid_jsonpath.
-	TryQuery(value, path) Result // Query, or return err invalid_jsonpath.
-	TryQueryPaths(value, path) Result // Query paths, or return err invalid_jsonpath.
+	TryQuery(value, path) Result // Query, or return err invalid_jsonpath or invalid_json_value.
+	TryQueryPaths(value, path) Result // Query paths, or return err invalid_jsonpath or invalid_json_value.
 `
 
 func registerJSONPath(m *module) *module {

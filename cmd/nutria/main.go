@@ -110,8 +110,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	}
 	if err := parser.Parse(args); err != nil {
 		if err == flag.ErrHelp {
-			printHelp(stdout, *color, rootHelp)
-			return 0
+			return showHelp(stdout, stderr, *color, rootHelp)
 		}
 		fmt.Fprintln(stderr, safeText(err.Error(), 240))
 		usage(stderr)

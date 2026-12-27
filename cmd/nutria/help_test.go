@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"io"
 	"regexp"
 	"strings"
 	"testing"
@@ -94,5 +95,24 @@ func TestCLIVersion(t *testing.T) {
 	errout.Reset()
 	if rc := runCLI([]string{"--version", entry}, &out, &errout); rc != 2 || out.Len() != 0 || errout.Len() == 0 {
 		t.Fatalf("version+script: exit %d, stdout %q, stderr %q", rc, out.String(), errout.String())
+	}
+}
+
+type shortHelpWriter struct{}
+
+func (shortHelpWriter) Write(p []byte) (int, error) { return len(p) - 1, nil }
+
+func TestCLIHelpWriteFailures(t *testing.T) {
+	for _, args := range [][]string{{"--help"}, {"--color=always", "--help"}, {"fmt", "--help"}, {"fmt", "--color=always", "--help"}, {"test", "--help"}, {"inspect", "--help"}, {"doc", "--help"}} {
+		for _, out := range []io.Writer{failingDocWriter{}, shortHelpWriter{}} {
+			var stderr bytes.Buffer
+			if code := runCLI(args, out, &stderr); code != 1 || stderr.String() != "unable to write help\n" {
+				t.Fatalf("%v: exit %d, stderr %q", args, code, stderr.String())
+			}
+		}
+	}
+	var stderr bytes.Buffer
+	if code := runCLI([]string{"doc", "strconv.FormatInt"}, shortHelpWriter{}, &stderr); code != 1 || stderr.String() != "unable to write documentation\n" {
+		t.Fatalf("short doc write: %d, %q", code, stderr.String())
 	}
 }

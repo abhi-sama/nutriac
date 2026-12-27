@@ -54,8 +54,7 @@ func runTestSuite(args []string, stdout, stderr io.Writer) int {
 	replay := flags.String("replay", "", "")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
-			printHelp(stdout, "auto", testHelp)
-			return 0
+			return showHelp(stdout, stderr, "auto", testHelp)
 		}
 		fmt.Fprintln(stderr, safeText(err.Error(), 240))
 		usageHint(stderr, "nutria test [OPTIONS] <file.nutria>", "nutria test")

@@ -33,7 +33,7 @@ func runDoc(args []string, stdout, stderr io.Writer) int {
 	} else {
 		writePackageDoc(&out, doc.Packages[0])
 	}
-	if _, err := io.WriteString(stdout, out.String()); err != nil {
+	if err := writeCompleteString(stdout, out.String()); err != nil {
 		fmt.Fprintln(stderr, "unable to write documentation")
 		return 1
 	}
