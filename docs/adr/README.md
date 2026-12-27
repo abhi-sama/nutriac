@@ -53,6 +53,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0041](0041-bounded-jsonpath.md) | Bounded RFC 9535 JSONPath over existing Nutria JSON values | Experimental (issue #112) |
 | [0042](0042-adaptive-lexer-token-capacity.md) | Bounded, lazy lexer token preallocation | Accepted (v0.52.0, PR #126) |
 | [0043](0043-separate-accelerated-edition.md) | Separate experimental accelerated native distribution | Accepted CI profile (v0.52.0 edition published) |
+| [0044](0044-single-return-closure-scopes.md) | Avoid empty lexical scopes for single-return closures | Proposed (#93) |
 
 ## How to maintain these records
 
