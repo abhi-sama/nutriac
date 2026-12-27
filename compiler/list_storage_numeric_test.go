@@ -45,18 +45,26 @@ func TestCompactListAliasingAndCopies(t *testing.T) {
 }
 
 func TestCompactDemotionAppendCapacity(t *testing.T) {
-	for _, capacity := range []int{0, 3, 8} {
-		length := min(3, capacity)
+	for _, capacity := range []int{0, 3, 8, 64, 65, 256, 1024, 53940} {
+		length := capacity
+		if capacity == 8 {
+			length = 3
+		}
 		bits := make([]uint64, length, capacity)
 		for i := range bits {
 			bits[i] = uint64(i) + 9007199254740993
 		}
 		xs := newNumericList(loopInt, bits)
 		alias := xs
+		reference := &list{boxed: make([]any, length, capacity)}
+		for i, bit := range bits {
+			reference.boxed[i] = int64(bit)
+		}
+		reference.appendItem("mixed")
 		xs.appendItem("mixed")
 		if xs.rawNumbers() != nil || alias.length() != length+1 ||
-			alias.capacity() != max(capacity, length+1) || alias.item(length) != "mixed" {
-			t.Fatalf("append demotion length/cap/alias: %d/%d", alias.length(), alias.capacity())
+			alias.capacity() != reference.capacity() || alias.item(length) != "mixed" {
+			t.Fatalf("capacity %d, append demotion length/cap/alias: %d/%d; boxed cap %d", capacity, alias.length(), alias.capacity(), reference.capacity())
 		}
 		for i, bit := range bits {
 			if alias.item(i) != int64(bit) {
@@ -71,6 +79,34 @@ func TestCompactDemotionAppendCapacity(t *testing.T) {
 	xs.replace(1, int64(7))
 	if xs.capacity() != 8 || xs.rawNumbers() != nil || !math.Signbit(xs.item(0).(float64)) || xs.item(1) != int64(7) {
 		t.Fatal("replace demotion changed capacity or signed zero")
+	}
+}
+
+// The state meter charges capacity, not just length. Use actual Go boxed
+// append as the oracle, including platform/toolchain-specific growth factors.
+func TestCompactDemotionREPLBudgetParity(t *testing.T) {
+	raw := newNumericList(loopInt, make([]uint64, 64))
+	boxed := &list{boxed: make([]any, 64)}
+	for i := range boxed.boxed {
+		boxed.boxed[i] = int64(0)
+	}
+	raw.appendItem("mixed")
+	boxed.appendItem("mixed")
+	// Local names, list header/capacity and the String payload all count.
+	listCost := 32 + 24*boxed.capacity() + 16 + len("mixed")
+	overhead := 32 + len("xs") + 32 + len("padding") + 16
+	padding := strings.Repeat("x", replStateLimit-overhead-listCost+1)
+	for _, tc := range []struct {
+		pad  string
+		fits bool
+	}{
+		{padding[:len(padding)-1], true}, {padding, false},
+	} {
+		want := replStateFits(map[string]any{"xs": boxed, "padding": tc.pad}, nil)
+		got := replStateFits(map[string]any{"xs": raw, "padding": tc.pad}, nil)
+		if want != tc.fits || got != want {
+			t.Fatalf("boundary fits: raw=%v boxed=%v expected=%v; caps %d/%d", got, want, tc.fits, raw.capacity(), boxed.capacity())
+		}
 	}
 }
 
