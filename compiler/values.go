@@ -98,7 +98,7 @@ func typeName(v any) string {
 		return "record " + x.kind.name.Text
 	case *module:
 		return "package"
-	case *function, builtin, lineBuiltin:
+	case *function, builtin, lineBuiltin, spanBuiltin:
 		return "function"
 	default:
 		return jpType(v)

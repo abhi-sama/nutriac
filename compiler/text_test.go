@@ -215,3 +215,59 @@ func TestTextCodePointBudgetAndCancel(t *testing.T) {
 		}
 	}
 }
+
+func TestTextCodePointREPLAlias(t *testing.T) {
+	var out bytes.Buffer
+	r, err := NewREPL(t.TempDir(), &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []string{"import io/text", "let cp = text.CodePoint"} {
+		if err := r.Eval(line); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const bad = `cp("ab")`
+	err = r.Eval(bad)
+	d, ok := err.(*token.Diagnostic)
+	if !ok || d.Code != token.InvalidCodePoint || !d.Range.Valid() || d.SourceLine != bad || bad[d.Range[1]-1:d.Range[3]-1] != `"ab"` {
+		t.Fatalf("REPL diagnostic: %+v", err)
+	}
+	if err := r.Eval(`cp("A")`); err != nil || out.String() != "65\n" {
+		t.Fatalf("REPL output %q, err %v", out.String(), err)
+	}
+}
+
+func TestTextCodePointParallelParity(t *testing.T) {
+	for _, name := range []string{"Map", "ParallelMap"} {
+		t.Run(name, func(t *testing.T) {
+			body := `pkg main
+import (io/text,collections/list)
+fun Convert(ch) { return text.CodePoint(ch) }
+fun Main() {
+    let xs = []
+    for i := 1..4096 { list.Append(xs,"A") }
+    let values = list.` + name + `(xs,Convert)
+    Println(Len(values),values[0],values[4095])
+}`
+			root := t.TempDir()
+			entry := source(t, root, "main.nutria", body)
+			var out bytes.Buffer
+			if err := Run(entry, &out); err != nil || out.String() != "4096 65 65\n" {
+				t.Fatalf("%q, %v", out.String(), err)
+			}
+			bad := strings.Replace(body, "    let values", `    xs[20] = "ab"`+"\n    let values", 1)
+			entry = source(t, root, "main.nutria", bad)
+			var failOut bytes.Buffer
+			err := Run(entry, &failOut)
+			d, ok := err.(*token.Diagnostic)
+			if !ok || d.Code != token.InvalidCodePoint || !d.Range.Valid() || failOut.Len() != 0 {
+				t.Fatalf("runtime diagnostic: %v, output %q", err, failOut.String())
+			}
+			line := strings.Split(bad, "\n")[d.Range[0]-1]
+			if line[d.Range[1]-1:d.Range[3]-1] != "ch" {
+				t.Fatalf("wrong callback span: %v", d.Range)
+			}
+		})
+	}
+}

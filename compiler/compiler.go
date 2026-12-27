@@ -59,6 +59,10 @@ type builtin func(*machine, token.Pos, []any) any
 // retain them or return them as language values.
 type lineBuiltin builtin
 
+// spanBuiltin retains ordinary function-value semantics while supplying the
+// evaluated call site only to native APIs with exact argument diagnostics.
+type spanBuiltin builtin
+
 type streamBinding struct {
 	line  string
 	boxed any
@@ -1426,6 +1430,14 @@ func (m *machine) evalCall(f *frame, e *ast.Expr) any {
 	for i, x := range e.Args[1:] {
 		args[i+offset] = m.evalArg(f, x, acceptsLine)
 	}
+	// Keep plain native calls on a short path; span-aware native values are
+	// uncommon and take the general callable dispatch below.
+	if v, ok := target.(builtin); ok {
+		if parallelExperimentEnabled && m.parallelWorkerActive() {
+			m.guardParallelNative(v, e.At)
+		}
+		return v(m, e.At, args)
+	}
 	switch v := target.(type) {
 	case *function:
 		// Only a binder-marked whole return can produce this private
@@ -1441,7 +1453,12 @@ func (m *machine) evalCall(f *frame, e *ast.Expr) any {
 			return flowTail
 		}
 		return m.call(v, e.At, args, e.Args[1:]...)
-	case builtin:
+	case lineBuiltin:
+		if parallelExperimentEnabled && m.parallelWorkerActive() {
+			m.guardParallelNative(v, e.At)
+		}
+		return v(m, e.At, args)
+	case spanBuiltin:
 		if parallelExperimentEnabled && m.parallelWorkerActive() {
 			m.guardParallelNative(v, e.At)
 		}
@@ -1449,11 +1466,6 @@ func (m *machine) evalCall(f *frame, e *ast.Expr) any {
 		result := v(m, e.At, args)
 		m.nativeCall = nil
 		return result
-	case lineBuiltin:
-		if parallelExperimentEnabled && m.parallelWorkerActive() {
-			m.guardParallelNative(v, e.At)
-		}
-		return v(m, e.At, args)
 	}
 	m.fail(e.At, "cannot call %s", typeName(target))
 	return nil
@@ -1588,7 +1600,7 @@ func (m *machine) writeValue(at token.Pos, v any, repr bool) {
 			appendText("<package " + x.name + ">")
 		case *function:
 			appendText("<function " + x.decl.Name.Text + ">")
-		case builtin, lineBuiltin:
+		case builtin, lineBuiltin, spanBuiltin:
 			appendText("<builtin>")
 		case *regexPattern:
 			appendText("<compiled regex>")
