@@ -183,14 +183,14 @@ func regexFirst(m *machine, at token.Pos, pattern *regexp.Regexp, text string) *
 	// Copy slices so a small retained match does not retain all its input.
 	whole := strings.Clone(text[indices[0]:indices[1]])
 	names := pattern.SubexpNames()
-	groups := &list{items: make([]any, 0, len(names)-1)}
+	groups := &list{boxed: make([]any, 0, len(names)-1)}
 	for i, name := range names[1:] {
 		start, end := indices[2*i+2], indices[2*i+3]
 		value := ""
 		if start >= 0 {
 			value = strings.Clone(text[start:end])
 		}
-		groups.items = append(groups.items, &ordered{
+		groups.boxed = append(groups.boxed, &ordered{
 			keys:  []any{"name", "matched", "text"},
 			items: map[any]any{"name": name, "matched": start >= 0, "text": value},
 		})

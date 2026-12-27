@@ -36,8 +36,10 @@ func replStateFits(locals map[string]any, imports map[string]*module) bool {
 			var length int
 			switch x := f.value.(type) {
 			case *list:
-				length = len(x.items)
-				item = x.items[f.next]
+				// Only boxed lists enter the traversal stack. The meter
+				// does not execute guest code or mutate retained values.
+				length = len(x.boxed)
+				item = x.boxed[f.next]
 			case *tupleValue:
 				length = len(x.items)
 				item = x.items[f.next]
@@ -90,7 +92,16 @@ func (m *replStateMeter) visit(value any) {
 		case textTryLines:
 			m.budget -= 64 + len(v.path)
 		case *list:
-			m.collection(v, len(v.items), 32+24*cap(v.items))
+			if numericStorageEnabled {
+				if raw := v.rawNumbers(); raw != nil {
+					// Raw Int/Float values have no guest references or
+					// additional retained-state charge. Keep the exact
+					// existing logical capacity charge and alias accounting.
+					m.collection(v, 0, 32+24*cap(raw.bits))
+					return
+				}
+			}
+			m.collection(v, len(v.boxed), 32+24*cap(v.boxed))
 		case *tupleValue:
 			m.collection(v, len(v.items), 32+24*len(v.items))
 		case *recordValue:

@@ -110,8 +110,8 @@ func TestJSONPathBudgetAndCancellation(t *testing.T) {
 	}{
 		{&machine{stepBudgetDelta: 1 - DefaultRunSteps}, nil, "$"},
 		{&machine{}, nil, strings.Repeat("x", jpPathLimit+1)},
-		{&machine{}, &list{items: make([]any, jpDocumentNodes+1)}, "$"},
-		{&machine{}, &list{items: make([]any, jpMatchLimit+1)}, "$[*]"},
+		{&machine{}, &list{boxed: make([]any, jpDocumentNodes+1)}, "$"},
+		{&machine{}, &list{boxed: make([]any, jpMatchLimit+1)}, "$[*]"},
 	} {
 		_, failure := captureJSON91(func() any { return jsonPathQuery(false, true)(tc.m, token.Pos{}, []any{tc.v, tc.path}) })
 		if _, ok := failure.(*token.Diagnostic); !ok {
@@ -218,10 +218,10 @@ func TestJSONPathCTS(t *testing.T) {
 			e := jpEvaluator{m: m, at: at, root: data, bytes: jpBytesLimit}
 			e.validate(data, 0, make(map[any]bool))
 			got := e.run(p, data, true)
-			values := &list{items: make([]any, len(got))}
+			values := &list{boxed: make([]any, len(got))}
 			paths := make([]string, len(got))
 			for i, n := range got {
-				values.items[i] = n.value
+				values.boxed[i] = n.value
 				paths[i] = n.path
 			}
 			opts, ps := tc.Results, tc.AllPaths
@@ -271,10 +271,10 @@ func TestJSONPathRejectsIncompatibleGraph(t *testing.T) {
 	}
 }
 func TestJSONPathAdversarialLimits(t *testing.T) {
-	data := &list{items: make([]any, 2048)}
+	data := &list{boxed: make([]any, 2048)}
 	m := machine{}
-	for i := range data.items {
-		data.items[i] = &list{items: []any{int64(1), int64(2)}}
+	for i := range data.boxed {
+		data.boxed[i] = &list{boxed: []any{int64(1), int64(2)}}
 	}
 	for _, q := range []string{"$..*..*..*..*..*", "$[*][*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*]"} {
 		// Lower the normal budget to demonstrate fatal denial, not a partial List.
@@ -349,11 +349,11 @@ func TestJSONPathSharedGraphOccurrences(t *testing.T) {
 	doc.put("right", leaf)
 	m := machine{}
 	hits := jsonPathQuery(true, false)(&m, token.Pos{}, []any{doc, "$..id"}).(*list)
-	if len(hits.items) != 2 {
+	if len(hits.boxed) != 2 {
 		t.Fatalf("aliased nodes were deduplicated: %v", hits)
 	}
 	for i, path := range []string{"$['left']['id']", "$['right']['id']"} {
-		hit := hits.items[i].(*ordered)
+		hit := hits.boxed[i].(*ordered)
 		if hit.items["path"] != path || hit.items["value"] != int64(42) {
 			t.Fatalf("wrong occurrence: %v", hit)
 		}
@@ -363,19 +363,19 @@ func TestJSONPathSharedGraphOccurrences(t *testing.T) {
 	// including walks with no matches and nested filter queries.
 	var dag any = int64(0)
 	for i := 0; i < 16; i++ {
-		dag = &list{items: []any{dag, dag}}
+		dag = &list{boxed: []any{dag, dag}}
 	}
 	for _, tc := range []struct {
 		input any
 		path  string
 	}{
 		{dag, "$..id"},
-		{&list{items: []any{dag}}, "$[?count(@..id)>0]"},
+		{&list{boxed: []any{dag}}, "$[?count(@..id)>0]"},
 	} {
 		m = machine{}
 		out := jsonPathQuery(false, false)(&m, token.Pos{}, []any{tc.input, tc.path}).(*list)
-		if len(out.items) != 0 || m.steps <= 300000 {
-			t.Fatalf("empty walk wasn't metered: %d steps, %v", m.steps, out.items)
+		if len(out.boxed) != 0 || m.steps <= 300000 {
+			t.Fatalf("empty walk wasn't metered: %d steps, %v", m.steps, out.boxed)
 		}
 		m = machine{stepBudgetDelta: 150000 - DefaultRunSteps}
 		_, fail := captureJSON91(func() any { return jsonPathQuery(false, true)(&m, token.Pos{}, []any{tc.input, tc.path}) })
@@ -401,7 +401,7 @@ func TestJSONPathRepeatedStringWorkLimit(t *testing.T) {
 			for _, n := range []int{20, 40} {
 				long := strings.Repeat("a", (256<<10)-1)
 				doc := newOrdered(false)
-				doc.put("rows", &list{items: make([]any, n)})
+				doc.put("rows", &list{boxed: make([]any, n)})
 				doc.put("long", long+"a")
 				doc.put("other", long+"b")
 				target := newOrdered(false)
@@ -410,7 +410,7 @@ func TestJSONPathRepeatedStringWorkLimit(t *testing.T) {
 				m := &machine{stepBudgetDelta: 10_000_000 - DefaultRunSteps}
 				got, failure := captureJSON91(func() any { return jsonPathQuery(false, n == 40)(m, token.Pos{}, []any{doc, tc.query}) })
 				if n == 20 {
-					if failure != nil || len(got.(*list).items) != n {
+					if failure != nil || len(got.(*list).boxed) != n {
 						t.Fatalf("below limit: %v", failure)
 					}
 				} else {
@@ -463,7 +463,7 @@ func TestJSONPathNormalizedPathBudget(t *testing.T) {
 			return jsonPathQuery(true, n == 1_000_000)(m, token.Pos{}, []any{doc, "$.*"})
 		})
 		if n == 900_000 {
-			if failure != nil || len(got.(*list).items) != 1 {
+			if failure != nil || len(got.(*list).boxed) != 1 {
 				t.Fatalf("valid bounded path failed: %v", failure)
 			}
 		} else if d, ok := failure.(*token.Diagnostic); !ok || !strings.Contains(fmt.Sprint(d), "byte work/materialization limit exceeded") {

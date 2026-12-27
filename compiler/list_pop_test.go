@@ -84,21 +84,21 @@ fun Compare(a, b) {
 
 func TestListPopReleasesBackingSlot(t *testing.T) {
 	last := &list{}
-	xs := &list{items: []any{int64(1), last}}
-	backing := xs.items
+	xs := &list{boxed: []any{int64(1), last}}
+	backing := xs.boxed
 	m := &machine{}
 	got := popList("list.Pop", false)(m, token.Pos{}, []any{xs})
-	if got != last || len(xs.items) != 1 || backing[1] != nil || m.steps != 1 {
+	if got != last || len(xs.boxed) != 1 || backing[1] != nil || m.steps != 1 {
 		t.Fatal("pop should return the original value, clear its slot, and charge one step")
 	}
 }
 
 func TestListTryPopBudgetDoesNotMutate(t *testing.T) {
-	xs := &list{items: []any{int64(1)}}
+	xs := &list{boxed: []any{int64(1)}}
 	m := &machine{steps: DefaultRunSteps}
 	defer func() {
 		diag, ok := recover().(*token.Diagnostic)
-		if !ok || !strings.Contains(diag.Message, "execution step limit exceeded") || len(xs.items) != 1 || xs.items[0] != int64(1) {
+		if !ok || !strings.Contains(diag.Message, "execution step limit exceeded") || len(xs.boxed) != 1 || xs.boxed[0] != int64(1) {
 			t.Fatal("TryPop should stop on execution budget without changing the list")
 		}
 	}()

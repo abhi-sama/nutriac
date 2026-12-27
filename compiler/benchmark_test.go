@@ -161,17 +161,17 @@ fun Work(words) {
   ret counts
 }
 `)
-	words := &list{items: make([]any, 1001)}
-	for i := range words.items {
-		words.items[i] = fmt.Sprintf("%c%c%c", 'a'+i/676, 'a'+i/26%26, 'a'+i%26)
+	words := &list{boxed: make([]any, 1001)}
+	for i := range words.boxed {
+		words.boxed[i] = fmt.Sprintf("%c%c%c", 'a'+i/676, 'a'+i/26%26, 'a'+i%26)
 	}
 	verify := func(got any) {
 		b.Helper()
 		d, ok := got.(*ordered)
-		if !ok || len(d.keys) != len(words.items) {
+		if !ok || len(d.keys) != len(words.boxed) {
 			b.Fatal("word count returned the wrong number of items")
 		}
-		for i, word := range words.items {
+		for i, word := range words.boxed {
 			if d.keys[i] != word || d.items[word] != int64(1) {
 				b.Fatalf("wrong count or order for %q", word)
 			}
@@ -202,16 +202,16 @@ fun Before(a, b) {
 		count int64
 		word  string
 	}
-	rows := &list{items: make([]any, size)}
+	rows := &list{boxed: make([]any, size)}
 	want := make([]fixtureRow, size)
-	for i := range rows.items {
+	for i := range rows.boxed {
 		n := (i * 541) % size
 		r := fixtureRow{count: int64(n%23 + 1), word: fmt.Sprintf("word-%04d", n)}
 		want[i] = r
 		item := newOrdered(false)
 		item.put("word", r.word)
 		item.put("count", r.count)
-		rows.items[i] = item
+		rows.boxed[i] = item
 	}
 	sort.Slice(want, func(i, j int) bool {
 		if want[i].count != want[j].count {
@@ -222,16 +222,16 @@ fun Before(a, b) {
 	verify := func(got any) {
 		b.Helper()
 		ranked, ok := got.(*list)
-		if !ok || ranked == rows || len(ranked.items) != size {
+		if !ok || ranked == rows || len(ranked.boxed) != size {
 			b.Fatal("ranking did not return a separate list of the expected length")
 		}
-		for i, item := range ranked.items {
+		for i, item := range ranked.boxed {
 			r, ok := item.(*ordered)
 			if !ok || r.items["count"] != want[i].count || r.items["word"] != want[i].word {
 				b.Fatalf("wrong ranked row at position %d", i)
 			}
 		}
-		for i, item := range rows.items {
+		for i, item := range rows.boxed {
 			if item.(*ordered).items["word"] != fmt.Sprintf("word-%04d", (i*541)%size) {
 				b.Fatal("sorting reordered the input list")
 			}

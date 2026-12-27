@@ -107,7 +107,7 @@ func TestRegexFindFirstResultIsolation(t *testing.T) {
 	find := regexSearch("regex.FindFirst", true)
 	first := find(&m, at, []any{pattern, "ERR"}).(*ordered)
 	groups := first.items["groups"].(*list)
-	firstGroup, optionalGroup := groups.items[0].(*ordered), groups.items[1].(*ordered)
+	firstGroup, optionalGroup := groups.boxed[0].(*ordered), groups.boxed[1].(*ordered)
 	if fmt.Sprint(first.keys) != "[found text groups]" ||
 		fmt.Sprint(firstGroup.keys) != "[name matched text]" ||
 		fmt.Sprint(optionalGroup.keys) != "[name matched text]" ||
@@ -120,17 +120,17 @@ func TestRegexFindFirstResultIsolation(t *testing.T) {
 	first.put("found", false)
 	firstGroup.put("text", "changed")
 	firstGroup.put("extra", true)
-	groups.items[1] = nil
+	groups.boxed[1] = nil
 	second := find(&m, at, []any{pattern, "ERR:"}).(*ordered)
 	secondGroups := second.items["groups"].(*list)
-	a, b := secondGroups.items[0].(*ordered), secondGroups.items[1].(*ordered)
+	a, b := secondGroups.boxed[0].(*ordered), secondGroups.boxed[1].(*ordered)
 	if second.items["found"] != true || fmt.Sprint(a.keys) != "[name matched text]" ||
 		a.items["text"] != "ERR" || b.items["matched"] != true || b.items["text"] != "" {
 		t.Fatalf("changed result leaked into another match: %v %v %v", second.items, a.items, b.items)
 	}
 	miss := find(&m, at, []any{pattern, "OK"}).(*ordered)
 	if fmt.Sprint(miss.keys) != "[found text groups]" || miss.items["found"] != false ||
-		miss.items["text"] != "" || len(miss.items["groups"].(*list).items) != 0 {
+		miss.items["text"] != "" || len(miss.items["groups"].(*list).boxed) != 0 {
 		t.Fatalf("wrong result for miss: %v", miss.items)
 	}
 }

@@ -141,7 +141,7 @@ func TestTupleREPL(t *testing.T) {
 		t.Fatalf("got %q", &out)
 	}
 	tuple := newTupleValue(2)
-	tuple.items[0] = &list{items: make([]any, 0, replStateLimit/16)}
+	tuple.items[0] = &list{boxed: make([]any, 0, replStateLimit/16)}
 	if replStateFits(map[string]any{"tuple": tuple}, nil) {
 		t.Fatal("a tuple hid a retained collection from the session limit")
 	}

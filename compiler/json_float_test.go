@@ -35,7 +35,7 @@ func TestJSONPreservesNumericTypeAcrossRoundTrip(t *testing.T) {
 		}
 	}
 	d := newOrdered(false)
-	d.put("v", &list{items: []any{float64(1), int64(1), math.Copysign(0, -1)}})
+	d.put("v", &list{boxed: []any{float64(1), int64(1), math.Copysign(0, -1)}})
 	if got := dumps(m, at, []any{d}); got != `{"v":[1.0,1,-0.0]}` {
 		t.Fatalf("unexpected nested JSON: %v", got)
 	}

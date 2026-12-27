@@ -20,9 +20,9 @@ func BenchmarkREPLEvalWithRetainedList(b *testing.B) {
 				if err != nil {
 					b.Fatal(err)
 				}
-				xs := &list{items: make([]any, n)}
-				for i := range xs.items {
-					xs.items[i] = int64(i)
+				xs := &list{boxed: make([]any, n)}
+				for i := range xs.boxed {
+					xs.boxed[i] = int64(i)
 				}
 				r.frame.scopes[0]["xs"] = xs
 				b.ReportAllocs()

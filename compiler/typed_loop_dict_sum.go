@@ -82,7 +82,7 @@ func (m *machine) tryTypedDictListSum(f *frame, s ast.Stmt, xs *list) bool {
 		return false
 	}
 	budget := int64(DefaultRunSteps + m.stepBudgetDelta - m.steps)
-	if budget < 0 || int64(len(xs.items)) > budget/plan.steps {
+	if budget < 0 || int64(xs.length()) > budget/plan.steps {
 		return false
 	}
 	xs.iterating++
@@ -92,7 +92,8 @@ func (m *machine) tryTypedDictListSum(f *frame, s ast.Stmt, xs *list) bool {
 	switch kind {
 	case loopInt:
 		total := int64(bits)
-		for _, item := range xs.items {
+		for i := 0; i < xs.length(); i++ {
+			item := xs.item(i)
 			d, ok := item.(*ordered)
 			if !ok || d == nil || d.set {
 				return false
@@ -111,7 +112,8 @@ func (m *machine) tryTypedDictListSum(f *frame, s ast.Stmt, xs *list) bool {
 		}
 	case loopFloat:
 		total := math.Float64frombits(bits)
-		for _, item := range xs.items {
+		for i := 0; i < xs.length(); i++ {
+			item := xs.item(i)
 			d, ok := item.(*ordered)
 			if !ok || d == nil || d.set {
 				return false
@@ -133,7 +135,7 @@ func (m *machine) tryTypedDictListSum(f *frame, s ast.Stmt, xs *list) bool {
 			return false
 		}
 	}
-	m.steps += int(int64(len(xs.items)) * plan.steps)
+	m.steps += int(int64(xs.length()) * plan.steps)
 	m.typedLoopHits++
 	m.typedLoopListHits++
 	return true

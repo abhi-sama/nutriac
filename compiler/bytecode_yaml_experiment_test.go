@@ -50,9 +50,9 @@ fun Main() {
 		value any
 		code  string
 	}{
-		{&list{items: []any{}}, token.IndexBounds},
-		{&list{items: []any{int64(1)}}, ""},
-		{&list{items: []any{m.call}}, ""},
+		{&list{boxed: []any{}}, token.IndexBounds},
+		{&list{boxed: []any{int64(1)}}, ""},
+		{&list{boxed: []any{m.call}}, ""},
 	} {
 		run := func(vm bool) (err error) {
 			if vm {

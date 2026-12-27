@@ -55,10 +55,20 @@ func (m *machine) validateJSONOutput(at token.Pos, v any, depth int, budget *int
 		// Non-finite values are rejected in sorted serialization order,
 		// after all structural and resource validation has succeeded.
 	case *list:
-		if len(x.items) > *budget/8 {
+		if x.length() > *budget/8 {
 			m.fail(at, "JSON value exceeds size limit")
 		}
-		for _, y := range x.items {
+		if numericStorageEnabled && x.rawNumbers() != nil && depth < 128 {
+			// Every raw element is a finite scalar: retain the per-element
+			// cancellation and step checkpoints without allocating boxes.
+			for i := 0; i < x.length(); i++ {
+				m.step(at)
+				*budget -= 8
+			}
+			return
+		}
+		for i := 0; i < x.length(); i++ {
+			y := x.item(i)
 			m.validateJSONOutput(at, y, depth+1, budget, active)
 		}
 	case *ordered:
@@ -109,7 +119,34 @@ func (m *machine) appendJSON(at token.Pos, dst []byte, v any) []byte {
 		return append(dst, '.', '0')
 	case *list:
 		dst = append(dst, '[')
-		for i, y := range x.items {
+		if numericStorageEnabled {
+			if raw := x.rawNumbers(); raw != nil {
+				for i, bits := range raw.bits {
+					if i > 0 {
+						dst = append(dst, ',')
+					}
+					if raw.kind == loopInt {
+						dst = strconv.AppendInt(dst, int64(bits), 10)
+					} else {
+						start := len(dst)
+						dst = strconv.AppendFloat(dst, math.Float64frombits(bits), 'g', -1, 64)
+						hasMarker := false
+						for _, c := range dst[start:] {
+							if c == '.' || c == 'e' || c == 'E' {
+								hasMarker = true
+								break
+							}
+						}
+						if !hasMarker {
+							dst = append(dst, '.', '0')
+						}
+					}
+				}
+				return append(dst, ']')
+			}
+		}
+		for i := 0; i < x.length(); i++ {
+			y := x.item(i)
 			if i > 0 {
 				dst = append(dst, ',')
 			}

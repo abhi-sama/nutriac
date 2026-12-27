@@ -36,18 +36,19 @@ func newTextReplacer(op string, recoverable bool) builtin {
 		if !ok {
 			failTextReplace(at, op+": expected a List of [search, replacement] pairs")
 		}
-		if len(rows.items) > textReplaceRuleLimit {
+		if rows.length() > textReplaceRuleLimit {
 			failTextReplace(at, op+": more than 64 rules")
 		}
 		var rules [textReplaceRuleLimit]textReplacementRule
 		size := 0
-		for i, row := range rows.items {
+		for i := 0; i < rows.length(); i++ {
+			row := rows.item(i)
 			pair, ok := row.(*list)
-			if !ok || len(pair.items) != 2 {
+			if !ok || pair.length() != 2 {
 				failTextReplace(at, fmt.Sprintf("%s: rule %d must be a two-item List", op, i))
 			}
-			search, sok := pair.items[0].(string)
-			replacement, rok := pair.items[1].(string)
+			search, sok := pair.item(int(0)).(string)
+			replacement, rok := pair.item(int(1)).(string)
 			if !sok || !rok {
 				failTextReplace(at, fmt.Sprintf("%s: rule %d must contain two Strings", op, i))
 			}
@@ -57,15 +58,15 @@ func newTextReplacer(op string, recoverable bool) builtin {
 			size += len(search) + len(replacement)
 			rules[i] = textReplacementRule{search: search, replacement: replacement}
 		}
-		m.charge(at, 1+len(rows.items)+3*((size+15)/16))
+		m.charge(at, 1+rows.length()+3*((size+15)/16))
 		bad := func(message string) inputResult {
 			if !recoverable {
 				failTextReplace(at, message)
 			}
 			return inputResult{failure: &inputFailure{code: "invalid_rule", message: message}}
 		}
-		seen := make(map[string]int, len(rows.items))
-		for i, rule := range rules[:len(rows.items)] {
+		seen := make(map[string]int, rows.length())
+		for i, rule := range rules[:rows.length()] {
 			if rule.search == "" {
 				return bad(fmt.Sprintf("%s: rule %d has an empty search String", op, i))
 			}
@@ -74,8 +75,8 @@ func newTextReplacer(op string, recoverable bool) builtin {
 			}
 			seen[rule.search] = i
 		}
-		out := &textReplacer{rules: make([]textReplacementRule, len(rows.items)), ruleBytes: size}
-		for i, rule := range rules[:len(rows.items)] {
+		out := &textReplacer{rules: make([]textReplacementRule, rows.length()), ruleBytes: size}
+		for i, rule := range rules[:rows.length()] {
 			out.start[rule.search[0]] |= uint64(1) << uint(i)
 			// Do not keep a larger String alive if the rule is a slice of it.
 			out.rules[i] = textReplacementRule{strings.Clone(rule.search), strings.Clone(rule.replacement), rule.search == rule.replacement}

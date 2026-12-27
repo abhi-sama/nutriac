@@ -89,8 +89,8 @@ func TestParallelMapFilterParity(t *testing.T) {
 	for _, name := range []string{"Square", "Even", "Local", "Draw", "Native", "Nested"} {
 		t.Run(name, func(t *testing.T) {
 			filter := name == "Even"
-			xs := &list{items: []any{int64(3), int64(2), int64(1), int64(2), int64(4), int64(0)}}
-			original := append([]any(nil), xs.items...)
+			xs := &list{boxed: []any{int64(3), int64(2), int64(1), int64(2), int64(4), int64(0)}}
+			original := append([]any(nil), xs.boxed...)
 			fn := pkg.funcs[name]
 			m.steps = 0
 			want, err := attemptTransform(m, at, []any{xs, fn}, filter, false)
@@ -101,20 +101,20 @@ func TestParallelMapFilterParity(t *testing.T) {
 			for _, workers := range []int{1, 2, 4, 8} {
 				m.steps, m.parallelWorkers, m.parallelRuns, m.parallelReplays = 0, workers, 0, 0
 				got, err := attemptTransform(m, at, []any{xs, fn}, filter, true)
-				if err != nil || !reflect.DeepEqual(want.items, got.items) || m.steps != steps {
+				if err != nil || !sameListResult(want, got) || m.steps != steps {
 					t.Fatalf("workers %d got=%v want=%v err=%v steps=%d/%d", workers, got, want, err, m.steps, steps)
 				}
 				wantRuns := 1
 				if runtime.GOOS == "js" || runtime.GOOS == "wasip1" {
 					wantRuns = 0
 				}
-				if m.parallelRuns != wantRuns || m.parallelReplays != 0 || xs.mapping != 0 || !reflect.DeepEqual(xs.items, original) {
+				if m.parallelRuns != wantRuns || m.parallelReplays != 0 || xs.mapping != 0 || !reflect.DeepEqual(xs.boxed, original) {
 					t.Fatalf("runs=%d replays=%d source=%v", m.parallelRuns, m.parallelReplays, xs)
 				}
-				if len(got.items) > 0 {
-					got.items[0] = int64(999)
+				if got.length() > 0 {
+					got.replace(0, int64(999))
 				}
-				if !reflect.DeepEqual(xs.items, original) {
+				if !reflect.DeepEqual(xs.boxed, original) {
 					t.Fatal("output aliases source storage")
 				}
 			}
@@ -127,7 +127,7 @@ func TestParallelErrorAndBudgetParity(t *testing.T) {
 	for _, name := range []string{"Fail", "Uneven", "PredicateFail", "Square"} {
 		fn := pkg.funcs[name]
 		filter := name == "PredicateFail"
-		xs := &list{items: []any{int64(3), int64(1), int64(2), int64(10)}}
+		xs := &list{boxed: []any{int64(3), int64(1), int64(2), int64(10)}}
 		// Sweep across argument, allocation, callback and later-input budgets.
 		for budget := 1; budget <= 190; budget++ {
 			m.steps, m.stepBudgetDelta = 0, budget-DefaultRunSteps
@@ -136,7 +136,7 @@ func TestParallelErrorAndBudgetParity(t *testing.T) {
 			for _, workers := range []int{1, 2, 4, 8} {
 				m.steps, m.parallelWorkers = 0, workers
 				got, gotErr := attemptTransform(m, at, []any{xs, fn}, filter, true)
-				if !reflect.DeepEqual(wantErr, gotErr) || !reflect.DeepEqual(want, got) || m.steps != wantSteps || xs.mapping != 0 {
+				if !reflect.DeepEqual(wantErr, gotErr) || !sameListResult(want, got) || m.steps != wantSteps || xs.mapping != 0 {
 					t.Fatalf("%s budget=%d workers=%d got=%v/%v/%d want=%v/%v/%d", name, budget, workers, got, gotErr, m.steps, want, wantErr, wantSteps)
 				}
 			}
@@ -150,7 +150,7 @@ func TestParallelRejectsImpureUnknownAndNonScalar(t *testing.T) {
 	m.out = &out
 	for _, name := range []string{"Noisy", "NoisyDeep", "UnreachableEffect", "Unknown", "Change"} {
 		for _, items := range [][]any{nil, {int64(2)}} {
-			xs := &list{items: items}
+			xs := &list{boxed: items}
 			m.parallelRuns = 0
 			_, err := attemptTransform(m, at, []any{xs, pkg.funcs[name]}, false, true)
 			if err == nil || !strings.Contains(err.Error(), "provably pure") || m.parallelRuns != 0 || out.Len() != 0 {
@@ -158,17 +158,17 @@ func TestParallelRejectsImpureUnknownAndNonScalar(t *testing.T) {
 			}
 		}
 	}
-	_, err := attemptTransform(m, at, []any{&list{items: []any{&list{}}}, pkg.funcs["Square"]}, false, true)
+	_, err := attemptTransform(m, at, []any{&list{boxed: []any{&list{}}}, pkg.funcs["Square"]}, false, true)
 	if err == nil || !strings.Contains(err.Error(), "scalar input") {
 		t.Fatal(err)
 	}
-	_, err = attemptTransform(m, at, []any{&list{items: []any{int64(2)}}, pkg.funcs["BadOutput"]}, false, true)
+	_, err = attemptTransform(m, at, []any{&list{boxed: []any{int64(2)}}, pkg.funcs["BadOutput"]}, false, true)
 	if err == nil || !strings.Contains(err.Error(), "return a scalar") {
 		t.Fatal(err)
 	}
 	// The runtime guard still prevents output if a static proof is invalid.
 	m.parallelProofs().pure[pkg.funcs["Noisy"].decl.Name.At] = true
-	_, err = attemptTransform(m, at, []any{&list{items: []any{int64(2)}}, pkg.funcs["Noisy"]}, false, true)
+	_, err = attemptTransform(m, at, []any{&list{boxed: []any{int64(2)}}, pkg.funcs["Noisy"]}, false, true)
 	if err == nil || !strings.Contains(err.Error(), "worker isolation") || out.Len() != 0 {
 		t.Fatalf("guard err=%v out=%s", err, &out)
 	}
@@ -178,10 +178,10 @@ func TestMapFilterSourceProtection(t *testing.T) {
 	m, pkg, at := parallelMachine(t, parallelFixture)
 	for _, name := range []string{"Change", "AppendSource", "PopSource"} {
 		xs := &list{}
-		xs.items = []any{xs}
+		xs.boxed = []any{xs}
 		for _, filter := range []bool{false, true} {
 			_, err := attemptTransform(m, at, []any{xs, pkg.funcs[name]}, filter, false)
-			if err == nil || !strings.Contains(err.Error(), "source list during Map/Filter") || xs.mapping != 0 || len(xs.items) != 1 || xs.items[0] != xs {
+			if err == nil || !strings.Contains(err.Error(), "source list during Map/Filter") || xs.mapping != 0 || len(xs.boxed) != 1 || xs.boxed[0] != xs {
 				t.Fatalf("%s: err=%v mapping=%d", name, err, xs.mapping)
 			}
 		}
@@ -236,9 +236,9 @@ fun Predicate(x: Int) Bool {
 			if pkg == nil {
 				b.Fatal("no package")
 			}
-			input := &list{items: make([]any, width)}
-			for i := range input.items {
-				input.items[i] = int64(i)
+			input := &list{boxed: make([]any, width)}
+			for i := range input.boxed {
+				input.boxed[i] = int64(i)
 			}
 			at := pkg.funcs["Compute"].decl.Name.At
 			// Warm the proof cache, then measure execution separately.
@@ -265,7 +265,7 @@ fun Predicate(x: Int) Bool {
 						v := transformList(filter, workers != 0)
 						m.steps, m.parallelReplays = 0, 0
 						got := v(m, at, args).(*list)
-						if !reflect.DeepEqual(got.items, baseline.items) || m.steps != steps || m.parallelReplays != 0 {
+						if !sameListResult(got, baseline) || m.steps != steps || m.parallelReplays != 0 {
 							b.Fatalf("not equivalent: steps %d/%d replay %d", m.steps, steps, m.parallelReplays)
 						}
 						b.ReportAllocs()
@@ -288,7 +288,7 @@ fun Predicate(x: Int) Bool {
 
 func TestParallelSharedBudgetSuccess(t *testing.T) {
 	m, pkg, at := parallelMachine(t, parallelFixture)
-	args := []any{&list{items: []any{int64(80), int64(0), int64(0), int64(0)}}, pkg.funcs["Uneven"]}
+	args := []any{&list{boxed: []any{int64(80), int64(0), int64(0), int64(0)}}, pkg.funcs["Uneven"]}
 	want, err := attemptTransform(m, at, args, false, false)
 	if err != nil {
 		t.Fatal(err)
@@ -296,7 +296,7 @@ func TestParallelSharedBudgetSuccess(t *testing.T) {
 	steps := m.steps
 	m.steps, m.stepBudgetDelta, m.parallelWorkers = 0, steps-DefaultRunSteps, 4
 	got, err := attemptTransform(m, at, args, false, true)
-	if err != nil || !reflect.DeepEqual(want, got) || m.steps != steps || m.parallelReplays != 0 {
+	if err != nil || !sameListResult(want, got) || m.steps != steps || m.parallelReplays != 0 {
 		t.Fatalf("got=%v err=%v steps=%d/%d replays=%d", got, err, m.steps, steps, m.parallelReplays)
 	}
 }
@@ -384,11 +384,11 @@ fun Main() {
 
 func TestParallelExactBudgetSkew(t *testing.T) {
 	m, pkg, at := parallelMachine(t, parallelFixture)
-	input := &list{items: make([]any, 128)}
-	for i := range input.items {
-		input.items[i] = int64(0)
+	input := &list{boxed: make([]any, 128)}
+	for i := range input.boxed {
+		input.boxed[i] = int64(0)
 		if i >= 96 {
-			input.items[i] = int64(512)
+			input.boxed[i] = int64(512)
 		}
 	}
 	args := []any{input, pkg.funcs["Uneven"]}
@@ -402,7 +402,7 @@ func TestParallelExactBudgetSkew(t *testing.T) {
 			m.steps, m.parallelReplays, m.parallelDiscardedSteps, m.parallelWorkers = 0, 0, 0, workers
 			m.stepBudgetDelta = steps - DefaultRunSteps
 			got, err := attemptTransform(m, at, args, false, true)
-			if err != nil || !reflect.DeepEqual(want, got) || m.steps != steps || m.parallelReplays != 0 || m.parallelDiscardedSteps != 0 {
+			if err != nil || !sameListResult(want, got) || m.steps != steps || m.parallelReplays != 0 || m.parallelDiscardedSteps != 0 {
 				t.Fatalf("worker count %d: err=%v steps=%d/%d replays=%d discarded=%d", workers, err, m.steps, steps, m.parallelReplays, m.parallelDiscardedSteps)
 			}
 		}
@@ -417,7 +417,7 @@ fun Match(s: String) Bool {
     ret regex.Match(regex.Compile("a{128}"),s)
 }
 `)
-	xs := &list{items: []any{strings.Repeat("a", 512), strings.Repeat("x", 256), strings.Repeat("a", 128), "no"}}
+	xs := &list{boxed: []any{strings.Repeat("a", 512), strings.Repeat("x", 256), strings.Repeat("a", 128), "no"}}
 	args := []any{xs, pkg.funcs["Match"]}
 	_, err := attemptTransform(m, at, args, true, false)
 	if err != nil {
@@ -431,7 +431,7 @@ fun Match(s: String) Bool {
 		for _, workers := range []int{1, 2, 4, 8} {
 			m.steps, m.parallelReplays, m.parallelDiscardedSteps, m.parallelWorkers = 0, 0, 0, workers
 			got, gotErr := attemptTransform(m, at, args, true, true)
-			if !reflect.DeepEqual(want, got) || fmt.Sprint(wantErr) != fmt.Sprint(gotErr) || m.steps != wantSteps || m.parallelDiscardedSteps > limit {
+			if !sameListResult(want, got) || fmt.Sprint(wantErr) != fmt.Sprint(gotErr) || m.steps != wantSteps || m.parallelDiscardedSteps > limit {
 				t.Fatalf("limit=%d workers=%d: got=%v/%v wanted=%v/%v steps=%d/%d", limit, workers, got, gotErr, want, wantErr, m.steps, wantSteps)
 			}
 			if wantErr == nil && m.parallelReplays != 0 {
@@ -456,8 +456,8 @@ fun GuardFailure(x: Int) Int {
 	fn := pkg.funcs["GuardFailure"]
 	m.parallelProofs().pure[fn.decl.Name.At] = true // deliberately corrupt proof
 	for _, xs := range []*list{
-		{items: []any{int64(0), int64(1)}},
-		{items: []any{int64(1), int64(0)}},
+		{boxed: []any{int64(0), int64(1)}},
+		{boxed: []any{int64(1), int64(0)}},
 	} {
 		args := []any{xs, fn}
 		m.steps, m.parallelWorkers = 0, -1

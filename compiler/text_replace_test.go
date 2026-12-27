@@ -104,7 +104,7 @@ fun Main() {
 func compiledTextReplacer(pairs ...string) *textReplacer {
 	rows := &list{}
 	for i := 0; i < len(pairs); i += 2 {
-		rows.items = append(rows.items, &list{items: []any{pairs[i], pairs[i+1]}})
+		rows.boxed = append(rows.boxed, &list{boxed: []any{pairs[i], pairs[i+1]}})
 	}
 	m := &machine{out: io.Discard}
 	return newTextReplacer("text.NewReplacer", false)(m, token.Pos{}, []any{rows}).(*textReplacer)

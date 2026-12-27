@@ -14,12 +14,12 @@ import (
 func TestREPLStateBudgetHandlesAliasesAndCycles(t *testing.T) {
 	x := &list{}
 	d := newOrdered(false)
-	x.items = []any{x, d}
+	x.boxed = []any{x, d}
 	d.put("loop", x)
 	if !replStateFits(map[string]any{"list": x, "alias": x, "dict": d}, nil) {
 		t.Fatal("small shared cycle was rejected")
 	}
-	if replStateFits(map[string]any{"nested": &list{items: make([]any, 0, replStateLimit/16)}}, nil) {
+	if replStateFits(map[string]any{"nested": &list{boxed: make([]any, 0, replStateLimit/16)}}, nil) {
 		t.Fatal("large empty capacity was not counted")
 	}
 }
@@ -79,13 +79,13 @@ func TestREPLChecksRetainedStateAfterNestedMutationAndError(t *testing.T) {
 	if err := r.Eval("list.Append(alias, big) == (1 / 0)"); !errors.Is(err, ErrREPLStateLimit) {
 		t.Fatalf("nested mutation must enforce budget even on evaluation error, got %v", err)
 	}
-	if len(xs.items) != 1 || !r.closed {
+	if len(xs.boxed) != 1 || !r.closed {
 		t.Fatal("expected the append to have run and the exhausted session to close")
 	}
 }
 
 func TestREPLStateBudgetChargesOnlyDistinctContainers(t *testing.T) {
-	large := &list{items: make([]any, 0, replStateLimit/32)}
+	large := &list{boxed: make([]any, 0, replStateLimit/32)}
 	wrapped := &tupleValue{items: []any{inputResult{value: large}, large}}
 	dict := newOrdered(false)
 	dict.put("wrapped", wrapped)
@@ -93,7 +93,7 @@ func TestREPLStateBudgetChargesOnlyDistinctContainers(t *testing.T) {
 	if !replStateFits(map[string]any{"dict": dict, "alias": large}, nil) {
 		t.Fatal("shared container capacity should be charged only once")
 	}
-	dict.put("distinct", &list{items: make([]any, 0, replStateLimit/32)})
+	dict.put("distinct", &list{boxed: make([]any, 0, replStateLimit/32)})
 	if replStateFits(map[string]any{"dict": dict, "alias": large}, nil) {
 		t.Fatal("distinct retained capacity should exhaust the budget")
 	}
@@ -287,13 +287,13 @@ func TestREPLEnumsAndRecordsKeepNominalContracts(t *testing.T) {
 
 func TestREPLStateBudgetTraversesRecordFields(t *testing.T) {
 	node := &recordValue{}
-	xs := &list{items: []any{node}}
+	xs := &list{boxed: []any{node}}
 	node.values = []any{xs}
 	locals := map[string]any{"one": node, "two": node}
 	if !replStateFits(locals, nil) {
 		t.Fatal("record/list cycle should count each object once")
 	}
-	xs.items = append(xs.items, &list{items: make([]any, 0, replStateLimit/16)})
+	xs.boxed = append(xs.boxed, &list{boxed: make([]any, 0, replStateLimit/16)})
 	if replStateFits(locals, nil) {
 		t.Fatal("large retained list inside a record must count toward the limit")
 	}

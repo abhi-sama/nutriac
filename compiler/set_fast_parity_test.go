@@ -48,7 +48,7 @@ fun Append(s, p) { ret seq.Append(s, p) }
 					case *ordered:
 						o.size = len(r.keys)
 					case *list:
-						o.size = len(r.items)
+						o.size = len(r.boxed)
 					}
 					if err != nil {
 						o.diag = err.(*token.Diagnostic)

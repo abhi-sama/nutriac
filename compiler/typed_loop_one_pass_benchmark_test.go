@@ -12,22 +12,22 @@ func BenchmarkOnePassReductionFallback(b *testing.B) {
 	for _, kind := range []string{"IntMixedLate", "FloatNonFiniteLate", "IntOverflowLate", "BudgetTooSmall"} {
 		b.Run(kind, func(b *testing.B) {
 			m, run := typedLoopRunner(b, listWorkProgram)
-			xs := &list{items: make([]any, 20000)}
+			xs := &list{boxed: make([]any, 20000)}
 			var seed any = int64(0)
-			for i := range xs.items {
-				xs.items[i] = int64(1)
+			for i := range xs.boxed {
+				xs.boxed[i] = int64(1)
 				if kind == "FloatNonFiniteLate" {
-					xs.items[i] = float64(1)
+					xs.boxed[i] = float64(1)
 					seed = float64(0)
 				}
 			}
 			switch kind {
 			case "IntMixedLate":
-				xs.items[len(xs.items)-1] = "bad"
+				xs.boxed[len(xs.boxed)-1] = "bad"
 			case "FloatNonFiniteLate":
-				xs.items[len(xs.items)-1] = math.Inf(1)
+				xs.boxed[len(xs.boxed)-1] = math.Inf(1)
 			case "IntOverflowLate":
-				xs.items[len(xs.items)-1] = int64(math.MaxInt64)
+				xs.boxed[len(xs.boxed)-1] = int64(math.MaxInt64)
 			case "BudgetTooSmall":
 				m.stepBudgetDelta = 60000 - DefaultRunSteps
 			}

@@ -49,12 +49,12 @@ func (m *machine) legacyJSONValue(at token.Pos, v any, depth int, budget *int, a
 		}
 		return json.Number(floatText(x))
 	case *list:
-		if len(x.items) > *budget/8 {
+		if x.length() > *budget/8 {
 			m.fail(at, "JSON value exceeds size limit")
 		}
-		out := make([]any, len(x.items))
-		for i, y := range x.items {
-			out[i] = m.legacyJSONValue(at, y, depth+1, budget, active)
+		out := make([]any, x.length())
+		for i := range out {
+			out[i] = m.legacyJSONValue(at, x.item(i), depth+1, budget, active)
 		}
 		return out
 	case *ordered:

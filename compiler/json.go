@@ -74,7 +74,7 @@ func (m *machine) jsonRead(at token.Pos, dec *json.Decoder, depth int) any {
 			if err != nil || end != json.Delim(']') {
 				failInput("invalid_json", "invalid JSON array")
 			}
-			return &list{items: out}
+			return &list{boxed: out}
 		case '{':
 			out := newOrdered(false)
 			for dec.More() {

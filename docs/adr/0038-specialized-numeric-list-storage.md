@@ -1,8 +1,8 @@
 # ADR 0038: Investigate homogeneous numeric backing for existing mutable Lists
 
-**Status:** Proposed following an isolated feasibility experiment; no
-production representation or runtime behavior change. ADR 0037 is reserved
-for the independent conditional callback experiment.
+**Status:** Experimental local prototype. No default activation; ordinary
+List semantics and existing release profiles remain unchanged. ADR 0037
+covers the independent conditional callback experiment.
 
 **Source:** Baseline [f0260d2](https://github.com/nutria-lang/nutriac/commit/f0260d2a4197b0e08f45b319a47759a5b7f941da);
 related [#91](https://github.com/nutria-lang/nutriac/issues/91) and
@@ -72,6 +72,136 @@ machine activity: no production throughput claim. Aliasing, incompatible
 type demotion, signed zero, checked overflow rejection and exact value/step
 tests passed in the isolated probe only. Binary-size integration cost
 remains unknown; the current release does not change.
+
+## Integrated experiment (December 26, 2026)
+
+Branch based on main e295a7b. The accessor-only commit separates logical
+access and mutation from the private physical representation. The independent
+`nutria_experimental_numeric_storage` tag admits homogeneous finite Int/Float
+typed Map results at 64+ elements, raw input to typed transforms and typed loop
+IR, independent compact Filter/Slice/Reverse results, and flat all-Int JSON
+arrays in script runs. Float/mixed JSON decoding, arbitrary list construction,
+REPL and host adapter producers retain boxed storage. Generic consumers may box
+temporary scalar views; mutations through aliases demote incompatible values
+without changing object identity. JSON output writes raw numbers with the same
+logical validation checkpoints. Do not change execution limits based on storage
+bytes. The tag is not included in either distribution.
+
+Apple M1, Go 1.27.4, five alternating 100-ms samples, 53,940 actual Diamonds
+prices with the projection hash above. Baseline is the same logical-accessor
+implementation with the tag off. Inputs, ordered output, errors and logical
+steps are compared; the pipeline uses an explicit 5,000,000-step allowance
+because it bills 1,705,190 steps for decode, tiered discount, tax, filter and
+encode. Single Map inputs start boxed so the producer benefit is isolated.
+
+| Operation | Tag off → on | Cumulative B/op off → on | allocs/op off → on |
+| --- | ---: | ---: | ---: |
+| Decode all Ints | 2.295 → 1.773 ms | 1,300,214 → 434,402 | 53,943 → 3 |
+| Tiered Map | 2.000 → 1.263 ms | 1,307,064 → 441,488 | 53,974 → 38 |
+| Tax Map | 1.603 → 1.015 ms | 1,302,152 → 436,576 | 53,962 → 26 |
+| Serial pipeline | 6.753 → 4.897 ms | 5,975,715 → 2,944,893 | 161,902 → 95 |
+| Four-worker pipeline | 4.878 → 3.377 ms | 5,977,998 → 2,947,110 | 161,938 → 131 |
+| Encode prices | 0.835 → 0.598 ms | 917,504 → 917,511 | 2 → 2 |
+
+Filter on boxed inputs remains within a few percent and the allocation count
+is unchanged. The regular tag-off typed transforms retain identical allocation
+counts compared with the accessor-only commit. However, three 50-ms ordinary
+boxed-control samples found potential tag-on regressions: 100k-item REPL
+mutation 345.6 → 384.0 µs, Set.FromList with 25k unique values
+2.288 → 2.438 ms. These warrant follow-up profiling; do not graduate this
+experiment based solely on the numeric workload. Measurements are cumulative
+allocation traffic, not peak RSS. Raw values occupy eight bytes per element
+with no per-element box, but actual retained-heap measurements are pending.
+Cross-platform throughput and full portable execution parity also remain
+graduation gates. Native full suites passed in the regular, numeric-only,
+typed-loop-only plus numeric, and combined experimental profiles; focused
+combined race tests passed. The eight frozen release size gates for existing
+profiles pass (regular macOS arm64 3,436,024 gzip bytes against 3,445,869;
+accelerated 3,473,440 against 3,493,951). The experimental tag adds about
+8 KiB at gzip -9 to the regular arm64 binary; this is not a graduation gate
+measurement.
+
+Eleven randomized fresh CLI runs (identical stdout), main / accessor-based
+regular / compact: Hello World 5.230 / 5.290 / 5.308 ms; existing Diamonds
+Map fixture 8.678 / 8.772 / 8.222 ms; ParallelMap 8.753 / 8.780 / 8.238 ms;
+Filter 8.730 / 8.766 / 8.200 ms. These short scripts include startup and use
+the default step budget; don't extrapolate the bulk kernel improvements to
+overall application latency. The tag-on ordinary-control slowdown remains a
+reason to keep this local and experimental.
+
+## Follow-up: retained-state traversal and rejected demotion optimization
+
+An incompatible append on a full compact list boxes the complete buffer,
+then allocates and copies a larger boxed buffer. We measured a prototype
+reserving `max(raw capacity, length + 1)` in the initial demotion instead.
+**Rejected:** it changes Go's boxed append capacity growth, which is charged
+by the REPL state meter. On the M1 the 64-element witness produced capacity
+65 for the prototype and 143 for ordinary boxed append. The same state could
+incorrectly fit only with compact storage. Preserve the original capacity
+during demotion and let Go grow the boxed backing normally, including when
+it requires a second allocation. No hardcoded Go growth factors. Regression
+tests compare actual boxed append capacities over empty, full, and spare
+backings, including 53,940 values, and exercise the exact REPL budget boundary.
+This establishes parity for demotion from equal starting capacities; ordinary
+compatible raw growth may still have representation-specific capacity rounding
+and needs explicit validation before broader activation.
+
+The REPL state meter does not run guest code or mutate values. It traverses
+boxed List frames directly, and never schedules a frame for homogeneous
+finite raw Int/Float values, which hold no guest references and add no
+per-value retained-state charge. It still charges the same logical
+`32 + 24 * capacity` per distinct List and traverses demoted/nested boxed
+values normally. The retained traversal optimization does not change the
+state limit or make raw storage cheaper in the logical budget.
+
+Apple M1, Go 1.27.4, seven randomized 150-ms paired samples from the
+same 9153ae7 baseline. For the demotion microbenchmark, a 53,940-element
+full raw Int backing is reused as read-only input and each iteration
+creates a fresh List, appends an incompatible String, and retains the
+result. The REPL mutation uses the existing retained-list benchmark;
+the raw-meter microbenchmark calls only the accounting helper over
+100,000 compact Ints (not an end-to-end REPL evaluation).
+
+| Operation | Before → after | Allocated bytes/op before → after | Allocations/op before → after |
+| --- | ---: | ---: | ---: |
+| Full compact append demotion (rejected prototype) | 909.3 → 521.1 µs | 2,389,505 → 1,299,989 | 53,944 → 53,943 |
+| Boxed 100k REPL mutation, tag off | 355.2 → 339.5 µs | 3,344 → 3,344 | 29 → 29 |
+| Boxed 100k REPL mutation, tag on | 386.4 → 339.5 µs | 3,344 → 3,344 | 29 → 29 |
+| Raw 100k state meter, tag on | 1,188.6 → 0.201 µs | 800,643 → 640 | 100,003 → 3 |
+
+The demotion savings above are historical prototype measurements, not a
+benefit of the retained implementation. The tagged boxed REPL regression
+disappears in these M1 measurements;
+cross-platform retesting and Set.FromList ordinary-control profiling
+remain graduation gates. CI explicitly exercises the experimental numeric
+storage tag, combined VM/typed-loop/parallel profile, and focused compact
+race tests. No default activation, release tag or size-budget change.
+
+## Scope of the REPL parity findings
+
+The reviewer correctly demonstrated physical capacity differences for
+same-kind append and slice copy of a compact List, using a compact List
+injected into the REPL state meter. Those are valid limitations of a
+hypothetical compact REPL, but the public REPL currently cannot introduce
+a compact List: both origin producers (flat JSON decode and typed numeric
+Map) require a loaded non-embedded script package outside a parallel
+worker. A REPL prompt creates a fresh machine with no loaded package and
+imports only built-in modules; copies, reverse and filter can propagate
+compact storage only when their source is already compact. Host inputs
+are boxed. We share the script-only producer predicate and keep it explicit
+at both origin sites. No undocumented Go growth model is introduced.
+
+Tagged public-REPL tests exercise JSON decoding, numeric Map and Filter
+where available, slicing and reverse, and assert boxed backing. Actual
+prompt-level compatible append and slice operations are also exercised
+at the exact boxed retained-state limit and one byte above it, without
+injecting any compact value or forging a capacity. These tests guard the
+scope restriction rather than claiming general raw-vs-boxed capacity
+parity. Enabling compact producers in the REPL is deferred until a
+representation-independent capacity accounting design is agreed.
+The previous incompatible-append fix is retained; the faster raw meter
+benchmark is a synthetic accounting microbenchmark, not a current
+public-REPL speedup.
 
 ## Alternatives considered
 

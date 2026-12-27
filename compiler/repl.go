@@ -164,6 +164,8 @@ func (r *REPL) evalSubmission(src, file string, submission parser.REPLSubmission
 	}
 	locals := r.frame.scopes[0]
 	pkg := r.frame.fn.pkg
+	// Keep loaded nil: compact List producers are restricted to loaded
+	// scripts until REPL retained-state capacity is representation-independent.
 	m := machine{root: r.root, out: r.out, hasEnums: len(pkg.enums) != 0}
 	checkRetained := !definition && (stmt == nil || stmt.Kind != "expr" || !replReadOnly(stmt.Value, 0))
 	defer func() {

@@ -75,7 +75,7 @@ func TestJSONEncodeDifferentialValues(t *testing.T) {
 		case 5:
 			x := &list{}
 			for i, n := 0, rng.Intn(8); i < n; i++ {
-				x.items = append(x.items, value(depth+1))
+				x.boxed = append(x.boxed, value(depth+1))
 			}
 			return x
 		default:
@@ -102,8 +102,8 @@ func TestJSONEncodeDifferentialValues(t *testing.T) {
 		invalidKeys.put(key, key)
 	}
 	assertJSONEncodeParity(t, invalidKeys, DefaultRunSteps)
-	shared := &list{items: []any{float64(1), int64(1), math.Copysign(0, -1)}}
-	assertJSONEncodeParity(t, &list{items: []any{shared, shared}}, DefaultRunSteps)
+	shared := &list{boxed: []any{float64(1), int64(1), math.Copysign(0, -1)}}
+	assertJSONEncodeParity(t, &list{boxed: []any{shared, shared}}, DefaultRunSteps)
 }
 
 func TestJSONEncodeExactOutputLimit(t *testing.T) {
@@ -116,7 +116,7 @@ func TestJSONEncodeExactOutputLimit(t *testing.T) {
 
 func TestJSONEncodeDifferentialFailures(t *testing.T) {
 	cycle := &list{}
-	cycle.items = []any{cycle}
+	cycle.boxed = []any{cycle}
 	badKey := newOrdered(false)
 	badKey.put(int64(1), true)
 	set := newOrdered(true)
@@ -128,19 +128,19 @@ func TestJSONEncodeDifferentialFailures(t *testing.T) {
 	unsortedBad := newOrdered(false)
 	unsortedBad.put("z", badKey)
 	unsortedBad.put("a", cycle)
-	lateInvalid := &list{items: []any{math.NaN(), set}}
+	lateInvalid := &list{boxed: []any{math.NaN(), set}}
 	largeEscaped := strings.Repeat("<", sourceLimit/6+10)
-	oversizedThenNonfinite := &list{items: []any{largeEscaped, math.Inf(1)}}
+	oversizedThenNonfinite := &list{boxed: []any{largeEscaped, math.Inf(1)}}
 	oversizedValue := strings.Repeat("x", sourceLimit)
 	nesting := any(nil)
 	for i := 0; i < 130; i++ {
-		nesting = &list{items: []any{nesting}}
+		nesting = &list{boxed: []any{nesting}}
 	}
 	for _, v := range []any{cycle, badKey, set, badType, sortedNonfinite, unsortedBad, lateInvalid, largeEscaped, oversizedThenNonfinite, oversizedValue, nesting} {
 		assertJSONEncodeParity(t, v, DefaultRunSteps)
 	}
 	valid := newOrdered(false)
-	valid.put("z", &list{items: []any{int64(1), "abc", nil}})
+	valid.put("z", &list{boxed: []any{int64(1), "abc", nil}})
 	valid.put("a", float64(2))
 	for budget := 0; budget <= 10; budget++ {
 		assertJSONEncodeParity(t, valid, budget)

@@ -90,7 +90,7 @@ func TestParallelPlatformSemantics(t *testing.T) {
 		{"Square", nil, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			xs := &list{items: tc.items}
+			xs := &list{boxed: tc.items}
 			args := []any{xs, pkg.funcs[tc.name]}
 			// Compare a full run and two budget boundaries on each target.
 			m.steps, m.typedTransformDisabled, m.stepBudgetDelta = 0, true, 0
@@ -104,15 +104,15 @@ func TestParallelPlatformSemantics(t *testing.T) {
 					for _, workers := range []int{0, 4} {
 						m.steps, m.typedTransformDisabled, m.parallelWorkers, m.parallelRuns = 0, !typed, workers, 0
 						got, err := attemptTransform(m, at, args, tc.filter, true)
-						if !reflect.DeepEqual(want, got) || !reflect.DeepEqual(werr, err) || steps != m.steps || xs.mapping != 0 || m.parallelWorker {
+						if !sameListResult(want, got) || !reflect.DeepEqual(werr, err) || steps != m.steps || xs.mapping != 0 || m.parallelWorker {
 							t.Fatalf("typed=%v workers=%d limit=%d steps=%d/%d err=%v/%v", typed, workers, limit, m.steps, steps, err, werr)
 						}
 						if wasm && m.parallelRuns != 0 {
 							t.Fatal("WASM started a worker")
 						}
 						if got != nil {
-							for i, v := range got.items {
-								if f, ok := v.(float64); ok && math.Float64bits(f) != math.Float64bits(want.items[i].(float64)) {
+							for i, v := range got.boxedView() {
+								if f, ok := v.(float64); ok && math.Float64bits(f) != math.Float64bits(want.item(i).(float64)) {
 									t.Fatal("float bits changed")
 								}
 							}
@@ -132,7 +132,7 @@ func TestParallelPlatformGuardAndCancellation(t *testing.T) {
 	// even when the small-work policy runs on the original machine.
 	m.parallelProofs().pure[pkg.funcs["Noisy"].decl.Name.At] = true
 	m.parallelWorkers = 0
-	_, err := attemptTransform(m, at, []any{&list{items: []any{int64(1)}}, pkg.funcs["Noisy"]}, false, true)
+	_, err := attemptTransform(m, at, []any{&list{boxed: []any{int64(1)}}, pkg.funcs["Noisy"]}, false, true)
 	if err == nil || !strings.Contains(err.Error(), "worker isolation") || out.Len() != 0 || m.parallelWorker {
 		t.Fatalf("fallback guard: %v, output %q", err, out.String())
 	}

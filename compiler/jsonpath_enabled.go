@@ -103,16 +103,16 @@ func jsonPathQuery(paths, recoverable bool) builtin {
 			if paths {
 				e.reserve(512 * len(matches)) // bound the per-match Dict and backing map
 			}
-			out := &list{items: make([]any, len(matches))}
+			out := &list{boxed: make([]any, len(matches))}
 			for i, n := range matches {
 				e.step()
 				if paths {
 					d := newOrderedSized(false, 2)
 					d.put("path", n.path)
 					d.put("value", n.value)
-					out.items[i] = d
+					out.boxed[i] = d
 				} else {
-					out.items[i] = n.value
+					out.boxed[i] = n.value
 				}
 			}
 			return out

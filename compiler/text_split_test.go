@@ -76,7 +76,7 @@ func TestTextSplitBoundAndMetering(t *testing.T) {
 	}
 	m := machine{}
 	got := m.splitText(at, []any{strings.Repeat("a|", 100), "|"}).(*list)
-	if len(got.items) != 101 || m.steps != 115 {
-		t.Fatalf("got %d fields and %d steps", len(got.items), m.steps)
+	if len(got.boxed) != 101 || m.steps != 115 {
+		t.Fatalf("got %d fields and %d steps", len(got.boxed), m.steps)
 	}
 }

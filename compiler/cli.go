@@ -39,7 +39,7 @@ func cliModule() *module {
 			for i, value := range m.scriptArgs {
 				values[i] = value
 			}
-			return &list{items: values}
+			return &list{boxed: values}
 		},
 		"Fail": func(m *machine, at token.Pos, args []any) any {
 			if len(args) != 1 {

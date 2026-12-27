@@ -30,7 +30,7 @@ func listIndexBounds(at token.Pos, span token.Span, i int64, length int) {
 
 func (m *machine) assignListIndex(f *frame, s ast.Stmt, xs *list, key any) {
 	span := s.Target.Args[1].Range
-	i := m.listIndex(s.At, span, key, len(xs.items))
+	i := m.listIndex(s.At, span, key, xs.length())
 	if parallelExperimentEnabled && xs.mappingActive() {
 		m.fail(s.At, "cannot replace an item in the source list during Map/Filter")
 	}
@@ -41,16 +41,16 @@ func (m *machine) assignListIndex(f *frame, s ast.Stmt, xs *list, key any) {
 	if s.Op == "" {
 		value = m.eval(f, s.Value)
 	} else {
-		current := xs.items[i]
+		current := xs.item(int(i))
 		m.step(s.At)
 		value = m.binary(s.At, s.Op, current, m.eval(f, s.Value))
 	}
 	// The RHS may resize this list through an alias. Recheck the same
 	// numeric slot against the current length before storing.
-	checkListIndex(s.At, span, i, len(xs.items))
+	checkListIndex(s.At, span, i, xs.length())
 	m.requireStorable(s.At, value)
 	// Active traversal permits replacement: length and index order stay fixed.
-	xs.items[i] = value
+	xs.replace(int(i), value)
 }
 
 func listModule() *module {
@@ -71,7 +71,7 @@ func listModule() *module {
 			}
 			m.step(at)
 			m.requireStorable(at, args[1])
-			xs.items = append(xs.items, args[1])
+			xs.appendItem(args[1])
 			return nil
 		},
 		"Pop":    popList("list.Pop", false),
@@ -81,13 +81,9 @@ func listModule() *module {
 				m.fail(at, "list.Reverse expects one list")
 			}
 			xs := m.requireList(at, "list.Reverse", args[0])
-			length := len(xs.items)
+			length := xs.length()
 			m.charge(at, length)
-			items := make([]any, length)
-			for i, item := range xs.items {
-				items[length-1-i] = item
-			}
-			return &list{items: items}
+			return xs.reverseCopy()
 		},
 		"Sorted": func(m *machine, at token.Pos, args []any) any {
 			if len(args) != 2 {
@@ -98,8 +94,8 @@ func listModule() *module {
 			if !ok || len(compare.decl.Params) != 2 {
 				m.fail(at, "list.Sorted comparator must be a Nutria function with two parameters")
 			}
-			m.charge(at, len(xs.items))
-			items := append([]any(nil), xs.items...)
+			m.charge(at, xs.length())
+			items := xs.copyBoxedRange(0, xs.length())
 			xs.sorting++
 			defer func() { xs.sorting-- }()
 			sort.SliceStable(items, func(i, j int) bool {
@@ -111,7 +107,7 @@ func listModule() *module {
 				}
 				return before
 			})
-			return &list{items: items}
+			return &list{boxed: items}
 		},
 		"Slice": func(m *machine, at token.Pos, args []any) any {
 			if len(args) != 3 {
@@ -123,12 +119,11 @@ func listModule() *module {
 			if !startOK || !endOK {
 				m.fail(at, "list.Slice bounds must be integers")
 			}
-			if start < 0 || end < start || end > int64(len(xs.items)) {
-				m.fail(at, "list.Slice bounds [%d, %d) out of range for length %d", start, end, len(xs.items))
+			if start < 0 || end < start || end > int64(xs.length()) {
+				m.fail(at, "list.Slice bounds [%d, %d) out of range for length %d", start, end, xs.length())
 			}
 			m.charge(at, int(end-start))
-			items := append([]any(nil), xs.items[int(start):int(end)]...)
-			return &list{items: items}
+			return xs.sliceCopy(int(start), int(end))
 		},
 	}}
 	if parallelExperimentEnabled {
@@ -153,7 +148,7 @@ func popList(name string, recoverEmpty bool) builtin {
 			m.fail(at, "cannot pop from the input list during sorting")
 		}
 		m.step(at)
-		last := len(xs.items) - 1
+		last := xs.length() - 1
 		if last < 0 {
 			const message = "cannot pop from an empty list"
 			if recoverEmpty {
@@ -161,10 +156,7 @@ func popList(name string, recoverEmpty bool) builtin {
 			}
 			m.fail(at, "%s: %s", name, message)
 		}
-		item := xs.items[last]
-		// The list retains its backing array; release the removed reference.
-		xs.items[last] = nil
-		xs.items = xs.items[:last]
+		item := xs.popLast()
 		if recoverEmpty {
 			return inputResult{value: item}
 		}

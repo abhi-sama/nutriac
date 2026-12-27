@@ -221,9 +221,13 @@ func transformList(filter, parallel bool) builtin {
 					m.fail(at, "%s requires scalar or approved immutable captures", name)
 				}
 			}
-			typedCandidate = m.validateParallelInputs(at, name, xs.items)
+			// Compact numeric Lists are necessarily homogeneous finite scalars.
+			// Never materialize a boxed view simply to prove that fact.
+			if !numericStorageEnabled || xs.rawNumbers() == nil {
+				typedCandidate = m.validateParallelInputs(at, name, xs.boxedView())
+			}
 		}
-		m.charge(at, len(xs.items))
+		m.charge(at, xs.length())
 		xs.mapping++
 		defer func() { xs.mapping-- }()
 		if typedCandidate {
@@ -232,7 +236,7 @@ func transformList(filter, parallel bool) builtin {
 			}
 		}
 		if parallel && !m.parallelWorker {
-			if workers := m.parallelWorkerCount(len(xs.items), 0, filter); workers != 0 {
+			if workers := m.parallelWorkerCount(xs.length(), 0, filter); workers != 0 {
 				return m.parallelTransform(at, xs, fn, filter, workers)
 			}
 			// Even the serial path must enforce the worker deny guards.
@@ -261,7 +265,28 @@ func (m *machine) transformItem(at token.Pos, fn *function, item any, filter, st
 // Filter only needs one byte per input to remember the predicate result.
 // After all callbacks succeed, allocate exactly the selected output slots.
 // Dense results also get an independent backing array, not a view of xs.
-func filterResult(items []any, selected []bool, count int) *list {
+func filterResult(xs *list, selected []bool, count int) *list {
+	if numericStorageEnabled {
+		if raw := xs.rawNumbers(); raw != nil {
+			if count == 0 {
+				return &list{boxed: []any{}}
+			}
+			out := make([]uint64, count)
+			if count == len(raw.bits) {
+				copy(out, raw.bits)
+			} else {
+				j := 0
+				for i, keep := range selected {
+					if keep {
+						out[j] = raw.bits[i]
+						j++
+					}
+				}
+			}
+			return newNumericList(raw.kind, out)
+		}
+	}
+	items := xs.boxedView()
 	out := make([]any, count)
 	if count == len(items) {
 		copy(out, items)
@@ -274,26 +299,28 @@ func filterResult(items []any, selected []bool, count int) *list {
 			}
 		}
 	}
-	return &list{items: out}
+	return &list{boxed: out}
 }
 
 func (m *machine) seqTransform(at token.Pos, xs *list, fn *function, filter, strict bool) *list {
 	if filter {
-		selected := make([]bool, len(xs.items))
+		selected := make([]bool, xs.length())
 		count := 0
-		for i, item := range xs.items {
+		for i := 0; i < xs.length(); i++ {
+			item := xs.item(i)
 			if m.transformItem(at, fn, item, true, strict).(bool) {
 				selected[i] = true
 				count++
 			}
 		}
-		return filterResult(xs.items, selected, count)
+		return filterResult(xs, selected, count)
 	}
-	out := make([]any, 0, len(xs.items))
-	for _, item := range xs.items {
+	out := make([]any, 0, xs.length())
+	for i := 0; i < xs.length(); i++ {
+		item := xs.item(i)
 		out = append(out, m.transformItem(at, fn, item, false, strict))
 	}
-	return &list{items: out}
+	return &list{boxed: out}
 }
 
 type parallelChunk struct {
@@ -431,9 +458,9 @@ func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter
 	var out []any
 	var selected []bool
 	if filter {
-		selected = make([]bool, len(xs.items))
+		selected = make([]bool, xs.length())
 	} else {
-		out = make([]any, len(xs.items))
+		out = make([]any, xs.length())
 	}
 	chunks := make([]parallelChunk, workers)
 	remaining := DefaultRunSteps + m.stepBudgetDelta - m.steps
@@ -447,7 +474,7 @@ func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter
 	// Credits are shared, but the total charged speculation never exceeds
 	// the original remaining budget. Near exhaustion workers return unused
 	// credits; the serial replay remains the exact correctness oracle.
-	chunkSize := max(1, min(256, (len(xs.items)+workers*16-1)/(workers*16)))
+	chunkSize := max(1, min(256, (xs.length()+workers*16-1)/(workers*16)))
 	for i := 0; i < workers; i++ {
 		w := &machine{
 			parallelState: parallelState{parallelProof: m.parallelProof, parallelWorker: true, parallelBudget: &budget},
@@ -468,12 +495,12 @@ func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter
 			}()
 			for {
 				start := int(next.Add(int64(chunkSize))) - chunkSize
-				if start >= len(xs.items) {
+				if start >= xs.length() {
 					return
 				}
-				end := min(start+chunkSize, len(xs.items))
+				end := min(start+chunkSize, xs.length())
 				for j := start; j < end; j++ {
-					v := w.transformItem(at, fn, xs.items[j], filter, true)
+					v := w.transformItem(at, fn, xs.item(j), filter, true)
 					if filter {
 						if v.(bool) {
 							selected[j] = true
@@ -512,9 +539,9 @@ func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter
 	}
 	m.charge(at, total)
 	if filter {
-		return filterResult(xs.items, selected, count)
+		return filterResult(xs, selected, count)
 	}
-	return &list{items: out}
+	return &list{boxed: out}
 }
 
 // Replay on the original machine for precise diagnostics, with the same
