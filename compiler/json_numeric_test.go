@@ -43,11 +43,11 @@ func equalJSON91(a, b any) bool {
 		return ok && math.Float64bits(x) == math.Float64bits(y)
 	case *list:
 		y, ok := b.(*list)
-		if !ok || len(x.boxed) != len(y.boxed) {
+		if !ok || x.length() != y.length() {
 			return false
 		}
-		for i, item := range x.boxed {
-			if !equalJSON91(item, y.boxed[i]) {
+		for i := 0; i < x.length(); i++ {
+			if !equalJSON91(x.item(i), y.item(i)) {
 				return false
 			}
 		}

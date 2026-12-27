@@ -86,6 +86,38 @@ func TestCompactJSONParity(t *testing.T) {
 	}
 }
 
+// The differential test helpers must compare and encode logical values, not
+// the physical backing. Verify both directions and a deliberately different
+// compact list, so an empty boxed slice can never pass as an oracle match.
+func TestCompactJSONDifferentialOracles(t *testing.T) {
+	ints := newNumericList(loopInt, []uint64{1, 9007199254740993})
+	different := newNumericList(loopInt, []uint64{2, 9007199254740993})
+	boxed := &list{boxed: []any{int64(1), int64(9007199254740993)}}
+	if !equalJSON91(ints, boxed) || !equalJSON91(boxed, ints) ||
+		equalJSON91(ints, different) || equalJSON91(ints, &list{}) {
+		t.Fatal("JSON equality oracle ignored compact values")
+	}
+	negZero := math.Copysign(0, -1)
+	floats := newNumericList(loopFloat, []uint64{math.Float64bits(negZero), math.Float64bits(2.5)})
+	if !equalJSON91(floats, &list{boxed: []any{negZero, 2.5}}) ||
+		equalJSON91(floats, &list{boxed: []any{0.0, 2.5}}) {
+		t.Fatal("JSON equality oracle lost Float bits")
+	}
+	nested := &list{boxed: []any{ints, floats}}
+	if !equalJSON91(nested, &list{boxed: []any{boxed, &list{boxed: []any{negZero, 2.5}}}}) {
+		t.Fatal("JSON equality oracle lost nested compact values")
+	}
+	var ref machine
+	if got := legacyEncodeJSON(&ref, token.Pos{}, ints); got != "[1,9007199254740993]" || ref.steps != 3 {
+		t.Fatalf("legacy encoder ignored compact values or steps: %q / %d", got, ref.steps)
+	}
+	for _, v := range []*list{ints, floats, nested} {
+		for _, budget := range []int{0, 1, 2, 3, 4, 6, 7, 100} {
+			assertJSONEncodeParity(t, v, budget)
+		}
+	}
+}
+
 func TestCompactListGuestIteration(t *testing.T) {
 	source := `pkg main
 fun Main() {}
