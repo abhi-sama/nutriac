@@ -1537,7 +1537,7 @@
         {
           "name": "TryLoad",
           "declaration": "TryLoad(path: String) Result",
-          "summary": "Read a whole file, or return err not_found, io_error or invalid_utf8.",
+          "summary": "Read file: recoverable not_found, io_error, invalid_utf8; denied paths fatal.",
           "arguments": {
             "min_args": 1,
             "max_args": 1,

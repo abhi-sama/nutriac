@@ -53,7 +53,9 @@ measure before expanding. Do not extrapolate the pilot's size delta linearly.
 ## Validation and limits
 
 - Generated legacy signature, description and argument-rule projections are
-  byte-identical to base, including the JSONPath extension. Mutating a
+  byte-identical to base in the benchmarked pilot, including the JSONPath extension.
+  Subsequent review clarified TryLoad’s summary about fatal path denials;
+  other legacy fields remain unchanged. Mutating a
   generated file in a disposable copy fails the stale-generation check.
 - Default, accelerated, isolated typed-loop and JSONPath-tagged suites pass,
   including the verified pinned RFC 9535 CTS. Vet, focused race and Go 1.21.13

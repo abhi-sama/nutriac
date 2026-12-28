@@ -65,6 +65,35 @@ func TestGeneratorRejectsMalformedSource(t *testing.T) {
 		{"contradictory-return-kind", func(d documentMap) {
 			findExport(t, d, "io/text", "Split")["contract"].(map[string]any)["returns"] = []documentMap{{"kind": "String"}}
 		}, "return shape contradicts declared return kind List"},
+		{"unknown-enriched-return-kind", func(d documentMap) {
+			findExport(t, d, "io/text", "Split")["declaration"] = "Split(s: String, sep: String) Lsit"
+		}, "unknown declared return kind"},
+		{"unknown-unenriched-return-kind", func(d documentMap) {
+			findExport(t, d, "math", "Abs")["declaration"] = "Abs(x) Lsit"
+		}, "unknown declared return kind"},
+		{"typed-variadic-wildcard-tail", func(d documentMap) {
+			e := findExport(t, d, "builtin", "Print")
+			e["declaration"] = "Print(values: String...)"
+			e["arguments"].(map[string]any)["alternatives"] = [][][]string{{{"String"}, nil}}
+		}, "argument rule contradicts declared parameter kind String"},
+		{"typed-variadic-wrong-tail", func(d documentMap) {
+			e := findExport(t, d, "builtin", "Print")
+			e["declaration"] = "Print(values: String...)"
+			e["arguments"].(map[string]any)["alternatives"] = [][][]string{{{"String"}, {"Int"}}}
+		}, "argument rule contradicts declared parameter kind String"},
+		{"typed-variadic-valid-tail", func(d documentMap) {
+			e := findExport(t, d, "builtin", "Print")
+			e["declaration"] = "Print(values: String...)"
+			e["arguments"].(map[string]any)["alternatives"] = [][][]string{{{"String"}, {"String"}}}
+		}, ""},
+		{"typed-optional-wrong-default", func(d documentMap) {
+			e := findExport(t, d, "io/text", "WordCounts")
+			e["declaration"] = `WordCounts(lines, mode: Int = "oops") Dict`
+			e["arguments"].(map[string]any)["alternatives"] = [][][]string{{{"text line stream"}, {"Int"}}}
+		}, "quoted optional argument requires String"},
+		{"typed-optional-valid-default", func(d documentMap) {
+			findExport(t, d, "io/text", "WordCounts")["declaration"] = `WordCounts(lines, mode: String = "exact") Dict`
+		}, ""},
 		{"null-runtime-requirement", func(d documentMap) {
 			findExport(t, d, "io/text", "TryLoad")["contract"].(map[string]any)["availability"].(map[string]any)["runtime_requirements"] = documentMap{"backend": nil}
 		}, "invalid runtime requirement"},

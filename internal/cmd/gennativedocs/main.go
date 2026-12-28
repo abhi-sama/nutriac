@@ -379,6 +379,9 @@ func validateDeclaration(e export, tags map[string]string) error {
 		return err
 	}
 	min, max := len(params), len(params)
+	if kind := parts[3]; kind != "" && tags[kind] == "" {
+		return fmt.Errorf("unknown declared return kind %q", kind)
+	}
 	for i, param := range params {
 		p := parameterDeclaration.FindStringSubmatch(param)
 		if p == nil {
@@ -389,8 +392,16 @@ func validateDeclaration(e export, tags map[string]string) error {
 				return fmt.Errorf("unknown declared parameter kind %q", kind)
 			}
 			for _, form := range r.Alternatives {
-				if i >= len(form) || len(form[i]) != 1 || form[i][0] != kind {
-					return fmt.Errorf("argument rule contradicts declared parameter kind %s at position %d", kind, i+1)
+				// The last mask repeats for variadic calls. Every explicit
+				// tail mask must honor the advertised element kind as well.
+				end := i + 1
+				if p[2] != "" && len(form) > end {
+					end = len(form)
+				}
+				for j := i; j < end; j++ {
+					if j >= len(form) || len(form[j]) != 1 || form[j][0] != kind {
+						return fmt.Errorf("argument rule contradicts declared parameter kind %s at position %d", kind, j+1)
+					}
 				}
 			}
 		}
@@ -403,6 +414,9 @@ func validateDeclaration(e export, tags map[string]string) error {
 				max = -1
 			}
 			if p[3] != "" {
+				if p[1] != "" && p[1] != "String" {
+					return fmt.Errorf("quoted optional argument requires String")
+				}
 				if _, err := strconv.Unquote(p[3]); err != nil {
 					return fmt.Errorf("invalid optional argument literal")
 				}
@@ -412,7 +426,7 @@ func validateDeclaration(e export, tags map[string]string) error {
 	// When a native display signature promises an outer return kind, an
 	// enriched shape must retain it. Untyped returns may be correlated or
 	// unknown without adding a language-level type inference rule.
-	if e.Contract != nil && parts[3] != "" && tags[parts[3]] != "" {
+	if e.Contract != nil && parts[3] != "" {
 		for _, shape := range e.Contract.Returns {
 			if shape.Kind != parts[3] {
 				return fmt.Errorf("return shape contradicts declared return kind %s", parts[3])
