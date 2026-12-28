@@ -107,3 +107,15 @@ printf '%s\n' 'PASS: declaration and call names, grouped and aliased imports, di
 # checked-in runnable examples must parse without recovery nodes.
 find ../../examples -name '*.nutria' -print0 | xargs -0 tree-sitter parse --quiet
 printf '%s\n' 'PASS: all example files parse without recovery'
+
+cat > "$fixture/membership.nutria" <<'NUTRIA'
+pkg main
+fun Main() {
+    let index = true
+    Println(!index, 1 in [1], 2 !in [1])
+}
+NUTRIA
+tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/membership.nutria" > "$fixture/membership-captures"
+test "$(grep -c 'operator.*text: `in`' "$fixture/membership-captures")" = 2
+test "$(grep -c 'operator.*text: `!`' "$fixture/membership-captures")" = 2
+printf '%s\n' 'PASS: membership operators highlight without swallowing identifiers'

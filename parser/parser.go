@@ -673,22 +673,31 @@ func (p *parser) checkConditionColon() {
 		Message: "unexpected ':' in condition", Hint: hint})
 }
 
-const unaryPrecedence = 12
+const (
+	membershipPrecedence = 4
+	orderingPrecedence   = 5
+	unaryPrecedence      = 13
+)
 
 var precedence = map[token.Kind]int{
 	"||": 1, "&&": 2,
-	"==": 3, "!=": 3, "<": 4, "<=": 4, ">": 4, ">=": 4,
-	"..": 5, "..<": 5,
-	"|": 6, "^": 7, "&": 8,
-	"<<": 9, ">>": 9,
-	"+": 10, "-": 10,
-	"*": 11, "/": 11, "%": 11,
+	"==": 3, "!=": 3, "in": membershipPrecedence, "!in": membershipPrecedence, "<": orderingPrecedence, "<=": orderingPrecedence, ">": orderingPrecedence, ">=": orderingPrecedence,
+	"..": 6, "..<": 6,
+	"|": 7, "^": 8, "&": 9,
+	"<<": 10, ">>": 10,
+	"+": 11, "-": 11,
+	"*": 12, "/": 12, "%": 12,
 }
 
 func (p *parser) expr(min int) *ast.Expr {
+	return p.exprMode(min, false)
+}
+
+func (p *parser) exprMode(min int, membershipRHS bool) *ast.Expr {
 	defer p.enter()()
 	t := p.read()
 	x := &ast.Expr{Kind: string(t.Kind), At: t.At, Text: t.Text}
+	comparison := false
 	switch t.Kind {
 	case token.String:
 		x.StringValue = t.Text
@@ -805,10 +814,18 @@ func (p *parser) expr(min int) *ast.Expr {
 		if n < min {
 			return x
 		}
+		member := n == membershipPrecedence
+		order := n == orderingPrecedence
+		if member && comparison || membershipRHS && order {
+			p.unexpected(op, "parenthesize mixed or chained membership comparisons")
+		}
+		comparison = member || order
 		p.read()
 		p.nl()
-		right := p.expr(n + 1)
-		if op.Kind == "..<" || op.Kind == ".." && x.Kind == "halfOpenRange" {
+		right := p.exprMode(n+1, member)
+		if member {
+			x = &ast.Expr{Kind: "membership", At: op.At, Text: op.Text, Args: []*ast.Expr{x, right}}
+		} else if op.Kind == "..<" || op.Kind == ".." && x.Kind == "halfOpenRange" {
 			if x.Kind == "range" || x.Kind == "halfOpenRange" {
 				p.fail(op.At, "half-open range accepts only start and end; do not chain range operators")
 			}

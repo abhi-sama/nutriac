@@ -121,6 +121,9 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 					}
 				}
 			}
+		case "membership":
+			m.checkMembership(e, proof)
+			p.other = "Bool"
 		case "unary", "binary", "index":
 			p = returnExpressionProof(e, proof)
 		case "member":

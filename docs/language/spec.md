@@ -15,11 +15,11 @@ Source is UTF-8. The scanner ignores an initial byte-order mark and normalizes C
 
 A newline or semicolon separates statements. A closing brace or end of file can also end a statement. Newlines are allowed after binary operators, inside delimited lists when the grammar expects another item or delimiter, and before a block's opening brace. Line comments start with `//`. Block comments use `/* … */`, cannot nest, and preserve newlines for statement separation.
 
-The lexer reserves these **19 canonical words globally**, plus the deprecated alias `ret`:
+The lexer reserves these **20 canonical words globally**, plus the deprecated alias `ret`:
 
 | Kind | Words |
 |---|---|
-| Active syntax | `pkg`, `import`, `as`, `fun`, `let`, `return`, `if`, `elseif`, `else`, `for`, `break`, `continue`, `match` |
+| Active syntax | `pkg`, `import`, `as`, `fun`, `let`, `return`, `if`, `elseif`, `else`, `for`, `break`, `continue`, `match`, `in` |
 | Literal values | `true`, `false`, `null` |
 | Reserved, not implemented | `pub`, `class`, `assert` |
 
@@ -168,12 +168,35 @@ From tightest to loosest:
 | Bitwise | `&`, then `^`, then `\|` |
 | Range | `..`, `..<` |
 | Ordering | `<`, `<=`, `>`, `>=` |
+| Membership | `in`, `!in` |
 | Equality | `==`, `!=` |
 | Boolean | `&&`, then `\|\|` |
 
-Binary operators at the same level associate left to right. An expression of the form `start..end..step` specifies the step explicitly. Numeric operations do not promote integers to floats. Integer division truncates toward zero; overflow and division by zero fail. Scalar equality does not coerce types, and collections have no implicit deep equality. Boolean operators short-circuit and require Boolean values when their operands are evaluated.
+Binary operators at the same level associate left to right, except membership. Unparenthesized repeated membership and mixed ordering/membership comparisons are rejected. An expression of the form `start..end..step` specifies the step explicitly. Numeric operations do not promote integers to floats. Integer division truncates toward zero; overflow and division by zero fail. Scalar equality does not coerce types, and collections have no implicit deep equality. Boolean operators short-circuit and require Boolean values when their operands are evaluated.
 
 Bitwise operators act on `Int`. Shift counts must be between 0 and 63 inclusive. Right shift preserves the sign; left shift reports overflow rather than wrapping.
+
+### Membership
+
+`value in container` returns a Bool; `value !in container` negates a
+successful membership result. The keyword `in` is reserved, and `!in`
+must be contiguous. Both sides are evaluated once, left to right.
+
+- List and Tuple: visit elements in order, comparing with ordinary `==`;
+  stop on the first match. Equality errors are not suppressed.
+- Dict and Set: test keys or elements without retrieving a value, including
+  dictionary keys whose value is null. Invalid keys are errors.
+- String: case-sensitive substring search; both operands must be Strings.
+  The empty string matches every String. No Unicode normalization.
+- Range: require an Int needle and the existing valid Int range. Inclusive,
+  half-open and stepped ranges use the same membership as iteration;
+  membership is computed without expanding the range.
+
+Membership has no external effects or mutation of its own. Operand effects,
+comparison errors and budget checks remain observable. Enum values can be
+searched in Lists and Tuples; enum types, records and Results are not
+membership containers. The checker infers Bool and rejects provably
+incompatible operand kinds without adding range-based index proofs.
 
 ## Control flow
 

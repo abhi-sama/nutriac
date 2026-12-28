@@ -204,7 +204,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					continue
 				}
 			}
-			if checkValueFacts && (e.Kind == "member" || (e.Kind == "binary" || e.Kind == "unary" || e.Kind == "index")) {
+			if checkValueFacts && (e.Kind == "member" || (e.Kind == "binary" || e.Kind == "membership" || e.Kind == "unary" || e.Kind == "index")) {
 				nominalNodes = append(nominalNodes, nominalNode{expr: e})
 			}
 			if m.check == nil && e.Kind == "call" {

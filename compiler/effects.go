@@ -460,7 +460,7 @@ func (s *effectScanner) expr(root *ast.Expr, borrowed bool) {
 					}
 				}
 			}
-		case "binary", "unary", "index", "member", "record", "dict", "set", "tuple", "list", "range", "halfOpenRange":
+		case "membership", "binary", "unary", "index", "member", "record", "dict", "set", "tuple", "list", "range", "halfOpenRange":
 			s.n.effects |= effectFailure
 		case "integer":
 			if _, err := strconv.ParseInt(e.Text, 10, 64); err != nil {
@@ -479,7 +479,7 @@ func (s *effectScanner) expr(root *ast.Expr, borrowed bool) {
 		for j := len(e.Args) - 1; j >= 0; j-- {
 			// An index operation borrows the container, not the value
 			// at that index; nested references are never proven private.
-			childBorrow := (e.Kind == "index" && j == 0) ||
+			childBorrow := e.Kind == "membership" || (e.Kind == "index" && j == 0) ||
 				(e.Kind == "call" && j > 0 && (borrowCallArgs || (j == 1 && borrowFirst)))
 			if !childBorrow {
 				s.escape(e.Args[j])

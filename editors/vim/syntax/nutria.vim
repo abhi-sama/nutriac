@@ -29,7 +29,7 @@ syntax match nutriaKeyword /\%(^\s*\|[{};]\s*\)\@<=\%(ok\|err\)\ze\_s*(\_[^)]*)\
 
 syntax match nutriaNumber /\<\d\+\%(\.\d\+\)\=\%([eE][-+]\=\d\+\)\=\>/
 syntax match nutriaDelimiter /[()[\]{},;:.]/
-syntax match nutriaOperator /\.\.\.\|\.\.<\|\.\.\|::\|:=\|<<=\|>>=\|<<\|>>\|==\|!=\|<=\|>=\|&&\|||\|[-+*\/%&|^]=\|[-+*\/%&|^~!=<>]/
+syntax match nutriaOperator /!in\>\|\<in\>\|\.\.\.\|\.\.<\|\.\.\|::\|:=\|<<=\|>>=\|<<\|>>\|==\|!=\|<=\|>=\|&&\|||\|[-+*\/%&|^]=\|[-+*\/%&|^~!=<>]/
 " Comments and strings are regions so their contents never acquire keyword
 " or operator colors. A raw multiline string begins/ends on its own line.
 syntax region nutriaString start=/"/ skip=/\\./ end=/"/ oneline
