@@ -340,16 +340,29 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 		}
 		return nominalProof{record: rootRecord}
 	}
-	// Only entry contracts and read-only field contracts qualify. Facts for
-	// mutable locals are discarded after writes and on potential loop backedges.
+	// Entry, read-only field and direct named-call return contracts qualify.
+	// Mutable local proofs are discarded after writes and on potential loop backedges.
 	enumSubject := func(e *ast.Expr) *enumType {
 		if !trackEnumProof {
 			return nil
 		}
 		safe := func(name string, depth int) bool { return depth >= loopDepth || !loopWrites[name] }
 		if e.Kind == "identifier" {
+			fact := facts[e.Text]
+			if fact.enumContract && safe(e.Text, fact.loopDepth) {
+				return fact.enum
+			}
 			if safe(e.Text, 0) {
 				return enumParams[e.Text]
+			}
+			return nil
+		}
+		if e.Kind == "call" {
+			// A successfully returned value must satisfy the declared
+			// contract. Dynamic callees and shadowed names carry no proof.
+			target := directCallTarget(e.Args[0], fn, visible)
+			if target != nil && len(target.decl.Params) == len(e.Args)-1 {
+				return target.returnEnum
 			}
 			return nil
 		}
@@ -515,6 +528,15 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				next = false
 			case "let":
 				name := s.Names[0]
+				// Resolve before introducing the binding: the initializer
+				// can call a package function with the same name.
+				var returnEnum *enumType
+				if trackEnumProof && s.Value.Kind == "call" {
+					returnEnum = enumSubject(s.Value)
+					if returnEnum != nil {
+						kindOfValue.enum = returnEnum
+					}
+				}
 				bind(name, bindings)
 				// A direct local can retain its proven outer kind. Retain the
 				// existing conservative nominal alias rules; built-in aliases
@@ -529,7 +551,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 						facts = make(map[string]localValueFact)
 					}
 					facts[name.Text] = localValueFact{
-						record: kindOfValue.record, enum: kindOfValue.enum, other: kindOfValue.other, closure: s.Value.Kind == "closure", loopDepth: loopDepth,
+						record: kindOfValue.record, enum: kindOfValue.enum, other: kindOfValue.other, closure: s.Value.Kind == "closure", enumContract: returnEnum != nil, loopDepth: loopDepth,
 					}
 				}
 			case "letTuple":
