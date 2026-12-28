@@ -12,10 +12,14 @@ import (
 // Exercise the generator itself, including its error exit and the guarantee
 // that malformed input produces neither a Go file nor a source catalog.
 func TestGeneratorChild(t *testing.T) {
-	if os.Getenv("NUTRIA_GENERATOR_TEST_CHILD") != "1" {
+	switch os.Getenv("NUTRIA_GENERATOR_TEST_CHILD") {
+	case "1":
+		generate(false)
+	case "check":
+		generate(true)
+	default:
 		return
 	}
-	generate(false)
 	os.Exit(0)
 }
 
@@ -49,6 +53,24 @@ func TestGeneratorRejectsMalformedSource(t *testing.T) {
 		message string
 	}{
 		{"valid", func(documentMap) {}, ""},
+		{"contradictory-parameter-kind", func(d documentMap) {
+			findExport(t, d, "io/text", "TryLoad")["arguments"].(map[string]any)["alternatives"] = [][][]string{{{"Int"}}}
+		}, "argument rule contradicts declared parameter kind String"},
+		{"broader-parameter-kind", func(d documentMap) {
+			findExport(t, d, "io/text", "TryLoad")["arguments"].(map[string]any)["alternatives"] = [][][]string{{{"String", "Int"}}}
+		}, "argument rule contradicts declared parameter kind String"},
+		{"unknown-typed-parameter", func(d documentMap) {
+			findExport(t, d, "io/text", "TryLoad")["arguments"].(map[string]any)["alternatives"] = [][][]string{{nil}}
+		}, "argument rule contradicts declared parameter kind String"},
+		{"contradictory-return-kind", func(d documentMap) {
+			findExport(t, d, "io/text", "Split")["contract"].(map[string]any)["returns"] = []documentMap{{"kind": "String"}}
+		}, "return shape contradicts declared return kind List"},
+		{"null-runtime-requirement", func(d documentMap) {
+			findExport(t, d, "io/text", "TryLoad")["contract"].(map[string]any)["availability"].(map[string]any)["runtime_requirements"] = documentMap{"backend": nil}
+		}, "invalid runtime requirement"},
+		{"empty-runtime-requirement", func(d documentMap) {
+			findExport(t, d, "io/text", "TryLoad")["contract"].(map[string]any)["availability"].(map[string]any)["runtime_requirements"] = documentMap{"backend": ""}
+		}, "invalid runtime requirement"},
 		{"valid-quoted-comma", func(d documentMap) {
 			findExport(t, d, "io/text", "WordCounts")["declaration"] = `WordCounts(lines, mode = ", ") Dict`
 		}, ""},

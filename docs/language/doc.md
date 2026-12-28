@@ -88,9 +88,11 @@ within a supported version. Consumers that reject every unknown key need updatin
 ### Experimental descriptor pilot
 
 The optional `contract` object is available for the five audited exports
-`text.TryLoad`, `math.Min`, `text.Split`, `list.Map`, and (only with its
-build tag) `json.TryQuery`. Absent means not yet enriched, not a guarantee of
-no effects or failures. It does not change Nutria syntax or type checking.
+`text.TryLoad`, `math.Min`, `text.Split`, `list.Map`, and `json.TryQuery`
+when the export is installed. JSONPath requires its experimental tag; Map is
+absent from isolated typed-loop builds unless parallel support is enabled.
+For installed exports, an absent contract means not yet enriched, not a
+guarantee of no effects or failures. This does not change Nutria syntax or type checking.
 
 For `math.Min`, the two ordered `returns` shapes correspond to the two
 ordered argument alternatives: Int, then Float. A single return shape applies

@@ -176,8 +176,16 @@ fun Main() {
 		{[]string{"--diagnostic-format=json", "--allow-read=missing.txt", entry}, 0, "not_found\n", ""},
 	} {
 		var out, diag bytes.Buffer
-		if rc := runCLI(tc.args, &out, &diag); rc != tc.exit || out.String() != tc.out || tc.code != "" && !strings.Contains(diag.String(), tc.code) {
+		if rc := runCLI(tc.args, &out, &diag); rc != tc.exit || out.String() != tc.out {
 			t.Fatalf("%v: %q %q", tc.args, out.String(), diag.String())
+		}
+		if tc.code != "" {
+			var got wireDiagnostic
+			if err := json.Unmarshal(diag.Bytes(), &got); err != nil || got.Code != tc.code {
+				t.Fatalf("expected diagnostic %s: %v %q", tc.code, err, diag.String())
+			}
+		} else if diag.Len() != 0 {
+			t.Fatalf("unexpected diagnostics: %q", diag.String())
 		}
 	}
 	last, _ := runDocCLI(t, 0, "--format=json", "text.TryLoad")

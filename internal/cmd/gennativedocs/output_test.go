@@ -1,11 +1,14 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func writeFixture(t *testing.T, path, text string) {
@@ -79,6 +82,10 @@ func TestPublicationPreservesModeAndCheckIsReadOnly(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "a")
 	writeFixture(t, path, "old")
+	before, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
 	outputs := []generatedOutput{{path, []byte("new")}}
 	if err := publishOutputs(outputs, true, os.Rename); err == nil {
 		t.Fatal("stale check succeeded")
@@ -89,7 +96,7 @@ func TestPublicationPreservesModeAndCheckIsReadOnly(t *testing.T) {
 	}
 	requireText(t, path, "new")
 	info, err := os.Stat(path)
-	if err != nil || info.Mode().Perm() != 0600 {
+	if err != nil || info.Mode().Perm() != before.Mode().Perm() {
 		t.Fatalf("wrong output mode: %v %v", info, err)
 	}
 	if err := publishOutputs(outputs, true, os.Rename); err != nil {
@@ -120,4 +127,56 @@ func TestPublicationLeavesBackupIfRollbackFails(t *testing.T) {
 	}
 	requireText(t, backed[0], "old a")
 	requireText(t, b, "old b")
+}
+
+func TestCheckModeRejectsNonRegularDestinations(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "directory")
+	if err := os.Mkdir(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := publishOutputs([]generatedOutput{{dir, []byte("test")}}, true, os.Rename); err == nil || !strings.Contains(err.Error(), "not a regular file") {
+		t.Fatal(err)
+	}
+	target := filepath.Join(root, "target")
+	writeFixture(t, target, "test")
+	link := filepath.Join(root, "link")
+	if err := os.Symlink(target, link); err == nil {
+		if err := publishOutputs([]generatedOutput{{link, []byte("test")}}, true, os.Rename); err == nil || !strings.Contains(err.Error(), "not a regular file") {
+			t.Fatal(err)
+		}
+	}
+}
+func TestCheckModeDoesNotBlockOnFIFO(t *testing.T) {
+	mkfifo, err := exec.LookPath("mkfifo")
+	if err != nil {
+		t.Skip("POSIX mkfifo unavailable")
+	}
+	raw, err := os.ReadFile("../../../compiler/native_docs.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	dir := filepath.Join(root, "compiler")
+	if err := os.Mkdir(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "native_docs.json"), raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command(mkfifo, filepath.Join(dir, "doc_native_generated.go")).CombinedOutput(); err != nil {
+		t.Fatalf("mkfifo: %v %s", err, out)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestGeneratorChild$")
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "NUTRIA_GENERATOR_TEST_CHILD=check")
+	out, err := cmd.CombinedOutput()
+	if ctx.Err() != nil {
+		t.Fatal("check blocked on FIFO")
+	}
+	if err == nil || !strings.Contains(string(out), "not a regular file") {
+		t.Fatalf("%v %s", err, out)
+	}
 }

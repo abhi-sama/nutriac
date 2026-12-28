@@ -22,6 +22,13 @@ type stagedOutput struct{ path, candidate, backup string }
 func publishOutputs(outputs []generatedOutput, check bool, rename func(string, string) error) error {
 	if check {
 		for _, out := range outputs {
+			info, err := os.Lstat(out.path)
+			if err != nil {
+				return fmt.Errorf("stale generated file: %s; run go generate ./compiler", out.path)
+			}
+			if !info.Mode().IsRegular() {
+				return fmt.Errorf("generated destination is not a regular file: %s", out.path)
+			}
 			old, err := os.ReadFile(out.path)
 			if err != nil || !bytes.Equal(old, out.data) {
 				return fmt.Errorf("stale generated file: %s; run go generate ./compiler", out.path)

@@ -76,10 +76,10 @@ type capabilities struct {
 	Complete     *bool        `json:"complete"`
 }
 type availability struct {
-	Platforms           []string          `json:"platforms"`
-	RuntimeRequirements map[string]string `json:"runtime_requirements,omitempty"`
-	BuildCondition      string            `json:"build_condition,omitempty"`
-	Installed           *bool             `json:"installed,omitempty"`
+	Platforms           []string           `json:"platforms"`
+	RuntimeRequirements map[string]*string `json:"runtime_requirements,omitempty"`
+	BuildCondition      string             `json:"build_condition,omitempty"`
+	Installed           *bool              `json:"installed,omitempty"`
 }
 
 const jsonPathTag = "nutria_experimental_jsonpath"
@@ -167,7 +167,7 @@ func generate(check bool) {
 			if seen[key] || e.Summary == "" || !cleanLine(e.Summary) || strings.Contains(e.Summary, " | ") {
 				fail("invalid export %q", key)
 			}
-			if err := validateDeclaration(*e); err != nil {
+			if err := validateDeclaration(*e, tags); err != nil {
 				fail("invalid declaration %s: %v", key, err)
 			}
 			seen[key] = true
@@ -212,6 +212,11 @@ func generate(check bool) {
 				for _, code := range c.Failures.RecoverableCodes {
 					if strings.Trim(code, "abcdefghijklmnopqrstuvwxyz0123456789_") != "" || code[0] < 'a' || code[0] > 'z' {
 						fail("invalid recoverable code: %s", key)
+					}
+				}
+				for key, value := range c.Availability.RuntimeRequirements {
+					if key == "" || !cleanLine(key) || value == nil || *value == "" || !cleanLine(*value) {
+						fail("invalid runtime requirement: %s.%s", p.Path, e.Name)
 					}
 				}
 				for _, cap := range c.Capabilities.Requirements {
@@ -341,7 +346,7 @@ const qualifiedPattern = identifierPattern + "(?:\\." + identifierPattern + ")*"
 var packagePath = regexp.MustCompile("^[a-z][a-z0-9_]*(?:/[a-z][a-z0-9_]*)*$")
 var identifier = regexp.MustCompile("^" + identifierPattern + "$")
 var functionDeclaration = regexp.MustCompile("^(" + identifierPattern + ")\\((.*)\\)(?: (" + qualifiedPattern + "))?$")
-var parameterDeclaration = regexp.MustCompile("^" + identifierPattern + "(?:: " + qualifiedPattern + ")?(?:(\\.\\.\\.)| = (\"(?:[^\"\\\\]|\\\\.)*\"))?$")
+var parameterDeclaration = regexp.MustCompile("^" + identifierPattern + "(?:: (" + qualifiedPattern + "))?(?:(\\.\\.\\.)| = (\"(?:[^\"\\\\]|\\\\.)*\"))?$")
 
 func cleanLine(s string) bool {
 	return strings.TrimSpace(s) == s && !strings.ContainsRune(s, '`') && strings.IndexFunc(s, unicode.IsControl) < 0
@@ -351,7 +356,7 @@ func validPackageHeader(p pkg) bool {
 	return packagePath.MatchString(p.Path) && cleanLine(p.Summary)
 }
 
-func validateDeclaration(e export) error {
+func validateDeclaration(e export, tags map[string]string) error {
 	if !identifier.MatchString(e.Name) || !cleanLine(e.Declaration) || strings.Contains(e.Declaration, " // ") {
 		return fmt.Errorf("malformed name or declaration")
 	}
@@ -379,18 +384,38 @@ func validateDeclaration(e export) error {
 		if p == nil {
 			return fmt.Errorf("malformed parameter %q", param)
 		}
-		if p[1] != "" || p[2] != "" {
+		if kind := p[1]; kind != "" {
+			if tags[kind] == "" {
+				return fmt.Errorf("unknown declared parameter kind %q", kind)
+			}
+			for _, form := range r.Alternatives {
+				if i >= len(form) || len(form[i]) != 1 || form[i][0] != kind {
+					return fmt.Errorf("argument rule contradicts declared parameter kind %s at position %d", kind, i+1)
+				}
+			}
+		}
+		if p[2] != "" || p[3] != "" {
 			if i != len(params)-1 {
 				return fmt.Errorf("optional or variadic parameter must be last")
 			}
 			min = i
-			if p[1] != "" {
+			if p[2] != "" {
 				max = -1
 			}
-			if p[2] != "" {
-				if _, err := strconv.Unquote(p[2]); err != nil {
+			if p[3] != "" {
+				if _, err := strconv.Unquote(p[3]); err != nil {
 					return fmt.Errorf("invalid optional argument literal")
 				}
+			}
+		}
+	}
+	// When a native display signature promises an outer return kind, an
+	// enriched shape must retain it. Untyped returns may be correlated or
+	// unknown without adding a language-level type inference rule.
+	if e.Contract != nil && parts[3] != "" && tags[parts[3]] != "" {
+		for _, shape := range e.Contract.Returns {
+			if shape.Kind != parts[3] {
+				return fmt.Errorf("return shape contradicts declared return kind %s", parts[3])
 			}
 		}
 	}
