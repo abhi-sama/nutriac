@@ -37,5 +37,7 @@ Validation: default and accelerated suites, checker/runtime/loop/exhaustiveness
 regression tests, formatter idempotence, LSP binding navigation, pinned
 Tree-sitter regeneration and Vim/Neovim checks. Browser/WASI coverage is
 included in recurring CI. Existing size baselines and caps unchanged. The
-initial comparable regular macOS ARM64 prototype exceeded the 7.7% size
-cap by about 1.3 KiB; signed-head size checks determine publication eligibility.
+signed regular macOS ARM64 prototype measured 3,453,606 compressed
+bytes, 1,326 above the prior 7.7% cap (3,452,280). The maintainer
+approved the 7.8% regular cap (3,455,485 ARM64 bytes) for this feature;
+accelerated 9% remains unchanged, and baselines remain frozen.

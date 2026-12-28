@@ -1,6 +1,6 @@
 # ADR-0047: Native membership operators
 
-**Status:** Proposed (#144)
+**Status:** Accepted (#144; merged in #145)
 
 ## Decision
 

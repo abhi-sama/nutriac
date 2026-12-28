@@ -29,5 +29,8 @@ braced arms remain canonical and valid without migration.
 
 Compare output, exact billed work, diagnostics, source navigation,
 ordinary benchmark workloads and paired block/arrow fixtures. Preserve
-the existing regular 7.7% and accelerated 9% size gates. See the
+the existing frozen baselines and the separate accelerated 9% gate.
+The signed initial prototype exceeded the regular ARM64 7.7% cap by
+1,326 compressed bytes. The maintainer explicitly approved 7.8%
+(780 basis points) for regular builds only on 2026-12-28. See the
 [prototype measurements](../performance/compact-match-arms.md).
