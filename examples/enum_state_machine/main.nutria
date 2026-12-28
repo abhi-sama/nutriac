@@ -19,15 +19,15 @@ fun move(phase: Phase, attempt: Int) Tuple {
 fun Job::Step(self, event: Event) Tuple {
     let n = self.attempt
     match (self.phase, event) {
-        case (Phase.Queued, Event.Start) { return move(Phase.Running, 1) }
-        case (Phase.Queued, Event.Cancel) { return move(Phase.Cancelled, n) }
-        case (Phase.Running, Event.Fail) if n < 3 { return move(Phase.Waiting, n) }
-        case (Phase.Running, Event.Fail) { return move(Phase.Failed, n) }
-        case (Phase.Running, Event.Succeed) { return move(Phase.Succeeded, n) }
-        case (Phase.Running, Event.Cancel) { return move(Phase.Cancelled, n) }
-        case (Phase.Waiting, Event.Retry) { return move(Phase.Running, n + 1) }
-        case (Phase.Waiting, Event.Cancel) { return move(Phase.Cancelled, n) }
-        else { return (self, false) }
+        case (Phase.Queued, Event.Start) -> return move(Phase.Running, 1)
+        case (Phase.Queued, Event.Cancel) -> return move(Phase.Cancelled, n)
+        case (Phase.Running, Event.Fail) if n < 3 -> return move(Phase.Waiting, n)
+        case (Phase.Running, Event.Fail) -> return move(Phase.Failed, n)
+        case (Phase.Running, Event.Succeed) -> return move(Phase.Succeeded, n)
+        case (Phase.Running, Event.Cancel) -> return move(Phase.Cancelled, n)
+        case (Phase.Waiting, Event.Retry) -> return move(Phase.Running, n + 1)
+        case (Phase.Waiting, Event.Cancel) -> return move(Phase.Cancelled, n)
+        else -> return (self, false)
     }
 }
 
@@ -48,12 +48,12 @@ fun Main() {
 // Test helpers below. The runnable example uses enum values directly.
 fun StepFromText(job, event: String) Tuple {
     match event {
-        case "start" { return job.Step(Event.Start) }
-        case "retry" { return job.Step(Event.Retry) }
-        case "fail" { return job.Step(Event.Fail) }
-        case "succeed" { return job.Step(Event.Succeed) }
-        case "cancel" { return job.Step(Event.Cancel) }
-        else { return (job, false) }
+        case "start" -> return job.Step(Event.Start)
+        case "retry" -> return job.Step(Event.Retry)
+        case "fail" -> return job.Step(Event.Fail)
+        case "succeed" -> return job.Step(Event.Succeed)
+        case "cancel" -> return job.Step(Event.Cancel)
+        else -> return (job, false)
     }
 }
 

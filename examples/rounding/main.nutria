@@ -10,8 +10,8 @@ fun Main() {
     Println(math.FloorToInt(-3.7), math.CeilToInt(-3.7), math.TruncToInt(-3.7))
     for size := [3.7, 9223372036854775808.0, 9007199254740993] {
         match math.TryFloorToInt(size) {
-            ok(n) { Println(n) }
-            err(code, _) { Println("Skipped:", code) }
+            ok(n) -> Println(n)
+            err(code, _) -> Println("Skipped:", code)
         }
     }
 }
