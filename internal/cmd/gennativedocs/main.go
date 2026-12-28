@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
@@ -38,8 +39,8 @@ type export struct {
 	Contract       *contract     `json:"contract,omitempty"`
 }
 type argumentRule struct {
-	MinArgs         int          `json:"min_args"`
-	MaxArgs         int          `json:"max_args"`
+	MinArgs         *int         `json:"min_args"`
+	MaxArgs         *int         `json:"max_args"`
 	Alternatives    [][][]string `json:"alternatives"`
 	CountDiagnostic *string      `json:"count_diagnostic"`
 	KindDiagnostic  *string      `json:"kind_diagnostic"`
@@ -112,6 +113,10 @@ func distinct(values []string) bool {
 func main() {
 	check := flag.Bool("check", false, "check generated files without writing")
 	flag.Parse()
+	generate(*check)
+}
+
+func generate(check bool) {
 	raw, err := os.ReadFile("native_docs.json")
 	if err != nil {
 		fail("%v", err)
@@ -146,7 +151,7 @@ func main() {
 	standard.WriteByte('\n')
 	jp.WriteByte('\n')
 	for _, p := range src.Packages {
-		if p.Path == "" || p.Summary == "" || seen[p.Path] {
+		if p.Path == "" || p.Summary == "" || seen[p.Path] || !validPackageHeader(p) {
 			fail("invalid package %q", p.Path)
 		}
 		seen[p.Path] = true
@@ -154,12 +159,11 @@ func main() {
 		for i := range p.Exports {
 			e := &p.Exports[i]
 			key := p.Path + "." + e.Name
-			head := strings.SplitN(e.Declaration, "(", 2)[0]
-			if seen[key] || e.Name == "" || head != e.Name || e.Summary == "" || strings.ContainsAny(e.Declaration+e.Summary, "\r\n`") || strings.Contains(e.Declaration, " // ") || strings.Contains(e.Summary, " | ") {
+			if seen[key] || e.Summary == "" || !cleanLine(e.Summary) || strings.Contains(e.Summary, " | ") {
 				fail("invalid export %q", key)
 			}
-			if strings.Contains(e.Declaration, "(") != (e.Arguments != nil) {
-				fail("missing or unexpected argument rule: %s", key)
+			if err := validateDeclaration(*e); err != nil {
+				fail("invalid declaration %s: %v", key, err)
 			}
 			seen[key] = true
 			switch e.BuildCondition {
@@ -167,6 +171,10 @@ func main() {
 			default:
 				fail("unknown build condition for %s", key)
 			}
+			// Map-family entries remain in the historical packed rows for rule
+			// parity. Document projects only names actually registered in this
+			// build, never the raw rows; the isolated typed-loop profile cannot
+			// expose them. JSONPath rows are separately link-time gated.
 			out := &standard
 			if e.BuildCondition == jsonPathTag {
 				if p.Path != "enc/json" {
@@ -202,7 +210,7 @@ func main() {
 					}
 				}
 				for _, cap := range c.Capabilities.Requirements {
-					if cap.Category == "" || cap.Resource == "" || cap.ArgumentIndex != nil && (*cap.ArgumentIndex < 0 || *cap.ArgumentIndex >= e.Arguments.MinArgs) {
+					if cap.Category == "" || cap.Resource == "" || cap.ArgumentIndex != nil && (*cap.ArgumentIndex < 0 || *cap.ArgumentIndex >= *e.Arguments.MinArgs) {
 						fail("invalid capability selector: %s", key)
 					}
 				}
@@ -238,7 +246,7 @@ func main() {
 		if err != nil {
 			fail("%v", err)
 		}
-		write(path, b, *check)
+		write(path, b, check)
 	}
 	gen("doc_native_generated.go", "", "standardDocs", standard.String())
 	gen("doc_jsonpath_generated.go", jsonPathTag, "jpDocs", jp.String())
@@ -254,7 +262,7 @@ func main() {
 	if err != nil {
 		fail("%v", err)
 	}
-	write(filepath.Join("..", "docs", "generated", "native-api-catalog.json"), append(out, '\n'), *check)
+	write(filepath.Join("..", "docs", "generated", "native-api-catalog.json"), append(out, '\n'), check)
 }
 func write(path string, data []byte, check bool) {
 	if check {
@@ -288,16 +296,20 @@ func encodeArgumentRule(key string, r *argumentRule, tags map[string]string) str
 		}
 		return (*s)[1:]
 	}
-	if r.MinArgs < 0 || r.MinArgs > 9 || r.MaxArgs != -1 && (r.MaxArgs < r.MinArgs || r.MaxArgs > 9) || len(r.Alternatives) == 0 {
+	if r.MinArgs == nil || r.MaxArgs == nil {
+		fail("missing min_args or max_args: %s", key)
+	}
+	min, maxArgs := *r.MinArgs, *r.MaxArgs
+	if min < 0 || min > 9 || maxArgs != -1 && (maxArgs < min || maxArgs > 9) || len(r.Alternatives) == 0 {
 		fail("invalid argument rule: %s", key)
 	}
-	max := strconv.Itoa(r.MaxArgs)
-	if r.MaxArgs == -1 {
+	max := strconv.Itoa(maxArgs)
+	if maxArgs == -1 {
 		max = "*"
 	}
 	forms := make([]string, 0, len(r.Alternatives))
 	for _, form := range r.Alternatives {
-		if form == nil || r.MaxArgs >= 0 && len(form) != r.MaxArgs || r.MaxArgs == -1 && (len(form) < r.MinArgs || len(form) == 0) {
+		if form == nil || maxArgs >= 0 && len(form) != maxArgs || maxArgs == -1 && (len(form) < min || len(form) == 0) {
 			fail("invalid argument alternative: %s", key)
 		}
 		positions := make([]string, 0, len(form))
@@ -321,5 +333,72 @@ func encodeArgumentRule(key string, r *argumentRule, tags map[string]string) str
 		}
 		forms = append(forms, strings.Join(positions, ","))
 	}
-	return strconv.Itoa(r.MinArgs) + max + "/" + suffix(r.CountDiagnostic) + "/" + suffix(r.KindDiagnostic) + "/" + strings.Join(forms, ";")
+	return strconv.Itoa(min) + max + "/" + suffix(r.CountDiagnostic) + "/" + suffix(r.KindDiagnostic) + "/" + strings.Join(forms, ";")
+}
+
+// These are the documented native signature forms, including the optional
+// and variadic notation already supported by doc, not arbitrary source code.
+const identifierPattern = "[A-Za-z_][A-Za-z0-9_]*"
+const qualifiedPattern = identifierPattern + "(?:\\." + identifierPattern + ")*"
+
+var packagePath = regexp.MustCompile("^[a-z][a-z0-9_]*(?:/[a-z][a-z0-9_]*)*$")
+var identifier = regexp.MustCompile("^" + identifierPattern + "$")
+var functionDeclaration = regexp.MustCompile("^(" + identifierPattern + ")\\((.*)\\)(?: (" + qualifiedPattern + "))?$")
+var parameterDeclaration = regexp.MustCompile("^" + identifierPattern + "(?:: " + qualifiedPattern + ")?(?:(\\.\\.\\.)| = (\"(?:[^\"\\\\]|\\\\.)*\"))?$")
+
+func cleanLine(s string) bool {
+	return strings.TrimSpace(s) == s && !strings.ContainsRune(s, '`') && strings.IndexFunc(s, unicode.IsControl) < 0
+}
+
+func validPackageHeader(p pkg) bool {
+	return packagePath.MatchString(p.Path) && cleanLine(p.Summary)
+}
+
+func validateDeclaration(e export) error {
+	if !identifier.MatchString(e.Name) || !cleanLine(e.Declaration) || strings.Contains(e.Declaration, " // ") {
+		return fmt.Errorf("malformed name or declaration")
+	}
+	if e.Arguments == nil {
+		if e.Declaration != e.Name {
+			return fmt.Errorf("function requires an argument rule")
+		}
+		return nil
+	}
+	r := e.Arguments
+	if r.MinArgs == nil || r.MaxArgs == nil {
+		return fmt.Errorf("min_args and max_args must be present and non-null")
+	}
+	parts := functionDeclaration.FindStringSubmatch(e.Declaration)
+	if parts == nil || parts[1] != e.Name {
+		return fmt.Errorf("malformed function signature")
+	}
+	var params []string
+	if parts[2] != "" {
+		params = strings.Split(parts[2], ", ")
+	}
+	min, max := len(params), len(params)
+	for i, param := range params {
+		p := parameterDeclaration.FindStringSubmatch(param)
+		if p == nil {
+			return fmt.Errorf("malformed parameter %q", param)
+		}
+		if p[1] != "" || p[2] != "" {
+			if i != len(params)-1 {
+				return fmt.Errorf("optional or variadic parameter must be last")
+			}
+			min = i
+			if p[1] != "" {
+				max = -1
+			}
+			if p[2] != "" {
+				if _, err := strconv.Unquote(p[2]); err != nil {
+					return fmt.Errorf("invalid optional argument literal")
+				}
+			}
+		}
+	}
+	if *r.MinArgs != min || *r.MaxArgs != max {
+		return fmt.Errorf("argument rule arity differs from declaration: got %d/%d; want %d/%d", *r.MinArgs, *r.MaxArgs, min, max)
+	}
+	return nil
 }

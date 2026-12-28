@@ -6,7 +6,11 @@ import (
 )
 
 func BenchmarkNativeDescriptorDoc(b *testing.B) {
-	for _, query := range []string{"text.TryLoad", "math.Min", "text.Split", "list.Map", "io/text", "math", ""} {
+	queries := []string{"text.TryLoad", "math.Min", "text.Split", "io/text", "math", ""}
+	if parallelExperimentEnabled {
+		queries = append(queries, "list.Map")
+	}
+	for _, query := range queries {
 		name := query
 		if name == "" {
 			name = "overview"

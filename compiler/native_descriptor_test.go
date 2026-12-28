@@ -83,8 +83,19 @@ func TestNativeDescriptorPilot(t *testing.T) {
 		if c.Returns[0].Kind != "List" || c.Returns[0].Element.Kind != "unknown" || c.Returns[0].Element.Reason == "" || c.Capabilities.Complete || c.Availability.BuildCondition != "!nutria_experimental_typed_loop || nutria_experimental_parallel" {
 			t.Fatal(c)
 		}
-	} else if _, d := Document("list.Map"); d == nil {
-		t.Fatal("unavailable Map exposed")
+	} else {
+		if _, d := Document("list.Map"); d == nil {
+			t.Fatal("unavailable Map exposed")
+		}
+		doc, d := Document("collections/list")
+		if d != nil {
+			t.Fatal(d)
+		}
+		for _, e := range doc.Packages[0].Exports {
+			if e.Name == "Map" || e.Name == "Filter" || e.Name == "ParallelMap" || e.Name == "ParallelFilter" {
+				t.Fatalf("unavailable transform %s in installed catalog", e.Name)
+			}
+		}
 	}
 	if jpDocs != "" {
 		_, c = pilotExport(t, "json.TryQuery")
