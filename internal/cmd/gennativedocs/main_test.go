@@ -49,6 +49,27 @@ func TestGeneratorRejectsMalformedSource(t *testing.T) {
 		message string
 	}{
 		{"valid", func(documentMap) {}, ""},
+		{"valid-quoted-comma", func(d documentMap) {
+			findExport(t, d, "io/text", "WordCounts")["declaration"] = `WordCounts(lines, mode = ", ") Dict`
+		}, ""},
+		{"valid-escaped-quote", func(d documentMap) {
+			findExport(t, d, "io/text", "WordCounts")["declaration"] = `WordCounts(lines, mode = "a\", b") Dict`
+		}, ""},
+		{"missing-conditional", func(d documentMap) {
+			delete(findExport(t, d, "io/text", "TryLoad")["contract"].(map[string]any)["capabilities"].(map[string]any)["requirements"].([]any)[0].(map[string]any), "conditional")
+		}, "missing or null conditional"},
+		{"null-conditional", func(d documentMap) {
+			findExport(t, d, "io/text", "TryLoad")["contract"].(map[string]any)["capabilities"].(map[string]any)["requirements"].([]any)[0].(map[string]any)["conditional"] = nil
+		}, "missing or null conditional"},
+		{"valid-conditional-true", func(d documentMap) {
+			findExport(t, d, "io/text", "TryLoad")["contract"].(map[string]any)["capabilities"].(map[string]any)["requirements"].([]any)[0].(map[string]any)["conditional"] = true
+		}, ""},
+		{"missing-completeness", func(d documentMap) {
+			delete(findExport(t, d, "io/text", "TryLoad")["contract"].(map[string]any)["failures"].(map[string]any), "recoverable_complete")
+		}, "incomplete contract"},
+		{"null-capability-completeness", func(d documentMap) {
+			findExport(t, d, "collections/list", "Map")["contract"].(map[string]any)["capabilities"].(map[string]any)["complete"] = nil
+		}, "incomplete contract"},
 		{"missing-min", func(d documentMap) { delete(findExport(t, d, "math", "Abs")["arguments"].(map[string]any), "min_args") }, "min_args and max_args must be present"},
 		{"null-min", func(d documentMap) { findExport(t, d, "math", "Abs")["arguments"].(map[string]any)["min_args"] = nil }, "min_args and max_args must be present"},
 		{"missing-max-zero", func(d documentMap) {

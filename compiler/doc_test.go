@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nutria-lang/nutriac/internal/docsyntax"
 	"github.com/nutria-lang/nutriac/token"
 )
 
@@ -264,7 +265,11 @@ func TestDocSignaturesMatchFunctions(t *testing.T) {
 					args = strings.Split(listed, "\n")
 				}
 				if parts[2] != "" {
-					params = strings.Split(parts[2], ", ")
+					var err error
+					params, err = docsyntax.SplitParameters(parts[2])
+					if err != nil {
+						t.Fatal(err)
+					}
 				}
 				required, variadic := len(params), false
 				for i, param := range params {
