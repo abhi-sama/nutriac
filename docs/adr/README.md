@@ -55,6 +55,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0043](0043-separate-accelerated-edition.md) | Separate experimental accelerated native distribution | Accepted CI profile (v0.52.0 edition published) |
 | [0044](0044-single-return-closure-scopes.md) | Avoid empty lexical scopes for single-return closures | Proposed (#93) |
 | [0045](0045-proven-call-arguments.md) | Proven call argument checks and native descriptors | Proposed (#83) |
+| [0046](0046-native-api-descriptor-pilot.md) | Generate native API descriptors for agent discovery | Proposed (#117) |
 
 ## How to maintain these records
 

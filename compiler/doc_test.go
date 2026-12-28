@@ -435,10 +435,10 @@ func TestDocMissingDescriptionIsNotInherited(t *testing.T) {
 		t.Fatal("missing package documentation accepted")
 	}
 	_, entries := docSection(standardDocs, "collections/dict")
-	if _, _, _, ok := docExportLine(entries, "collections/dict", "Get", "("); !ok {
+	if _, _, _, _, ok := docExportLine(entries, "collections/dict", "Get", "("); !ok {
 		t.Fatal("own export missing")
 	}
-	if _, _, _, ok := docExportLine(entries, "collections/dict", "TryQuery", "("); ok {
+	if _, _, _, _, ok := docExportLine(entries, "collections/dict", "TryQuery", "("); ok {
 		t.Fatal("JSONPath extension attached to wrong package")
 	}
 }

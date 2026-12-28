@@ -1,0 +1,2364 @@
+{
+  "kind_codes": [
+    {
+      "code": "i",
+      "name": "Int"
+    },
+    {
+      "code": "f",
+      "name": "Float"
+    },
+    {
+      "code": "s",
+      "name": "String"
+    },
+    {
+      "code": "b",
+      "name": "Bool"
+    },
+    {
+      "code": "l",
+      "name": "List"
+    },
+    {
+      "code": "d",
+      "name": "Dict"
+    },
+    {
+      "code": "e",
+      "name": "Set"
+    },
+    {
+      "code": "t",
+      "name": "Tuple"
+    },
+    {
+      "code": "n",
+      "name": "null"
+    },
+    {
+      "code": "u",
+      "name": "Function"
+    },
+    {
+      "code": "r",
+      "name": "Result"
+    },
+    {
+      "code": "T",
+      "name": "datetime.Timestamp"
+    },
+    {
+      "code": "D",
+      "name": "duration"
+    },
+    {
+      "code": "G",
+      "name": "compiled glob"
+    },
+    {
+      "code": "Q",
+      "name": "compiled regex"
+    },
+    {
+      "code": "X",
+      "name": "text replacer"
+    },
+    {
+      "code": "R",
+      "name": "random generator"
+    },
+    {
+      "code": "L",
+      "name": "text line stream"
+    },
+    {
+      "code": "P",
+      "name": "compiled JSONPath"
+    }
+  ],
+  "packages": [
+    {
+      "path": "builtin",
+      "summary": "Functions available without an import.",
+      "exports": [
+        {
+          "name": "Len",
+          "declaration": "Len(value) Int",
+          "summary": "Count the code points in a String or the entries in a List, Dict or Set.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String",
+                  "List",
+                  "Dict",
+                  "Set"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": "N3031"
+          }
+        },
+        {
+          "name": "Print",
+          "declaration": "Print(values...)",
+          "summary": "Write values to stdout with no separators or final newline.",
+          "arguments": {
+            "min_args": 0,
+            "max_args": -1,
+            "alternatives": [
+              [
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Println",
+          "declaration": "Println(values...)",
+          "summary": "Write values to stdout, separated by spaces and ending with a newline.",
+          "arguments": {
+            "min_args": 0,
+            "max_args": -1,
+            "alternatives": [
+              [
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        }
+      ]
+    },
+    {
+      "path": "collections/dict",
+      "summary": "Read dictionary entries with a fallback.",
+      "exports": [
+        {
+          "name": "Get",
+          "declaration": "Get(d: Dict, key, fallback)",
+          "summary": "Return the value for key, or fallback if the key is absent.",
+          "arguments": {
+            "min_args": 3,
+            "max_args": 3,
+            "alternatives": [
+              [
+                [
+                  "Dict"
+                ],
+                [
+                  "String",
+                  "Int",
+                  "Bool"
+                ],
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        }
+      ]
+    },
+    {
+      "path": "collections/list",
+      "summary": "Change, copy, sort and transform lists.",
+      "exports": [
+        {
+          "name": "Append",
+          "declaration": "Append(xs: List, item)",
+          "summary": "Add item to the end of xs in place.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ],
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Filter",
+          "declaration": "Filter(xs: List, keep) List",
+          "summary": "Return the items for which keep(item) returns true.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ],
+                [
+                  "Function"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": null
+          },
+          "build_condition": "!nutria_experimental_typed_loop || nutria_experimental_parallel"
+        },
+        {
+          "name": "Map",
+          "declaration": "Map(xs: List, f) List",
+          "summary": "Return the result of f(item) for each item, in order.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ],
+                [
+                  "Function"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": null
+          },
+          "build_condition": "!nutria_experimental_typed_loop || nutria_experimental_parallel",
+          "contract": {
+            "returns": [
+              {
+                "kind": "List",
+                "element": {
+                  "kind": "unknown",
+                  "reason": "callback-dependent"
+                }
+              }
+            ],
+            "failures": {
+              "recoverable_codes": [],
+              "recoverable_complete": true,
+              "fatal_categories": [
+                "argument",
+                "callback",
+                "resource_limit"
+              ],
+              "fatal_codes": [
+                "N3025"
+              ]
+            },
+            "capabilities": {
+              "requirements": [],
+              "complete": false
+            },
+            "availability": {
+              "platforms": [
+                "native",
+                "js/wasm",
+                "wasip1/wasm"
+              ]
+            }
+          }
+        },
+        {
+          "name": "ParallelFilter",
+          "declaration": "ParallelFilter(xs: List, keep) List",
+          "summary": "Filter with parallel workers. The callback must be provably pure.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ],
+                [
+                  "Function"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": null
+          },
+          "build_condition": "!nutria_experimental_typed_loop || nutria_experimental_parallel"
+        },
+        {
+          "name": "ParallelMap",
+          "declaration": "ParallelMap(xs: List, f) List",
+          "summary": "Map with parallel workers. The callback must be provably pure.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ],
+                [
+                  "Function"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": null
+          },
+          "build_condition": "!nutria_experimental_typed_loop || nutria_experimental_parallel"
+        },
+        {
+          "name": "Pop",
+          "declaration": "Pop(xs: List)",
+          "summary": "Remove and return the last item. An empty list stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Reverse",
+          "declaration": "Reverse(xs: List) List",
+          "summary": "Return a shallow copy in reverse order.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Slice",
+          "declaration": "Slice(xs: List, start: Int, end: Int) List",
+          "summary": "Return a shallow copy from start up to but excluding end.",
+          "arguments": {
+            "min_args": 3,
+            "max_args": 3,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ],
+                [
+                  "Int"
+                ],
+                [
+                  "Int"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Sorted",
+          "declaration": "Sorted(xs: List, before) List",
+          "summary": "Return a stable sorted copy. before(a, b) returns true if a goes first.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ],
+                [
+                  "Function"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "TryPop",
+          "declaration": "TryPop(xs: List) Result",
+          "summary": "Remove and return the last item, or err empty_list.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        }
+      ]
+    },
+    {
+      "path": "collections/set",
+      "summary": "Build and query sets.",
+      "exports": [
+        {
+          "name": "Add",
+          "declaration": "Add(s: Set, member) Bool",
+          "summary": "Add member in place. Return false if it was already present.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "Set"
+                ],
+                [
+                  "String",
+                  "Int",
+                  "Bool"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Contains",
+          "declaration": "Contains(s: Set, member) Bool",
+          "summary": "Report whether member is in s.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "Set"
+                ],
+                [
+                  "String",
+                  "Int",
+                  "Bool"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "FromList",
+          "declaration": "FromList(xs: List) Set",
+          "summary": "Return a set of the items in first-seen order.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "New",
+          "declaration": "New() Set",
+          "summary": "Return an empty set.",
+          "arguments": {
+            "min_args": 0,
+            "max_args": 0,
+            "alternatives": [
+              []
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        }
+      ]
+    },
+    {
+      "path": "core/result",
+      "summary": "Construct and inspect Results.",
+      "exports": [
+        {
+          "name": "Code",
+          "declaration": "Code(result) String",
+          "summary": "Return the error code. A successful Result stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Result"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Error",
+          "declaration": "Error(result) String",
+          "summary": "Return the error message. A successful Result stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Result"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Failure",
+          "declaration": "Failure(code: String, message: String) Result",
+          "summary": "Construct a failed Result with a 1\u201364 character snake_case code.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ],
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": "N3031"
+          }
+        },
+        {
+          "name": "Ok",
+          "declaration": "Ok(result) Bool",
+          "summary": "Report whether the Result is a success.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Result"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Success",
+          "declaration": "Success(value) Result",
+          "summary": "Construct a successful Result containing a storable value, including null.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                null
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Value",
+          "declaration": "Value(result)",
+          "summary": "Return the success value. A failed Result stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Result"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        }
+      ]
+    },
+    {
+      "path": "core/test",
+      "summary": "Make assertions. Only available while nutria test runs.",
+      "exports": [
+        {
+          "name": "Equal",
+          "declaration": "Equal(got, want)",
+          "summary": "Fail unless two scalars have the same type and value.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "null",
+                  "Bool",
+                  "String",
+                  "Int",
+                  "Float"
+                ],
+                [
+                  "null",
+                  "Bool",
+                  "String",
+                  "Int",
+                  "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N5001",
+            "kind_diagnostic": "N5001"
+          }
+        },
+        {
+          "name": "ExpectError",
+          "declaration": "ExpectError(result, code: String)",
+          "summary": "Fail unless the Result is an err with this code.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "Result"
+                ],
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N5001",
+            "kind_diagnostic": "N5001"
+          }
+        }
+      ]
+    },
+    {
+      "path": "datetime",
+      "summary": "Parse, format and compare timestamps.",
+      "exports": [
+        {
+          "name": "Between",
+          "declaration": "Between(start: datetime.Timestamp, end: datetime.Timestamp)",
+          "summary": "Return the exact signed duration from start to end.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "datetime.Timestamp"
+                ],
+                [
+                  "datetime.Timestamp"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3032",
+            "kind_diagnostic": "N3032"
+          }
+        },
+        {
+          "name": "Compare",
+          "declaration": "Compare(a: datetime.Timestamp, b: datetime.Timestamp) Int",
+          "summary": "Return -1, 0 or 1 if a is before, equal to or after b.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "datetime.Timestamp"
+                ],
+                [
+                  "datetime.Timestamp"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3032",
+            "kind_diagnostic": "N3032"
+          }
+        },
+        {
+          "name": "DurationParts",
+          "declaration": "DurationParts(duration) Tuple",
+          "summary": "Return the whole seconds and remaining nanoseconds.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "duration"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3032",
+            "kind_diagnostic": "N3032"
+          }
+        },
+        {
+          "name": "Format",
+          "declaration": "Format(t: datetime.Timestamp) String",
+          "summary": "Format with the original offset and time zone.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "datetime.Timestamp"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3032",
+            "kind_diagnostic": "N3032"
+          }
+        },
+        {
+          "name": "FormatUTC",
+          "declaration": "FormatUTC(t: datetime.Timestamp) String",
+          "summary": "Format in UTC.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "datetime.Timestamp"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3032",
+            "kind_diagnostic": "N3032"
+          }
+        },
+        {
+          "name": "Now",
+          "declaration": "Now() datetime.Timestamp",
+          "summary": "Return the current time in UTC.",
+          "arguments": {
+            "min_args": 0,
+            "max_args": 0,
+            "alternatives": [
+              []
+            ],
+            "count_diagnostic": "N3032",
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Parse",
+          "declaration": "Parse(s: String) datetime.Timestamp",
+          "summary": "Parse RFC 3339 with an optional [Zone]. Bad input stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3032",
+            "kind_diagnostic": "N3032"
+          }
+        },
+        {
+          "name": "Timestamp",
+          "declaration": "Timestamp",
+          "summary": "An instant with its offset and optional time zone, for use in contracts."
+        },
+        {
+          "name": "TryParse",
+          "declaration": "TryParse(s: String) Result",
+          "summary": "Parse like Parse, but return err for bad input.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3032",
+            "kind_diagnostic": "N3032"
+          }
+        }
+      ]
+    },
+    {
+      "path": "enc/json",
+      "summary": "Decode and encode JSON.",
+      "exports": [
+        {
+          "name": "Dumps",
+          "declaration": "Dumps(value) String",
+          "summary": "Encode a value as JSON with sorted object keys.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Load",
+          "declaration": "Load(path: String)",
+          "summary": "Decode a JSON file. A failure stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Loads",
+          "declaration": "Loads(s: String)",
+          "summary": "Decode a JSON String. A failure stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "TryLoad",
+          "declaration": "TryLoad(path: String) Result",
+          "summary": "Decode a JSON file, or return err not_found, io_error or invalid_json.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "TryStdinItems",
+          "declaration": "TryStdinItems(path: String)",
+          "summary": "Loop over stdin JSON items as Results. A path looks like \"runs[].results[]\".",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "CompilePath",
+          "declaration": "CompilePath(path: String)",
+          "summary": "Compile an RFC 9535 JSONPath. A bad path stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_jsonpath"
+        },
+        {
+          "name": "Query",
+          "declaration": "Query(value, path) List",
+          "summary": "Return the values that a JSONPath String or compiled path selects.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                [
+                  "String",
+                  "compiled JSONPath"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_jsonpath"
+        },
+        {
+          "name": "QueryPaths",
+          "declaration": "QueryPaths(value, path) List",
+          "summary": "Return a Dict of path and value for each match.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                [
+                  "String",
+                  "compiled JSONPath"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_jsonpath"
+        },
+        {
+          "name": "TryCompilePath",
+          "declaration": "TryCompilePath(path: String) Result",
+          "summary": "Compile a JSONPath, or return err invalid_jsonpath.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_jsonpath"
+        },
+        {
+          "name": "TryQuery",
+          "declaration": "TryQuery(value, path) Result",
+          "summary": "Query, or return err invalid_jsonpath or invalid_json_value.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_jsonpath",
+          "contract": {
+            "returns": [
+              {
+                "kind": "Result",
+                "success": {
+                  "kind": "List",
+                  "element": {
+                    "kind": "unknown",
+                    "reason": "selected JSON-compatible value"
+                  }
+                }
+              }
+            ],
+            "failures": {
+              "recoverable_codes": [
+                "invalid_jsonpath",
+                "invalid_json_value"
+              ],
+              "recoverable_complete": true,
+              "fatal_categories": [
+                "argument",
+                "resource_limit"
+              ],
+              "fatal_codes": []
+            },
+            "capabilities": {
+              "requirements": [],
+              "complete": true
+            },
+            "availability": {
+              "platforms": [
+                "native",
+                "js/wasm",
+                "wasip1/wasm"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TryQueryPaths",
+          "declaration": "TryQueryPaths(value, path) Result",
+          "summary": "Query paths, or return err invalid_jsonpath or invalid_json_value.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_jsonpath"
+        }
+      ]
+    },
+    {
+      "path": "glob",
+      "summary": "Match paths against glob patterns without reading files.",
+      "exports": [
+        {
+          "name": "Compile",
+          "declaration": "Compile(pattern: String)",
+          "summary": "Compile a pattern of *, ?, [a-z] and **. A bad pattern stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3016",
+            "kind_diagnostic": "N3016"
+          }
+        },
+        {
+          "name": "Match",
+          "declaration": "Match(glob, path: String) Bool",
+          "summary": "Report whether a compiled glob matches the whole path.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "compiled glob"
+                ],
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3016",
+            "kind_diagnostic": "N3016"
+          }
+        },
+        {
+          "name": "TryCompile",
+          "declaration": "TryCompile(pattern: String) Result",
+          "summary": "Compile a pattern, or return err invalid_pattern.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3016",
+            "kind_diagnostic": "N3016"
+          }
+        }
+      ]
+    },
+    {
+      "path": "io/text",
+      "summary": "Read, search, split and format text.",
+      "exports": [
+        {
+          "name": "Contains",
+          "declaration": "Contains(s: String, part: String) Bool",
+          "summary": "Report whether part occurs in s.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ],
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3014",
+            "kind_diagnostic": "N3014"
+          }
+        },
+        {
+          "name": "Format",
+          "declaration": "Format(template: String, values...) String",
+          "summary": "Replace each {} with the next value. {:.2f} rounds a Float.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": -1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ],
+                null
+              ]
+            ],
+            "count_diagnostic": "N3018",
+            "kind_diagnostic": "N3018"
+          }
+        },
+        {
+          "name": "HasAnySuffix",
+          "declaration": "HasAnySuffix(s: String, suffixes: List) Bool",
+          "summary": "Report whether s ends with any of the suffixes.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ],
+                [
+                  "List"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3014",
+            "kind_diagnostic": "N3014"
+          }
+        },
+        {
+          "name": "HasPrefix",
+          "declaration": "HasPrefix(s: String, prefix: String) Bool",
+          "summary": "Report whether s starts with prefix.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ],
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3014",
+            "kind_diagnostic": "N3014"
+          }
+        },
+        {
+          "name": "HasSuffix",
+          "declaration": "HasSuffix(s: String, suffix: String) Bool",
+          "summary": "Report whether s ends with suffix.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ],
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3014",
+            "kind_diagnostic": "N3014"
+          }
+        },
+        {
+          "name": "IsBlank",
+          "declaration": "IsBlank(s: String) Bool",
+          "summary": "Report whether s is empty or only whitespace.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3014",
+            "kind_diagnostic": "N3014"
+          }
+        },
+        {
+          "name": "Join",
+          "declaration": "Join(parts: List, sep: String) String",
+          "summary": "Join a List of Strings with sep between them.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ],
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3012",
+            "kind_diagnostic": "N3012"
+          }
+        },
+        {
+          "name": "Lines",
+          "declaration": "Lines(path: String)",
+          "summary": "Loop over the lines of a UTF-8 file. A read failure stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Load",
+          "declaration": "Load(path: String) String",
+          "summary": "Read a whole UTF-8 file, up to 1 MiB. A failure stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Lower",
+          "declaration": "Lower(s: String) String",
+          "summary": "Convert to lowercase.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "NewReplacer",
+          "declaration": "NewReplacer(rules: List)",
+          "summary": "Prepare [search, replacement] pairs. A bad rule stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3017",
+            "kind_diagnostic": "N3017"
+          }
+        },
+        {
+          "name": "ReadLine",
+          "declaration": "ReadLine() String",
+          "summary": "Read one line from stdin without its ending. End of input stops the program.",
+          "arguments": {
+            "min_args": 0,
+            "max_args": 0,
+            "alternatives": [
+              []
+            ],
+            "count_diagnostic": "N3013",
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Repeat",
+          "declaration": "Repeat(s: String, count: Int) String",
+          "summary": "Repeat s count times.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ],
+                [
+                  "Int"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3007",
+            "kind_diagnostic": "N3007"
+          }
+        },
+        {
+          "name": "Replace",
+          "declaration": "Replace(replacer, s: String) String",
+          "summary": "Apply a prepared replacer in one pass from left to right.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "text replacer"
+                ],
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3017",
+            "kind_diagnostic": "N3017"
+          }
+        },
+        {
+          "name": "Split",
+          "declaration": "Split(s: String, sep: String) List",
+          "summary": "Split at every separator, keeping empty fields.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ],
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3010",
+            "kind_diagnostic": "N3010"
+          },
+          "contract": {
+            "returns": [
+              {
+                "kind": "List",
+                "element": {
+                  "kind": "String"
+                }
+              }
+            ],
+            "failures": {
+              "recoverable_codes": [],
+              "recoverable_complete": true,
+              "fatal_categories": [
+                "argument",
+                "invalid_value",
+                "resource_limit"
+              ],
+              "fatal_codes": [
+                "N3010"
+              ]
+            },
+            "capabilities": {
+              "requirements": [],
+              "complete": true
+            },
+            "availability": {
+              "platforms": [
+                "native",
+                "js/wasm",
+                "wasip1/wasm"
+              ]
+            }
+          }
+        },
+        {
+          "name": "StdinLines",
+          "declaration": "StdinLines()",
+          "summary": "Loop over the remaining lines of stdin. A read failure stops the program.",
+          "arguments": {
+            "min_args": 0,
+            "max_args": 0,
+            "alternatives": [
+              []
+            ],
+            "count_diagnostic": "N3013",
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "TrimSpace",
+          "declaration": "TrimSpace(s: String) String",
+          "summary": "Remove whitespace from both ends.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3011",
+            "kind_diagnostic": "N3011"
+          }
+        },
+        {
+          "name": "TryCreate",
+          "declaration": "TryCreate(path: String, contents: String) Result",
+          "summary": "Create a new file, or return err such as already_exists.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ],
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "TryLines",
+          "declaration": "TryLines(path: String)",
+          "summary": "Loop over the lines of a file as Results. The first err ends the loop.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "TryLoad",
+          "declaration": "TryLoad(path: String) Result",
+          "summary": "Read a whole file, or return err not_found, io_error or invalid_utf8.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "contract": {
+            "returns": [
+              {
+                "kind": "Result",
+                "success": {
+                  "kind": "String"
+                }
+              }
+            ],
+            "failures": {
+              "recoverable_codes": [
+                "not_found",
+                "io_error",
+                "invalid_utf8"
+              ],
+              "recoverable_complete": true,
+              "fatal_categories": [
+                "argument",
+                "capability_denial",
+                "path_confinement",
+                "resource_limit"
+              ],
+              "fatal_codes": [
+                "N3024",
+                "N3020"
+              ]
+            },
+            "capabilities": {
+              "requirements": [
+                {
+                  "category": "fs.read",
+                  "argument_index": 0,
+                  "resource": "relative_file",
+                  "conditional": false
+                }
+              ],
+              "complete": true
+            },
+            "availability": {
+              "platforms": [
+                "native",
+                "js/wasm",
+                "wasip1/wasm"
+              ],
+              "runtime_requirements": {
+                "native_cli": "exact_read_grant",
+                "embedded": "restricted_ReadFS",
+                "playground": "virtual_files_only"
+              }
+            }
+          }
+        },
+        {
+          "name": "TryNewReplacer",
+          "declaration": "TryNewReplacer(rules: List) Result",
+          "summary": "Prepare replacement pairs, or return err invalid_rule.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3017",
+            "kind_diagnostic": "N3017"
+          }
+        },
+        {
+          "name": "WordCounts",
+          "declaration": "WordCounts(lines, mode = \"exact\") Dict",
+          "summary": "Count the words in a line stream. Mode \"lower\" lowercases them.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "text line stream"
+                ],
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Words",
+          "declaration": "Words(s: String) List",
+          "summary": "Return each run of letters.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "CodePoint",
+          "declaration": "CodePoint(ch: String) Int",
+          "summary": "Return the scalar value of a one-code-point String.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": "N3038"
+          }
+        },
+        {
+          "name": "FromCodePoint",
+          "declaration": "FromCodePoint(n: Int) String",
+          "summary": "Encode one Unicode scalar value as a String.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Int"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": "N3038"
+          }
+        },
+        {
+          "name": "TryCodePoint",
+          "declaration": "TryCodePoint(ch: String) Result",
+          "summary": "Return the scalar value, or err invalid_code_point_count.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": "N3038"
+          }
+        },
+        {
+          "name": "TryFromCodePoint",
+          "declaration": "TryFromCodePoint(n: Int) Result",
+          "summary": "Encode the scalar, or return err invalid_code_point.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Int"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": "N3038"
+          }
+        }
+      ]
+    },
+    {
+      "path": "math",
+      "summary": "Convert, round and compare numbers.",
+      "exports": [
+        {
+          "name": "Abs",
+          "declaration": "Abs(x)",
+          "summary": "Return the absolute value as the same type. The smallest Int stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Int",
+                  "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "CeilToInt",
+          "declaration": "CeilToInt(x) Int",
+          "summary": "Round up. A result outside the Int range stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Int",
+                  "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "FloorToInt",
+          "declaration": "FloorToInt(x) Int",
+          "summary": "Round down. A result outside the Int range stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Int",
+                  "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "Max",
+          "declaration": "Max(a, b)",
+          "summary": "Return the larger of two Ints or two Floats.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "Int"
+                ],
+                [
+                  "Int"
+                ]
+              ],
+              [
+                [
+                  "Float"
+                ],
+                [
+                  "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "Min",
+          "declaration": "Min(a, b)",
+          "summary": "Return the smaller of two Ints or two Floats.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "Int"
+                ],
+                [
+                  "Int"
+                ]
+              ],
+              [
+                [
+                  "Float"
+                ],
+                [
+                  "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          },
+          "contract": {
+            "returns": [
+              {
+                "kind": "Int"
+              },
+              {
+                "kind": "Float"
+              }
+            ],
+            "failures": {
+              "recoverable_codes": [],
+              "recoverable_complete": true,
+              "fatal_categories": [
+                "argument"
+              ],
+              "fatal_codes": [
+                "N3003"
+              ]
+            },
+            "capabilities": {
+              "requirements": [],
+              "complete": true
+            },
+            "availability": {
+              "platforms": [
+                "native",
+                "js/wasm",
+                "wasip1/wasm"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sqrt",
+          "declaration": "Sqrt(x: Float) Float",
+          "summary": "Return the square root. A negative Float stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "ToFloat",
+          "declaration": "ToFloat(n: Int) Float",
+          "summary": "Convert an Int that Float represents exactly. Others stop the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Int"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "ToInt",
+          "declaration": "ToInt(x: Float) Int",
+          "summary": "Convert a whole Float in the Int range. Others stop the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "TruncToInt",
+          "declaration": "TruncToInt(x) Int",
+          "summary": "Round toward zero. A result outside the Int range stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Int",
+                  "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "TryAbs",
+          "declaration": "TryAbs(x) Result",
+          "summary": "Return the absolute value, or err out_of_range.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Int",
+                  "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "TryCeilToInt",
+          "declaration": "TryCeilToInt(x) Result",
+          "summary": "Round up, or return err out_of_range.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Int",
+                  "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "TryFloorToInt",
+          "declaration": "TryFloorToInt(x) Result",
+          "summary": "Round down, or return err out_of_range.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Int",
+                  "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "TryTruncToInt",
+          "declaration": "TryTruncToInt(x) Result",
+          "summary": "Round toward zero, or return err out_of_range.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Int",
+                  "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        }
+      ]
+    },
+    {
+      "path": "net/http",
+      "summary": "Fetch JSON over HTTPS.",
+      "exports": [
+        {
+          "name": "TryGetJSON",
+          "declaration": "TryGetJSON(url: String) Result",
+          "summary": "Send one GET request and decode the JSON body. It does not follow redirects.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        }
+      ]
+    },
+    {
+      "path": "os/cli",
+      "summary": "Read script arguments and report failure.",
+      "exports": [
+        {
+          "name": "Args",
+          "declaration": "Args() List",
+          "summary": "Return the arguments after the script path.",
+          "arguments": {
+            "min_args": 0,
+            "max_args": 0,
+            "alternatives": [
+              []
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        },
+        {
+          "name": "Fail",
+          "declaration": "Fail(message: String)",
+          "summary": "Stop the program with this message and exit status 1.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          }
+        }
+      ]
+    },
+    {
+      "path": "os/env",
+      "summary": "Read environment variables.",
+      "exports": [
+        {
+          "name": "Lookup",
+          "declaration": "Lookup(name: String) Result",
+          "summary": "Return a granted variable, or err not_found if it is not set.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3015",
+            "kind_diagnostic": "N3015"
+          }
+        }
+      ]
+    },
+    {
+      "path": "random",
+      "summary": "Draw reproducible random numbers. Not for secrets.",
+      "exports": [
+        {
+          "name": "IntN",
+          "declaration": "IntN(rng, n: Int) Int",
+          "summary": "Draw a uniform Int from 0 up to but excluding n.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "random generator"
+                ],
+                [
+                  "Int"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3008",
+            "kind_diagnostic": "N3008"
+          }
+        },
+        {
+          "name": "New",
+          "declaration": "New(seed: Int)",
+          "summary": "Return a generator that repeats the same draws for the same seed.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Int"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3008",
+            "kind_diagnostic": "N3008"
+          }
+        },
+        {
+          "name": "SystemSeed",
+          "declaration": "SystemSeed() Int",
+          "summary": "Return an unpredictable seed for New. Not available in tests.",
+          "arguments": {
+            "min_args": 0,
+            "max_args": 0,
+            "alternatives": [
+              []
+            ],
+            "count_diagnostic": "N3008",
+            "kind_diagnostic": null
+          }
+        }
+      ]
+    },
+    {
+      "path": "regex",
+      "summary": "Search text with RE2 regular expressions.",
+      "exports": [
+        {
+          "name": "Compile",
+          "declaration": "Compile(pattern: String)",
+          "summary": "Compile a pattern. A bad pattern stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3009",
+            "kind_diagnostic": "N3009"
+          }
+        },
+        {
+          "name": "FindFirst",
+          "declaration": "FindFirst(regex, s: String) Dict",
+          "summary": "Return the first match as a Dict of found, text and groups.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "compiled regex"
+                ],
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3009",
+            "kind_diagnostic": "N3009"
+          }
+        },
+        {
+          "name": "Match",
+          "declaration": "Match(regex, s: String) Bool",
+          "summary": "Report whether a compiled pattern matches anywhere in s.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                [
+                  "compiled regex"
+                ],
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3009",
+            "kind_diagnostic": "N3009"
+          }
+        },
+        {
+          "name": "TryCompile",
+          "declaration": "TryCompile(pattern: String) Result",
+          "summary": "Compile a pattern, or return err invalid_pattern.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3009",
+            "kind_diagnostic": "N3009"
+          }
+        }
+      ]
+    },
+    {
+      "path": "strconv",
+      "summary": "Convert between numbers and decimal text.",
+      "exports": [
+        {
+          "name": "FormatInt",
+          "declaration": "FormatInt(n: Int) String",
+          "summary": "Format as decimal digits.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Int"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "ParseFloat",
+          "declaration": "ParseFloat(s: String) Float",
+          "summary": "Parse a decimal number. Bad input stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "ParseInt",
+          "declaration": "ParseInt(s: String) Int",
+          "summary": "Parse a decimal integer. Bad input stops the program.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "TryParseFloat",
+          "declaration": "TryParseFloat(s: String) Result",
+          "summary": "Parse a decimal number, or return err invalid_float or out_of_range.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        },
+        {
+          "name": "TryParseInt",
+          "declaration": "TryParseInt(s: String) Result",
+          "summary": "Parse a decimal integer, or return err invalid_integer or out_of_range.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3003",
+            "kind_diagnostic": "N3003"
+          }
+        }
+      ]
+    }
+  ]
+}

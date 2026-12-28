@@ -1,6 +1,7 @@
 package compiler
 
 import (
+	"encoding/json"
 	"sort"
 	"strconv"
 	"strings"
@@ -40,6 +41,8 @@ type ExportDoc struct {
 	CLI bool `json:"cli"`
 	// Arguments is absent for a type or an unavailable descriptor.
 	Arguments *ArgumentRules `json:"arguments,omitempty"`
+	// Contract is generated JSON for the audited descriptor pilot. Absent means not enriched.
+	Contract json.RawMessage `json:"contract,omitempty"`
 }
 
 // Document describes the standard library, or the one package or export that
@@ -152,6 +155,7 @@ func docSection(docs, path string) (summary, entries string) {
 	return summary, lines[:end]
 }
 
+//go:noinline
 func docPackageHeader(path, name string) (*PackageDoc, string) {
 	summary, entries := docSection(standardDocs, path)
 	return &PackageDoc{Path: path, Name: name, Summary: summary}, entries
@@ -161,18 +165,19 @@ func missingDoc(name string) *token.Diagnostic {
 	return &token.Diagnostic{Code: token.ProgramFailure, Message: "missing standard documentation for " + strconv.Quote(name)}
 }
 
-func docExportLine(entries, path, name, next string) (signature, summary, rule string, ok bool) {
+func docExportLine(entries, path, name, next string) (signature, summary, rule, contract string, ok bool) {
 	_, line, found := strings.Cut(entries, "\n\t"+name+next)
 	if !found && path == "enc/json" {
 		_, line, found = strings.Cut(jpDocs, "\n\t"+name+next)
 	}
 	if !found {
-		return "", "", "", false
+		return "", "", "", "", false
 	}
 	line, _, _ = strings.Cut(line, "\n")
 	signature, summary, ok = strings.Cut(next+line, " // ")
 	summary, rule, _ = strings.Cut(summary, " | ")
-	return signature, summary, rule, ok && summary != ""
+	rule, contract, _ = strings.Cut(rule, " | ")
+	return signature, summary, rule, contract, ok && summary != ""
 }
 
 // Construct only the selected package/export, using runtime exports as
@@ -187,13 +192,16 @@ func documentPackage(path string, mod *module, member string, single bool) (*Pac
 		prefix, effectPrefix = "", "core."
 	}
 	add := func(name, kind, next string, effects effectSet) *token.Diagnostic {
-		signature, summary, rule, ok := docExportLine(section, path, name, next)
+		signature, summary, rule, contract, ok := docExportLine(section, path, name, next)
 		if !ok {
 			return missingDoc(path + "." + name)
 		}
 		export := &ExportDoc{Name: name, Kind: kind, Signature: prefix + name + signature, Summary: summary, Effects: effects.labels(), CLI: effects&effectCreate == 0}
 		if kind == "function" {
 			export.Arguments = docArgumentRules(rule)
+			if contract != "" {
+				export.Contract = json.RawMessage(contract)
+			}
 		}
 		for _, e := range effectLabels {
 			if effects&e.bit != 0 && e.grant != "" {

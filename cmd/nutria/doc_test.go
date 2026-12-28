@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -71,8 +74,20 @@ Println(values...)
 func TestDocCLIJSON(t *testing.T) {
 	out, errout := runDocCLI(t, 0, "--format=json", "text.TryLoad")
 	const want = `{"schema_version":1,"packages":[{"path":"io/text","name":"text","summary":"Read, search, split and format text.","exports":[{"name":"TryLoad","kind":"function","signature":"text.TryLoad(path: String) Result","summary":"Read a whole file, or return err not_found, io_error or invalid_utf8.","effects":["fs.read"],"grant":"--allow-read=PATH","cli":true,"arguments":{"min_args":1,"max_args":1,"alternatives":[[["String"]]]}}]}]}` + "\n"
-	if out != want || errout != "" {
-		t.Errorf("got %s, stderr %q", out, errout)
+	// Older schema-v1 consumers still see the same fields, with one
+	// optional additive contract object.
+	var old, enriched map[string]any
+	if json.Unmarshal([]byte(want), &old) != nil || json.Unmarshal([]byte(out), &enriched) != nil {
+		t.Fatalf("invalid JSON: %s", out)
+	}
+	export := enriched["packages"].([]any)[0].(map[string]any)["exports"].([]any)[0].(map[string]any)
+	contract, ok := export["contract"].(map[string]any)
+	if !ok || contract["returns"] == nil || contract["capabilities"] == nil || contract["availability"] == nil {
+		t.Fatalf("missing structured contract: %s", out)
+	}
+	delete(export, "contract")
+	if !reflect.DeepEqual(old, enriched) || errout != "" {
+		t.Errorf("changed schema-v1 fields: %s, stderr %q", out, errout)
 	}
 	out, _ = runDocCLI(t, 0, "--format=json")
 	var overview compiler.Documentation
@@ -133,5 +148,40 @@ func TestDocExampleProgram(t *testing.T) {
 	var out, errout bytes.Buffer
 	if code := runCLI([]string{"test", entry}, &out, &errout); code != 0 {
 		t.Errorf("test: exit %d, stdout %q, stderr %q", code, out.String(), errout.String())
+	}
+}
+
+func TestDocDescriptorReadDoesNotGrant(t *testing.T) {
+	d := t.TempDir()
+	entry := filepath.Join(d, "main.nutria")
+	if err := os.WriteFile(entry, []byte(`pkg main
+import io/text
+fun Main() {
+    match text.TryLoad("missing.txt") {
+        ok(_) { Println("unexpected") }
+        err(code, _) { Println(code) }
+    }
+}
+`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	// Looking up the descriptor does not evaluate or provide any grant.
+	first, _ := runDocCLI(t, 0, "--format=json", "text.TryLoad")
+	for _, tc := range []struct {
+		args      []string
+		exit      int
+		out, code string
+	}{
+		{[]string{"--diagnostic-format=json", entry}, 1, "", "N3024"},
+		{[]string{"--diagnostic-format=json", "--allow-read=missing.txt", entry}, 0, "not_found\n", ""},
+	} {
+		var out, diag bytes.Buffer
+		if rc := runCLI(tc.args, &out, &diag); rc != tc.exit || out.String() != tc.out || tc.code != "" && !strings.Contains(diag.String(), tc.code) {
+			t.Fatalf("%v: %q %q", tc.args, out.String(), diag.String())
+		}
+	}
+	last, _ := runDocCLI(t, 0, "--format=json", "text.TryLoad")
+	if first != last {
+		t.Fatal("descriptor changed with runtime authority")
 	}
 }

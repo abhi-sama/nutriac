@@ -82,7 +82,52 @@ alternatives distinguish, for example, two Ints or two Floats in
 `math.Min` from arbitrary mixed numeric arguments. Types have no argument
 metadata. These rules are conservative, not a promise that a call will
 succeed: runtime validation still checks values, grants and other conditions.
-A consumer should reject an unknown schema version.
+A consumer should reject an unknown schema version and tolerate additive fields
+within a supported version. Consumers that reject every unknown key need updating.
+
+### Experimental descriptor pilot
+
+The optional `contract` object is available for the five audited exports
+`text.TryLoad`, `math.Min`, `text.Split`, `list.Map`, and (only with its
+build tag) `json.TryQuery`. Absent means not yet enriched, not a guarantee of
+no effects or failures. It does not change Nutria syntax or type checking.
+
+For `math.Min`, the two ordered `returns` shapes correspond to the two
+ordered argument alternatives: Int, then Float. A single return shape applies
+to all alternatives. Shapes can carry a List's `element` or Result's `success`
+shape; an `unknown` shape includes a reason. These are documentation
+guarantees about successful returns, not general inference.
+
+`failures.recoverable_codes` describes error-valued Results returned directly
+by the native export (not a Result inside a list, for example).
+`recoverable_complete` distinguishes an audited empty set from an incomplete
+enumeration. `fatal_categories` and `fatal_codes` are known examples, not an
+exhaustive fatal list: cancellation, resource exhaustion, argument errors
+and capability denials remain fatal where applicable. See [diagnostics](diagnostics.md).
+
+`capabilities.requirements` names required capability categories, resources
+and zero-based argument positions where known. `complete: false` means
+requirements cannot be exhaustively established by this descriptor (e.g. a
+callback). A known empty list is different. Metadata does not evaluate grants,
+show active credentials/permissions, or authorize anything. Runtime checks
+remain authoritative.
+
+`availability.installed` is true only for an export actually present in the
+current build's registry. Platform classes and build condition describe where
+the export can exist, not authority or guarantee of successful execution.
+The separate [all-build source catalog](../generated/native-api-catalog.json)
+has no installed claim and is explicitly marked incomplete during the pilot;
+it includes build-gated names. Its argument rule diagnostic fields are null
+when no dedicated diagnostic is supplied. Do not use it instead of checking
+the installed binary.
+
+Regenerate with `go generate ./compiler`; verify with
+`(cd compiler && go run ../internal/cmd/gennativedocs -check)`. Edit
+`compiler/native_docs.json` rather than the generated Go files. Runtime
+registrations remain the availability authority and effect inspection remains
+the effect authority during this prototype.
+
+
 
 An unknown name prints a [diagnostic](diagnostics.md) to stderr and exits with status 1:
 

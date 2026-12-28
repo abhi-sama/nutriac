@@ -50,48 +50,13 @@ func decodeNativeRule(raw string) (r nativeRule, ok bool) {
 }
 
 // The labels describe value kinds, not new language contracts.
+// A compact table keeps kind labels shared between doc and preflight.
 func nativeKindLabel(c byte) string {
-	switch c {
-	case 'i':
-		return "Int"
-	case 'f':
-		return "Float"
-	case 's':
-		return "String"
-	case 'b':
-		return "Bool"
-	case 'l':
-		return "List"
-	case 'd':
-		return "Dict"
-	case 'e':
-		return "Set"
-	case 't':
-		return "Tuple"
-	case 'n':
-		return "null"
-	case 'u':
-		return "Function"
-	case 'r':
-		return "Result"
-	case 'T':
-		return timestampContractLabel
-	case 'D':
-		return "duration"
-	case 'G':
-		return "compiled glob"
-	case 'Q':
-		return "compiled regex"
-	case 'X':
-		return "text replacer"
-	case 'R':
-		return "random generator"
-	case 'L':
-		return "text line stream"
-	case 'P':
-		return "compiled JSONPath"
+	i := strings.IndexByte(nativeKindKeys, c)
+	if i < 0 {
+		return ""
 	}
-	return ""
+	return nativeKindText[nativeKindOffsets[i]:nativeKindOffsets[i+1]]
 }
 
 func nativeLabels(mask string) []string {
@@ -171,7 +136,7 @@ func (m *machine) nativeCallRule(callee *ast.Expr, fn *function, visible map[str
 		return raw
 	}
 	_, entries := docSection(standardDocs, path)
-	_, _, raw, ok := docExportLine(entries, path, callee.Text, "(")
+	_, _, raw, _, ok := docExportLine(entries, path, callee.Text, "(")
 	if !ok || raw == "0*/0/0/?" {
 		raw = "" // unconstrained variadic: there is nothing to prove
 	}
