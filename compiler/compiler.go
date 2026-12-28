@@ -1273,6 +1273,9 @@ func (m *machine) evalArg(f *frame, e *ast.Expr, borrowLine bool) any {
 		// A resolved variant is a constant; its qualifier isn't evaluated.
 		return m.enumValues[e]
 	default:
+		if e.Kind == "membership" {
+			return m.evalMembership(f, e)
+		}
 		return m.evalExpr(f, e, borrowLine)
 	}
 }

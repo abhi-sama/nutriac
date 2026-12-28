@@ -242,6 +242,8 @@ func knownNonRecordLiteral(e *ast.Expr) string {
 		return "Set"
 	case "tuple":
 		return "Tuple"
+	case "range", "halfOpenRange":
+		return "range"
 	case "closure":
 		return "Function"
 	}

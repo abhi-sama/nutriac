@@ -155,6 +155,12 @@ func space(a, b lexer.Lexeme, roles map[token.Point]parser.LayoutRole) bool {
 		return true
 	}
 	ar, br := roles[a.At], roles[b.At]
+	if ar == parser.MembershipBang {
+		return false
+	}
+	if ar == parser.MembershipOperator || br == parser.MembershipOperator || br == parser.MembershipBang {
+		return true
+	}
 	if br == parser.TuplePatternOpen {
 		return true
 	}

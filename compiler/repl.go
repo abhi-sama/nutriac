@@ -312,7 +312,7 @@ func replReadOnly(e *ast.Expr, depth int) bool {
 	switch e.Kind {
 	case "identifier", "integer", "float", "string", "true", "false", "null":
 		return true
-	case "unary", "binary":
+	case "unary", "binary", "membership":
 		for _, arg := range e.Args {
 			if !replReadOnly(arg, depth+1) {
 				return false

@@ -7,7 +7,7 @@ Status: Proposed (local representative experiment; issue #117)
 Version 0.54.0 has schema-v1 lookup, exact argument metadata, and conservative
 preflight. Agents still interpret display signatures and prose for return
 shapes, failures and grants. Keeping a second manual catalog risks drift.
-Regular and accelerated release caps remain 7.5% and 9%.
+At the time of this pilot, regular and accelerated release caps were 7.5% and 9%.
 
 ## Decision
 

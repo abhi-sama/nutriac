@@ -23,7 +23,7 @@ The lexer reserves these **19 canonical words globally**, plus the deprecated al
 | Literal values | `true`, `false`, `null` |
 | Reserved, not implemented | `pub`, `class`, `assert` |
 
-**Contextual keywords:** `case`, `test`, `record`, and `enum` have special meaning only in specific syntax. For example, `record` introduces a record at package scope, but `let record = 42` is valid inside a function. The legacy spelling `rec` remains accepted in declarations and as an ordinary identifier. `ok` and `err` are labels inside a Result match, not reserved names.
+**Contextual keywords:** `case`, `test`, `record`, `enum`, and `in` have special meaning only in specific syntax. For example, `record` introduces a record at package scope, but `let record = 42` is valid inside a function. The legacy spelling `rec` remains accepted in declarations and as an ordinary identifier. `ok` and `err` are labels inside a Result match, not reserved names.
 
 Numeric literals use ASCII decimal digits. Floats have a fractional part, a decimal exponent, or both. A fractional part requires digits on both sides of the dot. A leading sign is an operator, not part of the numeric token. There are no single-quoted character literals.
 
@@ -168,12 +168,40 @@ From tightest to loosest:
 | Bitwise | `&`, then `^`, then `\|` |
 | Range | `..`, `..<` |
 | Ordering | `<`, `<=`, `>`, `>=` |
+| Membership | `in`, `!in` |
 | Equality | `==`, `!=` |
 | Boolean | `&&`, then `\|\|` |
 
-Binary operators at the same level associate left to right. An expression of the form `start..end..step` specifies the step explicitly. Numeric operations do not promote integers to floats. Integer division truncates toward zero; overflow and division by zero fail. Scalar equality does not coerce types, and collections have no implicit deep equality. Boolean operators short-circuit and require Boolean values when their operands are evaluated.
+Binary operators at the same level associate left to right, except membership. Unparenthesized repeated membership and mixed ordering/membership comparisons are rejected. An expression of the form `start..end..step` specifies the step explicitly. Numeric operations do not promote integers to floats. Integer division truncates toward zero; overflow and division by zero fail. Scalar equality does not coerce types, and collections have no implicit deep equality. Boolean operators short-circuit and require Boolean values when their operands are evaluated.
 
 Bitwise operators act on `Int`. Shift counts must be between 0 and 63 inclusive. Right shift preserves the sign; left shift reports overflow rather than wrapping.
+
+### Membership
+
+`value in container` returns a Bool; `value !in container` negates a
+successful membership result. In infix position, `in` is contextual and
+`!in` must be contiguous. Elsewhere `in` remains a valid identifier (also
+in declarations, member selectors and prefix negation `!in`). Both operands
+are evaluated once, left to right.
+
+- List and Tuple: visit elements in order, comparing with ordinary `==`;
+  stop on the first match. Equality errors are not suppressed.
+- Dict and Set: test keys or elements without retrieving a value, including
+  dictionary keys whose value is null. Invalid keys are errors.
+- String: case-sensitive substring search; both operands must be Strings.
+  Each operand must be at most 1 MiB in UTF-8 bytes, checked before any
+  substring shortcut. Within that limit the empty string matches every
+  String. No Unicode normalization.
+- Range: require an Int needle and the existing valid Int range. Inclusive,
+  half-open and stepped ranges use the same membership as iteration;
+  membership is computed without expanding the range.
+
+Membership has no external effects or mutation of its own. Operand effects,
+comparison errors and budget checks remain observable. Enum values can be
+searched in Lists and Tuples; enum types, records and Results are not
+membership containers. The checker infers Bool and rejects provably
+incompatible operand kinds, including proven non-Int range endpoints
+and steps at range construction, without adding range-based index proofs.
 
 ## Control flow
 

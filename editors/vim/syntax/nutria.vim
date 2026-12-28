@@ -30,6 +30,10 @@ syntax match nutriaKeyword /\%(^\s*\|[{};]\s*\)\@<=\%(ok\|err\)\ze\_s*(\_[^)]*)\
 syntax match nutriaNumber /\<\d\+\%(\.\d\+\)\=\%([eE][-+]\=\d\+\)\=\>/
 syntax match nutriaDelimiter /[()[\]{},;:.]/
 syntax match nutriaOperator /\.\.\.\|\.\.<\|\.\.\|::\|:=\|<<=\|>>=\|<<\|>>\|==\|!=\|<=\|>=\|&&\|||\|[-+*\/%&|^]=\|[-+*\/%&|^~!=<>]/
+" Contextual word operators: prefer an operand-shaped left boundary and
+" avoid declaration/return keywords. Leave ambiguous incomplete text plain.
+syntax match nutriaOperator /\%([[:alnum:]_\])}\"]\s*\)\@<=\%(\<\%(return\|ret\|if\|elseif\|for\|match\|case\)\s\+\)\@<!!in\>\ze\s*\%([[:alnum:]_([{"!+~\-]\)/
+syntax match nutriaOperator /\%([[:alnum:]_\])}\"]\s\+\)\@<=\%(\<\%(pkg\|let\|fun\|return\|ret\|if\|elseif\|for\|match\|case\|as\|import\|enum\|record\|rec\)\s\+\)\@<!\<in\>\ze\s*\%([[:alnum:]_([{"!+~\-]\)/
 " Comments and strings are regions so their contents never acquire keyword
 " or operator colors. A raw multiline string begins/ends on its own line.
 syntax region nutriaString start=/"/ skip=/\\./ end=/"/ oneline

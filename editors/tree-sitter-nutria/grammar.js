@@ -58,11 +58,12 @@ module.exports = grammar({
     match_statement: $ => seq(
       alias('match', $.keyword),
       $._match_operand,
-      repeat(seq($.operator, $._match_operand)),
+      repeat(seq($._match_operator, $._match_operand)),
       alias('{', $.bracket),
       repeat(choice($.value_arm, $.result_arm, $.fallback_arm, alias(';', $.delimiter))),
       alias('}', $.bracket),
     ),
+    _match_operator: $ => choice($.operator, alias('in', $.operator), seq(alias('!', $.operator), alias('in', $.operator))),
     _match_operand: $ => seq(
       repeat($.operator),
       choice($.identifier, $.boolean, $.null, $.number, $.string, $.paren_group, $.list_group, $.brace_group),
@@ -86,7 +87,7 @@ module.exports = grammar({
     _type_guard: $ => seq(
       alias('if', $.keyword),
       $._match_operand,
-      repeat(seq($.operator, $._match_operand)),
+      repeat(seq($._match_operator, $._match_operand)),
     ),
     result_arm: $ => seq($.identifier, $.paren_group, $.brace_group),
     fallback_arm: $ => seq(alias('else', $.keyword), $.brace_group),

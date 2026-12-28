@@ -409,3 +409,13 @@ func TestFormatReturnKeywordOnly(t *testing.T) {
 	check(t, in, want)
 	assertSameProgram(t, in, want)
 }
+
+func TestFormatMembership(t *testing.T) {
+	check(t, "pkg main\nfun Main(){let index=true;Println(1 in[1],2!in[1],!index,2 in 0 ..< 3)}\n", "pkg main\nfun Main() { let index = true; Println(1 in [1], 2 !in [1], !index, 2 in 0..<3) }\n")
+}
+
+func TestFormatContextualMembership(t *testing.T) {
+	const in = "pkg main\nfun Main(){let in=[true]; Println(! in[0],true in[true],true !in[false],cfg.in, in[0])}\n"
+	const want = "pkg main\nfun Main() { let in = [true]; Println(!in[0], true in [true], true !in [false], cfg.in, in[0]) }\n"
+	check(t, in, want)
+}
