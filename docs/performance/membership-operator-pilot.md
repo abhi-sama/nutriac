@@ -6,7 +6,7 @@ no rebaseline or new experimental activation.
 
 ## Semantics and execution
 
-Reserved `in` and contiguous `!in`; existing range grammar and precedence
+The original measured pilot used reserved `in` and contiguous `!in`; existing range grammar and precedence
 are preserved relative to all previous operators. Lists/Tuples use ordered
 existing equality with first-match termination; Set/Dict query keys, String
 uses existing substring work accounting and ranges use bounded unsigned
@@ -53,3 +53,30 @@ The initial signed prototype measured 3,450,606 bytes on regular macOS ARM64,
 4,737 bytes above the original 7.5% cap of 3,445,869. All seven other
 profiles passed. The explicitly approved 7.7% regular cap is 3,452,280 bytes;
 accelerated cap stays 9%, with the same fixed baseline (ADR 0047).
+
+## Review follow-up: contextual syntax and Int equality
+
+The maintainer chose backward compatibility: both `in` and contiguous
+infix `!in` are recognized by the parser. Prefix `!in` still negates an
+identifier named `in`. Existing field names, bindings and calls remain
+legal. Range facts now survive immutable local aliases, but are invalidated
+on assignment. String membership documents its per-operand UTF-8 byte cap.
+
+Five new paired runs, same Apple M1, Go 1.27.4, GOMAXPROCS=1, 150 ms
+per benchmark, comparing the original membership candidate with this
+follow-up. Int/Int list comparisons take a direct equality path; all other
+comparisons retain reference diagnostics. No change to step charges.
+
+| Workload | Original operator | Follow-up | Change |
+|---|---:|---:|---:|
+| Parse Sales Report | 47.694 µs | 47.205 µs | -1.03% |
+| Eval loop calls | 188.695 µs | 186.450 µs | -1.19% |
+| Run Sales Report | 195.703 µs | 195.534 µs | -0.09% |
+| 1,000 Int list, first | 85.57 ns | 73.86 ns | 1.16x |
+| Middle | 7.167 µs | 1.634 µs | 4.39x |
+| Last | 14.196 µs | 3.152 µs | 4.50x |
+| Miss | 14.201 µs | 3.150 µs | 4.51x |
+
+Allocations and bytes per operation unchanged; mixed-kind failure and
+short-circuit behavior are covered by tests. These are paired medians
+for the listed workload, not an assertion of universal speedup.

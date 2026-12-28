@@ -411,11 +411,6 @@
     }
   },
   {
-    "type": "operator",
-    "named": true,
-    "fields": {}
-  },
-  {
     "type": "paren_group",
     "named": true,
     "fields": {},
@@ -782,10 +777,6 @@
     "named": true
   },
   {
-    "type": "in",
-    "named": false
-  },
-  {
     "type": "keyword",
     "named": true
   },
@@ -795,6 +786,10 @@
   },
   {
     "type": "number",
+    "named": true
+  },
+  {
+    "type": "operator",
     "named": true
   },
   {

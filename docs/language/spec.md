@@ -15,15 +15,15 @@ Source is UTF-8. The scanner ignores an initial byte-order mark and normalizes C
 
 A newline or semicolon separates statements. A closing brace or end of file can also end a statement. Newlines are allowed after binary operators, inside delimited lists when the grammar expects another item or delimiter, and before a block's opening brace. Line comments start with `//`. Block comments use `/* … */`, cannot nest, and preserve newlines for statement separation.
 
-The lexer reserves these **20 canonical words globally**, plus the deprecated alias `ret`:
+The lexer reserves these **19 canonical words globally**, plus the deprecated alias `ret`:
 
 | Kind | Words |
 |---|---|
-| Active syntax | `pkg`, `import`, `as`, `fun`, `let`, `return`, `if`, `elseif`, `else`, `for`, `break`, `continue`, `match`, `in` |
+| Active syntax | `pkg`, `import`, `as`, `fun`, `let`, `return`, `if`, `elseif`, `else`, `for`, `break`, `continue`, `match` |
 | Literal values | `true`, `false`, `null` |
 | Reserved, not implemented | `pub`, `class`, `assert` |
 
-**Contextual keywords:** `case`, `test`, `record`, and `enum` have special meaning only in specific syntax. For example, `record` introduces a record at package scope, but `let record = 42` is valid inside a function. The legacy spelling `rec` remains accepted in declarations and as an ordinary identifier. `ok` and `err` are labels inside a Result match, not reserved names.
+**Contextual keywords:** `case`, `test`, `record`, `enum`, and `in` have special meaning only in specific syntax. For example, `record` introduces a record at package scope, but `let record = 42` is valid inside a function. The legacy spelling `rec` remains accepted in declarations and as an ordinary identifier. `ok` and `err` are labels inside a Result match, not reserved names.
 
 Numeric literals use ASCII decimal digits. Floats have a fractional part, a decimal exponent, or both. A fractional part requires digits on both sides of the dot. A leading sign is an operator, not part of the numeric token. There are no single-quoted character literals.
 
@@ -179,15 +179,19 @@ Bitwise operators act on `Int`. Shift counts must be between 0 and 63 inclusive.
 ### Membership
 
 `value in container` returns a Bool; `value !in container` negates a
-successful membership result. The keyword `in` is reserved, and `!in`
-must be contiguous. Both sides are evaluated once, left to right.
+successful membership result. In infix position, `in` is contextual and
+`!in` must be contiguous. Elsewhere `in` remains a valid identifier (also
+in declarations, member selectors and prefix negation `!in`). Both operands
+are evaluated once, left to right.
 
 - List and Tuple: visit elements in order, comparing with ordinary `==`;
   stop on the first match. Equality errors are not suppressed.
 - Dict and Set: test keys or elements without retrieving a value, including
   dictionary keys whose value is null. Invalid keys are errors.
 - String: case-sensitive substring search; both operands must be Strings.
-  The empty string matches every String. No Unicode normalization.
+  Each operand must be at most 1 MiB in UTF-8 bytes, checked before any
+  substring shortcut. Within that limit the empty string matches every
+  String. No Unicode normalization.
 - Range: require an Int needle and the existing valid Int range. Inclusive,
   half-open and stepped ranges use the same membership as iteration;
   membership is computed without expanding the range.

@@ -60,6 +60,8 @@ func TestMembershipDiagnostics(t *testing.T) {
 		{"1 < 2 in [true]", "parenthesize"},
 		{"1 in [1] < 2", "parenthesize"},
 		{"1 ! in [1]", "expected"},
+		{"1 !/* gap */in [1]", "expected"},
+		{"1 !index [1]", "expected"},
 	} {
 		t.Run(tc.expr, func(t *testing.T) {
 			path := source(t, t.TempDir(), "main.nutria", "pkg main\nfun Main() { Println("+tc.expr+") }")
@@ -192,5 +194,85 @@ fun Main(){ Println(9223372036854775807 in -9223372036854775808..922337203685477
 	}
 	if err := RunWithOptions(path, &out, options); err != nil || out.String() != "true\n" {
 		t.Fatalf("constant range budget: %q %v", out.String(), err)
+	}
+}
+
+func TestMembershipContextualIdentifier(t *testing.T) {
+	path := source(t, t.TempDir(), "main.nutria", `pkg main
+record Config { in: Bool }
+fun identity(in) { return in }
+fun in() { return true }
+fun Main() {
+    let cfg = Config { in: true }
+    Println(cfg.in, !cfg.in, !in(), identity(1), 1 in [1], 2 !in [1])
+    let in = [true]
+    Println(!in[0], true in in, true !in in)
+    for inValue := 1..2 { Println(inValue in 1..2) }
+}`)
+	if d := Check(path, nil).Diagnostics; len(d) != 0 {
+		t.Fatal(d)
+	}
+	var out bytes.Buffer
+	if err := Run(path, &out); err != nil || out.String() != "true false false 1 true true\nfalse true false\ntrue\ntrue\n" {
+		t.Fatalf("%q %v", out.String(), err)
+	}
+}
+
+func TestMembershipRangeFacts(t *testing.T) {
+	for _, tc := range []struct{ body, want string }{
+		{`let valid = 1..100; Println("hello" in valid)`, "range membership requires an Int"},
+		{`let xs = 1..<4; let ys = xs; Println(false !in ys)`, "range membership requires an Int"},
+		{`Println((1..2) in "abc")`, "String membership requires a String"},
+		{`Println(1 in 1..(2..3))`, "range values must be integers"},
+		{`let xs = 1..4; xs = ["s"]; Println("s" in xs)`, ""},
+		{`let xs = 1..4; let ys = xs; xs = ["s"]; Println("s" in ys)`, "range membership requires an Int"},
+		{`let xs = 1..4; if true { xs = ["s"] }; Println("s" in xs)`, ""},
+		{`let xs = 1..4; Println(2 in xs)`, ""},
+	} {
+		path := source(t, t.TempDir(), "main.nutria", "pkg main\nfun Main(){ "+tc.body+" }")
+		d := Check(path, nil).Diagnostics
+		if tc.want == "" && len(d) == 0 {
+			continue
+		}
+		if tc.want == "" || len(d) != 1 || d[0].Code != token.InvalidValueType || d[0].Message != tc.want || !d[0].Range.Valid() {
+			t.Fatalf("%s: want %q, got %+v", tc.body, tc.want, d)
+		}
+	}
+}
+
+func TestMembershipIntFallback(t *testing.T) {
+	path := source(t, t.TempDir(), "main.nutria", `pkg main
+import datetime
+fun Main() {
+    let stamp = datetime.Parse("2026-12-19T00:00:00Z")
+    Println(1 in [1.0, "1", true], 1 !in [0, 1], 1 in [0, 1, stamp])
+    Println(1 !in [0, stamp, 1])
+}`)
+	var out bytes.Buffer
+	err := Run(path, &out)
+	if out.String() != "false false true\n" || err == nil || !strings.Contains(err.Error(), "timestamps do not support ==") {
+		t.Fatalf("got %q, %v", out.String(), err)
+	}
+}
+
+func TestMembershipStringOperandLimits(t *testing.T) {
+	at := token.Pos{Line: 1, Column: 1}
+	e := &ast.Expr{At: at, Args: []*ast.Expr{{At: at, Range: token.WordSpan(at, "needle")}, {At: token.Pos{Line: 1, Column: 10}, Range: token.Span{1, 10, 1, 19}}}}
+	bound := strings.Repeat("é", sourceLimit/2)
+	m := machine{}
+	if !m.membership(e, "", bound) || m.steps != 0 {
+		t.Fatal("empty needle at byte limit")
+	}
+	for i, operands := range [][2]string{{bound + "x", ""}, {"", bound + "x"}} {
+		func() {
+			defer func() {
+				d, ok := recover().(*token.Diagnostic)
+				if !ok || d.Code != token.InvalidValueType || d.Range != e.Args[i].Range {
+					t.Fatalf("operand %d: %+v", i, d)
+				}
+			}()
+			m.membership(e, operands[0], operands[1])
+			t.Fatal("accepted oversized operand")
+		}()
 	}
 }

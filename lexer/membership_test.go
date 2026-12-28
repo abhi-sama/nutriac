@@ -6,11 +6,11 @@ import (
 )
 
 func TestMembershipTokens(t *testing.T) {
-	ts, err := Scan("member.nutria", "in !in !index !in2 !in_ !inα inner")
+	ts, err := Scan("member.nutria", "in !in ! in !index !in2 !in_ !inα inner")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []token.Kind{"in", "!in", "!", token.Identifier, "!", token.Identifier, "!", token.Identifier, "!", token.Identifier, token.Identifier, token.EOF}
+	want := []token.Kind{token.Identifier, "!", token.Identifier, "!", token.Identifier, "!", token.Identifier, "!", token.Identifier, "!", token.Identifier, "!", token.Identifier, token.Identifier, token.EOF}
 	if len(ts) != len(want) {
 		t.Fatalf("%v", ts)
 	}

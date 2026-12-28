@@ -28,9 +28,21 @@ func (m *machine) membership(e *ast.Expr, needle, container any) bool {
 	at := e.At
 	switch v := container.(type) {
 	case *list:
+		n, intNeedle := needle.(int64)
 		for i := 0; i < v.length(); i++ {
 			m.step(at)
-			if m.binary(at, "==", needle, v.item(i)).(bool) {
+			item := v.item(i)
+			// Only identical Int kinds bypass the reference equality path.
+			// Mixed kinds may fail (e.g. comparing a Timestamp).
+			if intNeedle {
+				if x, ok := item.(int64); ok {
+					if x == n {
+						return true
+					}
+					continue
+				}
+			}
+			if m.binary(at, "==", needle, item).(bool) {
 				return true
 			}
 		}
@@ -50,7 +62,7 @@ func (m *machine) membership(e *ast.Expr, needle, container any) bool {
 		if v.set {
 			m.step(at)
 		}
-		_, found := v.items[m.key(e.Args[0].At, needle)]
+		_, found := v.items[needle]
 		return found
 	case string:
 		s, ok := needle.(string)
@@ -100,7 +112,6 @@ func (m *machine) checkMembership(e *ast.Expr, proof func(*ast.Expr) nominalProo
 	left, right := e.Args[0], e.Args[1]
 	a, b := proof(left).label(), proof(right).label()
 	if right.Kind == "range" || right.Kind == "halfOpenRange" {
-		b = "range"
 		for _, item := range right.Args {
 			if k := proof(item).label(); k != "" && k != "Int" {
 				m.report(membershipError(item, "range values must be integers"))

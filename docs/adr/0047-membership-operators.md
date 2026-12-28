@@ -4,7 +4,8 @@
 
 ## Decision
 
-Reserve `in` and contiguous `!in`; membership sits below ordering and
+Recognize contextual `in` and contiguous infix `!in`, preserving existing
+identifiers and prefix negation of `in`; membership sits below ordering and
 above equality. Reject ambiguous chains. Evaluate both operands once,
 in source order, and negate only a successful Bool. List/Tuple traverse
 with existing equality and meter each item; Dict/Set use existing key
@@ -32,7 +33,8 @@ cap remains 9% ([ADR 0015](0015-fixed-release-size-gate.md)).
 
 ## Alternatives
 
-Contextual keyword, Python-style chained comparisons, separate container
-methods, materialized ranges or new VM opcodes. Rejected for now in favor
-of simple syntax, bounded work, compatible existing equality and a
-measured reference implementation.
+A globally reserved `in` was initially selected, but reconsidered after
+review identified backward incompatibility for identifiers. Contextual infix
+recognition preserves existing names without adding semantic ambiguity.
+Python-style chained comparisons, separate container methods, materialized
+ranges and new VM opcodes remain deferred.

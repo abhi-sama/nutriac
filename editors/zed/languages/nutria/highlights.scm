@@ -24,3 +24,26 @@
 
 ((identifier) @type.builtin
   (#any-of? @type.builtin "Int" "Float" "Bool" "String" "List" "Dict" "Set" "Tuple" "Result"))
+
+; The editor grammar is intentionally lexical. Only color contextual in
+; when a value-shaped sibling precedes it and a value-shaped sibling
+; follows it. Declaration names, standalone identifiers, and selectors
+; retain their existing colors. The validating parser resolves edge cases.
+(([(identifier) (number) (boolean) (null) (string) (paren_group) (list_group) (brace_group) (call)]
+  . (identifier) @operator
+  . [(identifier) (number) (boolean) (null) (string) (paren_group) (list_group) (brace_group) (call) (operator)])
+ (#eq? @operator "in"))
+(([(identifier) (number) (boolean) (null) (string) (paren_group) (list_group) (brace_group) (call)]
+  . (operator) @_bang
+  . (identifier) @operator
+  . [(identifier) (number) (boolean) (null) (string) (paren_group) (list_group) (brace_group) (call) (operator)])
+ (#eq? @_bang "!")
+ (#eq? @operator "in"))
+(([(identifier) (number) (boolean) (null) (string) (paren_group) (list_group) (brace_group) (call)]
+  . (call name: (identifier) @operator))
+ (#eq? @operator "in"))
+(([(identifier) (number) (boolean) (null) (string) (paren_group) (list_group) (brace_group) (call)]
+  . (operator) @_bang
+  . (call name: (identifier) @operator))
+ (#eq? @_bang "!")
+ (#eq? @operator "in"))

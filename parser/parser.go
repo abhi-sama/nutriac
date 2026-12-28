@@ -39,6 +39,8 @@ const (
 	TuplePatternOpen
 	ListLiteralOpen
 	GroupParenOpen
+	MembershipOperator
+	MembershipBang
 )
 
 // LayoutInfo reports grammatical roles and boundaries where the parser
@@ -810,6 +812,17 @@ func (p *parser) exprMode(min int, membershipRHS bool) *ast.Expr {
 			x = &ast.Expr{Kind: "member", At: name.At, Text: name.Text, Args: []*ast.Expr{x}}
 			continue
 		}
+		// The word in is an ordinary identifier except in infix position.
+		// A contiguous !in there is one operator, but prefix !in still
+		// negates an existing identifier named in, just as before.
+		if op.Kind == token.Identifier && op.Text == "in" {
+			op.Kind = "in"
+		} else if op.Kind == "!" && p.peek(token.Identifier) {
+			word := p.ts[p.i+1]
+			if word.Text == "in" && op.End == word.At.Point() {
+				op.Kind, op.Text, op.End = "!in", "!in", word.End
+			}
+		}
 		n := precedence[op.Kind]
 		if n < min {
 			return x
@@ -821,6 +834,13 @@ func (p *parser) exprMode(min int, membershipRHS bool) *ast.Expr {
 		}
 		comparison = member || order
 		p.read()
+		if member {
+			if op.Kind == "!in" {
+				p.markLast(MembershipBang)
+				p.read()
+			}
+			p.markLast(MembershipOperator)
+		}
 		p.nl()
 		right := p.exprMode(n+1, member)
 		if member {

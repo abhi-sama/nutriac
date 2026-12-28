@@ -112,10 +112,11 @@ cat > "$fixture/membership.nutria" <<'NUTRIA'
 pkg main
 fun Main() {
     let index = true
-    Println(!index, 1 in [1], 2 !in [1])
+    let in = [true]
+    Println(!index, !in[0], 1 in [1], 2 !in [1], config.in, in[0])
 }
 NUTRIA
 tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/membership.nutria" > "$fixture/membership-captures"
 test "$(grep -c 'operator.*text: `in`' "$fixture/membership-captures")" = 2
-test "$(grep -c 'operator.*text: `!`' "$fixture/membership-captures")" = 2
+test "$(grep -c 'operator.*text: `!`' "$fixture/membership-captures")" = 3
 printf '%s\n' 'PASS: membership operators highlight without swallowing identifiers'

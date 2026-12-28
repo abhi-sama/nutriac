@@ -542,7 +542,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				// existing conservative nominal alias rules; built-in aliases
 				// have independent bindings and cannot change outer kind via
 				// collection mutation. Reassignment still kills the fact.
-				builtinFact := checkValueFacts && (knownReturnContract(kindOfValue.other) || kindOfValue.other == "null")
+				builtinFact := checkValueFacts && (knownReturnContract(kindOfValue.other) || kindOfValue.other == "null" || kindOfValue.other == "range")
 				if trackFacts && (s.Value.Kind != "identifier" || builtinFact) &&
 					(kindOfValue.record != nil || kindOfValue.enum != nil || builtinFact || checkValueFacts &&
 						(s.Value.Kind == "closure" || kindOfValue.other == timestampContractLabel || kindOfValue.other == "Result")) &&

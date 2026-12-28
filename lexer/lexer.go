@@ -19,7 +19,7 @@ type scanner struct {
 }
 
 var keywords = map[string]bool{
-	"pkg": true, "fun": true, "import": true, "as": true, "ret": true, "return": true, "in": true, "if": true, "elseif": true, "break": true, "continue": true, "let": true, "match": true,
+	"pkg": true, "fun": true, "import": true, "as": true, "ret": true, "return": true, "if": true, "elseif": true, "break": true, "continue": true, "let": true, "match": true,
 	"else": true, "for": true, "true": true, "false": true, "null": true, "pub": true,
 	"class": true, "assert": true,
 }
@@ -334,12 +334,6 @@ func (s *scanner) next() error {
 		}
 		return &token.Diagnostic{At: p, Message: "unterminated string"}
 	default:
-		if r == '!' && s.peek(0) == 'i' && s.peek(1) == 'n' && !ident(s.peek(2)) && !unicode.IsDigit(s.peek(2)) {
-			s.take()
-			s.take()
-			s.emit("!in", "!in", p)
-			return nil
-		}
 		if r == '.' && s.peek(0) == '.' && (s.peek(1) == '<' || s.peek(1) == '.') {
 			s.take()
 			s.take()
