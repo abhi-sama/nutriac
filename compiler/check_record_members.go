@@ -3,11 +3,12 @@ package compiler
 import "github.com/nutria-lang/nutriac/ast"
 
 type localValueFact struct {
-	record    *recordType
-	enum      *enumType
-	other     string
-	closure   bool
-	loopDepth int
+	record       *recordType
+	enum         *enumType
+	other        string
+	closure      bool
+	enumContract bool // proven by a named function’s explicit return contract
+	loopDepth    int
 }
 
 func (m *machine) checkRecordMember(e *ast.Expr, kind *recordType) nominalProof {
