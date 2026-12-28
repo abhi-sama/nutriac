@@ -235,6 +235,36 @@ fun Main() {
 }
 ```
 
+### Compact match arms
+
+A single simple statement can replace any brace-delimited arm using `->`.
+Value, type, guarded, tuple, enum, `else`, and Result arms all support this
+form; compact and block arms can be mixed. The contiguous arrow and start of
+its statement must be on the final physical line of the pattern or guard.
+Normal expression continuations (such as multiline call arguments) are still
+allowed. A newline, semicolon, or closing match brace ends the arm.
+
+```nutria
+match command {
+    case "increment" -> count += 1
+    case "decrement" -> count -= 1
+    case "reset" {
+        count = 0
+        NotifyUser()
+    }
+    else -> Println("Unknown command")
+}
+```
+
+Allowed statements are calls, existing assignments (including indexed and
+compound assignments), explicit `return`, `break`, or `continue` where
+otherwise legal. An arrow does not introduce a value-producing expression;
+use `-> return value` rather than `-> value`. Local declarations, nested
+control flow and multiple statements require the existing brace form; `-> {`
+is not an alternate block syntax. Scoping, coverage, failure modes, effects,
+evaluation order and metered work are identical to a one-statement block.
+The formatter preserves the chosen arm form.
+
 ### Tuple cases
 
 A case can match a flat tuple pattern of two or more slots. Each slot is a

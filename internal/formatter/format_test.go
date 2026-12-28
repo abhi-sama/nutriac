@@ -419,3 +419,9 @@ func TestFormatContextualMembership(t *testing.T) {
 	const want = "pkg main\nfun Main() { let in = [true]; Println(!in[0], true in [true], true !in [false], cfg.in, in[0]) }\n"
 	check(t, in, want)
 }
+
+func TestFormatCompactMatch(t *testing.T) {
+	in := "pkg main\nfun Main(){\nmatch x {\ncase 1->Println(1)\ncase Int(n) if n<0->Println(\nn,\n)\ncase 2 {Println(2)}\nelse->return\n}\nmatch r{ok(n)->Println(n);err(c,m)->Println(m)}\n}\n"
+	want := "pkg main\nfun Main() {\n    match x {\n        case 1 -> Println(1)\n        case Int(n) if n < 0 -> Println(\n            n,\n        )\n        case 2 { Println(2) }\n        else -> return\n    }\n    match r { ok(n) -> Println(n); err(c, m) -> Println(m) }\n}\n"
+	check(t, in, want)
+}

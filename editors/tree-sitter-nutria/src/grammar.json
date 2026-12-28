@@ -840,7 +840,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "brace_group"
+          "name": "_arm_body"
         }
       ]
     },
@@ -939,7 +939,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "brace_group"
+          "name": "_arm_body"
         }
       ]
     },
@@ -957,7 +957,235 @@
         },
         {
           "type": "SYMBOL",
+          "name": "_arm_body"
+        }
+      ]
+    },
+    "_arm_body": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
           "name": "brace_group"
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "STRING",
+                "value": "->"
+              },
+              "named": true,
+              "value": "arrow"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_compact_statement"
+            }
+          ]
+        }
+      ]
+    },
+    "_compact_statement": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": "break"
+          },
+          "named": true,
+          "value": "keyword"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": "continue"
+          },
+          "named": true,
+          "value": "keyword"
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "STRING",
+                    "value": "return"
+                  },
+                  "named": true,
+                  "value": "keyword"
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "STRING",
+                    "value": "ret"
+                  },
+                  "named": true,
+                  "value": "keyword"
+                }
+              ]
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_compact_expression"
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_compact_expression"
+        }
+      ]
+    },
+    "_compact_expression": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_compact_operand"
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_match_operator"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_compact_operand"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "_compact_operand": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "operator"
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "identifier"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "boolean"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "null"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "number"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "string"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "paren_group"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "list_group"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "brace_group"
+            },
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "STRING",
+                    "value": "fun"
+                  },
+                  "named": true,
+                  "value": "keyword"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "paren_group"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "brace_group"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "paren_group"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "list_group"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "brace_group"
+              },
+              {
+                "type": "SEQ",
+                "members": [
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "STRING",
+                      "value": "."
+                    },
+                    "named": true,
+                    "value": "delimiter"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "identifier"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -1366,6 +1594,9 @@
     [
       "call",
       "_piece"
+    ],
+    [
+      "_compact_statement"
     ]
   ],
   "precedences": [],

@@ -621,7 +621,7 @@ func (p *parser) resultMatch(s ast.Stmt) ast.Stmt {
 		}
 		p.need(")")
 		p.nl()
-		arm.Body = p.block()
+		arm.Body = p.matchArm()
 		p.sep()
 	}
 	p.markLast(BlockBrace)

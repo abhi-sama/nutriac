@@ -24,12 +24,12 @@ syntax match nutriaType /\<datetime\.Timestamp\>/
 syntax match nutriaKeyword /^\s*\zs\%(record\|rec\|enum\)\ze\_s\+\k\+\_s*{/ nextgroup=nutriaDeclaration skipwhite skipnl
 syntax match nutriaKeyword /^\s*\zstest\ze\_s\+"/
 syntax match nutriaDeclaration /\k\+/ contained
-syntax match nutriaKeyword /\%(^\s*\|[{};]\s*\)\@<=case\ze\_s\+\%((\_[^)]*)\|[-+]\=\d\+\%(\.\d\+\)\=\%([eE][-+]\=\d\+\)\=\|"\%([^"\\]\|\\.\)*"\|\k\+\%(\.\k\+\)\{0,2}\%(\_s*(\_s*\k\+\_s*)\)\=\)\_s*\%({\|if\>\)/
-syntax match nutriaKeyword /\%(^\s*\|[{};]\s*\)\@<=\%(ok\|err\)\ze\_s*(\_[^)]*)\_s*{/
+syntax match nutriaKeyword /\%(^\s*\|[{};]\s*\)\@<=case\ze\_s\+\%((\_[^)]*)\|[-+]\=\d\+\%(\.\d\+\)\=\%([eE][-+]\=\d\+\)\=\|"\%([^"\\]\|\\.\)*"\|\k\+\%(\.\k\+\)\{0,2}\%(\_s*(\_s*\k\+\_s*)\)\=\)\_s*\%({\|->\|if\>\)/
+syntax match nutriaKeyword /\%(^\s*\|[{};]\s*\)\@<=\%(ok\|err\)\ze\_s*(\_[^)]*)\_s*\%({\|->\)/
 
 syntax match nutriaNumber /\<\d\+\%(\.\d\+\)\=\%([eE][-+]\=\d\+\)\=\>/
 syntax match nutriaDelimiter /[()[\]{},;:.]/
-syntax match nutriaOperator /\.\.\.\|\.\.<\|\.\.\|::\|:=\|<<=\|>>=\|<<\|>>\|==\|!=\|<=\|>=\|&&\|||\|[-+*\/%&|^]=\|[-+*\/%&|^~!=<>]/
+syntax match nutriaOperator /->\|\.\.\.\|\.\.<\|\.\.\|::\|:=\|<<=\|>>=\|<<\|>>\|==\|!=\|<=\|>=\|&&\|||\|[-+*\/%&|^]=\|[-+*\/%&|^~!=<>]/
 " Contextual word operators: prefer an operand-shaped left boundary and
 " avoid declaration/return keywords. Leave ambiguous incomplete text plain.
 syntax match nutriaOperator /\%([[:alnum:]_\])}\"]\s*\)\@<=\%(\<\%(return\|ret\|if\|elseif\|for\|match\|case\)\s\+\)\@<!!in\>\ze\s*\%([[:alnum:]_([{"!+~\-]\)/

@@ -27,13 +27,13 @@ func (p *parser) valueMatch(s ast.Stmt) ast.Stmt {
 			p.nl()
 			p.checkConditionColon()
 		}
-		arm.Body = p.block()
+		arm.Body = p.matchArm()
 		s.Cases = append(s.Cases, arm)
 		p.sep()
 	}
 	if p.eat("else") {
 		p.nl()
-		s.Else = p.block()
+		s.Else = p.matchArm()
 		if s.Else == nil {
 			s.Else = []ast.Stmt{}
 		} // explicit empty fallback
@@ -55,6 +55,37 @@ func (p *parser) valueMatch(s ast.Stmt) ast.Stmt {
 	}
 	p.markLast(BlockBrace)
 	return s
+}
+
+// matchArm lowers compact syntax to an ordinary one-statement body. The
+// existing block parser remains unchanged for all braced forms.
+func (p *parser) matchArm() []ast.Stmt {
+	if !p.at("->") {
+		return p.block()
+	}
+	arrow := p.read()
+	if p.ts[p.i-2].Kind == token.NL || p.at(token.NL) || p.cur().At.Line != arrow.At.Line {
+		p.unexpected(arrow, "keep -> and its statement on the final arm header line")
+	}
+	start := p.cur()
+	switch start.Kind {
+	case "{", "let", "if", "for", "match":
+		p.unexpected(start, "compact match arm requires one simple statement; use braces instead")
+	}
+	defer p.enter()()
+	stmt := p.statement()
+	switch stmt.Kind {
+	case "assign", "indexAssign", "ret", "break", "continue":
+	case "expr":
+		if stmt.Value.Kind == "call" {
+			break
+		}
+		fallthrough
+	default:
+		p.unexpected(start, "compact match arm requires one simple statement; use braces instead")
+	}
+	p.end()
+	return []ast.Stmt{stmt}
 }
 
 func (p *parser) valuePattern() ast.ValueMatchArm {
