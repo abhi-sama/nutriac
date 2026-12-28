@@ -77,6 +77,9 @@ func randomModule() *module {
 	}}
 }
 
+// Keep cold diagnostic construction out of callers.
+//
+//go:noinline
 func failRandom(at token.Pos, format string, args ...any) {
 	panic(&token.Diagnostic{At: at, Code: token.InvalidRandom, Message: fmt.Sprintf(format, args...)})
 }

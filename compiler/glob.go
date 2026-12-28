@@ -22,13 +22,16 @@ type globPattern struct {
 }
 
 func globModule() *module {
-	return &module{name: "glob", lineArgs: map[string]bool{"Match": true}, native: map[string]builtin{
+	return &module{name: "glob", callModes: map[string]nativeCallMode{"Match": nativeLine}, native: map[string]builtin{
 		"Compile":    globCompile("glob.Compile", false),
 		"TryCompile": globCompile("glob.TryCompile", true),
 		"Match":      (*machine).matchGlob,
 	}}
 }
 
+// Keep cold diagnostic construction out of callers.
+//
+//go:noinline
 func failGlob(at token.Pos, message string) {
 	panic(&token.Diagnostic{At: at, Code: token.InvalidGlob, Message: message})
 }

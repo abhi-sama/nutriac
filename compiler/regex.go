@@ -205,6 +205,9 @@ func regexMatchResult(found bool, text string, groups *list) *ordered {
 	}
 }
 
+// Keep cold diagnostic construction out of callers.
+//
+//go:noinline
 func failRegex(at token.Pos, format string, args ...any) {
 	panic(&token.Diagnostic{At: at, Code: token.InvalidRegex, Message: fmt.Sprintf(format, args...)})
 }

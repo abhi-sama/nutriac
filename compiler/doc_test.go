@@ -137,6 +137,8 @@ var docCalls = map[string]string{
 	"set.New":                "",
 	"result.Code":            `strconv.TryParseInt("x")`,
 	"result.Error":           `strconv.TryParseInt("x")`,
+	"result.Failure":         "\"invalid_age\"\n\"Age must be positive\"",
+	"result.Success":         "null",
 	"result.Ok":              `strconv.TryParseInt("1")`,
 	"result.Value":           `strconv.TryParseInt("1")`,
 	"test.Equal":             "1\n1",

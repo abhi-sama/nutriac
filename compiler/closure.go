@@ -55,6 +55,9 @@ func isClosure(value any) bool {
 	return ok && fn.anonymous
 }
 
+// Keep cold diagnostic construction out of callers.
+//
+//go:noinline
 func (m *machine) closureError(at token.Pos, message string) {
 	panic(&token.Diagnostic{At: at, Code: token.InvalidClosure, Message: message})
 }

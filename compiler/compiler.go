@@ -27,7 +27,7 @@ type module struct {
 	enums     map[string]*enumType
 	hostCalls map[string]*hostFunction
 	native    map[string]builtin
-	lineArgs  map[string]bool // Only builtins that never retain stream bindings.
+	callModes map[string]nativeCallMode // Exceptional native calling conventions.
 	tests     []*function
 	hasTests  bool // The entry package declares tests, even if their domains are invalid.
 	partial   bool
@@ -62,6 +62,13 @@ type lineBuiltin builtin
 // spanBuiltin retains ordinary function-value semantics while supplying the
 // evaluated call site only to native APIs with exact argument diagnostics.
 type spanBuiltin builtin
+
+type nativeCallMode uint8
+
+const (
+	nativeLine nativeCallMode = iota + 1
+	nativeSpan
+)
 
 type streamBinding struct {
 	line  string

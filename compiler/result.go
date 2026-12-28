@@ -59,7 +59,9 @@ func (r inputResult) requireValue(m *machine, at token.Pos) any {
 }
 
 func resultModule() *module {
-	return &module{name: "result", native: map[string]builtin{
+	return &module{name: "result", callModes: map[string]nativeCallMode{"Failure": nativeSpan}, native: map[string]builtin{
+		"Success": resultSuccess,
+		"Failure": resultFailure,
 		"Ok": inspectResult("Ok", func(_ *machine, _ token.Pos, r inputResult) any {
 			return r.failure == nil
 		}),
@@ -83,6 +85,79 @@ func resultModule() *module {
 		}),
 	}}
 }
+
+// Script-created Results use the same representation as native Results.
+// Only the constructors validate user-provided data; fatal diagnostics are
+// never captured or converted into Results.
+func resultSuccess(m *machine, at token.Pos, args []any) any {
+	if len(args) != 1 {
+		panic(wrongArgumentCount(at, "result.Success", 1, len(args)))
+	}
+	m.step(at)
+	if isClosure(args[0]) {
+		m.closureError(at, "cannot store a closure in a Result")
+	}
+	return inputResult{value: args[0]}
+}
+
+const resultCodeMessage = "result.Failure: code must be 1–64 ASCII characters in lowercase snake_case"
+
+func validResultCode(code string) bool {
+	if len(code) == 0 || len(code) > 64 || code[0] < 'a' || code[0] > 'z' {
+		return false
+	}
+	for i := 1; i < len(code); i++ {
+		c := code[i]
+		if c == '_' {
+			if i+1 == len(code) || code[i-1] == '_' {
+				return false
+			}
+		} else if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9') {
+			return false
+		}
+	}
+	return true
+}
+
+func resultCodeDiagnostic(at token.Pos, span token.Span) *token.Diagnostic {
+	return &token.Diagnostic{At: at, Range: span, Code: token.InvalidResultCode, Message: resultCodeMessage}
+}
+
+//go:noinline
+func (m *machine) failResultArgument(at token.Pos, index int, invalidCode bool) {
+	var span token.Span
+	if e := m.nativeCall; e != nil && e.At == at && len(e.Args) == 3 {
+		at, span = e.Args[index+1].At, e.Args[index+1].Range
+	}
+	if invalidCode {
+		panic(resultCodeDiagnostic(at, span))
+	}
+	panic(&token.Diagnostic{At: at, Range: span, Code: token.InvalidValueType,
+		Message: fmt.Sprintf("result.Failure: argument %d expects String", index+1)})
+}
+
+func resultFailure(m *machine, at token.Pos, args []any) any {
+	if len(args) != 2 {
+		panic(wrongArgumentCount(at, "result.Failure", 2, len(args)))
+	}
+	code, ok := args[0].(string)
+	if !ok {
+		m.failResultArgument(at, 0, false)
+	}
+	message, ok := args[1].(string)
+	if !ok {
+		m.failResultArgument(at, 1, false)
+	}
+	m.step(at)
+	if !validResultCode(code) {
+		m.failResultArgument(at, 0, true)
+	}
+	return inputResult{failure: &inputFailure{code: code, message: message}}
+}
+
+// Share the inspection wrapper instead of duplicating its body per export.
+//
+//go:noinline
 func inspectResult(name string, inspect func(*machine, token.Pos, inputResult) any) builtin {
 	return func(m *machine, at token.Pos, args []any) any {
 		if len(args) != 1 {

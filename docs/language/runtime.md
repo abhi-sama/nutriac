@@ -618,6 +618,18 @@ labels only in that context. Other statement forms support value, enum,
 and restricted tuple cases; see the [language spec](spec.md). There is no
 match expression. The `result.*` helpers remain supported.
 
+Scripts can construct Results using `result.Success(value)` and
+`result.Failure(code, message)`. Success takes exactly one storable value,
+including null, and retains the value without copying. Explicitly nested
+Results are handled independently by separate matches. Failure takes two
+Strings; the code must be 1–64 ASCII characters matching
+`[a-z][a-z0-9]*(?:_[a-z0-9]+)*`. The message is retained unchanged.
+An invalid code is fatal (N3039), including a provably invalid literal
+under `--check`; wrong argument counts and kinds remain fatal.
+Script-created codes may match native codes but do not imply trusted
+origin, capabilities, or evidence. These constructors do not catch
+diagnostics or implicitly propagate failures.
+
 A bare expression statement cannot silently discard a Result: either
 variant stops with N3029 at the statement. Use `match` to handle both
 outcomes, or write `let _ = call()` (or `_ = call()`) to discard either

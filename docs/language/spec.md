@@ -258,6 +258,17 @@ An enum case matches only that exact variant; another enum or a non-enum value i
 
 ### Result match
 
+`result.Success(value)` and `result.Failure(code, message)`, imported
+from `core/result`, construct the same Result type as native Try APIs.
+Success accepts exactly one storable value (including null); nested Results
+are explicit, and aggregate values are shared rather than copied. Failure
+takes two Strings: a 1–64 character ASCII lowercase snake_case code
+(starting with a letter, with single underscores separating nonempty
+alphanumeric parts) and a message preserved verbatim. Invalid arguments
+stop execution; invalid literal codes are rejected under `--check` (N3039).
+A Result is not evidence of native origin or authorization. As with other
+value returns, `Main` cannot return a Result.
+
 A Result match requires exactly one `ok(value)` arm and one `err(code, message)` arm, in either order. It cannot mix Result arms with ordinary arms. A successful Result may contain `null`. A fatal diagnostic is not a Result and does not enter the error arm.
 
 A bare expression statement that evaluates to a Result stops with N3029, for both success and failure. Match, store, pass, or return the value to use it; write `let _ = expression` or `_ = expression` to intentionally discard it. The expression runs exactly once before the runtime check, so completed effects are not undone. `--check` does not diagnose this, and the interactive prompt still displays a top-level Result rather than discarding it.
