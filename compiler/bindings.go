@@ -567,18 +567,24 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				next = a || b
 				kind = "if branches that always exit"
 			case "match":
-				compactEligible = false
+				// Non-ignored arm bindings enter through armScope maps. Binding-free
+				// arms can use the ordinary compact block path instead.
+				if compactEligible && (hasArmBindings(s.Match.Success.Names) || hasArmBindings(s.Match.Failure.Names)) {
+					compactEligible = false
+				}
 				a := checkBlock(s.Match.Success.Body, s.Match.Success.Names, nil)
 				b := checkBlock(s.Match.Failure.Body, s.Match.Failure.Names, nil)
 				next = a || b
 				kind = "match arms that always exit"
 			case "matchValue":
-				compactEligible = false
 				m.validateCases(fn, s, enumSubject, visible, query)
 				next = false
 				for _, arm := range s.Cases {
 					if stop() {
 						break
+					}
+					if compactEligible && hasArmBindings(arm.Names) {
+						compactEligible = false
 					}
 					next = checkBlock(arm.Body, arm.Names, arm.Guard) || next
 				}

@@ -185,6 +185,17 @@ func (m *machine) matchResult(f *frame, s ast.Stmt) (any, flow) {
 	return m.block(f, arm.Body, armScope(arm.Names, []any{r.failure.code, r.failure.message}))
 }
 
+// Keep eligibility in sync with armScope: a compact frame can enter
+// an arm only when this function says no scope map will be needed.
+func hasArmBindings(names []token.Token) bool {
+	for _, name := range names {
+		if name.Text != "_" {
+			return true
+		}
+	}
+	return false
+}
+
 func armScope(names []token.Token, values []any) map[string]any {
 	var scope map[string]any
 	for i, name := range names {

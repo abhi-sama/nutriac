@@ -58,6 +58,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0046](0046-native-api-descriptor-pilot.md) | Generate native API descriptors for agent discovery | Proposed (#117) |
 | [0047](0047-membership-operators.md) | Native membership operators | Accepted |
 | [0048](0048-compact-match-arms.md) | Compact match arms | Proposed |
+| [0049](0049-binding-free-match-scopes.md) | Compact storage for binding-free match arms | Proposed (#150) |
 
 ## How to maintain these records
 

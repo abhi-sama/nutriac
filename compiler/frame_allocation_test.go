@@ -35,3 +35,36 @@ fun Main() {}
 		t.Fatalf("ordinary scalar identity call allocated %.2f times; expected no heap frame", allocs)
 	}
 }
+
+// No-local matching should no longer allocate a scope stack per invocation.
+func TestCompactMatchBindingFreeScalarAllocation(t *testing.T) {
+	path := source(t, t.TempDir(), "main.nutria", `pkg main
+fun Pick(n) { match n { case 7 -> return n; else -> return 0 } }
+fun PickResult(r) { match r { ok(_) -> return 7; err(_, _) -> return 0 } }
+fun Main() {}
+`)
+	var m machine
+	entry := m.prepare(path, io.Discard, true)
+	for _, tc := range []struct {
+		name string
+		arg  any
+	}{
+		{"Pick", int64(7)},
+		{"PickResult", inputResult{value: int64(7)}},
+	} {
+		fn := entry.pkg.funcs[tc.name]
+		args := []any{tc.arg}
+		if !fn.noLocals || fn.compactLocals {
+			t.Fatalf("%s should elide its scopes", tc.name)
+		}
+		allocs := testing.AllocsPerRun(1000, func() {
+			m.steps = 0
+			if got := m.call(fn, fn.decl.Name.At, args); got != int64(7) {
+				panic("scope elision changed the value")
+			}
+		})
+		if allocs != 0 {
+			t.Fatalf("%s allocated %.2f times; expected no scope stack", tc.name, allocs)
+		}
+	}
+}
