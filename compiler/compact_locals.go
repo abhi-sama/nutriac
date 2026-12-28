@@ -3,8 +3,8 @@ package compiler
 const compactWidth = 8
 
 // Inline, reverse-scanned bindings for validated small functions.
-// Retain normal scope maps for closures, match arms, REPL, and larger
-// functions; this keeps the linear scan strictly bounded.
+// Retain normal scope maps for closures, binding-bearing match arms, REPL,
+// and larger functions; this keeps the linear scan strictly bounded.
 type localBinding struct {
 	name  string
 	value any
