@@ -36,7 +36,7 @@ the same body, preserve observable effects, and charge the same 122 steps.
 Validation: default and accelerated suites, checker/runtime/loop/exhaustiveness
 regression tests, formatter idempotence, LSP binding navigation, pinned
 Tree-sitter regeneration and Vim/Neovim checks. Browser/WASI coverage is
-included in recurring CI. Existing size baselines and caps unchanged. The
+included in recurring CI. The initial prototype retained the original gates. The
 signed regular macOS ARM64 prototype measured 3,453,606 compressed
 bytes, 1,326 above the prior 7.7% cap (3,452,280). The maintainer
 approved the 7.8% regular cap (3,455,485 ARM64 bytes) for this feature;
