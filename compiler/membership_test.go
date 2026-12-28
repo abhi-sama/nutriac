@@ -222,6 +222,10 @@ func TestMembershipRangeFacts(t *testing.T) {
 	for _, tc := range []struct{ body, want string }{
 		{`let valid = 1..100; Println("hello" in valid)`, "range membership requires an Int"},
 		{`let xs = 1..<4; let ys = xs; Println(false !in ys)`, "range membership requires an Int"},
+		{`let xs = 1..2.0; Println(1 in xs)`, "range values must be integers"},
+		{`let end = "x"; let xs = 1..<end; Println(1 in xs)`, "range values must be integers"},
+		{`let step = false; let xs = 1..4..step; Println(1 in xs)`, "range values must be integers"},
+		{`let xs = 1..4; let ys = xs; Println(2 in ys)`, ""},
 		{`Println((1..2) in "abc")`, "String membership requires a String"},
 		{`Println(1 in 1..(2..3))`, "range values must be integers"},
 		{`let xs = 1..4; xs = ["s"]; Println("s" in xs)`, ""},

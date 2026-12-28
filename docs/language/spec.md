@@ -200,7 +200,8 @@ Membership has no external effects or mutation of its own. Operand effects,
 comparison errors and budget checks remain observable. Enum values can be
 searched in Lists and Tuples; enum types, records and Results are not
 membership containers. The checker infers Bool and rejects provably
-incompatible operand kinds without adding range-based index proofs.
+incompatible operand kinds, including proven non-Int range endpoints
+and steps at range construction, without adding range-based index proofs.
 
 ## Control flow
 

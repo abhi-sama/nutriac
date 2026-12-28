@@ -108,20 +108,21 @@ func (m *machine) membership(e *ast.Expr, needle, container any) bool {
 	return false
 }
 
-func (m *machine) checkMembership(e *ast.Expr, proof func(*ast.Expr) nominalProof) {
-	left, right := e.Args[0], e.Args[1]
-	a, b := proof(left).label(), proof(right).label()
-	if right.Kind == "range" || right.Kind == "halfOpenRange" {
-		for _, item := range right.Args {
+func (m *machine) checkMembership(e *ast.Expr, proof func(*ast.Expr) nominalProof) string {
+	if e.Kind != "membership" {
+		// Validate at construction, even when a range is stored.
+		for _, item := range e.Args {
 			if k := proof(item).label(); k != "" && k != "Int" {
 				m.report(membershipError(item, "range values must be integers"))
-				return
+				break
 			}
 		}
+		return "range"
 	}
+	left, right := e.Args[0], e.Args[1]
+	a, b := proof(left).label(), proof(right).label()
 	switch b {
 	case "", "List", "Tuple":
-		return
 	case "String":
 		if a != "" && a != "String" {
 			m.report(membershipError(left, "String membership requires a String"))
@@ -137,4 +138,5 @@ func (m *machine) checkMembership(e *ast.Expr, proof func(*ast.Expr) nominalProo
 	default:
 		m.report(membershipError(right, "membership expects a List, Tuple, Set, Dict, String, or range"))
 	}
+	return "Bool"
 }
