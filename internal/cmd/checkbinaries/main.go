@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	maxGrowthBasisPoints            = 750
+	maxGrowthBasisPoints            = 770
 	acceleratedMaxGrowthBasisPoints = 900
 )
 

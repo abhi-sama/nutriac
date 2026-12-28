@@ -1,7 +1,8 @@
 # Membership operator pilot (#144)
 
 Base: signed v0.55.0, Apple M1 Go 1.27.4. This is an isolated prototype,
-not a release recommendation. No cap change or new experimental activation.
+initially held for the size gate. Regular cap subsequently approved at 7.7%;
+no rebaseline or new experimental activation.
 
 ## Semantics and execution
 
@@ -48,7 +49,7 @@ lexical boundaries, formatter and repository editor grammar. The browser
 extension and website/playground highlighters are separate assets to update
 only if the feature graduates. No change to external website or binaries.
 
-The revised worktree before the final REPL read-only classification already
-exceeded regular darwin-arm64's 3,445,869-byte gzip cap (3,450,472 bytes;
-4,603 over). Other seven release profiles passed. Exact signed-head size
-measurements are required before any consideration of publication.
+The initial signed prototype measured 3,450,606 bytes on regular macOS ARM64,
+4,737 bytes above the original 7.5% cap of 3,445,869. All seven other
+profiles passed. The explicitly approved 7.7% regular cap is 3,452,280 bytes;
+accelerated cap stays 9%, with the same fixed baseline (ADR 0047).

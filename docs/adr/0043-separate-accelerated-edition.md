@@ -24,7 +24,7 @@ capability grants or weaken budget/error semantics.
 
 Keep separate archive/executable names, checksum manifest and Homebrew formula.
 Use a separate CI size gate of 9% against the unchanged, fixed baseline and
-separate filenames. The default stock path has its own 7.5% growth limit (7% at v0.52.0).
+separate filenames. The default stock path has its own regular growth limit (7% at v0.52.0; 7.7% with ADR 0047).
 The same pinned toolchain and linker flags apply. Do not overwrite released
 archives or change existing tags.
 
