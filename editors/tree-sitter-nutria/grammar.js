@@ -8,6 +8,7 @@ module.exports = grammar({
     [$.type_declaration, $._piece], [$.test_declaration, $._piece],
     [$.function_head, $.method_head, $._piece],
     [$.import_declaration, $._piece], [$.call, $._piece],
+    [$._compact_statement],
   ],
   rules: {
     source_file: $ => repeat(choice(
@@ -78,7 +79,7 @@ module.exports = grammar({
         $.boolean, $.null, $.string,
       ),
       optional($._type_guard),
-      $.brace_group,
+      $._arm_body,
     ),
     qualified_variant: $ => seq(
       $.identifier, alias('.', $.delimiter), $.identifier,
@@ -89,8 +90,25 @@ module.exports = grammar({
       $._match_operand,
       repeat(seq($._match_operator, $._match_operand)),
     ),
-    result_arm: $ => seq($.identifier, $.paren_group, $.brace_group),
-    fallback_arm: $ => seq(alias('else', $.keyword), $.brace_group),
+    result_arm: $ => seq($.identifier, $.paren_group, $._arm_body),
+    fallback_arm: $ => seq(alias('else', $.keyword), $._arm_body),
+    // A distinct arrow cannot be consumed by the guard's operator loop.
+    // This is highlighting structure, not validation of statement kinds.
+    _arm_body: $ => choice($.brace_group, seq(alias('->', $.arrow), $._compact_statement)),
+    _compact_statement: $ => choice(
+      alias('break', $.keyword), alias('continue', $.keyword),
+      seq(choice(alias('return', $.keyword), alias('ret', $.keyword)), optional($._compact_expression)),
+      $._compact_expression,
+    ),
+    _compact_expression: $ => seq($._compact_operand, repeat(seq($._match_operator, $._compact_operand))),
+    // Unlike a match header, a compact expression can contain record
+    // constructors and closure values; their braces are expression braces.
+    _compact_operand: $ => seq(
+      repeat($.operator),
+      choice($.identifier, $.boolean, $.null, $.number, $.string, $.paren_group, $.list_group, $.brace_group,
+        seq(alias('fun', $.keyword), $.paren_group, $.brace_group)),
+      repeat(choice($.paren_group, $.list_group, $.brace_group, seq(alias('.', $.delimiter), $.identifier))),
+    ),
     comment: _ => token(choice(/\/\/[^\r\n]*/, /\/\*[^*]*\*+([^/*][^*]*\*+)*\//)),
     string: _ => token(choice(
       seq('"""', /[ \t]*\r?\n/, repeat(/[ \t]*(?:[^" \t\r\n][^\r\n]*|"[^"\r\n][^\r\n]*|""[^"\r\n][^\r\n]*|"{1,2})?\r?\n/), optional(seq(/[ \t]*/, '"""'))),

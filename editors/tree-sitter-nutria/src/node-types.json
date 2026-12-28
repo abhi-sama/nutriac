@@ -106,11 +106,51 @@
       "required": true,
       "types": [
         {
+          "type": "arrow",
+          "named": true
+        },
+        {
+          "type": "boolean",
+          "named": true
+        },
+        {
           "type": "brace_group",
           "named": true
         },
         {
+          "type": "delimiter",
+          "named": true
+        },
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
           "type": "keyword",
+          "named": true
+        },
+        {
+          "type": "list_group",
+          "named": true
+        },
+        {
+          "type": "null",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        },
+        {
+          "type": "operator",
+          "named": true
+        },
+        {
+          "type": "paren_group",
+          "named": true
+        },
+        {
+          "type": "string",
           "named": true
         }
       ]
@@ -505,7 +545,19 @@
       "required": true,
       "types": [
         {
+          "type": "arrow",
+          "named": true
+        },
+        {
+          "type": "boolean",
+          "named": true
+        },
+        {
           "type": "brace_group",
+          "named": true
+        },
+        {
+          "type": "delimiter",
           "named": true
         },
         {
@@ -513,7 +565,31 @@
           "named": true
         },
         {
+          "type": "keyword",
+          "named": true
+        },
+        {
+          "type": "list_group",
+          "named": true
+        },
+        {
+          "type": "null",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        },
+        {
+          "type": "operator",
+          "named": true
+        },
+        {
           "type": "paren_group",
+          "named": true
+        },
+        {
+          "type": "string",
           "named": true
         }
       ]
@@ -682,6 +758,10 @@
       "required": true,
       "types": [
         {
+          "type": "arrow",
+          "named": true
+        },
+        {
           "type": "boolean",
           "named": true
         },
@@ -755,6 +835,10 @@
   {
     "type": ";",
     "named": false
+  },
+  {
+    "type": "arrow",
+    "named": true
   },
   {
     "type": "boolean",

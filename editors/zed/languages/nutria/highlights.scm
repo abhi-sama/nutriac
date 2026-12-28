@@ -19,6 +19,7 @@
 (string) @string
 (comment) @comment
 (operator) @operator
+(arrow) @operator
 (bracket) @punctuation.bracket
 (delimiter) @punctuation.delimiter
 
@@ -47,3 +48,9 @@
   . (call name: (identifier) @operator))
  (#eq? @_bang "!")
  (#eq? @operator "in"))
+
+; Compact arm operands reuse the lexical match operand shape. Recover call
+; coloring for a direct call immediately following an arrow or return.
+(_ (arrow) . (keyword)? . (identifier) @function . (paren_group))
+((_ (arrow) . (keyword)? . (identifier) . (delimiter) @_dot . (identifier) @function . (paren_group))
+ (#eq? @_dot "."))

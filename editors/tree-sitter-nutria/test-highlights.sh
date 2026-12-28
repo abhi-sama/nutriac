@@ -120,3 +120,45 @@ tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/membership.nu
 test "$(grep -c 'operator.*text: `in`' "$fixture/membership-captures")" = 2
 test "$(grep -c 'operator.*text: `!`' "$fixture/membership-captures")" = 3
 printf '%s\n' 'PASS: membership operators highlight without swallowing identifiers'
+
+cat > "$fixture/compact-match.nutria" <<'NUTRIA'
+pkg main
+fun Main() {
+    match 7 {
+        case Int(n) if n < 0 -> Println(n)
+        case 1 -> total += 1
+        case 2 { Println(2) }
+        case 3 -> return
+        else -> Println(
+            "other",
+        )
+    }
+    match r { ok(n) -> Println(n); err(code, msg) -> Println(msg) }
+    match (1, 2) { case (1, _) if true -> obj.Method(1); else -> return }
+    match state { case State.Idle -> return "idle"; case State.Running -> return "running" }
+}
+NUTRIA
+tree-sitter parse --quiet "$fixture/compact-match.nutria"
+tree-sitter query ../zed/languages/nutria/highlights.scm "$fixture/compact-match.nutria" > "$fixture/compact-match-captures"
+test "$(grep -c 'operator.*text: `->`' "$fixture/compact-match-captures")" = 10
+test "$(grep -c 'keyword.*text: `case`' "$fixture/compact-match-captures")" = 7
+test "$(grep -c 'keyword.*text: `ok`' "$fixture/compact-match-captures")" = 1
+test "$(grep -c 'keyword.*text: `err`' "$fixture/compact-match-captures")" = 1
+test "$(grep -c 'function.*text: `Println`' "$fixture/compact-match-captures")" = 5
+test "$(grep -c 'function.*text: `Method`' "$fixture/compact-match-captures")" = 1
+printf '%s\n' 'PASS: compact/mixed arms and arrow highlighting'
+
+cat > "$fixture/compact-expressions.nutria" <<'NUTRIA'
+pkg main
+record Point { x: Int }
+fun Work(a) {
+    match a {
+        case 1 -> return Point { x: 1 }
+        case 2 -> return fun(n){ return n }
+        else -> return null
+    }
+}
+fun Main(){ let xs=[0]; match 1 { case 1 -> xs[0] += 1; else -> Println(1) } }
+NUTRIA
+tree-sitter parse --quiet "$fixture/compact-expressions.nutria"
+printf '%s\n' 'PASS: record and closure expressions in compact arms'
