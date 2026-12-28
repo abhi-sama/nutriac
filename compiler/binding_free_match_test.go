@@ -8,8 +8,9 @@ import (
 	"testing"
 )
 
-// A match does not need an arm scope map unless a pattern binds a name.
-// The re-used frame must account for ordinary declarations inside arms.
+// Pinned stage-one benchmark and regression fixture. The reused frame must
+// account for ordinary declarations inside arms; named binding cases also
+// exercise the follow-up eligibility change without changing this source.
 const bindingFreeMatchProgram = `pkg main
 import core/result
 enum Phase { Waiting, Running }
@@ -119,7 +120,7 @@ func TestCompactMatchBindingFreeEligibility(t *testing.T) {
 	}
 	var m machine
 	pkg, _ := m.preparePackage(entry, io.Discard, false)
-	for _, name := range []string{"Work", "Eight", "Bad", "BadGuard"} {
+	for _, name := range []string{"Work", "Eight", "Bad", "BadGuard", "NamedType", "NamedResult", "NamedResultSuccess", "NamedNested"} {
 		if fn := pkg.funcs[name]; !fn.compactLocals || fn.noLocals {
 			t.Fatalf("%s should use compact locals", name)
 		}
@@ -127,7 +128,7 @@ func TestCompactMatchBindingFreeEligibility(t *testing.T) {
 	if fn := pkg.funcs["NoLocals"]; fn.compactLocals || !fn.noLocals {
 		t.Fatal("a match without any locals should elide scopes")
 	}
-	for _, name := range []string{"Nine", "NamedType", "NamedResult", "NamedResultSuccess", "NamedNested", "Captures"} {
+	for _, name := range []string{"Nine", "Captures"} {
 		if fn := pkg.funcs[name]; fn.compactLocals || fn.noLocals {
 			t.Fatalf("%s should use ordinary scopes", name)
 		}

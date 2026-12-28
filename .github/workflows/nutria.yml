@@ -54,7 +54,7 @@ jobs:
           fi
           GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -exec "$runner" ./compiler -run '^Test(Parallel|TypedTransform|TypedConditional|FilterExactBacking|FilterFailureReplay|MapFilter|JSONNumericFastPath|SingleReturnClosure|RegexCallbackScope|TextCodePoint|ScriptResult|NativeDescriptor|EnumReturnMatchProof|ImportedEnumReturnMatchProof|Membership|CompactMatch)' -count=1
           NUTRIA_JSONPATH_CTS="$RUNNER_TEMP/jsonpath-cts.json" NUTRIA_JSONPATH_CTS_EXPECTED_CASES=753 GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_jsonpath -exec "$runner" ./compiler -run '^Test(JSONPath|NativeDescriptor)' -count=1
-          GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags 'nutria_experimental_tail nutria_experimental_vm' -exec "$runner" ./compiler -run '^TestTail' -count=1
+          GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags 'nutria_experimental_tail nutria_experimental_vm' -exec "$runner" ./compiler -run '^Test(Tail|CompactMatchBindingAwareTailReentry)' -count=1
           GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_numeric_storage -exec "$runner" ./compiler -run '^Test(Compact(ComparisonFilter|TransformChainingAndReplay)|MembershipCompactStorage)$' -count=1
       - name: Run default collection and numeric JSON parity on WASI
         shell: bash
@@ -86,7 +86,7 @@ jobs:
           "$RUNNER_TEMP/wasmtime/wasmtime" run -W max-wasm-stack=8388608 \
             --dir "$RUNNER_TEMP/wasi-fixtures::/tmp" --dir "$RUNNER_TEMP/wasi-fixtures::." \
             --env TMPDIR=/tmp --env PWD=/tmp "$RUNNER_TEMP/tail-wasi.test" \
-            -test.run='^TestTail' -test.count=1 -test.timeout=90s
+            -test.run='^Test(Tail|CompactMatchBindingAwareTailReentry)' -test.count=1 -test.timeout=90s
       - name: Verify LLVM typed-loop differential tests
         env:
           CGO_ENABLED: '1'
@@ -128,7 +128,7 @@ jobs:
         run: |
           CGO_ENABLED=0 go test -tags nutria_experimental_tail ./...
           CGO_ENABLED=0 go test -tags 'nutria_experimental_tail nutria_experimental_vm nutria_experimental_typed_loop nutria_experimental_parallel' ./...
-          go test -race -tags 'nutria_experimental_tail nutria_experimental_vm nutria_experimental_typed_loop nutria_experimental_parallel' ./compiler -run '^Test(Tail|Hybrid|BytecodeParallel)' -count=1
+          go test -race -tags 'nutria_experimental_tail nutria_experimental_vm nutria_experimental_typed_loop nutria_experimental_parallel' ./compiler -run '^Test(Tail|Hybrid|BytecodeParallel|CompactMatchBindingAware)' -count=1
           bin="$RUNNER_TEMP/nutria-experimental-tail"
           CGO_ENABLED=0 go build -tags 'nutria_experimental_tail nutria_experimental_vm' -o "$bin" ./cmd/nutria
           # Nutria loads sibling package files; isolate this smoke fixture.

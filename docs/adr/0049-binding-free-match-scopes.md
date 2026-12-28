@@ -1,6 +1,6 @@
 # ADR-0049: Compact storage for binding-free match arms
 
-**Status:** Proposed (#150)
+**Status:** Accepted (PR #152); extended by proposed [ADR-0050](0050-binding-aware-match-scopes.md)
 
 ## Decision
 

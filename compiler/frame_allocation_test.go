@@ -68,3 +68,32 @@ fun Main() {}
 		}
 	}
 }
+
+func TestCompactMatchBindingAwareScalarAllocation(t *testing.T) {
+	path := source(t, t.TempDir(), "main.nutria", `pkg main
+fun TypeGuard(n) { match n { case Int(value) if value < 0 -> return 0; case Int(value) -> return value; else -> return 0 } }
+fun ResultValue(r) { match r { ok(value) -> return value; err(code, message) -> return message } }
+fun Main() {}
+`)
+	var m machine
+	entry := m.prepare(path, io.Discard, true)
+	for _, tc := range []struct {
+		name string
+		arg  any
+	}{{"TypeGuard", int64(7)}, {"ResultValue", inputResult{value: int64(7)}}} {
+		fn := entry.pkg.funcs[tc.name]
+		args := []any{tc.arg}
+		if !fn.compactLocals || fn.noLocals {
+			t.Fatalf("%s should reuse compact locals", tc.name)
+		}
+		allocs := testing.AllocsPerRun(1000, func() {
+			m.steps = 0
+			if got := m.call(fn, fn.decl.Name.At, args); got != int64(7) {
+				panic("match binding changed the value")
+			}
+		})
+		if allocs != 0 {
+			t.Fatalf("%s allocated %.2f times; expected no scope maps", tc.name, allocs)
+		}
+	}
+}
