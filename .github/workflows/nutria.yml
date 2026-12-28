@@ -19,10 +19,13 @@ jobs:
         with:
           go-version: ${{ matrix.go }}
           cache: false
+      - name: Verify generated native documentation
+        working-directory: compiler
+        run: go run ../internal/cmd/gennativedocs -check
       - run: go vet ./...
       - run: go test ./...
       - name: Race-check default collection transforms
-        run: go test -race ./compiler -run '^Test(Parallel|TypedTransform|TypedConditional|FilterExactBacking|FilterFailureReplay|MapFilter|JSONNumericFastPath|SingleReturnClosure|RegexCallbackScope|TextCodePoint|ScriptResult)'
+        run: go test -race ./compiler -run '^Test(Parallel|TypedTransform|TypedConditional|FilterExactBacking|FilterFailureReplay|MapFilter|JSONNumericFastPath|SingleReturnClosure|RegexCallbackScope|TextCodePoint|ScriptResult|NativeDescriptor|EnumReturnMatchProof|ImportedEnumReturnMatchProof)'
       - name: Verify bounded experimental JSONPath against pinned RFC 9535 CTS
         shell: bash
         run: |
@@ -32,7 +35,7 @@ jobs:
           printf '%s  %s\n' 9041d15d892e65c6ded600581abed3c2fa988c3987e4dff91db90e5a2eede858 "$cts" | sha256sum --check
           NUTRIA_JSONPATH_CTS="$cts" NUTRIA_JSONPATH_CTS_EXPECTED_CASES=753 CGO_ENABLED=0 go test -tags nutria_experimental_jsonpath ./...
           go vet -tags nutria_experimental_jsonpath ./...
-          go test -race -tags nutria_experimental_jsonpath ./compiler -run '^TestJSONPath' -count=1
+          go test -race -tags nutria_experimental_jsonpath ./compiler -run '^Test(JSONPath|NativeDescriptor)' -count=1
       - name: Verify isolated typed-loop research without cgo or LLVM
         run: CGO_ENABLED=0 go test -tags nutria_experimental_typed_loop ./...
       - name: Verify opt-in compact numeric List storage
@@ -49,8 +52,8 @@ jobs:
           if [ ! -x "$runner" ]; then
             runner="$(go env GOROOT)/misc/wasm/go_js_wasm_exec"
           fi
-          GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -exec "$runner" ./compiler -run '^Test(Parallel|TypedTransform|TypedConditional|FilterExactBacking|FilterFailureReplay|MapFilter|JSONNumericFastPath|SingleReturnClosure|RegexCallbackScope|TextCodePoint|ScriptResult)' -count=1
-          NUTRIA_JSONPATH_CTS="$RUNNER_TEMP/jsonpath-cts.json" NUTRIA_JSONPATH_CTS_EXPECTED_CASES=753 GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_jsonpath -exec "$runner" ./compiler -run '^TestJSONPath' -count=1
+          GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -exec "$runner" ./compiler -run '^Test(Parallel|TypedTransform|TypedConditional|FilterExactBacking|FilterFailureReplay|MapFilter|JSONNumericFastPath|SingleReturnClosure|RegexCallbackScope|TextCodePoint|ScriptResult|NativeDescriptor|EnumReturnMatchProof|ImportedEnumReturnMatchProof)' -count=1
+          NUTRIA_JSONPATH_CTS="$RUNNER_TEMP/jsonpath-cts.json" NUTRIA_JSONPATH_CTS_EXPECTED_CASES=753 GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_jsonpath -exec "$runner" ./compiler -run '^Test(JSONPath|NativeDescriptor)' -count=1
           GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags 'nutria_experimental_tail nutria_experimental_vm' -exec "$runner" ./compiler -run '^TestTail' -count=1
           GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_numeric_storage -exec "$runner" ./compiler -run '^TestCompact(ComparisonFilter|TransformChainingAndReplay)$' -count=1
       - name: Run default collection and numeric JSON parity on WASI
@@ -67,7 +70,7 @@ jobs:
           "$RUNNER_TEMP/wasmtime/wasmtime" run -W max-wasm-stack=8388608 \
             --dir "$RUNNER_TEMP/wasi-fixtures::/tmp" --dir "$RUNNER_TEMP/wasi-fixtures::." \
             --env TMPDIR=/tmp --env PWD=/tmp "$RUNNER_TEMP/parallel-wasi.test" \
-            -test.run='^Test(Parallel|TypedTransform|TypedConditional|FilterExactBacking|FilterFailureReplay|MapFilter|JSONNumericFastPath|SingleReturnClosure|RegexCallbackScope|TextCodePoint|ScriptResult)' -test.count=1 -test.timeout=90s
+            -test.run='^Test(Parallel|TypedTransform|TypedConditional|FilterExactBacking|FilterFailureReplay|MapFilter|JSONNumericFastPath|SingleReturnClosure|RegexCallbackScope|TextCodePoint|ScriptResult|NativeDescriptor|EnumReturnMatchProof|ImportedEnumReturnMatchProof)' -test.count=1 -test.timeout=90s
           GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_numeric_storage -c -o "$RUNNER_TEMP/compact-wasi.test" ./compiler
           "$RUNNER_TEMP/wasmtime/wasmtime" run -W max-wasm-stack=8388608 \
             --dir "$RUNNER_TEMP/wasi-fixtures::/tmp" --dir "$RUNNER_TEMP/wasi-fixtures::." \
@@ -78,7 +81,7 @@ jobs:
           "$RUNNER_TEMP/wasmtime/wasmtime" run -W max-wasm-stack=8388608 \
             --dir "$RUNNER_TEMP/wasi-fixtures::/tmp" --dir "$RUNNER_TEMP/wasi-fixtures::." \
             --env TMPDIR=/tmp --env PWD=/tmp --env NUTRIA_JSONPATH_CTS=/tmp/jsonpath-cts.json --env NUTRIA_JSONPATH_CTS_EXPECTED_CASES=753 "$RUNNER_TEMP/jsonpath-wasi.test" \
-            -test.run='^TestJSONPath' -test.count=1 -test.timeout=90s
+            -test.run='^Test(JSONPath|NativeDescriptor)' -test.count=1 -test.timeout=90s
           GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 go test -tags 'nutria_experimental_tail nutria_experimental_vm' -c -o "$RUNNER_TEMP/tail-wasi.test" ./compiler
           "$RUNNER_TEMP/wasmtime/wasmtime" run -W max-wasm-stack=8388608 \
             --dir "$RUNNER_TEMP/wasi-fixtures::/tmp" --dir "$RUNNER_TEMP/wasi-fixtures::." \

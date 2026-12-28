@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nutria-lang/nutriac/internal/docsyntax"
 	"github.com/nutria-lang/nutriac/token"
 )
 
@@ -264,7 +265,11 @@ func TestDocSignaturesMatchFunctions(t *testing.T) {
 					args = strings.Split(listed, "\n")
 				}
 				if parts[2] != "" {
-					params = strings.Split(parts[2], ", ")
+					var err error
+					params, err = docsyntax.SplitParameters(parts[2])
+					if err != nil {
+						t.Fatal(err)
+					}
 				}
 				required, variadic := len(params), false
 				for i, param := range params {
@@ -435,10 +440,10 @@ func TestDocMissingDescriptionIsNotInherited(t *testing.T) {
 		t.Fatal("missing package documentation accepted")
 	}
 	_, entries := docSection(standardDocs, "collections/dict")
-	if _, _, _, ok := docExportLine(entries, "collections/dict", "Get", "("); !ok {
+	if _, _, _, _, ok := docExportLine(entries, "collections/dict", "Get", "("); !ok {
 		t.Fatal("own export missing")
 	}
-	if _, _, _, ok := docExportLine(entries, "collections/dict", "TryQuery", "("); ok {
+	if _, _, _, _, ok := docExportLine(entries, "collections/dict", "TryQuery", "("); ok {
 		t.Fatal("JSONPath extension attached to wrong package")
 	}
 }
