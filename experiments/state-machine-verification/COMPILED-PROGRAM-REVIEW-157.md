@@ -145,3 +145,39 @@ build both revisions' test binaries and alternate their invocation order.
 Both profiles' tagged Program/CompiledProgram tests and targeted race
 checks, Go 1.21 and vet passed. Exact policy parity (28,315 outcomes,
 747 batches and ten mutant digests/replays) and total steps unchanged.
+
+## Consolidated Medium hardening
+
+Known signature-only host calls borrow guest arguments for escape analysis:
+grants and providers only receive separate typed copies. Their declared
+effects still propagate, and mutation of genuinely shared guest values
+still requires the shared effect. Unknown call targets remain conservative.
+Required nominal record contracts must fit the 32-level boundary at
+compile time, with memoized minimum depth, including mandatory Tuple
+children; optional generic collection contents are runtime-checked.
+Outstanding sibling/ancestor reservations constrain both node and minimum
+step capacity before backing allocation. A pathological nested 9,000 ×
+9,000 list fails immediately after converting two nodes in either
+direction, not after allocating a second wide backing array; no partial
+output or billing for unperformed work. Host-effect propagation uses a
+bounded FIFO with at most one pending entry per graph node.
+
+Five alternating 150ms paired samples against `44a5065` using the same
+validated benchmark and M1/Go 1.27.4/GOMAXPROCS=1/CGO=0:
+
+| Profile/work | Before → after time | Before → after B/op | Allocations/op |
+|---|---:|---:|---:|
+| Regular compile | 1.442 → 1.502 ms | 1,659,067 → 1,659,066 | 10,160 |
+| Regular single | 20.82 → 21.02 µs | 10,456 → 10,472 | 144 |
+| Regular 64 | 1.089 → 1.113 ms | 392,696 → 392,712 | 8,188 |
+| Accelerated compile | 1.322 → 1.322 ms | 1,659,131 → 1,659,131 | 10,161 |
+| Accelerated single | 22.60 → 20.83 µs | 10,456 → 10,472 | 144 |
+| Accelerated 64 | 1.017 → 1.020 ms | 392,697 → 392,712 | 8,188 |
+
+No allocation-count change; the stricter boundary adds 16 bytes per
+warm invocation. Mixed timings are not an optimization claim. Both
+full tagged native profiles, targeted race checks, Go 1.21, vet,
+JS/WASM and Wasmtime public API and selected compiler tests passed.
+The matched verifier still agrees on all 28,315 outcomes, 747 batches,
+ten mutant trace digests/replays, and exact successful metering
+(JSON 15,743,827; typed 12,131,651 steps).

@@ -63,17 +63,43 @@ func (a *effectAnalysis) recordProgramHostEffects(n *effectNode, key string) boo
 	}
 	return true
 }
+
+// Each graph node can be pending at most once, even in a cycle with
+// repeated propagation waves. Reuse a bounded FIFO instead of retaining
+// the consumed prefix of an append-only worklist.
+type programEffectQueue struct {
+	slots               []*effectNode
+	head, tail, pending int
+}
+
+func (q *programEffectQueue) push(n *effectNode) {
+	n.queued = true
+	q.slots[q.tail] = n
+	q.tail = (q.tail + 1) % len(q.slots)
+	q.pending++
+}
+
+func (q *programEffectQueue) pop() *effectNode {
+	n := q.slots[q.head]
+	q.slots[q.head] = nil
+	q.head = (q.head + 1) % len(q.slots)
+	q.pending--
+	n.queued = false
+	return n
+}
+
 func (a *effectAnalysis) propagateProgramEffects() {
-	queue := make([]*effectNode, 0, len(a.bits))
+	if len(a.bits) == 0 {
+		return
+	}
+	queue := programEffectQueue{slots: make([]*effectNode, len(a.nodes))}
 	for _, n := range a.nodes {
 		if a.bits[n] != nil {
-			n.queued = true
-			queue = append(queue, n)
+			queue.push(n)
 		}
 	}
-	for head := 0; head < len(queue); head++ {
-		n := queue[head]
-		n.queued = false
+	for queue.pending > 0 {
+		n := queue.pop()
 		for _, caller := range n.callers {
 			dst := a.bits[caller]
 			if dst == nil {
@@ -89,8 +115,7 @@ func (a *effectAnalysis) propagateProgramEffects() {
 				}
 			}
 			if changed && !caller.queued {
-				caller.queued = true
-				queue = append(queue, caller)
+				queue.push(caller)
 			}
 		}
 	}

@@ -50,14 +50,15 @@ type programGoVisit struct {
 	len  int
 }
 type programBoundary struct {
-	p           *Program
-	m           *machine
-	stats       *ProgramStats
-	at          token.Pos
-	site        string
-	output      bool
-	goActive    map[programGoVisit]bool
-	guestActive map[any]bool
+	p            *Program
+	m            *machine
+	stats        *ProgramStats
+	at           token.Pos
+	site         string
+	output       bool
+	pendingNodes int // allocated child slots not yet converted
+	goActive     map[programGoVisit]bool
+	guestActive  map[any]bool
 }
 
 func (b *programBoundary) invalid(message string) {
@@ -68,7 +69,7 @@ func (b *programBoundary) invalid(message string) {
 	panic(&token.Diagnostic{At: b.at, Range: token.WordSpan(b.at, b.site), Code: code, Message: "program " + side + ": " + message})
 }
 func (b *programBoundary) remainingNodes() int {
-	return ProgramValueMaxNodes - b.stats.InputNodes - b.stats.OutputNodes
+	return ProgramValueMaxNodes - b.stats.InputNodes - b.stats.OutputNodes - b.pendingNodes
 }
 func (b *programBoundary) remainingBytes() int {
 	return ProgramValueMaxBytes - b.stats.InputBytes - b.stats.OutputBytes
@@ -80,6 +81,7 @@ func (b *programBoundary) spend(nodes, bytes int) {
 	steps := nodes + (bytes+15)/16
 	// Charge before allocating or copying. A canceled/over-budget charge
 	// does not count unperformed conversion work as completed.
+	b.preflightSteps(steps)
 	b.m.charge(b.at, steps)
 	b.stats.BoundarySteps += steps
 	if b.output {
@@ -94,20 +96,37 @@ func (b *programBoundary) node(depth int) {
 	if depth >= ProgramValueMaxDepth {
 		b.invalid("value nesting depth exceeded")
 	}
+	if b.pendingNodes > 0 {
+		b.pendingNodes--
+	}
 	b.spend(1, 0)
 }
 
-// reserve preflights the minimum future node charges before allocating
-// backing storage. Individual conversion work remains billed by spend;
-// rejected reservations do not charge for unperformed child conversions.
-func (b *programBoundary) reserve(n int) {
+// reserve counts all still-outstanding backing slots, including ancestor
+// siblings not converted yet. Each child node consumes its reservation
+// before charging actual work. Reservations are never billed as work.
+func (b *programBoundary) reserve(n int) int {
 	if n > b.remainingNodes() {
 		b.invalid("value boundary node budget exceeded")
 	}
-	if n > DefaultRunSteps+b.m.stepBudgetDelta-b.m.steps {
-		// Use the standard cancellation/step-limit diagnostic at this site.
-		// Boundary conversion runs outside any parallel worker budget.
-		b.m.charge(b.at, n)
+	b.preflightSteps(n)
+	previous := b.pendingNodes
+	b.pendingNodes += n
+	return previous
+}
+
+// Every allocating conversion scope restores its ancestor reservation on
+// normal return or fatal unwinding. Pending slots never survive a run.
+func (b *programBoundary) restoreReservation(previous int) {
+	b.pendingNodes = previous
+}
+
+func (b *programBoundary) preflightSteps(steps int) {
+	minimum := steps + b.pendingNodes
+	if minimum > DefaultRunSteps+b.m.stepBudgetDelta-b.m.steps {
+		// Use the existing cancellation/step-limit diagnostic. Boundary
+		// conversion never executes inside a parallel worker budget.
+		b.m.charge(b.at, minimum)
 	}
 }
 func (b *programBoundary) checkText(s string) {
@@ -216,7 +235,7 @@ func (b *programBoundary) into(v any, h *hostType, depth int) any {
 	case string:
 		return b.text(x)
 	case []any:
-		b.reserve(len(x))
+		defer b.restoreReservation(b.reserve(len(x)))
 		defer b.enterGo(1, reflect.ValueOf(x).Pointer(), len(x))()
 		l := &list{boxed: make([]any, len(x))}
 		var child *hostType
@@ -231,7 +250,7 @@ func (b *programBoundary) into(v any, h *hostType, depth int) any {
 		if len(x.Items) < 2 {
 			b.invalid("Tuple requires at least two slots")
 		}
-		b.reserve(len(x.Items))
+		defer b.restoreReservation(b.reserve(len(x.Items)))
 		defer b.enterGo(2, reflect.ValueOf(x.Items).Pointer(), len(x.Items))()
 		r := newTupleValue(len(x.Items))
 		for i, item := range x.Items {
@@ -246,7 +265,7 @@ func (b *programBoundary) into(v any, h *hostType, depth int) any {
 		if kind == nil || len(x.Fields) != len(kind.fields) {
 			b.invalid("unknown record or incorrect field count")
 		}
-		b.reserve(len(kind.fields))
+		defer b.restoreReservation(b.reserve(len(kind.fields)))
 		defer b.enterGo(3, uintptr(reflect.ValueOf(x.Fields).UnsafePointer()), len(x.Fields))()
 		r := newRecordValue(kind, len(kind.fields))
 		host := b.p.hostRecords[kind]
@@ -280,6 +299,7 @@ func (b *programBoundary) into(v any, h *hostType, depth int) any {
 			if x.Code != "" || x.Message != "" {
 				b.invalid("success Result cannot carry a failure")
 			}
+			defer b.restoreReservation(b.reserve(1))
 			return inputResult{value: b.into(x.Value, nil, depth+1)}
 		}
 		if x.Value != nil || !programResultCode(x.Code) {
@@ -290,7 +310,7 @@ func (b *programBoundary) into(v any, h *hostType, depth int) any {
 		if len(x.Entries) > b.remainingNodes()/2 {
 			b.invalid("value boundary node budget exceeded")
 		}
-		b.reserve(2 * len(x.Entries))
+		defer b.restoreReservation(b.reserve(2 * len(x.Entries)))
 		defer b.enterGo(4, reflect.ValueOf(x.Entries).Pointer(), len(x.Entries))()
 		o := newOrderedSized(false, len(x.Entries))
 		for _, entry := range x.Entries {
@@ -328,7 +348,7 @@ func (b *programBoundary) out(v any, h *hostType, depth int) any {
 		if x == nil {
 			b.invalid("invalid List")
 		}
-		b.reserve(x.length())
+		defer b.restoreReservation(b.reserve(x.length()))
 		defer b.enterGuest(x)()
 		items := make([]any, x.length())
 		var child *hostType
@@ -343,7 +363,7 @@ func (b *programBoundary) out(v any, h *hostType, depth int) any {
 		if x == nil || len(x.items) < 2 {
 			b.invalid("Tuple requires at least two slots")
 		}
-		b.reserve(len(x.items))
+		defer b.restoreReservation(b.reserve(len(x.items)))
 		defer b.enterGuest(x)()
 		items := make([]any, len(x.items))
 		for i, item := range x.items {
@@ -358,7 +378,7 @@ func (b *programBoundary) out(v any, h *hostType, depth int) any {
 		if b.p.recordTypes[name] != x.kind || len(x.values) != len(x.kind.fields) {
 			b.invalid("unknown or incompatible record")
 		}
-		b.reserve(len(x.values))
+		defer b.restoreReservation(b.reserve(len(x.values)))
 		defer b.enterGuest(x)()
 		fields := make(map[string]any, len(x.values))
 		host := b.p.hostRecords[x.kind]
@@ -389,6 +409,7 @@ func (b *programBoundary) out(v any, h *hostType, depth int) any {
 			}
 			return ProgramResultValue{Code: b.text(x.failure.code), Message: b.text(x.failure.message)}
 		}
+		defer b.restoreReservation(b.reserve(1))
 		return ProgramResultValue{OK: true, Value: b.out(x.value, nil, depth+1)}
 	case *ordered:
 		if x == nil || x.set {
@@ -397,7 +418,7 @@ func (b *programBoundary) out(v any, h *hostType, depth int) any {
 		if len(x.keys) > b.remainingNodes()/2 {
 			b.invalid("value boundary node budget exceeded")
 		}
-		b.reserve(2 * len(x.keys))
+		defer b.restoreReservation(b.reserve(2 * len(x.keys)))
 		defer b.enterGuest(x)()
 		entries := make([]ProgramDictEntry, len(x.keys))
 		for i, key := range x.keys {

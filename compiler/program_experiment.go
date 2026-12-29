@@ -242,7 +242,7 @@ func programEntryNames(names []string) ([]string, error) {
 
 func resolveProgramEntries(m *machine, pkg *module, names []string, at token.Pos) (map[string]*function, error) {
 	entries := make(map[string]*function, len(names))
-	visited := make(map[*recordType]bool)
+	depths := make(map[*recordType]int)
 	for _, name := range names {
 		if name == "Main" {
 			entries[name] = m.mainEntry(pkg, at)
@@ -259,14 +259,14 @@ func resolveProgramEntries(m *machine, pkg *module, names []string, at token.Pos
 			if c.kind == "Set" || c.timestamp {
 				return nil, embeddedConfigError("unsupported named entry parameter kind " + c.kind)
 			}
-			if err := programCheckRecordBoundary(c.record, visited); err != nil {
+			if _, err := programCheckRecordBoundary(c.record, depths, 1); err != nil {
 				return nil, err
 			}
 		}
 		if fn.decl.Return.Type.Text == "Set" || fn.returnTimestamp {
 			return nil, embeddedConfigError("unsupported named entry return kind " + fn.decl.Return.Type.Text)
 		}
-		if err := programCheckRecordBoundary(fn.returnRecord, visited); err != nil {
+		if _, err := programCheckRecordBoundary(fn.returnRecord, depths, 1); err != nil {
 			return nil, err
 		}
 		entries[name] = fn
@@ -278,20 +278,55 @@ func resolveProgramEntries(m *machine, pkg *module, names []string, at token.Pos
 // Untyped fields and generic collections may still carry supported values;
 // their actual contents are validated by conversion. Host declarations have
 // already passed the bounded host type validator.
-func programCheckRecordBoundary(kind *recordType, visited map[*recordType]bool) error {
-	if kind == nil || visited[kind] {
-		return nil
+func programCheckRecordBoundary(kind *recordType, depths map[*recordType]int, level int) (int, error) {
+	if kind == nil {
+		return 0, nil
 	}
-	visited[kind] = true
+	tooDeep := func() error {
+		return embeddedConfigError("named entry record " + kind.updateLabel() + " exceeds value nesting depth limit")
+	}
+	if level > ProgramValueMaxDepth {
+		return 0, tooDeep()
+	}
+	switch depth := depths[kind]; {
+	case depth == -1:
+		// The ordinary checker already rejects required record cycles.
+		return 0, embeddedConfigError("required named entry record cycle: " + kind.updateLabel())
+	case depth > 0:
+		if level+depth-1 > ProgramValueMaxDepth {
+			return 0, tooDeep()
+		}
+		return depth, nil
+	}
+	depths[kind] = -1
+	depth := 1
 	for i, f := range kind.fields {
 		if f.Contract.Text == "Set" || kind.fieldTimestamps[i] {
-			return embeddedConfigError("unsupported named entry record field " + kind.updateLabel() + "." + f.Name.Text + " of kind " + f.Contract.Text)
+			return 0, embeddedConfigError("unsupported named entry record field " + kind.updateLabel() + "." + f.Name.Text + " of kind " + f.Contract.Text)
 		}
-		if err := programCheckRecordBoundary(kind.fieldRecords[i], visited); err != nil {
-			return err
+		child, err := programCheckRecordBoundary(kind.fieldRecords[i], depths, level+1)
+		if err != nil {
+			return 0, err
+		}
+		// Even an untyped field or an empty generic collection needs one
+		// value node, but its optional contents are runtime-checked.
+		if child == 0 {
+			child = 1
+			// Tuple differs from a List or Dict: it requires at least two
+			// child values, so its minimum nesting includes another level.
+			if f.Contract.Text == "Tuple" {
+				child = 2
+			}
+		}
+		if child+1 > depth {
+			depth = child + 1
+		}
+		if level+depth-1 > ProgramValueMaxDepth {
+			return 0, tooDeep()
 		}
 	}
-	return nil
+	depths[kind] = depth
+	return depth, nil
 }
 
 func compileProgramHostSchema(input []ProgramHostModule) ([]ProgramHostModule, *hostRun, map[string]programHostSlot, error) {
@@ -501,7 +536,7 @@ func (p *Program) Run(ctx context.Context, opts ProgramRunOptions) (result Progr
 		return result, ctx.Err()
 	}
 	b := programBoundary{p: p, m: &m, stats: &result.Stats, at: entry.decl.Name.At, site: name}
-	b.reserve(len(opts.Inputs))
+	defer b.restoreReservation(b.reserve(len(opts.Inputs)))
 	args := make([]any, len(opts.Inputs))
 	for i, v := range opts.Inputs {
 		b.at, b.site = entry.decl.Params[i].At, entry.decl.Params[i].Text

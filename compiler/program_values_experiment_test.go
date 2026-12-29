@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"math"
 	"reflect"
 	"strings"
@@ -670,6 +671,190 @@ fun Echo(x: Item) Item {return x}`, Entrypoints: []string{"Echo"}})
 		var d *token.Diagnostic
 		if !errors.As(err, &d) || d.Code != token.InvalidEmbedConfig || !strings.Contains(d.Message, tc.message) || got.Value != nil || got.Stats.GuestSteps != 0 || got.Stats.InputBytes == 0 {
 			t.Fatal(tc, err, got)
+		}
+	}
+}
+
+func TestProgramHostBorrowDoesNotEscapeLocal(t *testing.T) {
+	ctx := context.Background()
+	const source = `pkg main
+import host/echo
+fun Private() Int { let xs=[1]; let _=echo.See(xs); xs[0]=xs[0]+1; return xs[0] }
+fun Shared(xs: List) Int { let _=echo.See(xs); xs[0]=2; return xs[0] }
+`
+	opts := CompileOptions{Source: source, Entrypoints: []string{"Private"}, AllowedEffects: []string{"echo.read"},
+		HostModules: []ProgramHostModule{{Path: "host/echo", Functions: []ProgramHostFunction{{Name: "See", Params: []string{"List<Int>"}, Result: "Int", Effects: []string{"echo.read"}}}}}}
+	p, err := CompileProgram(ctx, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fx := p.Descriptor().Entrypoints[0].Effects
+	if fx.Pure || !reflect.DeepEqual(fx.Effects, []string{"echo.read", "mutation.local"}) {
+		t.Fatal(fx)
+	}
+	// Mutating either host snapshot must not change the guest's fresh list.
+	got, err := p.Run(ctx, ProgramRunOptions{Entry: "Private",
+		HostGrants: map[string]HostGrant{"host/echo.See": func(_ context.Context, a []any) bool { a[0].([]any)[0] = int64(99); return true }},
+		HostBindings: map[string]HostCallback{"host/echo.See": func(_ context.Context, a []any) HostResult {
+			if a[0].([]any)[0] != int64(1) {
+				t.Error("grant altered callback snapshot")
+			}
+			a[0].([]any)[0] = int64(88)
+			return HostResult{Value: int64(0)}
+		}}})
+	if err != nil || got.Value != int64(2) || got.Stats.HostCalls != 1 {
+		t.Fatal(err, got)
+	}
+	opts.Entrypoints = []string{"Shared"}
+	if _, err := CompileProgram(ctx, opts); err == nil || !strings.Contains(err.Error(), "disallowed effect mutation.shared") {
+		t.Fatal(err)
+	}
+	opts.Entrypoints = []string{"Private"}
+	opts.HostModules[0].Functions[0].Effects = []string{"echo.read", "mutation.shared"}
+	if _, err := CompileProgram(ctx, opts); err == nil || !strings.Contains(err.Error(), "disallowed effect mutation.shared") {
+		t.Fatal(err)
+	}
+}
+
+func TestProgramMinimumRequiredRecordDepth(t *testing.T) {
+	ctx := context.Background()
+	// 31 required records plus one scalar = exactly 32 value levels.
+	var source strings.Builder
+	source.WriteString("pkg main\n")
+	for i := 1; i < ProgramValueMaxDepth-1; i++ {
+		fmt.Fprintf(&source, "record R%d { child: R%d }\n", i, i+1)
+	}
+	fmt.Fprintf(&source, "record R%d { leaf: Int }\n", ProgramValueMaxDepth-1)
+	source.WriteString("record TooDeep { left: R1, right: R1 }\nfun AValid(x:R1) R1 {return x}\nfun ZInput(x:TooDeep) Int {return 0}\nfun ZOutput() TooDeep {return ZOutput()}\n")
+	opts := CompileOptions{Source: source.String(), Entrypoints: []string{"AValid"}}
+	p, err := CompileProgram(ctx, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v any = ProgramRecord{Type: fmt.Sprintf("main.R%d", ProgramValueMaxDepth-1), Fields: map[string]any{"leaf": int64(1)}}
+	for i := ProgramValueMaxDepth - 2; i >= 1; i-- {
+		v = ProgramRecord{Type: fmt.Sprintf("main.R%d", i), Fields: map[string]any{"child": v}}
+	}
+	got, err := p.Run(ctx, ProgramRunOptions{Entry: "AValid", Inputs: []any{v}})
+	if err != nil || !reflect.DeepEqual(got.Value, v) || got.Stats.InputNodes != ProgramValueMaxDepth || got.Stats.OutputNodes != ProgramValueMaxDepth {
+		t.Fatal(err, got)
+	}
+	// AValid sorts first, so the shared R1 subgraph is already memoized.
+	// Reusing its depth cannot hide the extra parent level.
+	for _, entry := range []string{"ZInput", "ZOutput"} {
+		opts.Entrypoints = []string{"AValid", entry}
+		p, err := CompileProgram(ctx, opts)
+		var d *token.Diagnostic
+		if p != nil || !errors.As(err, &d) || d.Code != token.InvalidEmbedConfig || !strings.Contains(d.Message, "nesting depth limit") {
+			t.Fatal(entry, err)
+		}
+	}
+	// Unlike an empty List/Dict, a Tuple necessarily has children.
+	opts.Source = strings.Replace(source.String(), "leaf: Int", "leaf: Tuple", 1)
+	opts.Entrypoints = []string{"AValid"}
+	if _, err := CompileProgram(ctx, opts); err == nil || !strings.Contains(err.Error(), "nesting depth limit") {
+		t.Fatal("impossible required Tuple depth", err)
+	}
+	// An empty generic list at the leaf is representable, but any element
+	// would be too deep. This remains a runtime boundary check.
+	opts.Source = strings.Replace(source.String(), "leaf: Int", "leaf: List", 1)
+	opts.Entrypoints = []string{"AValid"}
+	p, err = CompileProgram(ctx, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v = ProgramRecord{Type: fmt.Sprintf("main.R%d", ProgramValueMaxDepth-1), Fields: map[string]any{"leaf": []any{}}}
+	for i := ProgramValueMaxDepth - 2; i >= 1; i-- {
+		v = ProgramRecord{Type: fmt.Sprintf("main.R%d", i), Fields: map[string]any{"child": v}}
+	}
+	got, err = p.Run(ctx, ProgramRunOptions{Entry: "AValid", Inputs: []any{v}})
+	if err != nil || !reflect.DeepEqual(got.Value, v) {
+		t.Fatal(err, got)
+	}
+	leaf := v.(ProgramRecord)
+	for i := 1; i < ProgramValueMaxDepth-1; i++ {
+		leaf = leaf.Fields["child"].(ProgramRecord)
+	}
+	leaf.Fields["leaf"] = []any{int64(1)}
+	got, err = p.Run(ctx, ProgramRunOptions{Entry: "AValid", Inputs: []any{v}})
+	if err == nil || got.Value != nil || got.Stats.GuestSteps != 0 || !strings.Contains(err.Error(), "nesting depth exceeded") {
+		t.Fatal("dynamic too-deep List", err, got)
+	}
+	// The ordinary checker still rejects mandatory record cycles.
+	_, err = CompileProgram(ctx, CompileOptions{Source: `pkg main
+record A { b:B }
+record B { a:A }
+fun Step(x:A) A {return x}`, Entrypoints: []string{"Step"}})
+	if err == nil || !strings.Contains(err.Error(), "required record-field cycle") {
+		t.Fatal(err)
+	}
+}
+
+func TestProgramOutstandingReservations(t *testing.T) {
+	ctx := context.Background()
+	p, err := CompileProgram(ctx, CompileOptions{Source: `pkg main
+import collections/list
+fun Echo(x:List) List {return x}
+fun Wide() List {
+    let child=[]
+    for i:=1..9000 {list.Append(child,i)}
+    let parent=[child]
+    for i:=1..8999 {list.Append(parent,null)}
+    return parent
+}`, Entrypoints: []string{"Echo", "Wide"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	outer := make([]any, 9000)
+	outer[0] = make([]any, 9000)
+	got, err := p.Run(ctx, ProgramRunOptions{Entry: "Echo", Inputs: []any{outer}})
+	var d *token.Diagnostic
+	if !errors.As(err, &d) || d.Code != token.InvalidEmbedConfig || got.Value != nil || got.Stats.InputNodes != 2 || got.Stats.GuestSteps != 0 {
+		t.Fatal("wide nested input", err, got)
+	}
+	got, err = p.Run(ctx, ProgramRunOptions{Entry: "Wide"})
+	if !errors.As(err, &d) || d.Code != token.EmbeddedRuntime || got.Value != nil || got.Stats.OutputNodes != 2 || got.Stats.GuestSteps == 0 {
+		t.Fatal("wide nested output", err, got)
+	}
+	// Each container could fit by itself under this step limit, but not
+	// together with outstanding sibling slots.
+	got, err = p.Run(ctx, ProgramRunOptions{Entry: "Echo", Inputs: []any{[]any{[]any{nil, nil, nil, nil}, nil, nil, nil}}, MaxSteps: 6})
+	if !errors.As(err, &d) || d.Code != token.EmbeddedStepLimit || got.Stats.Steps != 2 || got.Value != nil {
+		t.Fatal("step reservation", err, got)
+	}
+	// A valid subsequent invocation is independent and exact-limit works.
+	valid := ProgramRunOptions{Entry: "Echo", Inputs: []any{[]any{[]any{int64(1)}, nil}}}
+	ok, err := p.Run(ctx, valid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	valid.MaxSteps = ok.Stats.Steps
+	repeat, err := p.Run(ctx, valid)
+	if err != nil || !reflect.DeepEqual(ok, repeat) {
+		t.Fatal(err, repeat, ok)
+	}
+	// Exercise the internal conversion scopes directly in both directions;
+	// the outstanding count must unwind even on fatal errors.
+	for _, output := range []bool{false, true} {
+		var stats ProgramStats
+		m := machine{}
+		b := programBoundary{p: p, m: &m, stats: &stats, output: output}
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Error("expected nested reservation rejection")
+				}
+			}()
+			if output {
+				items := make([]any, 9000)
+				items[0] = &list{boxed: make([]any, 9000)}
+				b.out(&list{boxed: items}, nil, 0)
+			} else {
+				b.into(outer, nil, 0)
+			}
+		}()
+		if b.pendingNodes != 0 || b.stats.BoundarySteps != 2 {
+			t.Fatal("reservation did not unwind", output, b.pendingNodes, *b.stats)
 		}
 	}
 }

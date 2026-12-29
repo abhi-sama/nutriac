@@ -438,7 +438,9 @@ func (s *effectScanner) expr(root *ast.Expr, borrowed bool) {
 				if programEffectExperiment && !known && s.a.recordProgramHostEffects(s.n, c.native) {
 					// Host declarations are tracked separately from fixed native
 					// bits. This is a static declaration, not a runtime grant.
-					effects, known = 0, true
+					// Both the grant and callback receive detached, typed copies.
+					// This cannot make an owned guest object escape.
+					effects, known = effectBorrowAll, true
 				}
 				if !known {
 					effects |= effectUnknown

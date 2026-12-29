@@ -93,7 +93,9 @@ language has Result return contracts but no Result parameter contract;
 nested Results in other containers are representable, with no new type
 syntax introduced.
 
-Both boundary directions copy data trees, including UTF-8 strings.
+Both boundary directions copy data trees, including UTF-8 payload strings.
+Transient input nominal labels refer to canonical prepared schema and are
+validated and metered without a temporary copy.
 Shared Go container aliases expand to detached copies; ordinary alias
 operations within the resulting guest run still behave normally. No
 mutable object is retained after a call. Callers must not concurrently
