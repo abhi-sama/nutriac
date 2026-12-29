@@ -1,0 +1,460 @@
+{
+  "schema_version": 1,
+  "suite_passed": false,
+  "runs": [
+    {
+      "setup_micros": 2156,
+      "repair": false,
+      "verification": {
+        "schema_version": 1,
+        "engine": "nutria",
+        "snapshot_sha256": "f5489d3c555661d1c857c72583df422d683dc27ea73dc124e8741af56081dc35",
+        "mutation": "stale_evidence",
+        "status": "failed",
+        "complete": false,
+        "limits": {
+          "max_states": 2000,
+          "max_depth": 32,
+          "max_transitions": 100000,
+          "max_batches": 5000
+        },
+        "declared_candidates": 1000,
+        "declared_valid_states": 576,
+        "declared_events": 26,
+        "fixtures": {
+          "checked": 19,
+          "expected_rejects": 8,
+          "correct_rejects": 7,
+          "false_rejections": 0,
+          "unexpected_accepts": 1,
+          "mismatches": 1,
+          "complete": true,
+          "first_witness": {
+            "reason": "stale_publish",
+            "initial": {
+              "phase": "open",
+              "revision": "2222222222222222222222222222222222222222",
+              "evidence": {
+                "revision": "1111111111111111111111111111111111111111",
+                "coverage": "partial"
+              },
+              "finding": {
+                "revision": "2222222222222222222222222222222222222222",
+                "id": "finding-b",
+                "status": "open",
+                "published": false,
+                "resolved": false
+              },
+              "approved": false
+            },
+            "trace": [
+              {
+                "input": {
+                  "state": {
+                    "phase": "open",
+                    "revision": "2222222222222222222222222222222222222222",
+                    "evidence": {
+                      "revision": "1111111111111111111111111111111111111111",
+                      "coverage": "partial"
+                    },
+                    "finding": {
+                      "revision": "2222222222222222222222222222222222222222",
+                      "id": "finding-b",
+                      "status": "open",
+                      "published": false,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "event": {
+                    "kind": "publish",
+                    "revision": "2222222222222222222222222222222222222222",
+                    "id": "finding-b"
+                  }
+                },
+                "outcome": {
+                  "accepted": true,
+                  "code": "",
+                  "next": {
+                    "phase": "open",
+                    "revision": "2222222222222222222222222222222222222222",
+                    "evidence": {
+                      "revision": "1111111111111111111111111111111111111111",
+                      "coverage": "partial"
+                    },
+                    "finding": {
+                      "revision": "2222222222222222222222222222222222222222",
+                      "id": "finding-b",
+                      "status": "open",
+                      "published": true,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "action": {
+                    "kind": "publish",
+                    "revision": "2222222222222222222222222222222222222222",
+                    "id": "finding-b"
+                  },
+                  "invariant": false
+                }
+              }
+            ],
+            "expected": {
+              "accepted": false,
+              "code": "stale_evidence",
+              "next": {
+                "phase": "open",
+                "revision": "2222222222222222222222222222222222222222",
+                "evidence": {
+                  "revision": "1111111111111111111111111111111111111111",
+                  "coverage": "partial"
+                },
+                "finding": {
+                  "revision": "2222222222222222222222222222222222222222",
+                  "id": "finding-b",
+                  "status": "open",
+                  "published": false,
+                  "resolved": false
+                },
+                "approved": false
+              },
+              "action": {
+                "kind": "noop",
+                "revision": "",
+                "id": ""
+              },
+              "invariant": true
+            },
+            "shortest_reachable": false
+          }
+        },
+        "reachability": {
+          "checked": 1105,
+          "accepted": 234,
+          "rejected": 871,
+          "violations": 1,
+          "complete": false,
+          "first_witness": {
+            "reason": "stale_publish",
+            "initial": {
+              "phase": "open",
+              "revision": "1111111111111111111111111111111111111111",
+              "evidence": {
+                "revision": "",
+                "coverage": "none"
+              },
+              "finding": {
+                "revision": "",
+                "id": "",
+                "status": "none",
+                "published": false,
+                "resolved": false
+              },
+              "approved": false
+            },
+            "trace": [
+              {
+                "input": {
+                  "state": {
+                    "phase": "open",
+                    "revision": "1111111111111111111111111111111111111111",
+                    "evidence": {
+                      "revision": "",
+                      "coverage": "none"
+                    },
+                    "finding": {
+                      "revision": "",
+                      "id": "",
+                      "status": "none",
+                      "published": false,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "event": {
+                    "kind": "partial_receipt",
+                    "revision": "1111111111111111111111111111111111111111",
+                    "id": ""
+                  }
+                },
+                "outcome": {
+                  "accepted": true,
+                  "code": "",
+                  "next": {
+                    "phase": "open",
+                    "revision": "1111111111111111111111111111111111111111",
+                    "evidence": {
+                      "revision": "1111111111111111111111111111111111111111",
+                      "coverage": "partial"
+                    },
+                    "finding": {
+                      "revision": "",
+                      "id": "",
+                      "status": "none",
+                      "published": false,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "action": {
+                    "kind": "noop",
+                    "revision": "",
+                    "id": ""
+                  },
+                  "invariant": true
+                }
+              },
+              {
+                "input": {
+                  "state": {
+                    "phase": "open",
+                    "revision": "1111111111111111111111111111111111111111",
+                    "evidence": {
+                      "revision": "1111111111111111111111111111111111111111",
+                      "coverage": "partial"
+                    },
+                    "finding": {
+                      "revision": "",
+                      "id": "",
+                      "status": "none",
+                      "published": false,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "event": {
+                    "kind": "push",
+                    "revision": "2222222222222222222222222222222222222222",
+                    "id": ""
+                  }
+                },
+                "outcome": {
+                  "accepted": true,
+                  "code": "",
+                  "next": {
+                    "phase": "open",
+                    "revision": "2222222222222222222222222222222222222222",
+                    "evidence": {
+                      "revision": "1111111111111111111111111111111111111111",
+                      "coverage": "partial"
+                    },
+                    "finding": {
+                      "revision": "",
+                      "id": "",
+                      "status": "none",
+                      "published": false,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "action": {
+                    "kind": "noop",
+                    "revision": "",
+                    "id": ""
+                  },
+                  "invariant": true
+                }
+              },
+              {
+                "input": {
+                  "state": {
+                    "phase": "open",
+                    "revision": "2222222222222222222222222222222222222222",
+                    "evidence": {
+                      "revision": "1111111111111111111111111111111111111111",
+                      "coverage": "partial"
+                    },
+                    "finding": {
+                      "revision": "",
+                      "id": "",
+                      "status": "none",
+                      "published": false,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "event": {
+                    "kind": "finding",
+                    "revision": "2222222222222222222222222222222222222222",
+                    "id": "finding-a"
+                  }
+                },
+                "outcome": {
+                  "accepted": true,
+                  "code": "",
+                  "next": {
+                    "phase": "open",
+                    "revision": "2222222222222222222222222222222222222222",
+                    "evidence": {
+                      "revision": "1111111111111111111111111111111111111111",
+                      "coverage": "partial"
+                    },
+                    "finding": {
+                      "revision": "2222222222222222222222222222222222222222",
+                      "id": "finding-a",
+                      "status": "open",
+                      "published": false,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "action": {
+                    "kind": "noop",
+                    "revision": "",
+                    "id": ""
+                  },
+                  "invariant": true
+                }
+              },
+              {
+                "input": {
+                  "state": {
+                    "phase": "open",
+                    "revision": "2222222222222222222222222222222222222222",
+                    "evidence": {
+                      "revision": "1111111111111111111111111111111111111111",
+                      "coverage": "partial"
+                    },
+                    "finding": {
+                      "revision": "2222222222222222222222222222222222222222",
+                      "id": "finding-a",
+                      "status": "open",
+                      "published": false,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "event": {
+                    "kind": "publish",
+                    "revision": "2222222222222222222222222222222222222222",
+                    "id": "finding-a"
+                  }
+                },
+                "outcome": {
+                  "accepted": true,
+                  "code": "",
+                  "next": {
+                    "phase": "open",
+                    "revision": "2222222222222222222222222222222222222222",
+                    "evidence": {
+                      "revision": "1111111111111111111111111111111111111111",
+                      "coverage": "partial"
+                    },
+                    "finding": {
+                      "revision": "2222222222222222222222222222222222222222",
+                      "id": "finding-a",
+                      "status": "open",
+                      "published": true,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "action": {
+                    "kind": "publish",
+                    "revision": "2222222222222222222222222222222222222222",
+                    "id": "finding-a"
+                  },
+                  "invariant": false
+                }
+              }
+            ],
+            "shortest_reachable": true
+          }
+        },
+        "exhaustive": {
+          "checked": 14976,
+          "accepted": 2140,
+          "rejected": 12836,
+          "violations": 8,
+          "complete": true,
+          "first_witness": {
+            "reason": "stale_publish",
+            "initial": {
+              "phase": "open",
+              "revision": "1111111111111111111111111111111111111111",
+              "evidence": {
+                "revision": "2222222222222222222222222222222222222222",
+                "coverage": "partial"
+              },
+              "finding": {
+                "revision": "1111111111111111111111111111111111111111",
+                "id": "finding-a",
+                "status": "open",
+                "published": false,
+                "resolved": false
+              },
+              "approved": false
+            },
+            "trace": [
+              {
+                "input": {
+                  "state": {
+                    "phase": "open",
+                    "revision": "1111111111111111111111111111111111111111",
+                    "evidence": {
+                      "revision": "2222222222222222222222222222222222222222",
+                      "coverage": "partial"
+                    },
+                    "finding": {
+                      "revision": "1111111111111111111111111111111111111111",
+                      "id": "finding-a",
+                      "status": "open",
+                      "published": false,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "event": {
+                    "kind": "publish",
+                    "revision": "1111111111111111111111111111111111111111",
+                    "id": "finding-a"
+                  }
+                },
+                "outcome": {
+                  "accepted": true,
+                  "code": "",
+                  "next": {
+                    "phase": "open",
+                    "revision": "1111111111111111111111111111111111111111",
+                    "evidence": {
+                      "revision": "2222222222222222222222222222222222222222",
+                      "coverage": "partial"
+                    },
+                    "finding": {
+                      "revision": "1111111111111111111111111111111111111111",
+                      "id": "finding-a",
+                      "status": "open",
+                      "published": true,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "action": {
+                    "kind": "publish",
+                    "revision": "1111111111111111111111111111111111111111",
+                    "id": "finding-a"
+                  },
+                  "invariant": false
+                }
+              }
+            ],
+            "shortest_reachable": false
+          }
+        },
+        "reached_states": 108,
+        "reached_depth": 3,
+        "scheduled_transitions": 16113,
+        "executed_transitions": 16113,
+        "batches": 278,
+        "elapsed_micros": 851371,
+        "trace_digests": {
+          "fixtures": "4b55aeb3af5a1ff4856991fa6eca0001ae9405693eb359247d3c364bf5549dcb",
+          "reachability": "ba704d1244a35ce0d334b160be192daa290a41719924804b28aa4b4ece8926af",
+          "single_step": "a9bee6097d084db99a9b9b730eb2e8fe93bb0a7864cdb178457edeb6f28831fb"
+        }
+      }
+    }
+  ],
+  "agreements": []
+}

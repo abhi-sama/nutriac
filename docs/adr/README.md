@@ -60,6 +60,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0048](0048-compact-match-arms.md) | Compact match arms | Proposed |
 | [0049](0049-binding-free-match-scopes.md) | Compact storage for binding-free match arms | Accepted (PR #152) |
 | [0050](0050-binding-aware-match-scopes.md) | Compact storage for named match bindings | Proposed (#151) |
+| [0051](0051-state-machine-verification-pilot.md) | Offline finite state-machine verification | Experimental (#125) |
 
 ## How to maintain these records
 
