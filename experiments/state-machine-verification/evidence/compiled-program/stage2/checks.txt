@@ -1,0 +1,14 @@
+Apple M1, Go 1.27.4. Default and accelerated suites passed on the stage-2
+implementation before the final corrections confined to prepared-tag code
+(Tuple arity and stable invalid-binding diagnostics).
+Final prepared-tag regular full suite: PASS
+Final prepared-tag accelerated full suite: PASS
+Final compiler/public named/host/boundary parity (including at-limit and fatal output): PASS
+Final typed full verifier 28,315 outcomes and all 10 mutants/replays: PASS
+Final regular prepared race tests, 5 repeats: PASS
+Final accelerated prepared race tests, 5 repeats: PASS
+Final prepared compiler and public API tests on Go 1.21.13: PASS
+Final go vet with prepared + accelerated tags: PASS
+Final JavaScript WASM actual public API + existing compiler parity: PASS
+Final WASI actual public API + existing compiler parity via Wasmtime 52.0.1: PASS
+No release cap increase, no normal profile change.

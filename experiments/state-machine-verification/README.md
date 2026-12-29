@@ -184,3 +184,5 @@ model authoring errors; do not weaken verification or add language features to
 hide these costs. No production release-size budget changes.
 
 See [transition cost breakdown](COSTS.md) for the pinned follow-up profiling grid.
+
+The separate [#156 compiled-program experiment](COMPILED-PROGRAM.md) uses the same verified model with named typed inputs/results or matched Main/JSON. The historical #125 cost grid and permanent frozen policy workload remain unchanged. See [stage 1](COMPILED-PROGRAM-STAGE1.md) for checked Main-only evidence.

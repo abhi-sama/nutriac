@@ -1,0 +1,16 @@
+ok  	github.com/nutria-lang/nutriac	0.277s
+?   	github.com/nutria-lang/nutriac/ast	[no test files]
+ok  	github.com/nutria-lang/nutriac/cmd/nutria	(cached)
+ok  	github.com/nutria-lang/nutriac/compiler	2.669s
+ok  	github.com/nutria-lang/nutriac/examples/embedded_inventory	(cached)
+?   	github.com/nutria-lang/nutriac/examples/go_embed	[no test files]
+ok  	github.com/nutria-lang/nutriac/examples/go_embed/attempts	(cached)
+ok  	github.com/nutria-lang/nutriac/experiments/state-machine-verification	28.993s
+ok  	github.com/nutria-lang/nutriac/internal/cmd/checkbinaries	(cached)
+ok  	github.com/nutria-lang/nutriac/internal/cmd/gennativedocs	(cached)
+ok  	github.com/nutria-lang/nutriac/internal/docsyntax	(cached)
+ok  	github.com/nutria-lang/nutriac/internal/formatter	(cached)
+ok  	github.com/nutria-lang/nutriac/internal/lsp	(cached)
+ok  	github.com/nutria-lang/nutriac/lexer	(cached)
+ok  	github.com/nutria-lang/nutriac/parser	(cached)
+?   	github.com/nutria-lang/nutriac/token	[no test files]

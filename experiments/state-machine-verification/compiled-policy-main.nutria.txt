@@ -1,0 +1,11 @@
+// Matching JSON wrapper calls the exact same checked transition.
+fun Main() {
+    let rows = json.Loads(cli.Args()[0])
+    for i := 0..<Len(rows) {
+        let row = rows[i]
+        let s = DecodeState(row["state"])
+        let e = DecodeEvent(row["event"])
+        let (accepted, code, next, action, invariant) = CheckedStep(s, e)
+        Println(json.Dumps({"accepted": accepted, "code": code, "next": EncodeState(next), "action": EncodeAction(action), "invariant": invariant}))
+    }
+}

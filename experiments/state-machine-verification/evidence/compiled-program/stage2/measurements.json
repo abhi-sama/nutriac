@@ -1,0 +1,1952 @@
+{
+  "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+  "go": "go version go1.27.4 darwin/arm64",
+  "profiles": {
+    "regular": {
+      "samples": {
+        "BenchmarkTypedProgram/CompileOnly": [
+          {
+            "ns_op": 1488734.0,
+            "bytes_op": 1659001,
+            "allocs_op": 10160,
+            "raw": "BenchmarkTypedProgram/CompileOnly         \t      87\t   1488734 ns/op\t 1659001 B/op\t   10160 allocs/op"
+          },
+          {
+            "ns_op": 1200481.0,
+            "bytes_op": 1659003,
+            "allocs_op": 10160,
+            "raw": "BenchmarkTypedProgram/CompileOnly         \t     100\t   1200481 ns/op\t 1659003 B/op\t   10160 allocs/op"
+          },
+          {
+            "ns_op": 1208505.0,
+            "bytes_op": 1659005,
+            "allocs_op": 10160,
+            "raw": "BenchmarkTypedProgram/CompileOnly         \t     100\t   1208505 ns/op\t 1659005 B/op\t   10160 allocs/op"
+          },
+          {
+            "ns_op": 1206108.0,
+            "bytes_op": 1659003,
+            "allocs_op": 10160,
+            "raw": "BenchmarkTypedProgram/CompileOnly         \t     100\t   1206108 ns/op\t 1659003 B/op\t   10160 allocs/op"
+          },
+          {
+            "ns_op": 1208995.0,
+            "bytes_op": 1659000,
+            "allocs_op": 10160,
+            "raw": "BenchmarkTypedProgram/CompileOnly         \t     100\t   1208995 ns/op\t 1659000 B/op\t   10160 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch1/FreshJSON": [
+          {
+            "ns_op": 683459.0,
+            "bytes_op": 1510612,
+            "allocs_op": 9421,
+            "raw": "BenchmarkTypedProgram/Batch1/FreshJSON         \t     175\t    683459 ns/op\t         1.000 transitions/op\t 1510612 B/op\t    9421 allocs/op"
+          },
+          {
+            "ns_op": 681326.0,
+            "bytes_op": 1510612,
+            "allocs_op": 9421,
+            "raw": "BenchmarkTypedProgram/Batch1/FreshJSON         \t     175\t    681326 ns/op\t         1.000 transitions/op\t 1510612 B/op\t    9421 allocs/op"
+          },
+          {
+            "ns_op": 679381.0,
+            "bytes_op": 1510612,
+            "allocs_op": 9421,
+            "raw": "BenchmarkTypedProgram/Batch1/FreshJSON         \t     174\t    679381 ns/op\t         1.000 transitions/op\t 1510612 B/op\t    9421 allocs/op"
+          },
+          {
+            "ns_op": 679121.0,
+            "bytes_op": 1510612,
+            "allocs_op": 9421,
+            "raw": "BenchmarkTypedProgram/Batch1/FreshJSON         \t     174\t    679121 ns/op\t         1.000 transitions/op\t 1510612 B/op\t    9421 allocs/op"
+          },
+          {
+            "ns_op": 688834.0,
+            "bytes_op": 1510613,
+            "allocs_op": 9421,
+            "raw": "BenchmarkTypedProgram/Batch1/FreshJSON         \t     171\t    688834 ns/op\t         1.000 transitions/op\t 1510613 B/op\t    9421 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch1/ColdJSON": [
+          {
+            "ns_op": 1256098.0,
+            "bytes_op": 1687599,
+            "allocs_op": 10570,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdJSON         \t     100\t   1256098 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t 1687599 B/op\t   10570 allocs/op"
+          },
+          {
+            "ns_op": 1256281.0,
+            "bytes_op": 1687597,
+            "allocs_op": 10570,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdJSON         \t     100\t   1256281 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t 1687597 B/op\t   10570 allocs/op"
+          },
+          {
+            "ns_op": 1253170.0,
+            "bytes_op": 1687595,
+            "allocs_op": 10570,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdJSON         \t     100\t   1253170 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t 1687595 B/op\t   10570 allocs/op"
+          },
+          {
+            "ns_op": 1249444.0,
+            "bytes_op": 1687598,
+            "allocs_op": 10570,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdJSON         \t     100\t   1249444 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t 1687598 B/op\t   10570 allocs/op"
+          },
+          {
+            "ns_op": 1259410.0,
+            "bytes_op": 1687601,
+            "allocs_op": 10570,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdJSON         \t     100\t   1259410 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t 1687601 B/op\t   10570 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch1/WarmJSON": [
+          {
+            "ns_op": 48367.0,
+            "bytes_op": 28387,
+            "allocs_op": 408,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmJSON         \t    2506\t     48367 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t   28387 B/op\t     408 allocs/op"
+          },
+          {
+            "ns_op": 48677.0,
+            "bytes_op": 28387,
+            "allocs_op": 408,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmJSON         \t    2439\t     48677 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t   28387 B/op\t     408 allocs/op"
+          },
+          {
+            "ns_op": 48429.0,
+            "bytes_op": 28387,
+            "allocs_op": 408,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmJSON         \t    2539\t     48429 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t   28387 B/op\t     408 allocs/op"
+          },
+          {
+            "ns_op": 48858.0,
+            "bytes_op": 28387,
+            "allocs_op": 408,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmJSON         \t    2464\t     48858 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t   28387 B/op\t     408 allocs/op"
+          },
+          {
+            "ns_op": 48473.0,
+            "bytes_op": 28387,
+            "allocs_op": 408,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmJSON         \t    2473\t     48473 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t   28387 B/op\t     408 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch1/ColdTyped": [
+          {
+            "ns_op": 1196172.0,
+            "bytes_op": 1669829,
+            "allocs_op": 10332,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdTyped         \t     100\t   1196172 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t 1669829 B/op\t   10332 allocs/op"
+          },
+          {
+            "ns_op": 1202748.0,
+            "bytes_op": 1669828,
+            "allocs_op": 10332,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdTyped         \t     100\t   1202748 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t 1669828 B/op\t   10332 allocs/op"
+          },
+          {
+            "ns_op": 1180878.0,
+            "bytes_op": 1669829,
+            "allocs_op": 10332,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdTyped         \t     100\t   1180878 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t 1669829 B/op\t   10332 allocs/op"
+          },
+          {
+            "ns_op": 1203920.0,
+            "bytes_op": 1669829,
+            "allocs_op": 10332,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdTyped         \t     100\t   1203920 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t 1669829 B/op\t   10332 allocs/op"
+          },
+          {
+            "ns_op": 1188156.0,
+            "bytes_op": 1669829,
+            "allocs_op": 10332,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdTyped         \t     100\t   1188156 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t 1669829 B/op\t   10332 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch1/WarmTyped": [
+          {
+            "ns_op": 18732.0,
+            "bytes_op": 10704,
+            "allocs_op": 171,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmTyped         \t    6970\t     18732 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t   10704 B/op\t     171 allocs/op"
+          },
+          {
+            "ns_op": 18553.0,
+            "bytes_op": 10704,
+            "allocs_op": 171,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmTyped         \t    6996\t     18553 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t   10704 B/op\t     171 allocs/op"
+          },
+          {
+            "ns_op": 18531.0,
+            "bytes_op": 10704,
+            "allocs_op": 171,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmTyped         \t    7062\t     18531 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t   10704 B/op\t     171 allocs/op"
+          },
+          {
+            "ns_op": 18534.0,
+            "bytes_op": 10704,
+            "allocs_op": 171,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmTyped         \t    7041\t     18534 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t   10704 B/op\t     171 allocs/op"
+          },
+          {
+            "ns_op": 18558.0,
+            "bytes_op": 10704,
+            "allocs_op": 171,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmTyped         \t    7140\t     18558 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t   10704 B/op\t     171 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch64/FreshJSON": [
+          {
+            "ns_op": 3574043.0,
+            "bytes_op": 3017192,
+            "allocs_op": 31708,
+            "raw": "BenchmarkTypedProgram/Batch64/FreshJSON         \t      39\t   3574043 ns/op\t        64.00 transitions/op\t 3017192 B/op\t   31708 allocs/op"
+          },
+          {
+            "ns_op": 3582091.0,
+            "bytes_op": 3017179,
+            "allocs_op": 31708,
+            "raw": "BenchmarkTypedProgram/Batch64/FreshJSON         \t      39\t   3582091 ns/op\t        64.00 transitions/op\t 3017179 B/op\t   31708 allocs/op"
+          },
+          {
+            "ns_op": 3578230.0,
+            "bytes_op": 3017197,
+            "allocs_op": 31708,
+            "raw": "BenchmarkTypedProgram/Batch64/FreshJSON         \t      39\t   3578230 ns/op\t        64.00 transitions/op\t 3017197 B/op\t   31708 allocs/op"
+          },
+          {
+            "ns_op": 3505136.0,
+            "bytes_op": 3017213,
+            "allocs_op": 31709,
+            "raw": "BenchmarkTypedProgram/Batch64/FreshJSON         \t      39\t   3505136 ns/op\t        64.00 transitions/op\t 3017213 B/op\t   31709 allocs/op"
+          },
+          {
+            "ns_op": 3543593.0,
+            "bytes_op": 3017205,
+            "allocs_op": 31709,
+            "raw": "BenchmarkTypedProgram/Batch64/FreshJSON         \t      39\t   3543593 ns/op\t        64.00 transitions/op\t 3017205 B/op\t   31709 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch64/ColdJSON": [
+          {
+            "ns_op": 4003422.0,
+            "bytes_op": 3196216,
+            "allocs_op": 32870,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdJSON         \t      32\t   4003422 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 3196216 B/op\t   32870 allocs/op"
+          },
+          {
+            "ns_op": 4026545.0,
+            "bytes_op": 3196151,
+            "allocs_op": 32869,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdJSON         \t      33\t   4026545 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 3196151 B/op\t   32869 allocs/op"
+          },
+          {
+            "ns_op": 4029230.0,
+            "bytes_op": 3196107,
+            "allocs_op": 32869,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdJSON         \t      31\t   4029230 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 3196107 B/op\t   32869 allocs/op"
+          },
+          {
+            "ns_op": 4015753.0,
+            "bytes_op": 3195704,
+            "allocs_op": 32867,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdJSON         \t      32\t   4015753 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 3195704 B/op\t   32867 allocs/op"
+          },
+          {
+            "ns_op": 4038797.0,
+            "bytes_op": 3196048,
+            "allocs_op": 32869,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdJSON         \t      32\t   4038797 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 3196048 B/op\t   32869 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch64/WarmJSON": [
+          {
+            "ns_op": 2781495.0,
+            "bytes_op": 1534798,
+            "allocs_op": 22695,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmJSON         \t      48\t   2781495 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 1534798 B/op\t   22695 allocs/op"
+          },
+          {
+            "ns_op": 2778127.0,
+            "bytes_op": 1534807,
+            "allocs_op": 22695,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmJSON         \t      48\t   2778127 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 1534807 B/op\t   22695 allocs/op"
+          },
+          {
+            "ns_op": 2779152.0,
+            "bytes_op": 1534798,
+            "allocs_op": 22695,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmJSON         \t      48\t   2779152 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 1534798 B/op\t   22695 allocs/op"
+          },
+          {
+            "ns_op": 2787347.0,
+            "bytes_op": 1534791,
+            "allocs_op": 22695,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmJSON         \t      48\t   2787347 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 1534791 B/op\t   22695 allocs/op"
+          },
+          {
+            "ns_op": 2779172.0,
+            "bytes_op": 1534798,
+            "allocs_op": 22695,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmJSON         \t      48\t   2779172 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 1534798 B/op\t   22695 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch64/ColdTyped": [
+          {
+            "ns_op": 2264002.0,
+            "bytes_op": 2068437,
+            "allocs_op": 20077,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdTyped         \t      69\t   2264002 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t 2068437 B/op\t   20077 allocs/op"
+          },
+          {
+            "ns_op": 2264532.0,
+            "bytes_op": 2068437,
+            "allocs_op": 20077,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdTyped         \t      68\t   2264532 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t 2068437 B/op\t   20077 allocs/op"
+          },
+          {
+            "ns_op": 2327195.0,
+            "bytes_op": 2068425,
+            "allocs_op": 20077,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdTyped         \t      68\t   2327195 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t 2068425 B/op\t   20077 allocs/op"
+          },
+          {
+            "ns_op": 2341945.0,
+            "bytes_op": 2068421,
+            "allocs_op": 20077,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdTyped         \t      69\t   2341945 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t 2068421 B/op\t   20077 allocs/op"
+          },
+          {
+            "ns_op": 2255204.0,
+            "bytes_op": 2068437,
+            "allocs_op": 20077,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdTyped         \t      69\t   2255204 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t 2068437 B/op\t   20077 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch64/WarmTyped": [
+          {
+            "ns_op": 1029470.0,
+            "bytes_op": 409256,
+            "allocs_op": 9916,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmTyped         \t     100\t   1029470 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t  409256 B/op\t    9916 allocs/op"
+          },
+          {
+            "ns_op": 987181.0,
+            "bytes_op": 409256,
+            "allocs_op": 9916,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmTyped         \t     122\t    987181 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t  409256 B/op\t    9916 allocs/op"
+          },
+          {
+            "ns_op": 982989.0,
+            "bytes_op": 409256,
+            "allocs_op": 9916,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmTyped         \t     122\t    982989 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t  409256 B/op\t    9916 allocs/op"
+          },
+          {
+            "ns_op": 989145.0,
+            "bytes_op": 409256,
+            "allocs_op": 9916,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmTyped         \t     122\t    989145 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t  409256 B/op\t    9916 allocs/op"
+          },
+          {
+            "ns_op": 989608.0,
+            "bytes_op": 409256,
+            "allocs_op": 9916,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmTyped         \t     121\t    989608 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t  409256 B/op\t    9916 allocs/op"
+          }
+        ],
+        "BenchmarkProgramHostDispatch/Fresh": [
+          {
+            "ns_op": 34757.0,
+            "bytes_op": 51370,
+            "allocs_op": 644,
+            "raw": "BenchmarkProgramHostDispatch/Fresh         \t    3440\t     34757 ns/op\t         2.000 host_calls/op\t   51370 B/op\t     644 allocs/op"
+          },
+          {
+            "ns_op": 34885.0,
+            "bytes_op": 51370,
+            "allocs_op": 644,
+            "raw": "BenchmarkProgramHostDispatch/Fresh         \t    3548\t     34885 ns/op\t         2.000 host_calls/op\t   51370 B/op\t     644 allocs/op"
+          },
+          {
+            "ns_op": 34719.0,
+            "bytes_op": 51370,
+            "allocs_op": 644,
+            "raw": "BenchmarkProgramHostDispatch/Fresh         \t    3520\t     34719 ns/op\t         2.000 host_calls/op\t   51370 B/op\t     644 allocs/op"
+          },
+          {
+            "ns_op": 34959.0,
+            "bytes_op": 51370,
+            "allocs_op": 644,
+            "raw": "BenchmarkProgramHostDispatch/Fresh         \t    3632\t     34959 ns/op\t         2.000 host_calls/op\t   51370 B/op\t     644 allocs/op"
+          },
+          {
+            "ns_op": 34883.0,
+            "bytes_op": 51370,
+            "allocs_op": 644,
+            "raw": "BenchmarkProgramHostDispatch/Fresh         \t    3514\t     34883 ns/op\t         2.000 host_calls/op\t   51370 B/op\t     644 allocs/op"
+          }
+        ],
+        "BenchmarkProgramHostDispatch/ColdCompiled": [
+          {
+            "ns_op": 62426.0,
+            "bytes_op": 69927,
+            "allocs_op": 834,
+            "raw": "BenchmarkProgramHostDispatch/ColdCompiled         \t    1935\t     62426 ns/op\t         2.000 host_calls/op\t   69927 B/op\t     834 allocs/op"
+          },
+          {
+            "ns_op": 62605.0,
+            "bytes_op": 69927,
+            "allocs_op": 834,
+            "raw": "BenchmarkProgramHostDispatch/ColdCompiled         \t    1926\t     62605 ns/op\t         2.000 host_calls/op\t   69927 B/op\t     834 allocs/op"
+          },
+          {
+            "ns_op": 62701.0,
+            "bytes_op": 69927,
+            "allocs_op": 834,
+            "raw": "BenchmarkProgramHostDispatch/ColdCompiled         \t    1942\t     62701 ns/op\t         2.000 host_calls/op\t   69927 B/op\t     834 allocs/op"
+          },
+          {
+            "ns_op": 62583.0,
+            "bytes_op": 69927,
+            "allocs_op": 834,
+            "raw": "BenchmarkProgramHostDispatch/ColdCompiled         \t    1912\t     62583 ns/op\t         2.000 host_calls/op\t   69927 B/op\t     834 allocs/op"
+          },
+          {
+            "ns_op": 64109.0,
+            "bytes_op": 69927,
+            "allocs_op": 834,
+            "raw": "BenchmarkProgramHostDispatch/ColdCompiled         \t    1959\t     64109 ns/op\t         2.000 host_calls/op\t   69927 B/op\t     834 allocs/op"
+          }
+        ],
+        "BenchmarkProgramHostDispatch/WarmCompiled": [
+          {
+            "ns_op": 4475.0,
+            "bytes_op": 8192,
+            "allocs_op": 78,
+            "raw": "BenchmarkProgramHostDispatch/WarmCompiled         \t   27036\t      4475 ns/op\t         2.000 host_calls/op\t    8192 B/op\t      78 allocs/op"
+          },
+          {
+            "ns_op": 4421.0,
+            "bytes_op": 8192,
+            "allocs_op": 78,
+            "raw": "BenchmarkProgramHostDispatch/WarmCompiled         \t   26582\t      4421 ns/op\t         2.000 host_calls/op\t    8192 B/op\t      78 allocs/op"
+          },
+          {
+            "ns_op": 4419.0,
+            "bytes_op": 8192,
+            "allocs_op": 78,
+            "raw": "BenchmarkProgramHostDispatch/WarmCompiled         \t   26703\t      4419 ns/op\t         2.000 host_calls/op\t    8192 B/op\t      78 allocs/op"
+          },
+          {
+            "ns_op": 4397.0,
+            "bytes_op": 8192,
+            "allocs_op": 78,
+            "raw": "BenchmarkProgramHostDispatch/WarmCompiled         \t   26870\t      4397 ns/op\t         2.000 host_calls/op\t    8192 B/op\t      78 allocs/op"
+          },
+          {
+            "ns_op": 4439.0,
+            "bytes_op": 8192,
+            "allocs_op": 78,
+            "raw": "BenchmarkProgramHostDispatch/WarmCompiled         \t   27127\t      4439 ns/op\t         2.000 host_calls/op\t    8192 B/op\t      78 allocs/op"
+          }
+        ],
+        "BenchmarkTypedFullVerification/FreshJSON": [
+          {
+            "ns_op": 1944966542.0,
+            "bytes_op": 1819819920,
+            "allocs_op": 16911785,
+            "raw": "BenchmarkTypedFullVerification/FreshJSON         \t       1\t1944966542 ns/op\t       747.0 batches/op\t     28315 transitions/op\t1819819920 B/op\t16911785 allocs/op"
+          },
+          {
+            "ns_op": 1943265042.0,
+            "bytes_op": 1819815080,
+            "allocs_op": 16911754,
+            "raw": "BenchmarkTypedFullVerification/FreshJSON         \t       1\t1943265042 ns/op\t       747.0 batches/op\t     28315 transitions/op\t1819815080 B/op\t16911754 allocs/op"
+          },
+          {
+            "ns_op": 1960856834.0,
+            "bytes_op": 1819810072,
+            "allocs_op": 16911718,
+            "raw": "BenchmarkTypedFullVerification/FreshJSON         \t       1\t1960856834 ns/op\t       747.0 batches/op\t     28315 transitions/op\t1819810072 B/op\t16911718 allocs/op"
+          },
+          {
+            "ns_op": 1951892875.0,
+            "bytes_op": 1819812776,
+            "allocs_op": 16911728,
+            "raw": "BenchmarkTypedFullVerification/FreshJSON         \t       1\t1951892875 ns/op\t       747.0 batches/op\t     28315 transitions/op\t1819812776 B/op\t16911728 allocs/op"
+          },
+          {
+            "ns_op": 1948587167.0,
+            "bytes_op": 1819820872,
+            "allocs_op": 16911797,
+            "raw": "BenchmarkTypedFullVerification/FreshJSON         \t       1\t1948587167 ns/op\t       747.0 batches/op\t     28315 transitions/op\t1819820872 B/op\t16911797 allocs/op"
+          }
+        ],
+        "BenchmarkTypedFullVerification/WarmJSON": [
+          {
+            "ns_op": 1328622791.0,
+            "bytes_op": 712537192,
+            "allocs_op": 10178784,
+            "raw": "BenchmarkTypedFullVerification/WarmJSON         \t       1\t1328622791 ns/op\t       747.0 batches/op\t         0 boundary_steps/op\t  15743827 guest_steps/op\t  15743827 steps/op\t     28315 transitions/op\t712537192 B/op\t10178784 allocs/op"
+          },
+          {
+            "ns_op": 1327433750.0,
+            "bytes_op": 712536600,
+            "allocs_op": 10178776,
+            "raw": "BenchmarkTypedFullVerification/WarmJSON         \t       1\t1327433750 ns/op\t       747.0 batches/op\t         0 boundary_steps/op\t  15743827 guest_steps/op\t  15743827 steps/op\t     28315 transitions/op\t712536600 B/op\t10178776 allocs/op"
+          },
+          {
+            "ns_op": 1329053042.0,
+            "bytes_op": 712537104,
+            "allocs_op": 10178787,
+            "raw": "BenchmarkTypedFullVerification/WarmJSON         \t       1\t1329053042 ns/op\t       747.0 batches/op\t         0 boundary_steps/op\t  15743827 guest_steps/op\t  15743827 steps/op\t     28315 transitions/op\t712537104 B/op\t10178787 allocs/op"
+          },
+          {
+            "ns_op": 1325881709.0,
+            "bytes_op": 712537696,
+            "allocs_op": 10178785,
+            "raw": "BenchmarkTypedFullVerification/WarmJSON         \t       1\t1325881709 ns/op\t       747.0 batches/op\t         0 boundary_steps/op\t  15743827 guest_steps/op\t  15743827 steps/op\t     28315 transitions/op\t712537696 B/op\t10178785 allocs/op"
+          },
+          {
+            "ns_op": 1323300542.0,
+            "bytes_op": 712536392,
+            "allocs_op": 10178775,
+            "raw": "BenchmarkTypedFullVerification/WarmJSON         \t       1\t1323300542 ns/op\t       747.0 batches/op\t         0 boundary_steps/op\t  15743827 guest_steps/op\t  15743827 steps/op\t     28315 transitions/op\t712536392 B/op\t10178775 allocs/op"
+          }
+        ],
+        "BenchmarkTypedFullVerification/WarmTyped": [
+          {
+            "ns_op": 499045708.0,
+            "bytes_op": 208118232,
+            "allocs_op": 4474155,
+            "raw": "BenchmarkTypedFullVerification/WarmTyped         \t       1\t 499045708 ns/op\t       747.0 batches/op\t   3354556 boundary_steps/op\t   8777095 guest_steps/op\t  12131651 steps/op\t     28315 transitions/op\t208118232 B/op\t 4474155 allocs/op"
+          },
+          {
+            "ns_op": 562180542.0,
+            "bytes_op": 208117304,
+            "allocs_op": 4474147,
+            "raw": "BenchmarkTypedFullVerification/WarmTyped         \t       1\t 562180542 ns/op\t       747.0 batches/op\t   3354556 boundary_steps/op\t   8777095 guest_steps/op\t  12131651 steps/op\t     28315 transitions/op\t208117304 B/op\t 4474147 allocs/op"
+          },
+          {
+            "ns_op": 498936375.0,
+            "bytes_op": 208117576,
+            "allocs_op": 4474151,
+            "raw": "BenchmarkTypedFullVerification/WarmTyped         \t       1\t 498936375 ns/op\t       747.0 batches/op\t   3354556 boundary_steps/op\t   8777095 guest_steps/op\t  12131651 steps/op\t     28315 transitions/op\t208117576 B/op\t 4474151 allocs/op"
+          },
+          {
+            "ns_op": 497859083.0,
+            "bytes_op": 208117624,
+            "allocs_op": 4474151,
+            "raw": "BenchmarkTypedFullVerification/WarmTyped         \t       1\t 497859083 ns/op\t       747.0 batches/op\t   3354556 boundary_steps/op\t   8777095 guest_steps/op\t  12131651 steps/op\t     28315 transitions/op\t208117624 B/op\t 4474151 allocs/op"
+          },
+          {
+            "ns_op": 499656250.0,
+            "bytes_op": 208117560,
+            "allocs_op": 4474150,
+            "raw": "BenchmarkTypedFullVerification/WarmTyped         \t       1\t 499656250 ns/op\t       747.0 batches/op\t   3354556 boundary_steps/op\t   8777095 guest_steps/op\t  12131651 steps/op\t     28315 transitions/op\t208117560 B/op\t 4474150 allocs/op"
+          }
+        ],
+        "BenchmarkCompiledWire/Batch1/Fresh": [
+          {
+            "ns_op": 963264.0,
+            "bytes_op": 1487598,
+            "allocs_op": 9177,
+            "raw": "BenchmarkCompiledWire/Batch1/Fresh   \t     124\t    963264 ns/op\t         1.000 transitions/op\t 1487598 B/op\t    9177 allocs/op"
+          },
+          {
+            "ns_op": 971822.0,
+            "bytes_op": 1487599,
+            "allocs_op": 9177,
+            "raw": "BenchmarkCompiledWire/Batch1/Fresh   \t     129\t    971822 ns/op\t         1.000 transitions/op\t 1487599 B/op\t    9177 allocs/op"
+          },
+          {
+            "ns_op": 952832.0,
+            "bytes_op": 1487594,
+            "allocs_op": 9177,
+            "raw": "BenchmarkCompiledWire/Batch1/Fresh   \t     129\t    952832 ns/op\t         1.000 transitions/op\t 1487594 B/op\t    9177 allocs/op"
+          },
+          {
+            "ns_op": 924119.0,
+            "bytes_op": 1487584,
+            "allocs_op": 9177,
+            "raw": "BenchmarkCompiledWire/Batch1/Fresh   \t     127\t    924119 ns/op\t         1.000 transitions/op\t 1487584 B/op\t    9177 allocs/op"
+          },
+          {
+            "ns_op": 916787.0,
+            "bytes_op": 1487579,
+            "allocs_op": 9177,
+            "raw": "BenchmarkCompiledWire/Batch1/Fresh   \t     124\t    916787 ns/op\t         1.000 transitions/op\t 1487579 B/op\t    9177 allocs/op"
+          }
+        ],
+        "BenchmarkCompiledWire/Batch1/WarmCompiled": [
+          {
+            "ns_op": 46005.0,
+            "bytes_op": 26971,
+            "allocs_op": 397,
+            "raw": "BenchmarkCompiledWire/Batch1/WarmCompiled         \t    2935\t     46005 ns/op\t         1.000 transitions/op\t   26971 B/op\t     397 allocs/op"
+          },
+          {
+            "ns_op": 46527.0,
+            "bytes_op": 26971,
+            "allocs_op": 397,
+            "raw": "BenchmarkCompiledWire/Batch1/WarmCompiled         \t    2984\t     46527 ns/op\t         1.000 transitions/op\t   26971 B/op\t     397 allocs/op"
+          },
+          {
+            "ns_op": 46179.0,
+            "bytes_op": 26971,
+            "allocs_op": 397,
+            "raw": "BenchmarkCompiledWire/Batch1/WarmCompiled         \t    2973\t     46179 ns/op\t         1.000 transitions/op\t   26971 B/op\t     397 allocs/op"
+          },
+          {
+            "ns_op": 48289.0,
+            "bytes_op": 26971,
+            "allocs_op": 397,
+            "raw": "BenchmarkCompiledWire/Batch1/WarmCompiled         \t    2906\t     48289 ns/op\t         1.000 transitions/op\t   26971 B/op\t     397 allocs/op"
+          },
+          {
+            "ns_op": 46258.0,
+            "bytes_op": 26971,
+            "allocs_op": 397,
+            "raw": "BenchmarkCompiledWire/Batch1/WarmCompiled         \t    3010\t     46258 ns/op\t         1.000 transitions/op\t   26971 B/op\t     397 allocs/op"
+          }
+        ],
+        "BenchmarkCompiledWire/Batch64/Fresh": [
+          {
+            "ns_op": 3743809.0,
+            "bytes_op": 2989866,
+            "allocs_op": 31392,
+            "raw": "BenchmarkCompiledWire/Batch64/Fresh   \t      32\t   3743809 ns/op\t        64.00 transitions/op\t 2989866 B/op\t   31392 allocs/op"
+          },
+          {
+            "ns_op": 3743305.0,
+            "bytes_op": 2989866,
+            "allocs_op": 31392,
+            "raw": "BenchmarkCompiledWire/Batch64/Fresh   \t      32\t   3743305 ns/op\t        64.00 transitions/op\t 2989866 B/op\t   31392 allocs/op"
+          },
+          {
+            "ns_op": 3753473.0,
+            "bytes_op": 2989871,
+            "allocs_op": 31392,
+            "raw": "BenchmarkCompiledWire/Batch64/Fresh   \t      32\t   3753473 ns/op\t        64.00 transitions/op\t 2989871 B/op\t   31392 allocs/op"
+          },
+          {
+            "ns_op": 3791034.0,
+            "bytes_op": 2989867,
+            "allocs_op": 31392,
+            "raw": "BenchmarkCompiledWire/Batch64/Fresh   \t      32\t   3791034 ns/op\t        64.00 transitions/op\t 2989867 B/op\t   31392 allocs/op"
+          },
+          {
+            "ns_op": 3742742.0,
+            "bytes_op": 2989868,
+            "allocs_op": 31392,
+            "raw": "BenchmarkCompiledWire/Batch64/Fresh   \t      32\t   3742742 ns/op\t        64.00 transitions/op\t 2989868 B/op\t   31392 allocs/op"
+          }
+        ],
+        "BenchmarkCompiledWire/Batch64/WarmCompiled": [
+          {
+            "ns_op": 2693451.0,
+            "bytes_op": 1529064,
+            "allocs_op": 22610,
+            "raw": "BenchmarkCompiledWire/Batch64/WarmCompiled         \t      49\t   2693451 ns/op\t        64.00 transitions/op\t 1529064 B/op\t   22610 allocs/op"
+          },
+          {
+            "ns_op": 2690197.0,
+            "bytes_op": 1529064,
+            "allocs_op": 22610,
+            "raw": "BenchmarkCompiledWire/Batch64/WarmCompiled         \t      49\t   2690197 ns/op\t        64.00 transitions/op\t 1529064 B/op\t   22610 allocs/op"
+          },
+          {
+            "ns_op": 2681638.0,
+            "bytes_op": 1529066,
+            "allocs_op": 22610,
+            "raw": "BenchmarkCompiledWire/Batch64/WarmCompiled         \t      50\t   2681638 ns/op\t        64.00 transitions/op\t 1529066 B/op\t   22610 allocs/op"
+          },
+          {
+            "ns_op": 2687425.0,
+            "bytes_op": 1529064,
+            "allocs_op": 22610,
+            "raw": "BenchmarkCompiledWire/Batch64/WarmCompiled         \t      49\t   2687425 ns/op\t        64.00 transitions/op\t 1529064 B/op\t   22610 allocs/op"
+          },
+          {
+            "ns_op": 2705891.0,
+            "bytes_op": 1529065,
+            "allocs_op": 22610,
+            "raw": "BenchmarkCompiledWire/Batch64/WarmCompiled         \t      50\t   2705891 ns/op\t        64.00 transitions/op\t 1529065 B/op\t   22610 allocs/op"
+          }
+        ]
+      },
+      "medians": {
+        "BenchmarkTypedProgram/CompileOnly": {
+          "ns_op": 1208505.0,
+          "bytes_op": 1659003,
+          "allocs_op": 10160
+        },
+        "BenchmarkTypedProgram/Batch1/FreshJSON": {
+          "ns_op": 681326.0,
+          "bytes_op": 1510612,
+          "allocs_op": 9421
+        },
+        "BenchmarkTypedProgram/Batch1/ColdJSON": {
+          "ns_op": 1256098.0,
+          "bytes_op": 1687598,
+          "allocs_op": 10570
+        },
+        "BenchmarkTypedProgram/Batch1/WarmJSON": {
+          "ns_op": 48473.0,
+          "bytes_op": 28387,
+          "allocs_op": 408
+        },
+        "BenchmarkTypedProgram/Batch1/ColdTyped": {
+          "ns_op": 1196172.0,
+          "bytes_op": 1669829,
+          "allocs_op": 10332
+        },
+        "BenchmarkTypedProgram/Batch1/WarmTyped": {
+          "ns_op": 18553.0,
+          "bytes_op": 10704,
+          "allocs_op": 171
+        },
+        "BenchmarkTypedProgram/Batch64/FreshJSON": {
+          "ns_op": 3574043.0,
+          "bytes_op": 3017197,
+          "allocs_op": 31708
+        },
+        "BenchmarkTypedProgram/Batch64/ColdJSON": {
+          "ns_op": 4026545.0,
+          "bytes_op": 3196107,
+          "allocs_op": 32869
+        },
+        "BenchmarkTypedProgram/Batch64/WarmJSON": {
+          "ns_op": 2779172.0,
+          "bytes_op": 1534798,
+          "allocs_op": 22695
+        },
+        "BenchmarkTypedProgram/Batch64/ColdTyped": {
+          "ns_op": 2264532.0,
+          "bytes_op": 2068437,
+          "allocs_op": 20077
+        },
+        "BenchmarkTypedProgram/Batch64/WarmTyped": {
+          "ns_op": 989145.0,
+          "bytes_op": 409256,
+          "allocs_op": 9916
+        },
+        "BenchmarkProgramHostDispatch/Fresh": {
+          "ns_op": 34883.0,
+          "bytes_op": 51370,
+          "allocs_op": 644
+        },
+        "BenchmarkProgramHostDispatch/ColdCompiled": {
+          "ns_op": 62605.0,
+          "bytes_op": 69927,
+          "allocs_op": 834
+        },
+        "BenchmarkProgramHostDispatch/WarmCompiled": {
+          "ns_op": 4421.0,
+          "bytes_op": 8192,
+          "allocs_op": 78
+        },
+        "BenchmarkTypedFullVerification/FreshJSON": {
+          "ns_op": 1948587167.0,
+          "bytes_op": 1819815080,
+          "allocs_op": 16911754
+        },
+        "BenchmarkTypedFullVerification/WarmJSON": {
+          "ns_op": 1327433750.0,
+          "bytes_op": 712537104,
+          "allocs_op": 10178784
+        },
+        "BenchmarkTypedFullVerification/WarmTyped": {
+          "ns_op": 499045708.0,
+          "bytes_op": 208117576,
+          "allocs_op": 4474151
+        },
+        "BenchmarkCompiledWire/Batch1/Fresh": {
+          "ns_op": 952832.0,
+          "bytes_op": 1487594,
+          "allocs_op": 9177
+        },
+        "BenchmarkCompiledWire/Batch1/WarmCompiled": {
+          "ns_op": 46258.0,
+          "bytes_op": 26971,
+          "allocs_op": 397
+        },
+        "BenchmarkCompiledWire/Batch64/Fresh": {
+          "ns_op": 3743809.0,
+          "bytes_op": 2989867,
+          "allocs_op": 31392
+        },
+        "BenchmarkCompiledWire/Batch64/WarmCompiled": {
+          "ns_op": 2690197.0,
+          "bytes_op": 1529064,
+          "allocs_op": 22610
+        }
+      },
+      "process_samples": {
+        "fresh/single1000": [
+          {
+            "elapsed_ns": 851463542,
+            "max_rss_bytes": 23052288,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.84s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 852970000,
+            "max_rss_bytes": 30146560,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.84s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 843800375,
+            "max_rss_bytes": 23199744,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.84s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 843417708,
+            "max_rss_bytes": 23052288,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.84s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 846029458,
+            "max_rss_bytes": 23134208,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.84s)\nPASS\n"
+          }
+        ],
+        "json/single1000": [
+          {
+            "elapsed_ns": 60552750,
+            "max_rss_bytes": 20381696,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.05s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 60074458,
+            "max_rss_bytes": 20381696,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.05s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 60312208,
+            "max_rss_bytes": 19873792,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.05s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 59691625,
+            "max_rss_bytes": 20086784,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.05s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 60240875,
+            "max_rss_bytes": 20480000,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.05s)\nPASS\n"
+          }
+        ],
+        "typed/single1000": [
+          {
+            "elapsed_ns": 30223625,
+            "max_rss_bytes": 19595264,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.02s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 30641041,
+            "max_rss_bytes": 19791872,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.02s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 30471333,
+            "max_rss_bytes": 19382272,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.02s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 30584208,
+            "max_rss_bytes": 19480576,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.02s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 30223458,
+            "max_rss_bytes": 19349504,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.02s)\nPASS\n"
+          }
+        ],
+        "fresh/full": [
+          {
+            "elapsed_ns": 1962015333,
+            "max_rss_bytes": 59932672,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.95s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1954140834,
+            "max_rss_bytes": 32833536,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.95s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1959591458,
+            "max_rss_bytes": 29261824,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.95s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1958929042,
+            "max_rss_bytes": 34308096,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.95s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1959716458,
+            "max_rss_bytes": 29081600,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.95s)\nPASS\n"
+          }
+        ],
+        "json/full": [
+          {
+            "elapsed_ns": 1337152209,
+            "max_rss_bytes": 32161792,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.33s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1334923209,
+            "max_rss_bytes": 29163520,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.33s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1338437625,
+            "max_rss_bytes": 35143680,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.33s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1337049625,
+            "max_rss_bytes": 30408704,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.33s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1335961083,
+            "max_rss_bytes": 30441472,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.33s)\nPASS\n"
+          }
+        ],
+        "typed/full": [
+          {
+            "elapsed_ns": 514781000,
+            "max_rss_bytes": 26820608,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (0.51s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 515777208,
+            "max_rss_bytes": 36306944,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (0.51s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 509209834,
+            "max_rss_bytes": 26984448,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (0.50s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 509714375,
+            "max_rss_bytes": 27082752,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (0.50s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 516227334,
+            "max_rss_bytes": 39485440,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (0.51s)\nPASS\n"
+          }
+        ]
+      },
+      "process_medians": {
+        "fresh/single1000": {
+          "elapsed_ns": 846029458,
+          "max_rss_bytes": 23134208
+        },
+        "json/single1000": {
+          "elapsed_ns": 60240875,
+          "max_rss_bytes": 20381696
+        },
+        "typed/single1000": {
+          "elapsed_ns": 30471333,
+          "max_rss_bytes": 19480576
+        },
+        "fresh/full": {
+          "elapsed_ns": 1959591458,
+          "max_rss_bytes": 32833536
+        },
+        "json/full": {
+          "elapsed_ns": 1337049625,
+          "max_rss_bytes": 30441472
+        },
+        "typed/full": {
+          "elapsed_ns": 514781000,
+          "max_rss_bytes": 27082752
+        }
+      }
+    },
+    "accelerated": {
+      "samples": {
+        "BenchmarkTypedProgram/CompileOnly": [
+          {
+            "ns_op": 1453311.0,
+            "bytes_op": 1659068,
+            "allocs_op": 10161,
+            "raw": "BenchmarkTypedProgram/CompileOnly         \t      99\t   1453311 ns/op\t 1659068 B/op\t   10161 allocs/op"
+          },
+          {
+            "ns_op": 1206762.0,
+            "bytes_op": 1659067,
+            "allocs_op": 10161,
+            "raw": "BenchmarkTypedProgram/CompileOnly         \t     100\t   1206762 ns/op\t 1659067 B/op\t   10161 allocs/op"
+          },
+          {
+            "ns_op": 1206539.0,
+            "bytes_op": 1659069,
+            "allocs_op": 10161,
+            "raw": "BenchmarkTypedProgram/CompileOnly         \t     100\t   1206539 ns/op\t 1659069 B/op\t   10161 allocs/op"
+          },
+          {
+            "ns_op": 1205977.0,
+            "bytes_op": 1659062,
+            "allocs_op": 10161,
+            "raw": "BenchmarkTypedProgram/CompileOnly         \t     100\t   1205977 ns/op\t 1659062 B/op\t   10161 allocs/op"
+          },
+          {
+            "ns_op": 1200011.0,
+            "bytes_op": 1659065,
+            "allocs_op": 10161,
+            "raw": "BenchmarkTypedProgram/CompileOnly         \t     100\t   1200011 ns/op\t 1659065 B/op\t   10161 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch1/FreshJSON": [
+          {
+            "ns_op": 687542.0,
+            "bytes_op": 1510612,
+            "allocs_op": 9421,
+            "raw": "BenchmarkTypedProgram/Batch1/FreshJSON         \t     174\t    687542 ns/op\t         1.000 transitions/op\t 1510612 B/op\t    9421 allocs/op"
+          },
+          {
+            "ns_op": 683755.0,
+            "bytes_op": 1510612,
+            "allocs_op": 9421,
+            "raw": "BenchmarkTypedProgram/Batch1/FreshJSON         \t     172\t    683755 ns/op\t         1.000 transitions/op\t 1510612 B/op\t    9421 allocs/op"
+          },
+          {
+            "ns_op": 681251.0,
+            "bytes_op": 1510612,
+            "allocs_op": 9421,
+            "raw": "BenchmarkTypedProgram/Batch1/FreshJSON         \t     174\t    681251 ns/op\t         1.000 transitions/op\t 1510612 B/op\t    9421 allocs/op"
+          },
+          {
+            "ns_op": 684235.0,
+            "bytes_op": 1510612,
+            "allocs_op": 9421,
+            "raw": "BenchmarkTypedProgram/Batch1/FreshJSON         \t     174\t    684235 ns/op\t         1.000 transitions/op\t 1510612 B/op\t    9421 allocs/op"
+          },
+          {
+            "ns_op": 678669.0,
+            "bytes_op": 1510613,
+            "allocs_op": 9421,
+            "raw": "BenchmarkTypedProgram/Batch1/FreshJSON         \t     175\t    678669 ns/op\t         1.000 transitions/op\t 1510613 B/op\t    9421 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch1/ColdJSON": [
+          {
+            "ns_op": 1256268.0,
+            "bytes_op": 1687663,
+            "allocs_op": 10571,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdJSON         \t     100\t   1256268 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t 1687663 B/op\t   10571 allocs/op"
+          },
+          {
+            "ns_op": 1275195.0,
+            "bytes_op": 1687665,
+            "allocs_op": 10571,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdJSON         \t     100\t   1275195 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t 1687665 B/op\t   10571 allocs/op"
+          },
+          {
+            "ns_op": 1268545.0,
+            "bytes_op": 1687662,
+            "allocs_op": 10571,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdJSON         \t     100\t   1268545 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t 1687662 B/op\t   10571 allocs/op"
+          },
+          {
+            "ns_op": 1266347.0,
+            "bytes_op": 1687663,
+            "allocs_op": 10571,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdJSON         \t     100\t   1266347 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t 1687663 B/op\t   10571 allocs/op"
+          },
+          {
+            "ns_op": 1268992.0,
+            "bytes_op": 1687663,
+            "allocs_op": 10571,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdJSON         \t     100\t   1268992 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t 1687663 B/op\t   10571 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch1/WarmJSON": [
+          {
+            "ns_op": 48587.0,
+            "bytes_op": 28387,
+            "allocs_op": 408,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmJSON         \t    2234\t     48587 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t   28387 B/op\t     408 allocs/op"
+          },
+          {
+            "ns_op": 48566.0,
+            "bytes_op": 28387,
+            "allocs_op": 408,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmJSON         \t    2457\t     48566 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t   28387 B/op\t     408 allocs/op"
+          },
+          {
+            "ns_op": 48862.0,
+            "bytes_op": 28387,
+            "allocs_op": 408,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmJSON         \t    2394\t     48862 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t   28387 B/op\t     408 allocs/op"
+          },
+          {
+            "ns_op": 48430.0,
+            "bytes_op": 28387,
+            "allocs_op": 408,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmJSON         \t    2464\t     48430 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t   28387 B/op\t     408 allocs/op"
+          },
+          {
+            "ns_op": 48625.0,
+            "bytes_op": 28387,
+            "allocs_op": 408,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmJSON         \t    2413\t     48625 ns/op\t         0 boundary_steps/op\t       795.0 guest_steps/op\t       795.0 steps/op\t         1.000 transitions/op\t   28387 B/op\t     408 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch1/ColdTyped": [
+          {
+            "ns_op": 1197207.0,
+            "bytes_op": 1669893,
+            "allocs_op": 10333,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdTyped         \t     100\t   1197207 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t 1669893 B/op\t   10333 allocs/op"
+          },
+          {
+            "ns_op": 1192701.0,
+            "bytes_op": 1669893,
+            "allocs_op": 10333,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdTyped         \t     100\t   1192701 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t 1669893 B/op\t   10333 allocs/op"
+          },
+          {
+            "ns_op": 1183153.0,
+            "bytes_op": 1669891,
+            "allocs_op": 10333,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdTyped         \t     100\t   1183153 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t 1669891 B/op\t   10333 allocs/op"
+          },
+          {
+            "ns_op": 1180231.0,
+            "bytes_op": 1669893,
+            "allocs_op": 10333,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdTyped         \t     100\t   1180231 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t 1669893 B/op\t   10333 allocs/op"
+          },
+          {
+            "ns_op": 1192521.0,
+            "bytes_op": 1669892,
+            "allocs_op": 10333,
+            "raw": "BenchmarkTypedProgram/Batch1/ColdTyped         \t     100\t   1192521 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t 1669892 B/op\t   10333 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch1/WarmTyped": [
+          {
+            "ns_op": 18606.0,
+            "bytes_op": 10704,
+            "allocs_op": 171,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmTyped         \t    7118\t     18606 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t   10704 B/op\t     171 allocs/op"
+          },
+          {
+            "ns_op": 18615.0,
+            "bytes_op": 10704,
+            "allocs_op": 171,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmTyped         \t    6925\t     18615 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t   10704 B/op\t     171 allocs/op"
+          },
+          {
+            "ns_op": 18678.0,
+            "bytes_op": 10704,
+            "allocs_op": 171,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmTyped         \t    7131\t     18678 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t   10704 B/op\t     171 allocs/op"
+          },
+          {
+            "ns_op": 18638.0,
+            "bytes_op": 10704,
+            "allocs_op": 171,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmTyped         \t    7065\t     18638 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t   10704 B/op\t     171 allocs/op"
+          },
+          {
+            "ns_op": 18584.0,
+            "bytes_op": 10704,
+            "allocs_op": 171,
+            "raw": "BenchmarkTypedProgram/Batch1/WarmTyped         \t    7002\t     18584 ns/op\t       122.0 boundary_steps/op\t       517.0 guest_steps/op\t       639.0 steps/op\t         1.000 transitions/op\t   10704 B/op\t     171 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch64/FreshJSON": [
+          {
+            "ns_op": 3543800.0,
+            "bytes_op": 3017213,
+            "allocs_op": 31709,
+            "raw": "BenchmarkTypedProgram/Batch64/FreshJSON         \t      39\t   3543800 ns/op\t        64.00 transitions/op\t 3017213 B/op\t   31709 allocs/op"
+          },
+          {
+            "ns_op": 3555931.0,
+            "bytes_op": 3017200,
+            "allocs_op": 31708,
+            "raw": "BenchmarkTypedProgram/Batch64/FreshJSON         \t      39\t   3555931 ns/op\t        64.00 transitions/op\t 3017200 B/op\t   31708 allocs/op"
+          },
+          {
+            "ns_op": 3535326.0,
+            "bytes_op": 3017212,
+            "allocs_op": 31709,
+            "raw": "BenchmarkTypedProgram/Batch64/FreshJSON         \t      39\t   3535326 ns/op\t        64.00 transitions/op\t 3017212 B/op\t   31709 allocs/op"
+          },
+          {
+            "ns_op": 3547621.0,
+            "bytes_op": 3017204,
+            "allocs_op": 31709,
+            "raw": "BenchmarkTypedProgram/Batch64/FreshJSON         \t      38\t   3547621 ns/op\t        64.00 transitions/op\t 3017204 B/op\t   31709 allocs/op"
+          },
+          {
+            "ns_op": 3533492.0,
+            "bytes_op": 3017213,
+            "allocs_op": 31709,
+            "raw": "BenchmarkTypedProgram/Batch64/FreshJSON         \t      38\t   3533492 ns/op\t        64.00 transitions/op\t 3017213 B/op\t   31709 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch64/ColdJSON": [
+          {
+            "ns_op": 4058835.0,
+            "bytes_op": 3195943,
+            "allocs_op": 32869,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdJSON         \t      32\t   4058835 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 3195943 B/op\t   32869 allocs/op"
+          },
+          {
+            "ns_op": 4073664.0,
+            "bytes_op": 3196281,
+            "allocs_op": 32871,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdJSON         \t      32\t   4073664 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 3196281 B/op\t   32871 allocs/op"
+          },
+          {
+            "ns_op": 4022246.0,
+            "bytes_op": 3196281,
+            "allocs_op": 32871,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdJSON         \t      32\t   4022246 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 3196281 B/op\t   32871 allocs/op"
+          },
+          {
+            "ns_op": 4050094.0,
+            "bytes_op": 3195770,
+            "allocs_op": 32868,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdJSON         \t      32\t   4050094 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 3195770 B/op\t   32868 allocs/op"
+          },
+          {
+            "ns_op": 4024064.0,
+            "bytes_op": 3196216,
+            "allocs_op": 32870,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdJSON         \t      33\t   4024064 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 3196216 B/op\t   32870 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch64/WarmJSON": [
+          {
+            "ns_op": 2781503.0,
+            "bytes_op": 1534799,
+            "allocs_op": 22695,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmJSON         \t      48\t   2781503 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 1534799 B/op\t   22695 allocs/op"
+          },
+          {
+            "ns_op": 2775357.0,
+            "bytes_op": 1534793,
+            "allocs_op": 22695,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmJSON         \t      48\t   2775357 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 1534793 B/op\t   22695 allocs/op"
+          },
+          {
+            "ns_op": 2795041.0,
+            "bytes_op": 1534799,
+            "allocs_op": 22695,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmJSON         \t      48\t   2795041 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 1534799 B/op\t   22695 allocs/op"
+          },
+          {
+            "ns_op": 2759394.0,
+            "bytes_op": 1534782,
+            "allocs_op": 22695,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmJSON         \t      44\t   2759394 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 1534782 B/op\t   22695 allocs/op"
+          },
+          {
+            "ns_op": 2791598.0,
+            "bytes_op": 1534798,
+            "allocs_op": 22695,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmJSON         \t      48\t   2791598 ns/op\t         0 boundary_steps/op\t     41081 guest_steps/op\t     41081 steps/op\t        64.00 transitions/op\t 1534798 B/op\t   22695 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch64/ColdTyped": [
+          {
+            "ns_op": 2269839.0,
+            "bytes_op": 2068501,
+            "allocs_op": 20078,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdTyped         \t      68\t   2269839 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t 2068501 B/op\t   20078 allocs/op"
+          },
+          {
+            "ns_op": 2312656.0,
+            "bytes_op": 2068488,
+            "allocs_op": 20078,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdTyped         \t      68\t   2312656 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t 2068488 B/op\t   20078 allocs/op"
+          },
+          {
+            "ns_op": 2330090.0,
+            "bytes_op": 2068490,
+            "allocs_op": 20078,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdTyped         \t      68\t   2330090 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t 2068490 B/op\t   20078 allocs/op"
+          },
+          {
+            "ns_op": 2338113.0,
+            "bytes_op": 2068487,
+            "allocs_op": 20078,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdTyped         \t      68\t   2338113 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t 2068487 B/op\t   20078 allocs/op"
+          },
+          {
+            "ns_op": 2274157.0,
+            "bytes_op": 2068500,
+            "allocs_op": 20078,
+            "raw": "BenchmarkTypedProgram/Batch64/ColdTyped         \t      68\t   2274157 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t 2068500 B/op\t   20078 allocs/op"
+          }
+        ],
+        "BenchmarkTypedProgram/Batch64/WarmTyped": [
+          {
+            "ns_op": 993073.0,
+            "bytes_op": 409256,
+            "allocs_op": 9916,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmTyped         \t     121\t    993073 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t  409256 B/op\t    9916 allocs/op"
+          },
+          {
+            "ns_op": 991198.0,
+            "bytes_op": 409256,
+            "allocs_op": 9916,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmTyped         \t     120\t    991198 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t  409256 B/op\t    9916 allocs/op"
+          },
+          {
+            "ns_op": 988425.0,
+            "bytes_op": 409256,
+            "allocs_op": 9916,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmTyped         \t     121\t    988425 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t  409256 B/op\t    9916 allocs/op"
+          },
+          {
+            "ns_op": 995764.0,
+            "bytes_op": 409256,
+            "allocs_op": 9916,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmTyped         \t     121\t    995764 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t  409256 B/op\t    9916 allocs/op"
+          },
+          {
+            "ns_op": 991430.0,
+            "bytes_op": 409256,
+            "allocs_op": 9916,
+            "raw": "BenchmarkTypedProgram/Batch64/WarmTyped         \t     121\t    991430 ns/op\t      7511 boundary_steps/op\t     25467 guest_steps/op\t     32978 steps/op\t        64.00 transitions/op\t  409256 B/op\t    9916 allocs/op"
+          }
+        ],
+        "BenchmarkProgramHostDispatch/Fresh": [
+          {
+            "ns_op": 34455.0,
+            "bytes_op": 51370,
+            "allocs_op": 644,
+            "raw": "BenchmarkProgramHostDispatch/Fresh         \t    3471\t     34455 ns/op\t         2.000 host_calls/op\t   51370 B/op\t     644 allocs/op"
+          },
+          {
+            "ns_op": 35010.0,
+            "bytes_op": 51370,
+            "allocs_op": 644,
+            "raw": "BenchmarkProgramHostDispatch/Fresh         \t    3600\t     35010 ns/op\t         2.000 host_calls/op\t   51370 B/op\t     644 allocs/op"
+          },
+          {
+            "ns_op": 34826.0,
+            "bytes_op": 51370,
+            "allocs_op": 644,
+            "raw": "BenchmarkProgramHostDispatch/Fresh         \t    3600\t     34826 ns/op\t         2.000 host_calls/op\t   51370 B/op\t     644 allocs/op"
+          },
+          {
+            "ns_op": 34670.0,
+            "bytes_op": 51370,
+            "allocs_op": 644,
+            "raw": "BenchmarkProgramHostDispatch/Fresh         \t    3620\t     34670 ns/op\t         2.000 host_calls/op\t   51370 B/op\t     644 allocs/op"
+          },
+          {
+            "ns_op": 34746.0,
+            "bytes_op": 51370,
+            "allocs_op": 644,
+            "raw": "BenchmarkProgramHostDispatch/Fresh         \t    3620\t     34746 ns/op\t         2.000 host_calls/op\t   51370 B/op\t     644 allocs/op"
+          }
+        ],
+        "BenchmarkProgramHostDispatch/ColdCompiled": [
+          {
+            "ns_op": 62357.0,
+            "bytes_op": 70119,
+            "allocs_op": 835,
+            "raw": "BenchmarkProgramHostDispatch/ColdCompiled         \t    1926\t     62357 ns/op\t         2.000 host_calls/op\t   70119 B/op\t     835 allocs/op"
+          },
+          {
+            "ns_op": 62775.0,
+            "bytes_op": 70119,
+            "allocs_op": 835,
+            "raw": "BenchmarkProgramHostDispatch/ColdCompiled         \t    1941\t     62775 ns/op\t         2.000 host_calls/op\t   70119 B/op\t     835 allocs/op"
+          },
+          {
+            "ns_op": 62945.0,
+            "bytes_op": 70119,
+            "allocs_op": 835,
+            "raw": "BenchmarkProgramHostDispatch/ColdCompiled         \t    1932\t     62945 ns/op\t         2.000 host_calls/op\t   70119 B/op\t     835 allocs/op"
+          },
+          {
+            "ns_op": 62963.0,
+            "bytes_op": 70119,
+            "allocs_op": 835,
+            "raw": "BenchmarkProgramHostDispatch/ColdCompiled         \t    1948\t     62963 ns/op\t         2.000 host_calls/op\t   70119 B/op\t     835 allocs/op"
+          },
+          {
+            "ns_op": 62803.0,
+            "bytes_op": 70119,
+            "allocs_op": 835,
+            "raw": "BenchmarkProgramHostDispatch/ColdCompiled         \t    1951\t     62803 ns/op\t         2.000 host_calls/op\t   70119 B/op\t     835 allocs/op"
+          }
+        ],
+        "BenchmarkProgramHostDispatch/WarmCompiled": [
+          {
+            "ns_op": 4361.0,
+            "bytes_op": 8192,
+            "allocs_op": 78,
+            "raw": "BenchmarkProgramHostDispatch/WarmCompiled         \t   27342\t      4361 ns/op\t         2.000 host_calls/op\t    8192 B/op\t      78 allocs/op"
+          },
+          {
+            "ns_op": 4397.0,
+            "bytes_op": 8192,
+            "allocs_op": 78,
+            "raw": "BenchmarkProgramHostDispatch/WarmCompiled         \t   27020\t      4397 ns/op\t         2.000 host_calls/op\t    8192 B/op\t      78 allocs/op"
+          },
+          {
+            "ns_op": 4387.0,
+            "bytes_op": 8192,
+            "allocs_op": 78,
+            "raw": "BenchmarkProgramHostDispatch/WarmCompiled         \t   27218\t      4387 ns/op\t         2.000 host_calls/op\t    8192 B/op\t      78 allocs/op"
+          },
+          {
+            "ns_op": 4384.0,
+            "bytes_op": 8192,
+            "allocs_op": 78,
+            "raw": "BenchmarkProgramHostDispatch/WarmCompiled         \t   27229\t      4384 ns/op\t         2.000 host_calls/op\t    8192 B/op\t      78 allocs/op"
+          },
+          {
+            "ns_op": 4395.0,
+            "bytes_op": 8192,
+            "allocs_op": 78,
+            "raw": "BenchmarkProgramHostDispatch/WarmCompiled         \t   23966\t      4395 ns/op\t         2.000 host_calls/op\t    8192 B/op\t      78 allocs/op"
+          }
+        ],
+        "BenchmarkTypedFullVerification/FreshJSON": [
+          {
+            "ns_op": 1953537792.0,
+            "bytes_op": 1819816352,
+            "allocs_op": 16911773,
+            "raw": "BenchmarkTypedFullVerification/FreshJSON         \t       1\t1953537792 ns/op\t       747.0 batches/op\t     28315 transitions/op\t1819816352 B/op\t16911773 allocs/op"
+          },
+          {
+            "ns_op": 2016149000.0,
+            "bytes_op": 1819820776,
+            "allocs_op": 16911796,
+            "raw": "BenchmarkTypedFullVerification/FreshJSON         \t       1\t2016149000 ns/op\t       747.0 batches/op\t     28315 transitions/op\t1819820776 B/op\t16911796 allocs/op"
+          },
+          {
+            "ns_op": 1958846708.0,
+            "bytes_op": 1819813440,
+            "allocs_op": 16911749,
+            "raw": "BenchmarkTypedFullVerification/FreshJSON         \t       1\t1958846708 ns/op\t       747.0 batches/op\t     28315 transitions/op\t1819813440 B/op\t16911749 allocs/op"
+          },
+          {
+            "ns_op": 1960814375.0,
+            "bytes_op": 1819814656,
+            "allocs_op": 16911758,
+            "raw": "BenchmarkTypedFullVerification/FreshJSON         \t       1\t1960814375 ns/op\t       747.0 batches/op\t     28315 transitions/op\t1819814656 B/op\t16911758 allocs/op"
+          },
+          {
+            "ns_op": 1947884708.0,
+            "bytes_op": 1819815960,
+            "allocs_op": 16911769,
+            "raw": "BenchmarkTypedFullVerification/FreshJSON         \t       1\t1947884708 ns/op\t       747.0 batches/op\t     28315 transitions/op\t1819815960 B/op\t16911769 allocs/op"
+          }
+        ],
+        "BenchmarkTypedFullVerification/WarmJSON": [
+          {
+            "ns_op": 1330231709.0,
+            "bytes_op": 712535784,
+            "allocs_op": 10178766,
+            "raw": "BenchmarkTypedFullVerification/WarmJSON         \t       1\t1330231709 ns/op\t       747.0 batches/op\t         0 boundary_steps/op\t  15743827 guest_steps/op\t  15743827 steps/op\t     28315 transitions/op\t712535784 B/op\t10178766 allocs/op"
+          },
+          {
+            "ns_op": 1327430042.0,
+            "bytes_op": 712536192,
+            "allocs_op": 10178777,
+            "raw": "BenchmarkTypedFullVerification/WarmJSON         \t       1\t1327430042 ns/op\t       747.0 batches/op\t         0 boundary_steps/op\t  15743827 guest_steps/op\t  15743827 steps/op\t     28315 transitions/op\t712536192 B/op\t10178777 allocs/op"
+          },
+          {
+            "ns_op": 1328163458.0,
+            "bytes_op": 712536272,
+            "allocs_op": 10178771,
+            "raw": "BenchmarkTypedFullVerification/WarmJSON         \t       1\t1328163458 ns/op\t       747.0 batches/op\t         0 boundary_steps/op\t  15743827 guest_steps/op\t  15743827 steps/op\t     28315 transitions/op\t712536272 B/op\t10178771 allocs/op"
+          },
+          {
+            "ns_op": 1329911458.0,
+            "bytes_op": 712535680,
+            "allocs_op": 10178764,
+            "raw": "BenchmarkTypedFullVerification/WarmJSON         \t       1\t1329911458 ns/op\t       747.0 batches/op\t         0 boundary_steps/op\t  15743827 guest_steps/op\t  15743827 steps/op\t     28315 transitions/op\t712535680 B/op\t10178764 allocs/op"
+          },
+          {
+            "ns_op": 1329258041.0,
+            "bytes_op": 712536304,
+            "allocs_op": 10178777,
+            "raw": "BenchmarkTypedFullVerification/WarmJSON         \t       1\t1329258041 ns/op\t       747.0 batches/op\t         0 boundary_steps/op\t  15743827 guest_steps/op\t  15743827 steps/op\t     28315 transitions/op\t712536304 B/op\t10178777 allocs/op"
+          }
+        ],
+        "BenchmarkTypedFullVerification/WarmTyped": [
+          {
+            "ns_op": 504572334.0,
+            "bytes_op": 208117080,
+            "allocs_op": 4474145,
+            "raw": "BenchmarkTypedFullVerification/WarmTyped         \t       1\t 504572334 ns/op\t       747.0 batches/op\t   3354556 boundary_steps/op\t   8777095 guest_steps/op\t  12131651 steps/op\t     28315 transitions/op\t208117080 B/op\t 4474145 allocs/op"
+          },
+          {
+            "ns_op": 499860708.0,
+            "bytes_op": 208117720,
+            "allocs_op": 4474151,
+            "raw": "BenchmarkTypedFullVerification/WarmTyped         \t       1\t 499860708 ns/op\t       747.0 batches/op\t   3354556 boundary_steps/op\t   8777095 guest_steps/op\t  12131651 steps/op\t     28315 transitions/op\t208117720 B/op\t 4474151 allocs/op"
+          },
+          {
+            "ns_op": 505945750.0,
+            "bytes_op": 208117072,
+            "allocs_op": 4474144,
+            "raw": "BenchmarkTypedFullVerification/WarmTyped         \t       1\t 505945750 ns/op\t       747.0 batches/op\t   3354556 boundary_steps/op\t   8777095 guest_steps/op\t  12131651 steps/op\t     28315 transitions/op\t208117072 B/op\t 4474144 allocs/op"
+          },
+          {
+            "ns_op": 500415792.0,
+            "bytes_op": 208117400,
+            "allocs_op": 4474149,
+            "raw": "BenchmarkTypedFullVerification/WarmTyped         \t       1\t 500415792 ns/op\t       747.0 batches/op\t   3354556 boundary_steps/op\t   8777095 guest_steps/op\t  12131651 steps/op\t     28315 transitions/op\t208117400 B/op\t 4474149 allocs/op"
+          },
+          {
+            "ns_op": 505585083.0,
+            "bytes_op": 208117216,
+            "allocs_op": 4474145,
+            "raw": "BenchmarkTypedFullVerification/WarmTyped         \t       1\t 505585083 ns/op\t       747.0 batches/op\t   3354556 boundary_steps/op\t   8777095 guest_steps/op\t  12131651 steps/op\t     28315 transitions/op\t208117216 B/op\t 4474145 allocs/op"
+          }
+        ],
+        "BenchmarkCompiledWire/Batch1/Fresh": [
+          {
+            "ns_op": 937623.0,
+            "bytes_op": 1487589,
+            "allocs_op": 9177,
+            "raw": "BenchmarkCompiledWire/Batch1/Fresh   \t     126\t    937623 ns/op\t         1.000 transitions/op\t 1487589 B/op\t    9177 allocs/op"
+          },
+          {
+            "ns_op": 929040.0,
+            "bytes_op": 1487579,
+            "allocs_op": 9177,
+            "raw": "BenchmarkCompiledWire/Batch1/Fresh   \t     129\t    929040 ns/op\t         1.000 transitions/op\t 1487579 B/op\t    9177 allocs/op"
+          },
+          {
+            "ns_op": 966984.0,
+            "bytes_op": 1487599,
+            "allocs_op": 9177,
+            "raw": "BenchmarkCompiledWire/Batch1/Fresh   \t     129\t    966984 ns/op\t         1.000 transitions/op\t 1487599 B/op\t    9177 allocs/op"
+          },
+          {
+            "ns_op": 919277.0,
+            "bytes_op": 1487577,
+            "allocs_op": 9177,
+            "raw": "BenchmarkCompiledWire/Batch1/Fresh   \t     124\t    919277 ns/op\t         1.000 transitions/op\t 1487577 B/op\t    9177 allocs/op"
+          },
+          {
+            "ns_op": 964137.0,
+            "bytes_op": 1487598,
+            "allocs_op": 9177,
+            "raw": "BenchmarkCompiledWire/Batch1/Fresh   \t     129\t    964137 ns/op\t         1.000 transitions/op\t 1487598 B/op\t    9177 allocs/op"
+          }
+        ],
+        "BenchmarkCompiledWire/Batch1/WarmCompiled": [
+          {
+            "ns_op": 46204.0,
+            "bytes_op": 26971,
+            "allocs_op": 397,
+            "raw": "BenchmarkCompiledWire/Batch1/WarmCompiled         \t    2940\t     46204 ns/op\t         1.000 transitions/op\t   26971 B/op\t     397 allocs/op"
+          },
+          {
+            "ns_op": 46185.0,
+            "bytes_op": 26971,
+            "allocs_op": 397,
+            "raw": "BenchmarkCompiledWire/Batch1/WarmCompiled         \t    3000\t     46185 ns/op\t         1.000 transitions/op\t   26971 B/op\t     397 allocs/op"
+          },
+          {
+            "ns_op": 46510.0,
+            "bytes_op": 26971,
+            "allocs_op": 397,
+            "raw": "BenchmarkCompiledWire/Batch1/WarmCompiled         \t    2898\t     46510 ns/op\t         1.000 transitions/op\t   26971 B/op\t     397 allocs/op"
+          },
+          {
+            "ns_op": 46458.0,
+            "bytes_op": 26971,
+            "allocs_op": 397,
+            "raw": "BenchmarkCompiledWire/Batch1/WarmCompiled         \t    2941\t     46458 ns/op\t         1.000 transitions/op\t   26971 B/op\t     397 allocs/op"
+          },
+          {
+            "ns_op": 46599.0,
+            "bytes_op": 26971,
+            "allocs_op": 397,
+            "raw": "BenchmarkCompiledWire/Batch1/WarmCompiled         \t    3007\t     46599 ns/op\t         1.000 transitions/op\t   26971 B/op\t     397 allocs/op"
+          }
+        ],
+        "BenchmarkCompiledWire/Batch64/Fresh": [
+          {
+            "ns_op": 3755900.0,
+            "bytes_op": 2989869,
+            "allocs_op": 31392,
+            "raw": "BenchmarkCompiledWire/Batch64/Fresh   \t      32\t   3755900 ns/op\t        64.00 transitions/op\t 2989869 B/op\t   31392 allocs/op"
+          },
+          {
+            "ns_op": 3718353.0,
+            "bytes_op": 2989871,
+            "allocs_op": 31392,
+            "raw": "BenchmarkCompiledWire/Batch64/Fresh   \t      32\t   3718353 ns/op\t        64.00 transitions/op\t 2989871 B/op\t   31392 allocs/op"
+          },
+          {
+            "ns_op": 3743703.0,
+            "bytes_op": 2989869,
+            "allocs_op": 31392,
+            "raw": "BenchmarkCompiledWire/Batch64/Fresh   \t      32\t   3743703 ns/op\t        64.00 transitions/op\t 2989869 B/op\t   31392 allocs/op"
+          },
+          {
+            "ns_op": 3746637.0,
+            "bytes_op": 2989876,
+            "allocs_op": 31392,
+            "raw": "BenchmarkCompiledWire/Batch64/Fresh   \t      31\t   3746637 ns/op\t        64.00 transitions/op\t 2989876 B/op\t   31392 allocs/op"
+          },
+          {
+            "ns_op": 3776947.0,
+            "bytes_op": 2989868,
+            "allocs_op": 31392,
+            "raw": "BenchmarkCompiledWire/Batch64/Fresh   \t      32\t   3776947 ns/op\t        64.00 transitions/op\t 2989868 B/op\t   31392 allocs/op"
+          }
+        ],
+        "BenchmarkCompiledWire/Batch64/WarmCompiled": [
+          {
+            "ns_op": 2692819.0,
+            "bytes_op": 1529064,
+            "allocs_op": 22610,
+            "raw": "BenchmarkCompiledWire/Batch64/WarmCompiled         \t      50\t   2692819 ns/op\t        64.00 transitions/op\t 1529064 B/op\t   22610 allocs/op"
+          },
+          {
+            "ns_op": 2720361.0,
+            "bytes_op": 1529063,
+            "allocs_op": 22610,
+            "raw": "BenchmarkCompiledWire/Batch64/WarmCompiled         \t      49\t   2720361 ns/op\t        64.00 transitions/op\t 1529063 B/op\t   22610 allocs/op"
+          },
+          {
+            "ns_op": 2702996.0,
+            "bytes_op": 1529065,
+            "allocs_op": 22610,
+            "raw": "BenchmarkCompiledWire/Batch64/WarmCompiled         \t      49\t   2702996 ns/op\t        64.00 transitions/op\t 1529065 B/op\t   22610 allocs/op"
+          },
+          {
+            "ns_op": 2708329.0,
+            "bytes_op": 1529064,
+            "allocs_op": 22610,
+            "raw": "BenchmarkCompiledWire/Batch64/WarmCompiled         \t      49\t   2708329 ns/op\t        64.00 transitions/op\t 1529064 B/op\t   22610 allocs/op"
+          },
+          {
+            "ns_op": 2695077.0,
+            "bytes_op": 1529066,
+            "allocs_op": 22610,
+            "raw": "BenchmarkCompiledWire/Batch64/WarmCompiled         \t      50\t   2695077 ns/op\t        64.00 transitions/op\t 1529066 B/op\t   22610 allocs/op"
+          }
+        ]
+      },
+      "medians": {
+        "BenchmarkTypedProgram/CompileOnly": {
+          "ns_op": 1206539.0,
+          "bytes_op": 1659067,
+          "allocs_op": 10161
+        },
+        "BenchmarkTypedProgram/Batch1/FreshJSON": {
+          "ns_op": 683755.0,
+          "bytes_op": 1510612,
+          "allocs_op": 9421
+        },
+        "BenchmarkTypedProgram/Batch1/ColdJSON": {
+          "ns_op": 1268545.0,
+          "bytes_op": 1687663,
+          "allocs_op": 10571
+        },
+        "BenchmarkTypedProgram/Batch1/WarmJSON": {
+          "ns_op": 48587.0,
+          "bytes_op": 28387,
+          "allocs_op": 408
+        },
+        "BenchmarkTypedProgram/Batch1/ColdTyped": {
+          "ns_op": 1192521.0,
+          "bytes_op": 1669893,
+          "allocs_op": 10333
+        },
+        "BenchmarkTypedProgram/Batch1/WarmTyped": {
+          "ns_op": 18615.0,
+          "bytes_op": 10704,
+          "allocs_op": 171
+        },
+        "BenchmarkTypedProgram/Batch64/FreshJSON": {
+          "ns_op": 3543800.0,
+          "bytes_op": 3017212,
+          "allocs_op": 31709
+        },
+        "BenchmarkTypedProgram/Batch64/ColdJSON": {
+          "ns_op": 4050094.0,
+          "bytes_op": 3196216,
+          "allocs_op": 32870
+        },
+        "BenchmarkTypedProgram/Batch64/WarmJSON": {
+          "ns_op": 2781503.0,
+          "bytes_op": 1534798,
+          "allocs_op": 22695
+        },
+        "BenchmarkTypedProgram/Batch64/ColdTyped": {
+          "ns_op": 2312656.0,
+          "bytes_op": 2068490,
+          "allocs_op": 20078
+        },
+        "BenchmarkTypedProgram/Batch64/WarmTyped": {
+          "ns_op": 991430.0,
+          "bytes_op": 409256,
+          "allocs_op": 9916
+        },
+        "BenchmarkProgramHostDispatch/Fresh": {
+          "ns_op": 34746.0,
+          "bytes_op": 51370,
+          "allocs_op": 644
+        },
+        "BenchmarkProgramHostDispatch/ColdCompiled": {
+          "ns_op": 62803.0,
+          "bytes_op": 70119,
+          "allocs_op": 835
+        },
+        "BenchmarkProgramHostDispatch/WarmCompiled": {
+          "ns_op": 4387.0,
+          "bytes_op": 8192,
+          "allocs_op": 78
+        },
+        "BenchmarkTypedFullVerification/FreshJSON": {
+          "ns_op": 1958846708.0,
+          "bytes_op": 1819815960,
+          "allocs_op": 16911769
+        },
+        "BenchmarkTypedFullVerification/WarmJSON": {
+          "ns_op": 1329258041.0,
+          "bytes_op": 712536192,
+          "allocs_op": 10178771
+        },
+        "BenchmarkTypedFullVerification/WarmTyped": {
+          "ns_op": 504572334.0,
+          "bytes_op": 208117216,
+          "allocs_op": 4474145
+        },
+        "BenchmarkCompiledWire/Batch1/Fresh": {
+          "ns_op": 937623.0,
+          "bytes_op": 1487589,
+          "allocs_op": 9177
+        },
+        "BenchmarkCompiledWire/Batch1/WarmCompiled": {
+          "ns_op": 46458.0,
+          "bytes_op": 26971,
+          "allocs_op": 397
+        },
+        "BenchmarkCompiledWire/Batch64/Fresh": {
+          "ns_op": 3746637.0,
+          "bytes_op": 2989869,
+          "allocs_op": 31392
+        },
+        "BenchmarkCompiledWire/Batch64/WarmCompiled": {
+          "ns_op": 2702996.0,
+          "bytes_op": 1529064,
+          "allocs_op": 22610
+        }
+      },
+      "process_samples": {
+        "fresh/single1000": [
+          {
+            "elapsed_ns": 846508500,
+            "max_rss_bytes": 22921216,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.84s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 844136416,
+            "max_rss_bytes": 22839296,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.84s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 846484542,
+            "max_rss_bytes": 23232512,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.84s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 905269417,
+            "max_rss_bytes": 23511040,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.90s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 846290875,
+            "max_rss_bytes": 23019520,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.84s)\nPASS\n"
+          }
+        ],
+        "json/single1000": [
+          {
+            "elapsed_ns": 60312792,
+            "max_rss_bytes": 20070400,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.05s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 60367667,
+            "max_rss_bytes": 20332544,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.05s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 60576333,
+            "max_rss_bytes": 20365312,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.05s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 64390708,
+            "max_rss_bytes": 20430848,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.06s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 60214625,
+            "max_rss_bytes": 20201472,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.05s)\nPASS\n"
+          }
+        ],
+        "typed/single1000": [
+          {
+            "elapsed_ns": 30417791,
+            "max_rss_bytes": 19578880,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.02s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 30620666,
+            "max_rss_bytes": 19595264,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.02s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 30528709,
+            "max_rss_bytes": 19611648,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.02s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 33097042,
+            "max_rss_bytes": 19726336,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.02s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 30572375,
+            "max_rss_bytes": 19791872,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:517: 1000 single calls\n--- PASS: TestTypedProgramProcess (0.02s)\nPASS\n"
+          }
+        ],
+        "fresh/full": [
+          {
+            "elapsed_ns": 1961892292,
+            "max_rss_bytes": 32260096,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.95s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1967074875,
+            "max_rss_bytes": 52379648,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.96s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1957426500,
+            "max_rss_bytes": 30703616,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.95s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1965114833,
+            "max_rss_bytes": 54493184,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.96s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1961793541,
+            "max_rss_bytes": 56033280,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.95s)\nPASS\n"
+          }
+        ],
+        "json/full": [
+          {
+            "elapsed_ns": 1339701041,
+            "max_rss_bytes": 31195136,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.33s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1342828625,
+            "max_rss_bytes": 31883264,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.33s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1340868417,
+            "max_rss_bytes": 29802496,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.33s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1342654542,
+            "max_rss_bytes": 27721728,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.33s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 1341379583,
+            "max_rss_bytes": 27607040,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (1.33s)\nPASS\n"
+          }
+        ],
+        "typed/full": [
+          {
+            "elapsed_ns": 511992458,
+            "max_rss_bytes": 26951680,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (0.50s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 518428334,
+            "max_rss_bytes": 39763968,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (0.51s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 512165459,
+            "max_rss_bytes": 30408704,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (0.50s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 513552708,
+            "max_rss_bytes": 27443200,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (0.51s)\nPASS\n"
+          },
+          {
+            "elapsed_ns": 511721459,
+            "max_rss_bytes": 31145984,
+            "raw": "=== RUN   TestTypedProgramProcess\n    typed_program_test.go:508: full verifier 28315 outcomes 747 batches\n--- PASS: TestTypedProgramProcess (0.50s)\nPASS\n"
+          }
+        ]
+      },
+      "process_medians": {
+        "fresh/single1000": {
+          "elapsed_ns": 846484542,
+          "max_rss_bytes": 23019520
+        },
+        "json/single1000": {
+          "elapsed_ns": 60367667,
+          "max_rss_bytes": 20332544
+        },
+        "typed/single1000": {
+          "elapsed_ns": 30572375,
+          "max_rss_bytes": 19611648
+        },
+        "fresh/full": {
+          "elapsed_ns": 1961892292,
+          "max_rss_bytes": 52379648
+        },
+        "json/full": {
+          "elapsed_ns": 1341379583,
+          "max_rss_bytes": 29802496
+        },
+        "typed/full": {
+          "elapsed_ns": 512165459,
+          "max_rss_bytes": 30408704
+        }
+      }
+    }
+  }
+}

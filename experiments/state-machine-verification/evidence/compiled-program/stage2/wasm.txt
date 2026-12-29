@@ -1,0 +1,5 @@
+=== RUN   TestCompiledProgramPublicAPI
+--- PASS: TestCompiledProgramPublicAPI (0.03s)
+PASS
+ok  	github.com/nutria-lang/nutriac	0.281s
+ok  	github.com/nutria-lang/nutriac/compiler	0.516s

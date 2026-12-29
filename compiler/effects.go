@@ -172,10 +172,11 @@ func (effects effectSet) labels() []string {
 }
 
 type effectAnalysis struct {
-	m        *machine
-	named    map[*function]*effectNode
-	closures map[*ast.Expr]*effectNode
-	nodes    []*effectNode
+	programEffectState // empty in ordinary builds; declaration-bound host effects under opt-in.
+	m                  *machine
+	named              map[*function]*effectNode
+	closures           map[*ast.Expr]*effectNode
+	nodes              []*effectNode
 }
 
 func (a *effectAnalysis) addNamed(fn *function) *effectNode {
@@ -434,6 +435,13 @@ func (s *effectScanner) expr(root *ast.Expr, borrowed bool) {
 				s.edge(c)
 			} else {
 				effects, known := nativeEffect(c.native)
+				if programEffectExperiment && !known && s.a.recordProgramHostEffects(s.n, c.native) {
+					// Host declarations are tracked separately from fixed native
+					// bits. This is a static declaration, not a runtime grant.
+					// Both the grant and callback receive detached, typed copies.
+					// This cannot make an owned guest object escape.
+					effects, known = effectBorrowAll, true
+				}
 				if !known {
 					effects |= effectUnknown
 				}

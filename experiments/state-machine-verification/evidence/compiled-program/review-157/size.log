@@ -1,0 +1,12 @@
+| Target | Baseline gzip bytes | Build gzip bytes | Change | Limit | Result |
+|---|---:|---:|---:|---:|---|
+| darwin-amd64 | 3488500 | 3743786 | +7.32% | 3760603 | PASS |
+| darwin-arm64 | 3205460 | 3453544 | +7.74% | 3455485 | PASS |
+| linux-amd64 | 3442721 | 3692406 | +7.25% | 3711253 | PASS |
+| linux-arm64 | 3107323 | 3338656 | +7.44% | 3349694 | PASS |
+| Target | Baseline gzip bytes | Build gzip bytes | Change | Limit | Result |
+|---|---:|---:|---:|---:|---|
+| darwin-amd64 | 3488500 | 3788033 | +8.59% | 3802465 | PASS |
+| darwin-arm64 | 3205460 | 3493545 | +8.99% | 3493951 | PASS |
+| linux-amd64 | 3442721 | 3737885 | +8.57% | 3752565 | PASS |
+| linux-arm64 | 3107323 | 3379186 | +8.75% | 3386982 | PASS |

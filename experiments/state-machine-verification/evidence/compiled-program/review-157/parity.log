@@ -1,0 +1,33 @@
+=== RUN   TestProgramMatchedCurrentMainSteps
+    program_experiment_test.go:515: same current matched source legacy/compiled JSON 1 transitions: exactly 795 steps, stdout 460 bytes
+    program_experiment_test.go:515: same current matched source legacy/compiled JSON 64 transitions: exactly 41081 steps, stdout 26213 bytes
+--- PASS: TestProgramMatchedCurrentMainSteps (0.03s)
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	0.317s
+=== RUN   TestTypedCompiledVerificationParity
+    typed_program_test.go:301: same source 1 transitions: JSON guest=795 total=795; typed guest=517 boundary=122 total=639 nodes in/out=17/21 text bytes in/out=399/401
+    typed_program_test.go:301: same source 64 transitions: JSON guest=41081 total=41081; typed guest=25467 boundary=7511 total=32978 nodes in/out=1153/1345 text bytes in/out=24371/22401
+    typed_program_test.go:339: full parity 28315 outcomes 747 batches; JSON stats={Steps:15743827 GuestSteps:15743827 BoundarySteps:0 InputNodes:0 InputBytes:0 OutputNodes:0 OutputBytes:0 HostCalls:0 WrittenBytes:11683734} typed stats={Steps:12131651 GuestSteps:8777095 BoundarySteps:3354556 InputNodes:510417 InputBytes:11099196 OutputNodes:595362 OutputBytes:9990165 HostCalls:0 WrittenBytes:0}
+=== RUN   TestTypedCompiledVerificationParity/stale_evidence
+=== RUN   TestTypedCompiledVerificationParity/coverage
+=== RUN   TestTypedCompiledVerificationParity/duplicate_publish
+=== RUN   TestTypedCompiledVerificationParity/verify_fix
+=== RUN   TestTypedCompiledVerificationParity/resolve_thread
+=== RUN   TestTypedCompiledVerificationParity/terminal
+=== RUN   TestTypedCompiledVerificationParity/reject_all
+=== RUN   TestTypedCompiledVerificationParity/event_domain
+=== RUN   TestTypedCompiledVerificationParity/finding_conflict
+=== RUN   TestTypedCompiledVerificationParity/invalid_idempotent_publish
+--- PASS: TestTypedCompiledVerificationParity (7.98s)
+    --- PASS: TestTypedCompiledVerificationParity/stale_evidence (0.35s)
+    --- PASS: TestTypedCompiledVerificationParity/coverage (0.33s)
+    --- PASS: TestTypedCompiledVerificationParity/duplicate_publish (0.35s)
+    --- PASS: TestTypedCompiledVerificationParity/verify_fix (0.32s)
+    --- PASS: TestTypedCompiledVerificationParity/resolve_thread (0.36s)
+    --- PASS: TestTypedCompiledVerificationParity/terminal (0.37s)
+    --- PASS: TestTypedCompiledVerificationParity/reject_all (0.33s)
+    --- PASS: TestTypedCompiledVerificationParity/event_domain (0.67s)
+    --- PASS: TestTypedCompiledVerificationParity/finding_conflict (0.33s)
+    --- PASS: TestTypedCompiledVerificationParity/invalid_idempotent_publish (0.36s)
+PASS
+ok  	github.com/nutria-lang/nutriac/experiments/state-machine-verification	8.306s

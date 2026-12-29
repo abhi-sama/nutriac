@@ -69,7 +69,11 @@ func (n *nutriaEngine) Snapshot() string { return n.hash }
 // may read invocation args/write captured stdout; every other named function
 // must have known effects consisting only of private local mutation.
 func newNutriaEngine(model string) (*nutriaEngine, error) {
-	source := model + "\n" + trustedWire
+	return newNutriaEngineWithWire(model, trustedWire)
+}
+
+func newNutriaEngineWithWire(model, wire string) (*nutriaEngine, error) {
+	source := model + "\n" + wire
 	if len(source) > 1<<20 {
 		return nil, fmt.Errorf("source snapshot exceeds 1 MiB")
 	}
@@ -246,6 +250,15 @@ func decodeOutcome(line []byte) (Outcome, error) {
 	return got, nil
 }
 func (n *nutriaEngine) Run(ctx context.Context, cases []Case) ([]Outcome, error) {
+	return runWire(ctx, cases, func(ctx context.Context, opts nutria.RunOptions) error {
+		opts.Source = n.source
+		return nutria.Run(ctx, opts)
+	})
+}
+
+// Both fresh and experimental prepared execution use exactly this transport,
+// framing, caps and strict decoder. Preparation does not change the verifier.
+func runWire(ctx context.Context, cases []Case, execute func(context.Context, nutria.RunOptions) error) ([]Outcome, error) {
 	if len(cases) > maxBatch {
 		return nil, fmt.Errorf("batch cap exceeded")
 	}
@@ -258,7 +271,7 @@ func (n *nutriaEngine) Run(ctx context.Context, cases []Case) ([]Outcome, error)
 	}
 	var w limitedOutput
 	// NO host modules, grants, clock, read/create FS or HTTPS hosts are set.
-	runtimeErr := nutria.Run(ctx, nutria.RunOptions{Source: n.source, Args: []string{string(encoded)}, Stdout: &w})
+	runtimeErr := execute(ctx, nutria.RunOptions{Args: []string{string(encoded)}, Stdout: &w})
 	out := make([]Outcome, 0, len(cases))
 	for _, line := range bytes.Split(w.Bytes(), []byte{'\n'}) {
 		if len(line) == 0 {
