@@ -85,6 +85,17 @@ interleaved before/after trial of a single change.
 - `RunSalesReport`: in-process public `Run` API on a copied, fixed bundle,
   including file reads, parsing, imports, JSON loading, and output. Checks
   exact report bytes. No separate process startup.
+- `EvalReviewPolicyStep`: warm direct call to the frozen #125 policy's named
+  `Step`, on one prepared representative partial-evidence Publish fixture.
+  Checks exact next state/action outside timing; package and input construction
+  excluded. Bills 102 steps/op.
+- `EvalReviewPolicy4096`: warm linked package, 4,096 checked transitions cycling
+  19 independent pinned fixtures. Every expected state, action or error code
+  is checked, including 1,724 expected rejects. Bills 496,003 steps/op.
+- `RunReviewPolicy4096`: fresh public native run of the same pinned workload,
+  including source I/O, parse, link/runtime validation and output. Checks
+  `4096\n`; bills 496,011 steps/op. No process launch, JSON transport, or
+  full BFS verifier. See the [initial policy baseline](review-policy-regression.md).
 - `CLIHello`: build excluded; launch the CLI from outside the checkout
   and check stdout. Includes the parent process launch/output overhead and
   minimal script work. Child process allocations are not measured.
@@ -114,6 +125,12 @@ same benchmark test, runner script, and example files in both worktrees;
 only vary the interpreter source. Compare repeated results and allocation
 counts, not a single sample. The default command builds the CLI once before
 measuring and does not install dependencies or change the source tree.
+
+The exact accelerated build tags can be selected for both the test and CLI
+binaries with `NUTRIA_BENCH_PROFILE=accelerated scripts/bench.sh`. The main
+`BenchmarkNutria` policy rows still run the reference evaluator, regardless
+of linked tags. A separate `BenchmarkReviewPolicyVM` explicitly enables the
+VM for these same workloads; see the baseline for observed eligibility.
 
 The separate GitHub Actions workflow publishes an informational Linux
 sample to its job summary. Do not compare shared-runner absolute timings

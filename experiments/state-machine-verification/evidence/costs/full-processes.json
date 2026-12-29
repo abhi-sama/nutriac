@@ -1,0 +1,59 @@
+{
+  "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+  "samples": {
+    "regular/full-verifier/go": [
+      {
+        "elapsed_ns": 608074209,
+        "max_rss_bytes": 21053440
+      },
+      {
+        "elapsed_ns": 107967666,
+        "max_rss_bytes": 21069824
+      },
+      {
+        "elapsed_ns": 106027083,
+        "max_rss_bytes": 27541504
+      },
+      {
+        "elapsed_ns": 109310875,
+        "max_rss_bytes": 26476544
+      },
+      {
+        "elapsed_ns": 105730959,
+        "max_rss_bytes": 27590656
+      }
+    ],
+    "regular/full-verifier/nutria": [
+      {
+        "elapsed_ns": 2163198208,
+        "max_rss_bytes": 40304640
+      },
+      {
+        "elapsed_ns": 2047516125,
+        "max_rss_bytes": 32489472
+      },
+      {
+        "elapsed_ns": 1993904792,
+        "max_rss_bytes": 26394624
+      },
+      {
+        "elapsed_ns": 1998669834,
+        "max_rss_bytes": 25903104
+      },
+      {
+        "elapsed_ns": 1986431208,
+        "max_rss_bytes": 45088768
+      }
+    ]
+  },
+  "medians": {
+    "regular/full-verifier/go": {
+      "elapsed_ns": 107967666,
+      "max_rss_bytes": 26476544
+    },
+    "regular/full-verifier/nutria": {
+      "elapsed_ns": 1998669834,
+      "max_rss_bytes": 32489472
+    }
+  }
+}

@@ -1,0 +1,190 @@
+pkg main
+
+import (core/result, enc/json, os/cli)
+
+enum Phase { Open, Closed }
+enum Coverage { None, Partial, Complete }
+enum FindingStatus { None, Open, Fixed }
+enum EventKind { Push, PartialReceipt, CompleteReceipt, Finding, Publish, VerifyFix, ResolveThread, Approve, Close }
+enum ActionKind { Noop, Publish, Approve }
+
+record Evidence { revision: String, coverage: Coverage }
+record Finding { revision: String, id: String, status: FindingStatus, published: Bool, resolved: Bool }
+record State { phase: Phase, revision: String, evidence: Evidence, finding: Finding, approved: Bool }
+record Event { kind: EventKind, revision: String, id: String }
+record Action { kind: ActionKind, revision: String, id: String }
+
+fun ValidRevision(r: String) Bool {
+    return r == "1111111111111111111111111111111111111111" || r == "2222222222222222222222222222222222222222"
+}
+fun ValidID(id: String) Bool { return id == "finding-a" || id == "finding-b" }
+fun Noop() Action { return Action { kind: ActionKind.Noop, revision: "", id: "" } }
+fun Accept(s: State) Result { return result.Success((s, Noop())) }
+fun Reject(code: String) Result { return result.Failure(code, code) }
+fun IsCurrentFinding(s: State, e: Event) Bool {
+    return s.finding.status != FindingStatus.None && s.finding.revision == e.revision && s.finding.id == e.id
+}
+
+// Ordinary deterministic transition; the Go host never executes actions.
+fun Step(s: State, e: Event) Result {
+    if s.phase == Phase.Closed { return Reject("terminal") } // MUTATE:terminal
+    if e.kind == EventKind.Push {
+        if e.revision == s.revision { return Accept(s) }
+        return Accept(State { ...s, revision: e.revision, approved: false })
+    }
+    if e.revision != s.revision { return Reject("stale_revision") }
+    match e.kind {
+        case EventKind.PartialReceipt {
+            if s.evidence.revision == e.revision && s.evidence.coverage == Coverage.Complete { return Reject("coverage_regression") }
+            return Accept(State { ...s, evidence: Evidence { revision: e.revision, coverage: Coverage.Partial } })
+        }
+        case EventKind.CompleteReceipt -> return Accept(State { ...s, evidence: Evidence { revision: e.revision, coverage: Coverage.Complete } })
+        case EventKind.Finding {
+            if IsCurrentFinding(s, e) { return Accept(s) }
+            if s.finding.status != FindingStatus.None && s.finding.revision == e.revision { return Reject("finding_conflict") }
+            let finding = Finding { revision: e.revision, id: e.id, status: FindingStatus.Open, published: false, resolved: false }
+            return Accept(State { ...s, finding: finding, approved: false })
+        }
+        case EventKind.Publish {
+            if !IsCurrentFinding(s, e) || s.finding.status != FindingStatus.Open { return Reject("no_open_finding") }
+            if s.evidence.revision != e.revision || s.evidence.coverage == Coverage.None { return Reject("stale_evidence") } // MUTATE:stale_evidence
+            if s.finding.published { return Accept(s) } // MUTATE:duplicate_publish
+            let next = State { ...s, finding: Finding { ...s.finding, published: true } }
+            return result.Success((next, Action { kind: ActionKind.Publish, revision: e.revision, id: e.id }))
+        }
+        case EventKind.VerifyFix {
+            if !IsCurrentFinding(s, e) { return Reject("no_finding") }
+            return Accept(State { ...s, finding: Finding { ...s.finding, status: FindingStatus.Fixed } }) // MUTATE:verify_fix
+        }
+        case EventKind.ResolveThread {
+            if !IsCurrentFinding(s, e) || !s.finding.published { return Reject("no_thread") }
+            return Accept(State { ...s, finding: Finding { ...s.finding, resolved: true } }) // MUTATE:resolve_thread
+        }
+        case EventKind.Approve {
+            if s.evidence.revision != e.revision || s.evidence.coverage != Coverage.Complete { return Reject("incomplete_coverage") } // MUTATE:coverage
+            if s.finding.revision == e.revision && s.finding.status == FindingStatus.Open { return Reject("open_finding") }
+            if s.approved { return Accept(s) }
+            return result.Success((State { ...s, approved: true }, Action { kind: ActionKind.Approve, revision: e.revision, id: "" }))
+        }
+        case EventKind.Close -> return Accept(State { ...s, phase: Phase.Closed })
+        case EventKind.Push -> return Reject("unreachable")
+        else -> return Reject("unknown_event")
+    }
+}
+
+// Independent model properties: never call Step or its decision predicates.
+fun StateInvariant(s: State) Bool {
+    if !ValidRevision(s.revision) { return false }
+    if s.evidence.coverage == Coverage.None {
+        if s.evidence.revision != "" { return false }
+    } elseif !ValidRevision(s.evidence.revision) { return false }
+    if s.finding.status == FindingStatus.None {
+        if s.finding.revision != "" || s.finding.id != "" || s.finding.published || s.finding.resolved { return false }
+    } else {
+        if !ValidRevision(s.finding.revision) || !ValidID(s.finding.id) { return false }
+        if s.finding.resolved && !s.finding.published { return false }
+    }
+    if s.approved {
+        if s.evidence.revision != s.revision || s.evidence.coverage != Coverage.Complete { return false }
+        if s.finding.revision == s.revision && s.finding.status == FindingStatus.Open { return false }
+    }
+    return true
+}
+
+fun TransitionInvariant(s: State, e: Event, next: State, action: Action, accepted: Bool) Bool {
+    if !StateInvariant(s) || !StateInvariant(next) { return false }
+    if !accepted { return next == s && action == Noop() }
+    if s.phase == Phase.Closed { return false }
+    if e.kind != EventKind.Push && e.revision != s.revision { return false }
+    if action.kind == ActionKind.Publish {
+        if e.kind != EventKind.Publish || s.evidence.revision != s.revision || s.evidence.coverage == Coverage.None { return false }
+        if s.finding.revision != s.revision || s.finding.id != e.id || s.finding.status != FindingStatus.Open || s.finding.published { return false }
+        if action.revision != s.revision || action.id != s.finding.id { return false }
+    } elseif action.kind == ActionKind.Approve {
+        if e.kind != EventKind.Approve || s.evidence.revision != s.revision || s.evidence.coverage != Coverage.Complete || s.approved { return false }
+        if s.finding.revision == s.revision && s.finding.status == FindingStatus.Open { return false }
+        if action.revision != s.revision || action.id != "" { return false }
+    } elseif action != Noop() { return false }
+    // Frame/update laws are independent of the transition's acceptance logic.
+    // Each event may change only the corresponding field(s) and action.
+    match e.kind {
+        case EventKind.ResolveThread {
+            if s.finding.revision != e.revision || s.finding.id != e.id || !s.finding.published { return false }
+            return next == State { ...s, finding: Finding { ...s.finding, resolved: true } } && action == Noop()
+        }
+        case EventKind.VerifyFix {
+            if s.finding.revision != e.revision || s.finding.id != e.id || s.finding.status == FindingStatus.None { return false }
+            return next == State { ...s, finding: Finding { ...s.finding, status: FindingStatus.Fixed } } && action == Noop()
+        }
+        case EventKind.Finding {
+            if s.finding.revision == e.revision && s.finding.id == e.id { return next == s && action == Noop() }
+            return next == State { ...s, finding: Finding { revision: e.revision, id: e.id, status: FindingStatus.Open, published: false, resolved: false }, approved: false } && action == Noop()
+        }
+        case EventKind.Publish {
+            if s.finding.published { return next == s && action == Noop() }
+            return action.kind == ActionKind.Publish && next == State { ...s, finding: Finding { ...s.finding, published: true } }
+        }
+        case EventKind.Approve {
+            if s.approved { return next == s && action == Noop() }
+            return action.kind == ActionKind.Approve && next == State { ...s, approved: true }
+        }
+        case EventKind.Push {
+            if e.revision == s.revision { return next == s && action == Noop() }
+            return next == State { ...s, revision: e.revision, approved: false } && action == Noop()
+        }
+        case EventKind.PartialReceipt {
+            if s.evidence.revision == e.revision && s.evidence.coverage == Coverage.Complete { return false }
+            return next == State { ...s, evidence: Evidence { revision: e.revision, coverage: Coverage.Partial } } && action == Noop()
+        }
+        case EventKind.CompleteReceipt -> return next == State { ...s, evidence: Evidence { revision: e.revision, coverage: Coverage.Complete } } && action == Noop()
+        case EventKind.Close -> return next == State { ...s, phase: Phase.Closed } && action == Noop()
+        else -> return false
+    }
+}
+
+// Generated from independently specified fixtures() by TestCostFixturePins.
+fun CostCases() List {
+    return [
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "", coverage: Coverage.None}, finding: Finding {revision: "", id: "", status: FindingStatus.None, published: false, resolved: false}, approved: false}, Event {kind: EventKind.CompleteReceipt, revision: "1111111111111111111111111111111111111111", id: ""}, true, "", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Complete}, finding: Finding {revision: "", id: "", status: FindingStatus.None, published: false, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "", coverage: Coverage.None}, finding: Finding {revision: "", id: "", status: FindingStatus.None, published: false, resolved: false}, approved: false}, Event {kind: EventKind.CompleteReceipt, revision: "2222222222222222222222222222222222222222", id: ""}, false, "stale_revision", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "", coverage: Coverage.None}, finding: Finding {revision: "", id: "", status: FindingStatus.None, published: false, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "", id: "", status: FindingStatus.None, published: false, resolved: false}, approved: false}, Event {kind: EventKind.Approve, revision: "1111111111111111111111111111111111111111", id: ""}, false, "incomplete_coverage", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "", id: "", status: FindingStatus.None, published: false, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "", id: "", status: FindingStatus.None, published: false, resolved: false}, approved: false}, Event {kind: EventKind.Finding, revision: "1111111111111111111111111111111111111111", id: "finding-a"}, true, "", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: false, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: false, resolved: false}, approved: false}, Event {kind: EventKind.Finding, revision: "1111111111111111111111111111111111111111", id: "finding-a"}, true, "", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: false, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: false, resolved: false}, approved: false}, Event {kind: EventKind.Finding, revision: "1111111111111111111111111111111111111111", id: "finding-b"}, false, "finding_conflict", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: false, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: false, resolved: false}, approved: false}, Event {kind: EventKind.Publish, revision: "1111111111111111111111111111111111111111", id: "finding-a"}, true, "", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: false}, approved: false}, Action {kind: ActionKind.Publish, revision: "1111111111111111111111111111111111111111", id: "finding-a"}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: false}, approved: false}, Event {kind: EventKind.Publish, revision: "1111111111111111111111111111111111111111", id: "finding-a"}, true, "", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "2222222222222222222222222222222222222222", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "2222222222222222222222222222222222222222", id: "finding-b", status: FindingStatus.Open, published: false, resolved: false}, approved: false}, Event {kind: EventKind.Publish, revision: "2222222222222222222222222222222222222222", id: "finding-b"}, false, "stale_evidence", State {phase: Phase.Open, revision: "2222222222222222222222222222222222222222", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "2222222222222222222222222222222222222222", id: "finding-b", status: FindingStatus.Open, published: false, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: false}, approved: false}, Event {kind: EventKind.ResolveThread, revision: "1111111111111111111111111111111111111111", id: "finding-a"}, true, "", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: true}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: false}, approved: false}, Event {kind: EventKind.VerifyFix, revision: "1111111111111111111111111111111111111111", id: "finding-a"}, true, "", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Fixed, published: true, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Complete}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: true}, approved: false}, Event {kind: EventKind.Approve, revision: "1111111111111111111111111111111111111111", id: ""}, false, "open_finding", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Complete}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: true}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Complete}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Fixed, published: true, resolved: false}, approved: false}, Event {kind: EventKind.Approve, revision: "1111111111111111111111111111111111111111", id: ""}, true, "", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Complete}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Fixed, published: true, resolved: false}, approved: true}, Action {kind: ActionKind.Approve, revision: "1111111111111111111111111111111111111111", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Complete}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Fixed, published: true, resolved: false}, approved: true}, Event {kind: EventKind.Approve, revision: "1111111111111111111111111111111111111111", id: ""}, true, "", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Complete}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Fixed, published: true, resolved: false}, approved: true}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: false}, approved: false}, Event {kind: EventKind.Push, revision: "2222222222222222222222222222222222222222", id: ""}, true, "", State {phase: Phase.Open, revision: "2222222222222222222222222222222222222222", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: false}, approved: false}, Event {kind: EventKind.Close, revision: "1111111111111111111111111111111111111111", id: ""}, true, "", State {phase: Phase.Closed, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Closed, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: false}, approved: false}, Event {kind: EventKind.Push, revision: "2222222222222222222222222222222222222222", id: ""}, false, "terminal", State {phase: Phase.Closed, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Closed, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: false}, approved: false}, Event {kind: EventKind.VerifyFix, revision: "1111111111111111111111111111111111111111", id: "finding-a"}, false, "terminal", State {phase: Phase.Closed, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Partial}, finding: Finding {revision: "1111111111111111111111111111111111111111", id: "finding-a", status: FindingStatus.Open, published: true, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+        (State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Complete}, finding: Finding {revision: "", id: "", status: FindingStatus.None, published: false, resolved: false}, approved: false}, Event {kind: EventKind.PartialReceipt, revision: "1111111111111111111111111111111111111111", id: ""}, false, "coverage_regression", State {phase: Phase.Open, revision: "1111111111111111111111111111111111111111", evidence: Evidence {revision: "1111111111111111111111111111111111111111", coverage: Coverage.Complete}, finding: Finding {revision: "", id: "", status: FindingStatus.None, published: false, resolved: false}, approved: false}, Action {kind: ActionKind.Noop, revision: "", id: ""}),
+    ]
+}
+
+fun CostCheck(row: Tuple) Bool {
+    let (s, e, accepted, code, expected, proposed) = row
+    match Step(s, e) {
+        ok(pair) {
+            let (next, action) = pair
+            return accepted && next == expected && action == proposed
+        }
+        err(actual, _) -> return !accepted && actual == code && s == expected && proposed == Noop()
+    }
+}
+fun CostBatch(count: Int) Int {
+    let rows = CostCases()
+    let accepted = 0
+    for i := 0..<count {
+        if !CostCheck(rows[i % Len(rows)]) { cli.Fail("cost fixture mismatch") }
+        accepted += 1
+    }
+    return accepted
+}
+
+fun Main() { Println(CostBatch(4096)) }

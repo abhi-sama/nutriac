@@ -1,0 +1,58 @@
+// Trusted, fixed wrapper. Transport uses strings for declared enums and
+// exact revision/ID values; typed model records are never sent as Dicts.
+fun DecodePhase(v: String) Phase {
+    match v { case "open" -> return Phase.Open; case "closed" -> return Phase.Closed; else { cli.Fail("invalid phase"); return Phase.Open } }
+}
+fun EncodePhase(v: Phase) String { match v { case Phase.Open -> return "open"; case Phase.Closed -> return "closed" } }
+fun DecodeCoverage(v: String) Coverage {
+    match v { case "none" -> return Coverage.None; case "partial" -> return Coverage.Partial; case "complete" -> return Coverage.Complete; else { cli.Fail("invalid coverage"); return Coverage.None } }
+}
+fun EncodeCoverage(v: Coverage) String { match v { case Coverage.None -> return "none"; case Coverage.Partial -> return "partial"; case Coverage.Complete -> return "complete" } }
+fun DecodeStatus(v: String) FindingStatus {
+    match v { case "none" -> return FindingStatus.None; case "open" -> return FindingStatus.Open; case "fixed" -> return FindingStatus.Fixed; else { cli.Fail("invalid status"); return FindingStatus.None } }
+}
+fun EncodeStatus(v: FindingStatus) String { match v { case FindingStatus.None -> return "none"; case FindingStatus.Open -> return "open"; case FindingStatus.Fixed -> return "fixed" } }
+fun DecodeEventKind(v: String) EventKind {
+    match v {
+        case "push" -> return EventKind.Push
+        case "partial_receipt" -> return EventKind.PartialReceipt
+        case "complete_receipt" -> return EventKind.CompleteReceipt
+        case "finding" -> return EventKind.Finding
+        case "publish" -> return EventKind.Publish
+        case "verify_fix" -> return EventKind.VerifyFix
+        case "resolve_thread" -> return EventKind.ResolveThread
+        case "approve" -> return EventKind.Approve
+        case "close" -> return EventKind.Close
+        else { cli.Fail("invalid event"); return EventKind.Close }
+    }
+}
+fun EncodeActionKind(v: ActionKind) String { match v { case ActionKind.Noop -> return "noop"; case ActionKind.Publish -> return "publish"; case ActionKind.Approve -> return "approve" } }
+fun DecodeState(v: Dict) State {
+    let evidence = v["evidence"]
+    let finding = v["finding"]
+    return State { phase: DecodePhase(v["phase"]), revision: v["revision"], evidence: Evidence { revision: evidence["revision"], coverage: DecodeCoverage(evidence["coverage"]) }, finding: Finding { revision: finding["revision"], id: finding["id"], status: DecodeStatus(finding["status"]), published: finding["published"], resolved: finding["resolved"] }, approved: v["approved"] }
+}
+fun DecodeEvent(v: Dict) Event {
+    return Event { kind: DecodeEventKind(v["kind"]), revision: v["revision"], id: v["id"] }
+}
+fun EncodeState(s: State) Dict {
+    return {"phase": EncodePhase(s.phase), "revision": s.revision, "evidence": {"revision": s.evidence.revision, "coverage": EncodeCoverage(s.evidence.coverage)}, "finding": {"revision": s.finding.revision, "id": s.finding.id, "status": EncodeStatus(s.finding.status), "published": s.finding.published, "resolved": s.finding.resolved}, "approved": s.approved}
+}
+fun EncodeAction(a: Action) Dict { return {"kind": EncodeActionKind(a.kind), "revision": a.revision, "id": a.id} }
+fun Main() {
+    let rows = json.Loads(cli.Args()[0])
+    for i := 0..<Len(rows) {
+        let row = rows[i]
+        let s = DecodeState(row["state"])
+        let e = DecodeEvent(row["event"])
+        match Step(s, e) {
+            ok(pair) {
+                let (next, action) = pair
+                Println(json.Dumps({"accepted": true, "code": "", "next": EncodeState(next), "action": EncodeAction(action), "invariant": TransitionInvariant(s, e, next, action, true)}))
+            }
+            err(code, _) {
+                Println(json.Dumps({"accepted": false, "code": code, "next": EncodeState(s), "action": EncodeAction(Noop()), "invariant": TransitionInvariant(s, e, s, Noop(), false)}))
+            }
+        }
+    }
+}

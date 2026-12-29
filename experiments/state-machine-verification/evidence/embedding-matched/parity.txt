@@ -1,0 +1,12 @@
+=== RUN   TestMatchedEmbeddingParity
+    state_machine_embedding_matched_test.go:184: OriginalScalar source=10277 bytes tokens=2349 functions=11 args=0/0 bytes output=5 bytes steps=188
+    state_machine_embedding_matched_test.go:184: OriginalWire source=12929 bytes tokens=3000 functions=22 args=1/419 bytes output=460 bytes steps=659
+    state_machine_embedding_matched_test.go:184: Matched_direct_bool source=14871 bytes tokens=3491 functions=28 args=2/10 bytes output=5 bytes steps=572
+    state_machine_embedding_matched_test.go:184: Matched_direct_json source=14871 bytes tokens=3491 functions=28 args=2/10 bytes output=460 bytes steps=705
+    state_machine_embedding_matched_test.go:184: Matched_scalar_bool source=14871 bytes tokens=3491 functions=28 args=15/225 bytes output=5 bytes steps=623
+    state_machine_embedding_matched_test.go:184: Matched_scalar_json source=14871 bytes tokens=3491 functions=28 args=15/225 bytes output=460 bytes steps=756
+    state_machine_embedding_matched_test.go:184: Matched_json_bool source=14871 bytes tokens=3491 functions=28 args=3/427 bytes output=5 bytes steps=643
+    state_machine_embedding_matched_test.go:184: Matched_json_json source=14871 bytes tokens=3491 functions=28 args=3/427 bytes output=460 bytes steps=776
+--- PASS: TestMatchedEmbeddingParity (0.03s)
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	0.405s

@@ -1,0 +1,16 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/experiments/state-machine-verification
+cpu: Apple M1
+BenchmarkVerification/go         	       1	 124462042 ns/op	     28315 transitions/op	34532048 B/op	   58288 allocs/op
+BenchmarkVerification/go         	       1	 102071917 ns/op	     28315 transitions/op	34507496 B/op	   57984 allocs/op
+BenchmarkVerification/go         	       1	  99744792 ns/op	     28315 transitions/op	34507768 B/op	   57988 allocs/op
+BenchmarkVerification/go         	       1	  99708375 ns/op	     28315 transitions/op	34507496 B/op	   57984 allocs/op
+BenchmarkVerification/go         	       1	 101989833 ns/op	     28315 transitions/op	34507632 B/op	   57986 allocs/op
+BenchmarkVerification/nutria     	       1	2032882500 ns/op	     28315 transitions/op	1801634800 B/op	16722654 allocs/op
+BenchmarkVerification/nutria     	       1	2133174500 ns/op	     28315 transitions/op	1801594912 B/op	16722586 allocs/op
+BenchmarkVerification/nutria     	       1	2099774958 ns/op	     28315 transitions/op	1801588552 B/op	16722494 allocs/op
+BenchmarkVerification/nutria     	       1	2111845416 ns/op	     28315 transitions/op	1801601680 B/op	16722638 allocs/op
+BenchmarkVerification/nutria     	       1	2041445209 ns/op	     28315 transitions/op	1801600672 B/op	16722625 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/experiments/state-machine-verification	11.234s

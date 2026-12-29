@@ -1,0 +1,66 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/experiments/state-machine-verification
+cpu: Apple M1
+BenchmarkTransitionCosts/GoWireEncode1         	   86130	      1100 ns/op	     496 B/op	       3 allocs/op
+BenchmarkTransitionCosts/GoWireEncode1         	   88224	      1097 ns/op	     496 B/op	       3 allocs/op
+BenchmarkTransitionCosts/GoWireEncode1         	   90966	      1102 ns/op	     496 B/op	       3 allocs/op
+BenchmarkTransitionCosts/GoWireEncode1         	   88400	      1084 ns/op	     496 B/op	       3 allocs/op
+BenchmarkTransitionCosts/GoWireEncode1         	   90700	      1092 ns/op	     496 B/op	       3 allocs/op
+BenchmarkTransitionCosts/GoWireDecode1         	    4762	     21407 ns/op	   10865 B/op	     221 allocs/op
+BenchmarkTransitionCosts/GoWireDecode1         	    5566	     22299 ns/op	   10865 B/op	     221 allocs/op
+BenchmarkTransitionCosts/GoWireDecode1         	    5450	     22321 ns/op	   10865 B/op	     221 allocs/op
+BenchmarkTransitionCosts/GoWireDecode1         	    5450	     21292 ns/op	   10865 B/op	     221 allocs/op
+BenchmarkTransitionCosts/GoWireDecode1         	    5578	     20487 ns/op	   10865 B/op	     221 allocs/op
+BenchmarkTransitionCosts/GoJSONDecodeInput1    	   55659	      1779 ns/op	     200 B/op	       2 allocs/op
+BenchmarkTransitionCosts/GoJSONDecodeInput1    	   55555	      1796 ns/op	     200 B/op	       2 allocs/op
+BenchmarkTransitionCosts/GoJSONDecodeInput1    	   53612	      1848 ns/op	     200 B/op	       2 allocs/op
+BenchmarkTransitionCosts/GoJSONDecodeInput1    	   53590	      1870 ns/op	     200 B/op	       2 allocs/op
+BenchmarkTransitionCosts/GoJSONDecodeInput1    	   53430	      1814 ns/op	     200 B/op	       2 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1     	     126	    740327 ns/op	         1.000 transitions/op	 1160586 B/op	    8643 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1     	     124	    803493 ns/op	         1.000 transitions/op	 1160586 B/op	    8643 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1     	     100	    809610 ns/op	         1.000 transitions/op	 1160586 B/op	    8643 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1     	     123	    744723 ns/op	         1.000 transitions/op	 1160585 B/op	    8643 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1     	     127	    746916 ns/op	         1.000 transitions/op	 1160581 B/op	    8643 allocs/op
+BenchmarkTransitionCosts/GoWireEncode64        	    1946	     61728 ns/op	   27313 B/op	       3 allocs/op
+BenchmarkTransitionCosts/GoWireEncode64        	    1964	     58999 ns/op	   27313 B/op	       3 allocs/op
+BenchmarkTransitionCosts/GoWireEncode64        	    1917	     63813 ns/op	   27313 B/op	       3 allocs/op
+BenchmarkTransitionCosts/GoWireEncode64        	    1953	     59355 ns/op	   27313 B/op	       3 allocs/op
+BenchmarkTransitionCosts/GoWireEncode64        	    2001	     59266 ns/op	   27313 B/op	       3 allocs/op
+BenchmarkTransitionCosts/GoWireDecode64        	      81	   1346172 ns/op	  689601 B/op	   14170 allocs/op
+BenchmarkTransitionCosts/GoWireDecode64        	      87	   1333834 ns/op	  689603 B/op	   14170 allocs/op
+BenchmarkTransitionCosts/GoWireDecode64        	      86	   1832258 ns/op	  689600 B/op	   14170 allocs/op
+BenchmarkTransitionCosts/GoWireDecode64        	      76	   1441178 ns/op	  689602 B/op	   14170 allocs/op
+BenchmarkTransitionCosts/GoWireDecode64        	      75	   1350836 ns/op	  689603 B/op	   14170 allocs/op
+BenchmarkTransitionCosts/GoJSONDecodeInput64   	     825	    110799 ns/op	   27001 B/op	      84 allocs/op
+BenchmarkTransitionCosts/GoJSONDecodeInput64   	     928	    109088 ns/op	   27001 B/op	      84 allocs/op
+BenchmarkTransitionCosts/GoJSONDecodeInput64   	     927	    108269 ns/op	   27001 B/op	      84 allocs/op
+BenchmarkTransitionCosts/GoJSONDecodeInput64   	     919	    108092 ns/op	   27001 B/op	      84 allocs/op
+BenchmarkTransitionCosts/GoJSONDecodeInput64   	     926	    108065 ns/op	   27001 B/op	      84 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire64    	      28	   3473836 ns/op	        64.00 transitions/op	 2598397 B/op	   30125 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire64    	      28	   3419376 ns/op	        64.00 transitions/op	 2598405 B/op	   30125 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire64    	      28	   3421083 ns/op	        64.00 transitions/op	 2598406 B/op	   30125 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire64    	      30	   3464449 ns/op	        64.00 transitions/op	 2598394 B/op	   30125 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire64    	      27	   3362465 ns/op	        64.00 transitions/op	 2598406 B/op	   30125 allocs/op
+BenchmarkTransitionCosts/GoSingle              	 3261390	        29.40 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoSingle              	 3279878	        29.32 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoSingle              	 3271230	        29.42 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoSingle              	 3277684	        29.24 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoSingle              	 3272346	        29.44 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoMixed10000          	     186	    513022 ns/op	     10000 transitions/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoMixed10000          	     186	    511585 ns/op	     10000 transitions/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoMixed10000          	     186	    520017 ns/op	     10000 transitions/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoMixed10000          	     186	    512549 ns/op	     10000 transitions/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoMixed10000          	     187	    513594 ns/op	     10000 transitions/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/EmbeddedScalarNoJSON  	     199	    481308 ns/op	  815586 B/op	    6575 allocs/op
+BenchmarkTransitionCosts/EmbeddedScalarNoJSON  	     204	    480322 ns/op	  815585 B/op	    6575 allocs/op
+BenchmarkTransitionCosts/EmbeddedScalarNoJSON  	     201	    473855 ns/op	  815587 B/op	    6575 allocs/op
+BenchmarkTransitionCosts/EmbeddedScalarNoJSON  	     201	    476759 ns/op	  815586 B/op	    6575 allocs/op
+BenchmarkTransitionCosts/EmbeddedScalarNoJSON  	     204	    477581 ns/op	  815586 B/op	    6575 allocs/op
+BenchmarkTransitionCosts/EmbeddedSingleWireRunOnly         	     139	    685770 ns/op	 1148850 B/op	    8416 allocs/op
+BenchmarkTransitionCosts/EmbeddedSingleWireRunOnly         	     139	    690567 ns/op	 1148849 B/op	    8416 allocs/op
+BenchmarkTransitionCosts/EmbeddedSingleWireRunOnly         	     138	    685172 ns/op	 1148849 B/op	    8416 allocs/op
+BenchmarkTransitionCosts/EmbeddedSingleWireRunOnly         	     138	    693833 ns/op	 1148848 B/op	    8416 allocs/op
+BenchmarkTransitionCosts/EmbeddedSingleWireRunOnly         	     136	    685854 ns/op	 1148849 B/op	    8416 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/experiments/state-machine-verification	8.143s
