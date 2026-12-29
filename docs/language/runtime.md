@@ -646,6 +646,16 @@ Unicode lowercasing; it does not normalize or perform full case folding.
 Tokenization and lowercasing charge the existing execution budget.
 The text API does not implement locale-specific word segmentation.
 
+`text.ByteLen(s)` returns the number of UTF-8 bytes already stored in a String,
+in constant time and without encoding, copying, normalizing, or scanning it.
+`Len(s)` still counts Unicode scalars, as do indexing and iteration. For example,
+`Len("é")` is 1 while `text.ByteLen("é")` is 2; `Len("e\u0301")` is 2 while
+`text.ByteLen("e\u0301")` is 3. An emoji such as `"🙂"` has 1 scalar and
+4 bytes. NUL has one byte. No capability is required; wrong argument count
+or a non-String argument is fatal, as is an input above the existing
+`io/text` 1 MiB limit. The ordinary expression/call budget applies, with no
+length-dependent work in the helper.
+
 `text.CodePoint(ch)` returns the Unicode scalar value of a String containing
 exactly one code point. `text.FromCodePoint(n)` returns the single-code-point
 String for an Int from U+0000 through U+10FFFF, excluding the surrogate range

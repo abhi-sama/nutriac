@@ -102,6 +102,8 @@ interleaved before/after trial of a single change.
   SVG/HTML/XML and output assembly. Output digest checked on every timed
   invocation outside the timer. See the [static-site baseline](static-site-regression.md)
   for exact steps, allocation, CLI peak RSS and default-budget outcomes.
+  The separate [ByteLen variant](text-byte-length.md) uses native byte sizing against
+  identical v1 output digests; both variants remain benchmarked.
 - `CLIHello`: build excluded; launch the CLI from outside the checkout
   and check stdout. Includes the parent process launch/output overhead and
   minimal script work. Child process allocations are not measured.

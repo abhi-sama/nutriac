@@ -56,6 +56,7 @@ glob // Match paths against glob patterns without reading files.
 	Match(glob, path: String) Bool // Report whether a compiled glob matches the whole path. | 22/3016/3016/G,s
 	TryCompile(pattern: String) Result // Compile a pattern, or return err invalid_pattern. | 11/3016/3016/s
 io/text // Read, search, split and format text.
+	ByteLen(s: String) Int // Count UTF-8 bytes. | 11/0/0/s | {"returns":[{"kind":"Int"}],"failures":{"recoverable_codes":[],"recoverable_complete":true,"fatal_categories":["argument","resource_limit"],"fatal_codes":[]},"capabilities":{"requirements":[],"complete":true},"availability":{"platforms":["native","js/wasm","wasip1/wasm"],"installed":true}}
 	Contains(s: String, part: String) Bool // Report whether part occurs in s. | 22/3014/3014/s,s
 	Format(template: String, values...) String // Replace each {} with the next value. {:.2f} rounds a Float. | 1*/3018/3018/s,?
 	HasAnySuffix(s: String, suffixes: List) Bool // Report whether s ends with any of the suffixes. | 22/3014/3014/s,l

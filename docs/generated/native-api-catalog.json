@@ -1067,6 +1067,51 @@
       "summary": "Read, search, split and format text.",
       "exports": [
         {
+          "name": "ByteLen",
+          "declaration": "ByteLen(s: String) Int",
+          "summary": "Count UTF-8 bytes.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "contract": {
+            "returns": [
+              {
+                "kind": "Int"
+              }
+            ],
+            "failures": {
+              "recoverable_codes": [],
+              "recoverable_complete": true,
+              "fatal_categories": [
+                "argument",
+                "resource_limit"
+              ],
+              "fatal_codes": []
+            },
+            "capabilities": {
+              "requirements": [],
+              "complete": true
+            },
+            "availability": {
+              "platforms": [
+                "native",
+                "js/wasm",
+                "wasip1/wasm"
+              ]
+            }
+          }
+        },
+        {
           "name": "Contains",
           "declaration": "Contains(s: String, part: String) Bool",
           "summary": "Report whether part occurs in s.",

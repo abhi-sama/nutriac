@@ -602,7 +602,7 @@ var nativeEffectGroups = []struct {
 	{effectArgs, "|cli.Args|"},
 	{effectSharedMutation, "|list.Append|list.Pop|list.TryPop|set.Add|random.IntN|"},
 	{effectAssert, "|test.Equal|test.ExpectError|"},
-	{effectBorrowAll, "|core.Len|"},
+	{effectBorrowAll, "|core.Len|text.ByteLen|"},
 	{effectBorrowFirst, "|list.Reverse|list.Sorted|list.Slice|dict.Get|set.FromList|set.Contains|"},
 	{0, "|set.New|" +
 		"text.WordCounts|text.Repeat|text.Split|text.TrimSpace|text.Join|text.Format|text.HasPrefix|text.HasAnySuffix|text.IsBlank|text.HasSuffix|text.Contains|text.NewReplacer|text.TryNewReplacer|text.Replace|text.Words|text.Lower|" +
