@@ -27,10 +27,13 @@ snapshot. The harness is trusted; it is not an OS sandbox.
 The [experiment and reproducible measurements](../../experiments/state-machine-verification/README.md)
 compare an independent Go model and Go+Nutria: 576 valid declared states, 26
 ordered events, 14,976 exhaustive pairs, 512 reachable states and depth 9.
-Both implementations match every trace digest, reject all seven deliberate
-mutants with evidence, and accept the same 19 exact fixtures without false
-rejections. The Go+Nutria pilot currently spends 21x more wall time and 44x more
-cumulative allocation per complete verification than Go alone. This is an
+Both implementations match every trace digest, reject all ten deliberate
+mutants with evidence, and check the same 27 exact fixtures without false
+rejections. Explicit event domain admission and independent Finding/Publish
+invariants cover targeted boundary witnesses; duplicate wire JSON keys are
+rejected. In the corrected experiment, Go+Nutria spends about 20.6x more wall
+time and 52.2x more cumulative allocation per complete verification than Go.
+The original seven-mutant, 19-fixture baseline remains separately documented. This is an
 offline proof-of-concept, not a speed improvement, general correctness proof,
 production review-policy replacement, or runtime feature graduation. No standard
 binary production code or size budget changes.

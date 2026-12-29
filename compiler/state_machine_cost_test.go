@@ -63,7 +63,7 @@ func smvFreshLinked(parent *machine, vm bool) *machine {
 	return m
 }
 func TestPreparedPureStateMachineIsolation(t *testing.T) {
-	source := smvRead(t, "machine.nutria") + "\n" + smvRead(t, "cost-fixtures.nutria.txt") + "\nfun Main() {}"
+	source := smvRead(t, "cost-model.nutria.txt") + "\n" + smvRead(t, "cost-fixtures.nutria.txt") + "\nfun Main() {}"
 	parent, p := smvLink(smvParse(t, source), false)
 	at := token.Pos{File: "embedded.nutria", Line: 1, Column: 1}
 	rows := parent.call(p.funcs["CostCases"], at, nil).(*list)
@@ -99,7 +99,7 @@ func TestStateMachineExecutorEvidence(t *testing.T) {
 	if !ExperimentalVMAvailable {
 		t.Skip("explicit VM not linked")
 	}
-	source := smvRead(t, "machine.nutria") + "\n" + smvRead(t, "cost-fixtures.nutria.txt") + "\nfun Main() {}"
+	source := smvRead(t, "cost-model.nutria.txt") + "\n" + smvRead(t, "cost-fixtures.nutria.txt") + "\nfun Main() {}"
 	m, p := smvLink(smvParse(t, source), true)
 	m.embedded = nil // Native, not the public embedding API.
 	m.stepBudgetDelta = MaxRunSteps - DefaultRunSteps
@@ -112,7 +112,7 @@ func TestStateMachineExecutorEvidence(t *testing.T) {
 }
 
 func BenchmarkStateMachineCosts(b *testing.B) {
-	model := smvRead(b, "machine.nutria")
+	model := smvRead(b, "cost-model.nutria.txt")
 	source := model + "\n" + smvRead(b, "cost-fixtures.nutria.txt") + "\nfun Main() { Println(CostBatch(10000)) }"
 	single := smvRead(b, "cost-single.nutria.txt")
 	at := token.Pos{File: "embedded.nutria", Line: 1, Column: 1}
@@ -185,7 +185,7 @@ func BenchmarkStateMachineCosts(b *testing.B) {
 			m.stepBudgetDelta = MaxRunSteps - DefaultRunSteps
 			rows := m.call(p.funcs["CostCases"], at, nil).(*list)
 			if rows.length() != 19 {
-				b.Fatal("fixture count")
+				b.Fatalf("fixture count: got %d, want 19", rows.length())
 			}
 			for i := 0; i < rows.length(); i++ {
 				r := rows.item(i)
@@ -284,19 +284,24 @@ func BenchmarkStateMachineCosts(b *testing.B) {
 					b.ReportMetric(float64(steps), "steps/op")
 				})
 				b.Run(fmt.Sprintf("NutriaJSONDumps%d", n), func(b *testing.B) {
+					results := make([]string, len(vals))
 					b.ReportAllocs()
+					b.ResetTimer()
 					steps := 0
 					for i := 0; i < b.N; i++ {
 						m.steps = 0
 						for j, v := range vals {
-							got := m.encodeJSON(at, v)
-							if got != expectedJSON[j] {
-								b.Fatal("output mismatch")
-							}
-							smvSink = got
+							results[j] = m.encodeJSON(at, v)
 						}
 						steps = m.steps
 					}
+					b.StopTimer()
+					for j, got := range results {
+						if got != expectedJSON[j] {
+							b.Fatalf("output %d mismatch", j)
+						}
+					}
+					smvSink = results
 					b.ReportMetric(float64(steps), "steps/op")
 				})
 			}

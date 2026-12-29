@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -12,6 +13,16 @@ import (
 
 	nutria "github.com/nutria-lang/nutriac"
 )
+
+// Cost grid v1 is historical; keep it independent of evolving verifier
+// fixtures/admission, just as the permanent performance suite is pinned.
+//
+//go:embed cost-model.nutria.txt
+var costModelSource string
+
+const costCaseCount = 19
+
+func costFixtures() []Fixture { return fixtures()[:costCaseCount] }
 
 func enumLiteral(kind, name string) string {
 	parts := strings.Split(name, "_")
@@ -32,7 +43,7 @@ func literalAction(a Action) string {
 func costFixtureSource() string {
 	var b strings.Builder
 	b.WriteString("// Generated from independently specified fixtures() by TestCostFixturePins.\nfun CostCases() List {\n    return [\n")
-	for _, f := range fixtures() {
+	for _, f := range costFixtures() {
 		w := f.Expected
 		fmt.Fprintf(&b, "        (%s, %s, %t, %q, %s, %s),\n", literalState(f.Input.State), literalEvent(f.Input.Event), w.Accepted, w.Code, literalState(w.Next), literalAction(w.Action))
 	}
@@ -61,13 +72,13 @@ fun CostBatch(count: Int) Int {
 	return b.String()
 }
 func singleCostSource() string {
-	f := fixtures()[6]
+	f := costFixtures()[6]
 	w := f.Expected
 	// Only the single representative row, not a 19-row table parsed on every cold call.
 	all := costFixtureSource()
 	start := strings.Index(all, "fun CostCheck(")
 	end := strings.Index(all, "fun CostBatch(")
-	return modelSource + "\n" + all[start:end] + fmt.Sprintf("fun Main() { Println(CostCheck((%s, %s, %t, %q, %s, %s))) }", literalState(f.Input.State), literalEvent(f.Input.Event), w.Accepted, w.Code, literalState(w.Next), literalAction(w.Action))
+	return costModelSource + "\n" + all[start:end] + fmt.Sprintf("fun Main() { Println(CostCheck((%s, %s, %t, %q, %s, %s))) }", literalState(f.Input.State), literalEvent(f.Input.Event), w.Accepted, w.Code, literalState(w.Next), literalAction(w.Action))
 }
 func TestCostFixturePins(t *testing.T) {
 	source := costFixtureSource()
@@ -82,7 +93,7 @@ func TestCostFixturePins(t *testing.T) {
 		t.Fatalf("pinned independent fixture source differs: %v", err)
 	}
 	for _, n := range []int{1, 64} {
-		fs := fixtures()
+		fs := costFixtures()
 		cases := make([]Case, n)
 		wants := make([]Outcome, n)
 		for i := range cases {
@@ -121,7 +132,7 @@ func TestCostFixturePins(t *testing.T) {
 		t.Fatalf("scalar result %q: %v", scalar.String(), err)
 	}
 	// Native internal/CLI 10k batch requires an explicit higher step cap; public embed does not expose one.
-	if err := nutria.Run(context.Background(), nutria.RunOptions{Source: modelSource + "\n" + source + "\nfun Main() { Println(CostBatch(10000)) }", Stdout: ioDiscard{}}); err == nil || !strings.Contains(strings.ToLower(err.Error()), "step") {
+	if err := nutria.Run(context.Background(), nutria.RunOptions{Source: costModelSource + "\n" + source + "\nfun Main() { Println(CostBatch(10000)) }", Stdout: ioDiscard{}}); err == nil || !strings.Contains(strings.ToLower(err.Error()), "step") {
 		t.Fatalf("expected public embedded step cap, got %v", err)
 	}
 }
@@ -135,13 +146,13 @@ var costOutcome Outcome
 var costBytes []byte
 
 func BenchmarkTransitionCosts(b *testing.B) {
-	fs := fixtures()
+	fs := costFixtures()
 	f := fs[6]
 	rows := []Case{f.Input}
 	input, _ := json.Marshal(rows)
 
 	scalarSource := singleCostSource()
-	e, err := newNutriaEngine(modelSource)
+	e, err := newNutriaEngine(costModelSource)
 	if err != nil {
 		b.Fatal(err)
 	}

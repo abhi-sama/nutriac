@@ -81,6 +81,9 @@ func goStep(s State, e Event, mutant string) Outcome {
 	if s.Phase == "closed" && mutant != "terminal" {
 		return reject(s, "terminal")
 	}
+	if code := eventDomainError(e); code != "" && mutant != "event_domain" {
+		return reject(s, code)
+	}
 	next := s
 	if e.Kind == "push" {
 		if e.Revision != s.Revision {
@@ -108,13 +111,16 @@ func goStep(s State, e Event, mutant string) Outcome {
 		if same {
 			return accept(s)
 		}
-		if f.Status != "none" && f.Revision == e.Revision {
+		if f.Status != "none" && f.Revision == e.Revision && mutant != "finding_conflict" {
 			return reject(s, "finding_conflict")
 		}
 		next.Finding = Finding{Revision: e.Revision, ID: e.ID, Status: "open"}
 		next.Approved = false
 		return accept(next)
 	case "publish":
+		if mutant == "invalid_idempotent_publish" && f.Published {
+			return accept(s)
+		}
 		if !same || f.Status != "open" {
 			return reject(s, "no_open_finding")
 		}
@@ -167,6 +173,27 @@ func goStep(s State, e Event, mutant string) Outcome {
 func validRevision(r string) bool { return r == revA || r == revB }
 func validID(id string) bool      { return id == idA || id == idB }
 
+// Terminal precedence is handled by the transition; this is the finite
+// payload domain shared by its admission and the independent invariant.
+func eventDomainError(e Event) string {
+	if !validRevision(e.Revision) {
+		return "invalid_revision"
+	}
+	switch e.Kind {
+	case "finding", "publish", "verify_fix", "resolve_thread":
+		if !validID(e.ID) {
+			return "invalid_finding_id"
+		}
+	case "push", "partial_receipt", "complete_receipt", "approve", "close":
+		if e.ID != "" {
+			return "unexpected_finding_id"
+		}
+	default:
+		return "unknown_event" // unknown enum is rejected by Nutria's wire decoder
+	}
+	return ""
+}
+
 // Independent structural/domain invariants. No invocation of goStep or
 // Nutria Step, no expected result calculated by the transition itself.
 func validState(s State) bool {
@@ -218,6 +245,9 @@ func violation(c Case, o Outcome) string {
 	if s.Phase == "closed" {
 		return "terminal_accepted"
 	}
+	if eventDomainError(e) != "" {
+		return "outside_event_domain"
+	}
 	if e.Kind != "push" && e.Revision != s.Revision {
 		return "stale_event_accepted"
 	}
@@ -268,7 +298,10 @@ func violation(c Case, o Outcome) string {
 			return "fix_changed_resolution"
 		}
 	case "finding":
-		if s.Finding.Revision == e.Revision && s.Finding.ID == e.ID {
+		if s.Finding.Status != "none" && s.Finding.Revision == e.Revision {
+			if s.Finding.ID != e.ID {
+				return "conflicting_finding_accepted"
+			}
 			if n != s || a != wantAction {
 				return "duplicate_finding"
 			}
@@ -280,6 +313,12 @@ func violation(c Case, o Outcome) string {
 			}
 		}
 	case "publish":
+		if s.Finding.Revision != e.Revision || s.Finding.ID != e.ID || s.Finding.Status != "open" {
+			return "invalid_publish_event"
+		}
+		if s.Evidence.Revision != e.Revision || s.Evidence.Coverage == "none" {
+			return "stale_publish"
+		}
 		if s.Finding.Published {
 			if n != s || a != wantAction {
 				return "duplicate_publish"
@@ -395,6 +434,8 @@ type Fixture struct {
 
 // Hand-specified witnesses: exact outcomes, not just generic acceptance.
 // In particular reject-all satisfies many safety invariants but fails these.
+func stalePublished(s State) State { s.Evidence = Evidence{revB, "partial"}; return s }
+
 func fixtures() []Fixture {
 	a := initial(revA)
 	partial := a
@@ -441,5 +482,14 @@ func fixtures() []Fixture {
 		{"terminal_late_push", Case{closed, Event{"push", revB, ""}}, reject(closed, "terminal")},
 		{"terminal_late_fix", Case{closed, Event{"verify_fix", revA, idA}}, reject(closed, "terminal")},
 		{"reject_receipt_downgrade", Case{full, Event{"partial_receipt", revA, ""}}, reject(full, "coverage_regression")},
+		// Boundary witnesses are separate from the finite in-domain enumeration.
+		{"reject_unknown_push_revision", Case{a, Event{"push", "not-a-declared-revision", ""}}, reject(a, "invalid_revision")},
+		{"reject_unknown_finding_id", Case{partial, Event{"finding", revA, "finding-outside-domain"}}, reject(partial, "invalid_finding_id")},
+		{"reject_empty_finding_id", Case{partial, Event{"finding", revA, ""}}, reject(partial, "invalid_finding_id")},
+		{"reject_unexpected_id", Case{a, Event{"push", revB, idA}}, reject(a, "unexpected_finding_id")},
+		{"terminal_precedes_domain", Case{closed, Event{"push", "outside", idA}}, reject(closed, "terminal")},
+		{"reject_wrong_id_idempotent_publish", Case{published, Event{"publish", revA, idB}}, reject(published, "no_open_finding")},
+		{"reject_fixed_idempotent_publish", Case{fixed, Event{"publish", revA, idA}}, reject(fixed, "no_open_finding")},
+		{"reject_stale_idempotent_publish", Case{stalePublished(published), Event{"publish", revA, idA}}, reject(stalePublished(published), "stale_evidence")},
 	}
 }

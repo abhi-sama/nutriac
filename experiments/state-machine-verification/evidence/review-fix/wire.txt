@@ -1,0 +1,36 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/experiments/state-machine-verification
+cpu: Apple M1
+BenchmarkTransitionCosts/GoWireDecode1         	    4971	     19428 ns/op	   11905 B/op	     235 allocs/op
+BenchmarkTransitionCosts/GoWireDecode1         	    6159	     29141 ns/op	   11905 B/op	     235 allocs/op
+BenchmarkTransitionCosts/GoWireDecode1         	    6247	     18319 ns/op	   11905 B/op	     235 allocs/op
+BenchmarkTransitionCosts/GoWireDecode1         	    6465	     17989 ns/op	   11905 B/op	     235 allocs/op
+BenchmarkTransitionCosts/GoWireDecode1         	    6456	     18064 ns/op	   11905 B/op	     235 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1     	     132	    721672 ns/op	         1.000 transitions/op	 1161614 B/op	    8657 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1     	     132	    721067 ns/op	         1.000 transitions/op	 1161618 B/op	    8657 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1     	     132	    730865 ns/op	         1.000 transitions/op	 1161616 B/op	    8657 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1     	     127	    721399 ns/op	         1.000 transitions/op	 1161617 B/op	    8657 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1     	     132	    754249 ns/op	         1.000 transitions/op	 1161616 B/op	    8657 allocs/op
+BenchmarkTransitionCosts/GoWireDecode64        	      96	   1301180 ns/op	  753257 B/op	   14871 allocs/op
+BenchmarkTransitionCosts/GoWireDecode64        	      96	   1299312 ns/op	  753257 B/op	   14871 allocs/op
+BenchmarkTransitionCosts/GoWireDecode64        	      97	   1286909 ns/op	  753256 B/op	   14871 allocs/op
+BenchmarkTransitionCosts/GoWireDecode64        	      99	   1274190 ns/op	  753257 B/op	   14871 allocs/op
+BenchmarkTransitionCosts/GoWireDecode64        	      98	   1269726 ns/op	  753256 B/op	   14871 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire64    	      28	   3990311 ns/op	        64.00 transitions/op	 2663709 B/op	   30871 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire64    	      28	   3785603 ns/op	        64.00 transitions/op	 2663698 B/op	   30871 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire64    	      30	   3759701 ns/op	        64.00 transitions/op	 2663696 B/op	   30871 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire64    	      27	   3720821 ns/op	        64.00 transitions/op	 2663709 B/op	   30871 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire64    	      28	   3864021 ns/op	        64.00 transitions/op	 2663698 B/op	   30871 allocs/op
+BenchmarkTransitionCosts/GoSingle              	 2938066	        52.61 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoSingle              	 2916237	        32.41 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoSingle              	 2864594	        35.23 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoSingle              	 2832084	        33.58 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoSingle              	 2867354	        34.26 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoMixed10000          	     180	    540431 ns/op	     10000 transitions/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoMixed10000          	     170	    566310 ns/op	     10000 transitions/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoMixed10000          	     170	    553971 ns/op	     10000 transitions/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoMixed10000          	     174	    540657 ns/op	     10000 transitions/op	       0 B/op	       0 allocs/op
+BenchmarkTransitionCosts/GoMixed10000          	     174	    550161 ns/op	     10000 transitions/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/experiments/state-machine-verification	4.567s

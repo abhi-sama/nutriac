@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "suite_passed": false,
+  "runs": [
+    {
+      "setup_micros": 20789,
+      "repair": false,
+      "verification": {
+        "schema_version": 1,
+        "engine": "nutria",
+        "snapshot_sha256": "eceb5a707b4cd65fbb9517866782b1d907a561415885b13192954576d513a881",
+        "mutation": "event_domain",
+        "status": "failed",
+        "complete": true,
+        "limits": {
+          "max_states": 2000,
+          "max_depth": 32,
+          "max_transitions": 100000,
+          "max_batches": 5000
+        },
+        "declared_candidates": 1000,
+        "declared_valid_states": 576,
+        "declared_events": 26,
+        "fixtures": {
+          "checked": 27,
+          "expected_rejects": 16,
+          "correct_rejects": 12,
+          "false_rejections": 0,
+          "unexpected_accepts": 4,
+          "mismatches": 4,
+          "complete": true,
+          "first_witness": {
+            "reason": "outside_declared_domain",
+            "initial": {
+              "phase": "open",
+              "revision": "1111111111111111111111111111111111111111",
+              "evidence": {
+                "revision": "",
+                "coverage": "none"
+              },
+              "finding": {
+                "revision": "",
+                "id": "",
+                "status": "none",
+                "published": false,
+                "resolved": false
+              },
+              "approved": false
+            },
+            "trace": [
+              {
+                "input": {
+                  "state": {
+                    "phase": "open",
+                    "revision": "1111111111111111111111111111111111111111",
+                    "evidence": {
+                      "revision": "",
+                      "coverage": "none"
+                    },
+                    "finding": {
+                      "revision": "",
+                      "id": "",
+                      "status": "none",
+                      "published": false,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "event": {
+                    "kind": "push",
+                    "revision": "not-a-declared-revision",
+                    "id": ""
+                  }
+                },
+                "outcome": {
+                  "accepted": true,
+                  "code": "",
+                  "next": {
+                    "phase": "open",
+                    "revision": "not-a-declared-revision",
+                    "evidence": {
+                      "revision": "",
+                      "coverage": "none"
+                    },
+                    "finding": {
+                      "revision": "",
+                      "id": "",
+                      "status": "none",
+                      "published": false,
+                      "resolved": false
+                    },
+                    "approved": false
+                  },
+                  "action": {
+                    "kind": "noop",
+                    "revision": "",
+                    "id": ""
+                  },
+                  "invariant": false
+                }
+              }
+            ],
+            "expected": {
+              "accepted": false,
+              "code": "invalid_revision",
+              "next": {
+                "phase": "open",
+                "revision": "1111111111111111111111111111111111111111",
+                "evidence": {
+                  "revision": "",
+                  "coverage": "none"
+                },
+                "finding": {
+                  "revision": "",
+                  "id": "",
+                  "status": "none",
+                  "published": false,
+                  "resolved": false
+                },
+                "approved": false
+              },
+              "action": {
+                "kind": "noop",
+                "revision": "",
+                "id": ""
+              },
+              "invariant": true
+            },
+            "shortest_reachable": false
+          }
+        },
+        "reachability": {
+          "checked": 13312,
+          "accepted": 1876,
+          "rejected": 11436,
+          "violations": 0,
+          "complete": true
+        },
+        "exhaustive": {
+          "checked": 14976,
+          "accepted": 2116,
+          "rejected": 12860,
+          "violations": 0,
+          "complete": true
+        },
+        "reached_states": 512,
+        "reached_depth": 9,
+        "scheduled_transitions": 28315,
+        "executed_transitions": 28315,
+        "batches": 747,
+        "elapsed_micros": 2130072,
+        "trace_digests": {
+          "fixtures": "a887e7baeed55f0f5f42320a90d5d5a1f143df6e08e442e5709c16ea422e8e09",
+          "reachability": "74d5804eb09d0de9abd15ffaff945cdd8f62bcda0b5690052f6387c24d9aca17",
+          "single_step": "7d90f4b158f03a8cd4337c2a3511d14b1c63a2d47eed67ab216222d22892a07b"
+        }
+      }
+    }
+  ],
+  "agreements": []
+}

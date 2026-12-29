@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory(prefix="nutria-cost-") as d:
     single.write_text((EXP / "cost-single.nutria.txt").read_text())
     batch = temp / "batch" / "main.nutria"
     batch.parent.mkdir()
-    batch.write_text((EXP / "machine.nutria").read_text() + "\n" +
+    batch.write_text((EXP / "cost-model.nutria.txt").read_text() + "\n" +
                      (EXP / "cost-fixtures.nutria.txt").read_text() +
                      "\nfun Main() { Println(CostBatch(10000)) }")
     jobs = []

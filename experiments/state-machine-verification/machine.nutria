@@ -18,6 +18,15 @@ fun ValidRevision(r: String) Bool {
     return r == "1111111111111111111111111111111111111111" || r == "2222222222222222222222222222222222222222"
 }
 fun ValidID(id: String) Bool { return id == "finding-a" || id == "finding-b" }
+// The finite event alphabet mirrors the declared field domains. Terminal
+// rejection wins first; then malformed payloads; then stale revision/policy.
+fun EventDomainError(e: Event) String {
+    if !ValidRevision(e.revision) { return "invalid_revision" }
+    if e.kind == EventKind.Finding || e.kind == EventKind.Publish || e.kind == EventKind.VerifyFix || e.kind == EventKind.ResolveThread {
+        if !ValidID(e.id) { return "invalid_finding_id" }
+    } elseif e.id != "" { return "unexpected_finding_id" }
+    return ""
+}
 fun Noop() Action { return Action { kind: ActionKind.Noop, revision: "", id: "" } }
 fun Accept(s: State) Result { return result.Success((s, Noop())) }
 fun Reject(code: String) Result { return result.Failure(code, code) }
@@ -28,6 +37,8 @@ fun IsCurrentFinding(s: State, e: Event) Bool {
 // Ordinary deterministic transition; the Go host never executes actions.
 fun Step(s: State, e: Event) Result {
     if s.phase == Phase.Closed { return Reject("terminal") } // MUTATE:terminal
+    let domainError = EventDomainError(e)
+    if domainError != "" { return Reject(domainError) } // MUTATE:event_domain
     if e.kind == EventKind.Push {
         if e.revision == s.revision { return Accept(s) }
         return Accept(State { ...s, revision: e.revision, approved: false })
@@ -41,11 +52,12 @@ fun Step(s: State, e: Event) Result {
         case EventKind.CompleteReceipt -> return Accept(State { ...s, evidence: Evidence { revision: e.revision, coverage: Coverage.Complete } })
         case EventKind.Finding {
             if IsCurrentFinding(s, e) { return Accept(s) }
-            if s.finding.status != FindingStatus.None && s.finding.revision == e.revision { return Reject("finding_conflict") }
+            if s.finding.status != FindingStatus.None && s.finding.revision == e.revision { return Reject("finding_conflict") } // MUTATE:finding_conflict
             let finding = Finding { revision: e.revision, id: e.id, status: FindingStatus.Open, published: false, resolved: false }
             return Accept(State { ...s, finding: finding, approved: false })
         }
         case EventKind.Publish {
+            // MUTATE:invalid_idempotent_publish
             if !IsCurrentFinding(s, e) || s.finding.status != FindingStatus.Open { return Reject("no_open_finding") }
             if s.evidence.revision != e.revision || s.evidence.coverage == Coverage.None { return Reject("stale_evidence") } // MUTATE:stale_evidence
             if s.finding.published { return Accept(s) } // MUTATE:duplicate_publish
@@ -95,6 +107,7 @@ fun TransitionInvariant(s: State, e: Event, next: State, action: Action, accepte
     if !StateInvariant(s) || !StateInvariant(next) { return false }
     if !accepted { return next == s && action == Noop() }
     if s.phase == Phase.Closed { return false }
+    if EventDomainError(e) != "" { return false }
     if e.kind != EventKind.Push && e.revision != s.revision { return false }
     if action.kind == ActionKind.Publish {
         if e.kind != EventKind.Publish || s.evidence.revision != s.revision || s.evidence.coverage == Coverage.None { return false }
@@ -117,10 +130,16 @@ fun TransitionInvariant(s: State, e: Event, next: State, action: Action, accepte
             return next == State { ...s, finding: Finding { ...s.finding, status: FindingStatus.Fixed } } && action == Noop()
         }
         case EventKind.Finding {
-            if s.finding.revision == e.revision && s.finding.id == e.id { return next == s && action == Noop() }
+            if s.finding.status != FindingStatus.None && s.finding.revision == e.revision {
+                if s.finding.id != e.id { return false }
+                return next == s && action == Noop()
+            }
             return next == State { ...s, finding: Finding { revision: e.revision, id: e.id, status: FindingStatus.Open, published: false, resolved: false }, approved: false } && action == Noop()
         }
         case EventKind.Publish {
+            // Idempotence is valid only after the same authorization checks.
+            if s.finding.revision != e.revision || s.finding.id != e.id || s.finding.status != FindingStatus.Open { return false }
+            if s.evidence.revision != e.revision || s.evidence.coverage == Coverage.None { return false }
             if s.finding.published { return next == s && action == Noop() }
             return action.kind == ActionKind.Publish && next == State { ...s, finding: Finding { ...s.finding, published: true } }
         }

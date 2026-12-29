@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"unicode/utf8"
 
 	nutria "github.com/nutria-lang/nutriac"
 	"github.com/nutria-lang/nutriac/compiler"
@@ -31,7 +32,7 @@ const maxBatch = 64
 const maxWireBytes = 64 << 10
 const maxOutput = 128 << 10
 
-var mutations = []string{"stale_evidence", "coverage", "duplicate_publish", "verify_fix", "resolve_thread", "terminal", "reject_all"}
+var mutations = []string{"stale_evidence", "coverage", "duplicate_publish", "verify_fix", "resolve_thread", "terminal", "reject_all", "event_domain", "finding_conflict", "invalid_idempotent_publish"}
 
 type Engine interface {
 	Name() string
@@ -132,10 +133,97 @@ func (w *limitedOutput) Write(p []byte) (int, error) {
 	return w.Buffer.Write(p)
 }
 
+// Decode the generic shape while rejecting duplicate decoded keys at every
+// object depth. encoding/json's ordinary map/struct decode is last-wins.
+// Reuse this parsed shape for the canonical comparison rather than adding
+// an unconstrained duplicate scan. Depth and bytes are bounded by the wire.
+func strictWireShape(line []byte) (any, error) {
+	if len(line) > maxOutput || !utf8.Valid(line) {
+		return nil, fmt.Errorf("invalid or oversized wire JSON")
+	}
+	d := json.NewDecoder(bytes.NewReader(line))
+	var value func(int) (any, error)
+	value = func(depth int) (any, error) {
+		if depth > 32 {
+			return nil, fmt.Errorf("wire JSON depth exceeds 32")
+		}
+		token, err := d.Token()
+		if err != nil {
+			return nil, err
+		}
+		delim, ok := token.(json.Delim)
+		if !ok {
+			return token, nil
+		}
+		switch delim {
+		case '{':
+			result := make(map[string]any)
+			for d.More() {
+				key, err := d.Token()
+				if err != nil {
+					return nil, err
+				}
+				name, ok := key.(string)
+				if !ok {
+					return nil, fmt.Errorf("invalid wire JSON object key")
+				}
+				if _, exists := result[name]; exists {
+					return nil, fmt.Errorf("duplicate wire JSON key %q", name)
+				}
+				item, err := value(depth + 1)
+				if err != nil {
+					return nil, err
+				}
+				result[name] = item
+			}
+			end, err := d.Token()
+			if err != nil {
+				return nil, err
+			}
+			if end != json.Delim('}') {
+				return nil, fmt.Errorf("invalid wire JSON object close")
+			}
+			return result, nil
+		case '[':
+			var result []any
+			result = make([]any, 0)
+			for d.More() {
+				item, err := value(depth + 1)
+				if err != nil {
+					return nil, err
+				}
+				result = append(result, item)
+			}
+			end, err := d.Token()
+			if err != nil {
+				return nil, err
+			}
+			if end != json.Delim(']') {
+				return nil, fmt.Errorf("invalid wire JSON array close")
+			}
+			return result, nil
+		default:
+			return nil, fmt.Errorf("unexpected wire JSON delimiter")
+		}
+	}
+	result, err := value(0)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = d.Token(); err != io.EOF {
+		return nil, fmt.Errorf("trailing output")
+	}
+	return result, nil
+}
+
 // Re-encoding and comparing JSON shapes rejects missing fields, null scalars,
 // and noncanonical types in addition to decoder's unknown-field check.
 func decodeOutcome(line []byte) (Outcome, error) {
 	var got Outcome
+	actual, err := strictWireShape(line)
+	if err != nil {
+		return got, err
+	}
 	d := json.NewDecoder(bytes.NewReader(line))
 	d.DisallowUnknownFields()
 	if err := d.Decode(&got); err != nil {
@@ -148,11 +236,8 @@ func decodeOutcome(line []byte) (Outcome, error) {
 	if err != nil {
 		return got, err
 	}
-	var want, actual any
+	var want any
 	if err = json.Unmarshal(raw, &want); err != nil {
-		return got, err
-	}
-	if err = json.Unmarshal(line, &actual); err != nil {
 		return got, err
 	}
 	if !reflect.DeepEqual(want, actual) {
@@ -220,6 +305,15 @@ func mutateNutria(s, mutant string) (string, error) {
 	case "coverage":
 		old = `if s.evidence.revision != e.revision || s.evidence.coverage != Coverage.Complete { return Reject("incomplete_coverage") } // MUTATE:coverage`
 		new = `if s.evidence.revision != e.revision { return Reject("incomplete_coverage") }`
+	case "event_domain":
+		old = `if domainError != "" { return Reject(domainError) } // MUTATE:event_domain`
+		new = `// removed event-domain admission`
+	case "finding_conflict":
+		old = `if s.finding.status != FindingStatus.None && s.finding.revision == e.revision { return Reject("finding_conflict") } // MUTATE:finding_conflict`
+		new = `// removed conflict guard`
+	case "invalid_idempotent_publish":
+		old = `// MUTATE:invalid_idempotent_publish`
+		new = `if s.finding.published { return Accept(s) }`
 	case "duplicate_publish":
 		old = `if s.finding.published { return Accept(s) } // MUTATE:duplicate_publish`
 		new = `// removed duplicate-publish guard`

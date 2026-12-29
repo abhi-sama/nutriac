@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"reflect"
 	"strings"
 	"testing"
@@ -219,5 +220,108 @@ func TestNutriaCutoffsAndReplayDivergence(t *testing.T) {
 	}
 	if err = replay(context.Background(), n, *w); err == nil {
 		t.Fatal("repaired model reproduced the mutant trace")
+	}
+}
+
+// These direct outcomes must be rejected by the invariants themselves, not
+// merely discovered because the independent expected fixture differs.
+func TestAdmissionAndIndependentInvariants(t *testing.T) {
+	byName := map[string]Fixture{}
+	for _, f := range fixtures() {
+		byName[f.Name] = f
+	}
+	baseline, err := newNutriaEngine(modelSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		mutant string
+		names  []string
+	}{
+		{"event_domain", []string{"reject_unknown_push_revision", "reject_unknown_finding_id", "reject_empty_finding_id", "reject_unexpected_id"}},
+		{"finding_conflict", []string{"conflicting_finding"}},
+		{"invalid_idempotent_publish", []string{"reject_wrong_id_idempotent_publish", "reject_fixed_idempotent_publish", "reject_stale_idempotent_publish"}},
+	} {
+		t.Run(tc.mutant, func(t *testing.T) {
+			source, err := mutateNutria(modelSource, tc.mutant)
+			if err != nil {
+				t.Fatal(err)
+			}
+			mutant, err := newNutriaEngine(source)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, name := range tc.names {
+				f, ok := byName[name]
+				if !ok {
+					t.Fatal("unknown fixture", name)
+				}
+				good, err := baseline.Run(context.Background(), []Case{f.Input})
+				if err != nil || len(good) != 1 || good[0] != f.Expected {
+					t.Fatalf("%s baseline: %v %v", name, good, err)
+				}
+				bad, err := mutant.Run(context.Background(), []Case{f.Input})
+				if err != nil || len(bad) != 1 {
+					t.Fatalf("%s mutant: %v %v", name, bad, err)
+				}
+				if !bad[0].Accepted || bad[0].Invariant || violation(f.Input, bad[0]) == "" {
+					t.Fatalf("%s defective acceptance not independently rejected: %+v", name, bad[0])
+				}
+				goBad, err := (goEngine{tc.mutant}).Run(context.Background(), []Case{f.Input})
+				if err != nil || len(goBad) != 1 || goBad[0] != bad[0] {
+					t.Fatalf("%s Go/Nutria divergence: %v %v", name, goBad, err)
+				}
+			}
+		})
+	}
+	// The single extra-domain fixture can replay, but a modified event or
+	// invented independent expectation must never expand the declared boundary.
+	g := goEngine{"event_domain"}
+	r := verify(context.Background(), g, "event_domain", defaultLimits())
+	w := firstWitness(r)
+	if w == nil || w.Expected == nil || w.ShortestReachable {
+		t.Fatalf("expected boundary fixture witness: %+v", w)
+	}
+	if err := replay(context.Background(), g, *w); err != nil {
+		t.Fatal(err)
+	}
+	forged := *w
+	forged.Trace = append([]TraceStep(nil), w.Trace...)
+	forged.Trace[0].Input.Event.Revision = "another-outside-value"
+	if err := replay(context.Background(), g, forged); err == nil {
+		t.Fatal("accepted undeclared boundary event")
+	}
+}
+
+func TestStrictWireDuplicateKeys(t *testing.T) {
+	valid, _ := json.Marshal(accept(initial(revA)))
+	ordinary := string(valid)
+	if got, err := decodeOutcome(valid); err != nil || got != accept(initial(revA)) {
+		t.Fatalf("valid output rejected: %+v %v", got, err)
+	}
+	for _, tc := range []struct{ name, old, replacement string }{
+		{"top-level null then true", `"invariant":true`, `"invariant":null,"invariant":true`},
+		{"escaped equal key", `"invariant":true`, `"invar\u0069ant":false,"invariant":true`},
+		{"nested evidence", `"coverage":"none"`, `"coverage":null,"coverage":"none"`},
+		{"nested finding", `"published":false`, `"published":true,"published":false`},
+		{"nested action", `"kind":"noop"`, `"kind":"publish","kind":"noop"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			payload := strings.Replace(ordinary, tc.old, tc.replacement, 1)
+			if payload == ordinary {
+				t.Fatal("test anchor missing")
+			}
+			if _, err := decodeOutcome([]byte(payload)); err == nil || !strings.Contains(err.Error(), "duplicate") {
+				t.Fatalf("duplicate accepted or wrong error: %v", err)
+			}
+		})
+	}
+	for _, payload := range []string{`[{"x":1,"\u0078":2}]`, strings.Repeat("[", 34) + "0" + strings.Repeat("]", 34), `{"x":1} {"x":2}`, strings.Repeat(" ", maxOutput+1)} {
+		if _, err := strictWireShape([]byte(payload)); err == nil {
+			t.Fatalf("invalid/overbounded payload accepted")
+		}
+	}
+	if _, err := decodeOutcome([]byte(strings.Replace(ordinary, `"invariant":true`, `"invariant":null`, 1))); err == nil {
+		t.Fatal("null scalar accepted")
 	}
 }

@@ -1,0 +1,16 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps1         	   37630	      2335 ns/op	        21.00 steps/op	    1248 B/op	       2 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps1         	   41300	      2341 ns/op	        21.00 steps/op	    1248 B/op	       2 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps1         	   41334	      2335 ns/op	        21.00 steps/op	    1248 B/op	       2 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps1         	   41540	      2330 ns/op	        21.00 steps/op	    1248 B/op	       2 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps1         	   42628	      2327 ns/op	        21.00 steps/op	    1248 B/op	       2 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps64        	     624	    153283 ns/op	      1344 steps/op	   71808 B/op	     128 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps64        	     644	    152785 ns/op	      1344 steps/op	   71808 B/op	     128 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps64        	     627	    157226 ns/op	      1344 steps/op	   71808 B/op	     128 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps64        	     603	    162270 ns/op	      1344 steps/op	   71808 B/op	     128 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps64        	     589	    159456 ns/op	      1344 steps/op	   71808 B/op	     128 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	1.632s

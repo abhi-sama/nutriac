@@ -1,8 +1,14 @@
 # Where the #125 verification cost comes from
 
 **Measurement, not an optimization.** Base experiment: signed local commit
-`0a2e8c6dfe18e4797030e2d90686d606064996a2`. Model, wire, Go reference, fixtures,
-verification algorithm and production compiler are unchanged. Apple M1 arm64,
+`0a2e8c6dfe18e4797030e2d90686d606064996a2`. The tables below record the
+**historical profiling grid** before the #155 review hardening: the original
+model is now frozen in `cost-model.nutria.txt` (SHA-256
+`a50a3508aa8c1433d152287e1e1b9dfad284efd13a2d60040e53ddedbe902ccd`). Its 19
+fixture rows and actual permanent performance v1 fixture remain unchanged.
+The current verifier adds explicit admission/invariant checks and strict
+wire duplicate-key validation (see the [review-hardened evidence](README.md));
+raw historical results are not overwritten. Apple M1 arm64,
 macOS, Go 1.27.4, `CGO_ENABLED=0 GOMAXPROCS=1`. The accelerated profile uses
 exactly `scripts/accelerated-build-tags.txt`. No new capability or API.
 
@@ -76,21 +82,54 @@ Decode input into Go typed values, decode response using the existing strict
 Nutria `json.Loads` on exact input and `json.Dumps` on pre-decoded exact output
 Dicts. Output parity compares decoded JSON values and preserves legitimate
 spacing differences. Nutria excludes record/enum conversion, Step, invariants
-and linking; Go strict response decode is intentionally more than bare decoding.
+and linking; Go response decode is intentionally more than bare decoding. The historical
+Dumps row included an output-string comparison and interface sink on each
+iteration. The corrected benchmark retains each output in preallocated slots
+and compares all outputs after stopping the timer; separate new measurements
+are recorded below.
 
 | Operation | Time (1) | B / alloc (1) | Time (64) | B / alloc (64) |
 | --- | ---: | ---: | ---: | ---: |
 | Go request `json.Marshal` | 1.097µs | 496 / 3 | 59.36µs | 27,313 / 3 |
 | Go typed request `json.Unmarshal` | 1.814µs | 200 / 2 | 108.27µs | 27,001 / 84 |
-| Go strict response decode | 21.41µs | 10,865 / 221 | 1,350.84µs | 689,602 / 14,170 |
+| Go response decode (before duplicate-key fix) | 21.41µs | 10,865 / 221 | 1,350.84µs | 689,602 / 14,170 |
 | Nutria JSON Loads | 4.861µs | 4,544 / 97 | 264.68µs | 221,568 / 4,948 |
-| Nutria JSON Dumps | 2.434µs | 1,264 / 3 | 157.25µs | 72,832 / 192 |
+| Nutria JSON Dumps (historical timed comparison/sink) | 2.434µs | 1,264 / 3 | 157.25µs | 72,832 / 192 |
 
 Nutria Loads bills 19/1,153 steps (1/64), Dumps 21/1,344; the full wire bills
 659/35,484. The representative Step alone bills 102, leaving the wrapper,
 record conversion, invocation/loop and independent invariants as distinct
 work. Strict response validation accounts for a large part of host cost per
 row; it is useful correctness evidence, not something to remove blindly.
+
+### Corrected codec measurements after review
+
+Same historical model/19-case wire bytes, with the output validation moved
+outside the timed Dumps loop and the host wire decoder now rejecting duplicate
+decoded JSON object keys. Five 80ms regular samples, Apple M1/Go 1.27.4,
+GOMAXPROCS=1, CGO disabled. These are separate corrected measurement rows;
+wall times from sequential runs are not an optimization claim. The strict
+wire decoder now retains full shape validation plus duplicate/depth/byte
+checks. The permanent 4,096-transition benchmark and its baseline are unchanged.
+
+| Corrected workload | Time/op | B/op | Alloc/op |
+| --- | ---: | ---: | ---: |
+| Nutria JSON Dumps 1 | 2.335µs | 1,248 | 2 |
+| Nutria JSON Dumps 64 | 157.226µs | 71,808 | 128 |
+| Go strict wire decode 1 | 18.319µs | 11,905 | 235 |
+| Go strict wire decode 64 | 1,286.909µs | 753,257 | 14,871 |
+| Public full wire 1 (historical model) | 721.672µs | 1,161,616 | 8,657 |
+| Public full wire 64 (historical model) | 3,785.603µs | 2,663,698 | 30,871 |
+
+The corrected Dumps row uses preallocated output slots, not an interface
+assignment per result, and verifies all output strings after the timer stops.
+This explains the one fewer allocation per serialization; it is not a compiler
+allocation optimization. The corrected Go raw Step comparator uses the current
+admission-hardened implementation (34.3ns one transition; 0.550ms for the same
+19-case mixed 10k checked fixture, zero allocations), so it is not the same Go
+source as the historical comparator. The [full current verification benchmark](README.md)
+uses the new 27-case model and strict wire checks. Raw follow-up samples:
+[serializer](evidence/review-fix/dumps.txt), [wire/Go](evidence/review-fix/wire.txt).
 
 ## Accelerated profile and explicit VM activation
 
@@ -110,7 +149,9 @@ kernels do not apply to this record/enum/Result state transition.
 | Accelerated reference | 1.740µs | 2.411µs | 28.404ms |
 | Accelerated, explicit VM | 1.852µs | 5.888µs | 30.704ms |
 
-Same 102 steps/transition, 1,209,640 per batch, 392 B/8 allocs per warm call,
+Same 102 steps for the representative warm single Step and 1,209,640
+steps for the entire checked mixed batch (not 102 per mixed transition),
+392 B/8 allocs per warm call,
 9,553,576 B/141,375 allocations per 10k warm batch. Fresh linked reference
 uses 3,640B/12 allocations; VM uses 11,536B/39 allocations while planning
 ineligible calls. No convincing benefit for this model. Do not enable it

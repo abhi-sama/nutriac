@@ -195,7 +195,7 @@ func main() {
 	l := defaultLimits()
 	engine := flag.String("engine", "both", "go, nutria or both")
 	mutant := flag.String("mutant", "", "deliberate transition defect (see README)")
-	all := flag.Bool("mutations", false, "run baseline, seven mutations, and repair verification")
+	all := flag.Bool("mutations", false, "run baseline, deliberate mutations, and repair verification")
 	asJSON := flag.Bool("json", false, "versioned JSON report")
 	model := flag.String("source", "", "inspect and execute an explicitly selected Nutria model instead of the embedded fixture")
 	replayPath := flag.String("replay", "", "suite JSON file containing exact witness")

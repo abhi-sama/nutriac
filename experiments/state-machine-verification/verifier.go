@@ -373,8 +373,24 @@ func replay(ctx context.Context, engine Engine, w Witness) error {
 	if len(w.Trace) == 0 {
 		return fmt.Errorf("empty trace")
 	}
+	// Boundary witnesses may use one explicitly declared malformed event, not
+	// arbitrary inputs supplied by the report. Verify the independent fixture
+	// expectation before granting this narrow exception to domain replay.
+	fixtureReplay := false
+	if w.Expected != nil && !w.ShortestReachable && len(w.Trace) == 1 {
+		for _, f := range fixtures() {
+			if f.Input == w.Trace[0].Input && f.Expected == *w.Expected {
+				fixtureReplay = true
+				break
+			}
+		}
+	}
+	if w.Expected != nil && !fixtureReplay {
+		return fmt.Errorf("replay expectation is not a declared fixture")
+	}
+
 	for i, step := range w.Trace {
-		if step.Input.State != state || !domain[state] || !allowed[step.Input.Event] {
+		if step.Input.State != state || !domain[state] || (!allowed[step.Input.Event] && !fixtureReplay) {
 			return fmt.Errorf("trace state mismatch at %d", i)
 		}
 		out, err := engine.Run(ctx, []Case{{state, step.Input.Event}})

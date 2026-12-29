@@ -3,12 +3,12 @@
   "suite_passed": false,
   "runs": [
     {
-      "setup_micros": 2156,
+      "setup_micros": 1228,
       "repair": false,
       "verification": {
         "schema_version": 1,
         "engine": "nutria",
-        "snapshot_sha256": "f5489d3c555661d1c857c72583df422d683dc27ea73dc124e8741af56081dc35",
+        "snapshot_sha256": "f8081c4806e0ca97b01f335633e9f9873471e0053ac21f5244ee977293a1857a",
         "mutation": "stale_evidence",
         "status": "failed",
         "complete": false,
@@ -22,12 +22,12 @@
         "declared_valid_states": 576,
         "declared_events": 26,
         "fixtures": {
-          "checked": 19,
-          "expected_rejects": 8,
-          "correct_rejects": 7,
+          "checked": 27,
+          "expected_rejects": 16,
+          "correct_rejects": 14,
           "false_rejections": 0,
-          "unexpected_accepts": 1,
-          "mismatches": 1,
+          "unexpected_accepts": 2,
+          "mismatches": 2,
           "complete": true,
           "first_witness": {
             "reason": "stale_publish",
@@ -366,7 +366,7 @@
           "checked": 14976,
           "accepted": 2140,
           "rejected": 12836,
-          "violations": 8,
+          "violations": 24,
           "complete": true,
           "first_witness": {
             "reason": "stale_publish",
@@ -444,14 +444,14 @@
         },
         "reached_states": 108,
         "reached_depth": 3,
-        "scheduled_transitions": 16113,
-        "executed_transitions": 16113,
+        "scheduled_transitions": 16121,
+        "executed_transitions": 16121,
         "batches": 278,
-        "elapsed_micros": 851371,
+        "elapsed_micros": 809605,
         "trace_digests": {
-          "fixtures": "4b55aeb3af5a1ff4856991fa6eca0001ae9405693eb359247d3c364bf5549dcb",
+          "fixtures": "73965c866afcebb2c72d423e6b3cfbb5c2c12955a29b51378554239105dfbddf",
           "reachability": "ba704d1244a35ce0d334b160be192daa290a41719924804b28aa4b4ece8926af",
-          "single_step": "a9bee6097d084db99a9b9b730eb2e8fe93bb0a7864cdb178457edeb6f28831fb"
+          "single_step": "801ea1db7fd3b5c1b487881e59e1e4d600e7fe2a36a1d1f9123b6c203c1c9d66"
         }
       }
     }
