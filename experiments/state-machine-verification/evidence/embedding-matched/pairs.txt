@@ -1,0 +1,180 @@
+PAIR compiler 1/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Parse$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Parse$
+BenchmarkMatchedEmbedding/OriginalScalar/Parse         	     283	    411227 ns/op	  773864 B/op	    6177 allocs/op
+BenchmarkMatchedEmbedding/OriginalWire/Parse         	     205	    590017 ns/op	 1086617 B/op	    7816 allocs/op
+PAIR compiler 2/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Parse$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Parse$
+BenchmarkMatchedEmbedding/OriginalWire/Parse         	     207	    588549 ns/op	 1086617 B/op	    7816 allocs/op
+BenchmarkMatchedEmbedding/OriginalScalar/Parse         	     290	    411588 ns/op	  773864 B/op	    6177 allocs/op
+PAIR compiler 3/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Parse$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Parse$
+BenchmarkMatchedEmbedding/OriginalScalar/Parse         	     294	    415354 ns/op	  773864 B/op	    6177 allocs/op
+BenchmarkMatchedEmbedding/OriginalWire/Parse         	     208	    587990 ns/op	 1086616 B/op	    7816 allocs/op
+PAIR compiler 4/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Parse$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Parse$
+BenchmarkMatchedEmbedding/OriginalWire/Parse         	     205	    588928 ns/op	 1086616 B/op	    7816 allocs/op
+BenchmarkMatchedEmbedding/OriginalScalar/Parse         	     291	    412833 ns/op	  773864 B/op	    6177 allocs/op
+PAIR compiler 5/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Parse$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Parse$
+BenchmarkMatchedEmbedding/OriginalScalar/Parse         	     291	    415297 ns/op	  773864 B/op	    6177 allocs/op
+BenchmarkMatchedEmbedding/OriginalWire/Parse         	     207	    586684 ns/op	 1086616 B/op	    7816 allocs/op
+PAIR compiler 1/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Link$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Link$
+BenchmarkMatchedEmbedding/OriginalScalar/Link         	    1669	     71158 ns/op	   37016 B/op	     362 allocs/op
+BenchmarkMatchedEmbedding/OriginalWire/Link         	    1189	    100604 ns/op	   48672 B/op	     446 allocs/op
+PAIR compiler 2/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Link$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Link$
+BenchmarkMatchedEmbedding/OriginalWire/Link         	    1192	    100248 ns/op	   48672 B/op	     446 allocs/op
+BenchmarkMatchedEmbedding/OriginalScalar/Link         	    1714	     71261 ns/op	   37016 B/op	     362 allocs/op
+PAIR compiler 3/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Link$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Link$
+BenchmarkMatchedEmbedding/OriginalScalar/Link         	    1683	     69787 ns/op	   37016 B/op	     362 allocs/op
+BenchmarkMatchedEmbedding/OriginalWire/Link         	    1148	    100903 ns/op	   48672 B/op	     446 allocs/op
+PAIR compiler 4/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Link$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Link$
+BenchmarkMatchedEmbedding/OriginalWire/Link         	    1192	    101287 ns/op	   48672 B/op	     446 allocs/op
+BenchmarkMatchedEmbedding/OriginalScalar/Link         	    1708	     70270 ns/op	   37016 B/op	     362 allocs/op
+PAIR compiler 5/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Link$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Link$
+BenchmarkMatchedEmbedding/OriginalScalar/Link         	    1627	     70184 ns/op	   37016 B/op	     362 allocs/op
+BenchmarkMatchedEmbedding/OriginalWire/Link         	    1212	     99782 ns/op	   48672 B/op	     446 allocs/op
+PAIR compiler 1/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Public$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Public$
+BenchmarkMatchedEmbedding/OriginalScalar/Public         	     253	    476315 ns/op	  815538 B/op	    6574 allocs/op
+BenchmarkMatchedEmbedding/OriginalWire/Public         	     174	    696341 ns/op	 1148337 B/op	    8413 allocs/op
+PAIR compiler 2/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Public$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Public$
+BenchmarkMatchedEmbedding/OriginalWire/Public         	     175	    684410 ns/op	 1148338 B/op	    8413 allocs/op
+BenchmarkMatchedEmbedding/OriginalScalar/Public         	     253	    482583 ns/op	  815538 B/op	    6574 allocs/op
+PAIR compiler 3/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Public$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Public$
+BenchmarkMatchedEmbedding/OriginalScalar/Public         	     247	    476055 ns/op	  815539 B/op	    6574 allocs/op
+BenchmarkMatchedEmbedding/OriginalWire/Public         	     174	    690043 ns/op	 1148338 B/op	    8413 allocs/op
+PAIR compiler 4/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Public$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Public$
+BenchmarkMatchedEmbedding/OriginalWire/Public         	     174	    688801 ns/op	 1148337 B/op	    8413 allocs/op
+BenchmarkMatchedEmbedding/OriginalScalar/Public         	     249	    479352 ns/op	  815539 B/op	    6574 allocs/op
+PAIR compiler 5/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^Public$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^Public$
+BenchmarkMatchedEmbedding/OriginalScalar/Public         	     248	    475129 ns/op	  815539 B/op	    6574 allocs/op
+BenchmarkMatchedEmbedding/OriginalWire/Public         	     172	    687576 ns/op	 1148338 B/op	    8413 allocs/op
+PAIR compiler 1/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^PreparedMain$
+BenchmarkMatchedEmbedding/OriginalScalar/PreparedMain         	   27532	      4440 ns/op	       188.0 steps/op	    2024 B/op	      33 allocs/op
+BenchmarkMatchedEmbedding/OriginalWire/PreparedMain         	    6103	     21018 ns/op	       659.0 steps/op	   10152 B/op	     147 allocs/op
+PAIR compiler 2/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^PreparedMain$
+BenchmarkMatchedEmbedding/OriginalWire/PreparedMain         	    5985	     21021 ns/op	       659.0 steps/op	   10152 B/op	     147 allocs/op
+BenchmarkMatchedEmbedding/OriginalScalar/PreparedMain         	   27387	      4391 ns/op	       188.0 steps/op	    2024 B/op	      33 allocs/op
+PAIR compiler 3/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^PreparedMain$
+BenchmarkMatchedEmbedding/OriginalScalar/PreparedMain         	   27024	      4437 ns/op	       188.0 steps/op	    2024 B/op	      33 allocs/op
+BenchmarkMatchedEmbedding/OriginalWire/PreparedMain         	    6104	     21087 ns/op	       659.0 steps/op	   10152 B/op	     147 allocs/op
+PAIR compiler 4/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^PreparedMain$
+BenchmarkMatchedEmbedding/OriginalWire/PreparedMain         	    6158	     20939 ns/op	       659.0 steps/op	   10152 B/op	     147 allocs/op
+BenchmarkMatchedEmbedding/OriginalScalar/PreparedMain         	   27025	      4441 ns/op	       188.0 steps/op	    2024 B/op	      33 allocs/op
+PAIR compiler 5/5 ^BenchmarkMatchedEmbedding$/^OriginalScalar$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^OriginalWire$/^PreparedMain$
+BenchmarkMatchedEmbedding/OriginalScalar/PreparedMain         	   27644	      4440 ns/op	       188.0 steps/op	    2024 B/op	      33 allocs/op
+BenchmarkMatchedEmbedding/OriginalWire/PreparedMain         	    6060	     20917 ns/op	       659.0 steps/op	   10152 B/op	     147 allocs/op
+PAIR compiler 1/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_json$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_scalar_json/Public         	     177	    670886 ns/op	 1507912 B/op	    9796 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     186	    643794 ns/op	 1512344 B/op	    9882 allocs/op
+PAIR compiler 2/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_json$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     176	    674401 ns/op	 1512344 B/op	    9882 allocs/op
+BenchmarkMatchedEmbedding/Matched_scalar_json/Public         	     177	    672517 ns/op	 1507912 B/op	    9796 allocs/op
+PAIR compiler 3/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_json$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_scalar_json/Public         	     176	    675620 ns/op	 1507912 B/op	    9796 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     177	    679998 ns/op	 1512344 B/op	    9882 allocs/op
+PAIR compiler 4/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_json$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     186	    641624 ns/op	 1512344 B/op	    9882 allocs/op
+BenchmarkMatchedEmbedding/Matched_scalar_json/Public         	     176	    681132 ns/op	 1507912 B/op	    9796 allocs/op
+PAIR compiler 5/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_json$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_scalar_json/Public         	     180	    815861 ns/op	 1507915 B/op	    9796 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     180	    674730 ns/op	 1512344 B/op	    9882 allocs/op
+PAIR compiler 1/5 ^BenchmarkMatchedEmbedding$/^Matched_json_bool$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_json_bool/Public         	     178	    695629 ns/op	 1508492 B/op	    9862 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     139	    872975 ns/op	 1512345 B/op	    9882 allocs/op
+PAIR compiler 2/5 ^BenchmarkMatchedEmbedding$/^Matched_json_bool$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     160	    810172 ns/op	 1512345 B/op	    9882 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_bool/Public         	     175	    671515 ns/op	 1508493 B/op	    9862 allocs/op
+PAIR compiler 3/5 ^BenchmarkMatchedEmbedding$/^Matched_json_bool$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_json_bool/Public         	     181	    837422 ns/op	 1508506 B/op	    9862 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     184	    638173 ns/op	 1512344 B/op	    9882 allocs/op
+PAIR compiler 4/5 ^BenchmarkMatchedEmbedding$/^Matched_json_bool$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     180	    675515 ns/op	 1512344 B/op	    9882 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_bool/Public         	     178	    668312 ns/op	 1508492 B/op	    9862 allocs/op
+PAIR compiler 5/5 ^BenchmarkMatchedEmbedding$/^Matched_json_bool$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_json_bool/Public         	     180	    870812 ns/op	 1508506 B/op	    9862 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     175	    677815 ns/op	 1512344 B/op	    9882 allocs/op
+PAIR compiler 1/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_bool$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_scalar_bool/Public         	     177	    672278 ns/op	 1504077 B/op	    9776 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     177	    676652 ns/op	 1512344 B/op	    9882 allocs/op
+PAIR compiler 2/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_bool$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     182	    680050 ns/op	 1512344 B/op	    9882 allocs/op
+BenchmarkMatchedEmbedding/Matched_scalar_bool/Public         	     180	    661410 ns/op	 1504076 B/op	    9776 allocs/op
+PAIR compiler 3/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_bool$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_scalar_bool/Public         	     183	    664684 ns/op	 1504076 B/op	    9776 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     186	    644242 ns/op	 1512344 B/op	    9882 allocs/op
+PAIR compiler 4/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_bool$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     147	    847533 ns/op	 1512345 B/op	    9882 allocs/op
+BenchmarkMatchedEmbedding/Matched_scalar_bool/Public         	     183	   1028875 ns/op	 1504081 B/op	    9776 allocs/op
+PAIR compiler 5/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_bool$/^Public$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^Public$
+BenchmarkMatchedEmbedding/Matched_scalar_bool/Public         	     164	    927621 ns/op	 1504089 B/op	    9776 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/Public         	     165	    690424 ns/op	 1512344 B/op	    9882 allocs/op
+PAIR compiler 1/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_json$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_scalar_json/PreparedMain         	    6735	     19105 ns/op	       756.0 steps/op	    6720 B/op	      83 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5408	     24202 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+PAIR compiler 2/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_json$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5335	     24207 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+BenchmarkMatchedEmbedding/Matched_scalar_json/PreparedMain         	    6722	     19008 ns/op	       756.0 steps/op	    6720 B/op	      83 allocs/op
+PAIR compiler 3/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_json$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_scalar_json/PreparedMain         	    6861	     19107 ns/op	       756.0 steps/op	    6720 B/op	      83 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5263	     24136 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+PAIR compiler 4/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_json$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5371	     24155 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+BenchmarkMatchedEmbedding/Matched_scalar_json/PreparedMain         	    6820	     18912 ns/op	       756.0 steps/op	    6720 B/op	      83 allocs/op
+PAIR compiler 5/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_json$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_scalar_json/PreparedMain         	    6706	     19244 ns/op	       756.0 steps/op	    6720 B/op	      83 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5407	     24431 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+PAIR compiler 1/5 ^BenchmarkMatchedEmbedding$/^Matched_json_bool$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_json_bool/PreparedMain         	    7280	     18229 ns/op	       643.0 steps/op	    7424 B/op	     148 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5311	     24162 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+PAIR compiler 2/5 ^BenchmarkMatchedEmbedding$/^Matched_json_bool$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5356	     24026 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_bool/PreparedMain         	    7304	     17985 ns/op	       643.0 steps/op	    7424 B/op	     148 allocs/op
+PAIR compiler 3/5 ^BenchmarkMatchedEmbedding$/^Matched_json_bool$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_json_bool/PreparedMain         	    7082	     17857 ns/op	       643.0 steps/op	    7424 B/op	     148 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5421	     24241 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+PAIR compiler 4/5 ^BenchmarkMatchedEmbedding$/^Matched_json_bool$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5383	     24112 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_bool/PreparedMain         	    7198	     17799 ns/op	       643.0 steps/op	    7424 B/op	     148 allocs/op
+PAIR compiler 5/5 ^BenchmarkMatchedEmbedding$/^Matched_json_bool$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_json_bool/PreparedMain         	    7306	     17823 ns/op	       643.0 steps/op	    7424 B/op	     148 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5400	     24261 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+PAIR compiler 1/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_bool$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_scalar_bool/PreparedMain         	    9825	     12788 ns/op	       623.0 steps/op	    2816 B/op	      62 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5245	     24156 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+PAIR compiler 2/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_bool$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5389	     24198 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+BenchmarkMatchedEmbedding/Matched_scalar_bool/PreparedMain         	    9898	     12682 ns/op	       623.0 steps/op	    2816 B/op	      62 allocs/op
+PAIR compiler 3/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_bool$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_scalar_bool/PreparedMain         	   10000	     12685 ns/op	       623.0 steps/op	    2816 B/op	      62 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5366	     24128 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+PAIR compiler 4/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_bool$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5385	     24154 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+BenchmarkMatchedEmbedding/Matched_scalar_bool/PreparedMain         	    9776	     12781 ns/op	       623.0 steps/op	    2816 B/op	      62 allocs/op
+PAIR compiler 5/5 ^BenchmarkMatchedEmbedding$/^Matched_scalar_bool$/^PreparedMain$ :: ^BenchmarkMatchedEmbedding$/^Matched_json_json$/^PreparedMain$
+BenchmarkMatchedEmbedding/Matched_scalar_bool/PreparedMain         	    9598	     12709 ns/op	       623.0 steps/op	    2816 B/op	      62 allocs/op
+BenchmarkMatchedEmbedding/Matched_json_json/PreparedMain         	    5404	     24125 ns/op	       776.0 steps/op	   11328 B/op	     169 allocs/op
+PAIR experiment 1/5 ^BenchmarkTransitionCosts$/^EmbeddedSingleWireRunOnly$ :: ^BenchmarkTransitionCosts$/^EmbeddedFullWire1$
+BenchmarkTransitionCosts/EmbeddedSingleWireRunOnly         	     175	    686140 ns/op	 1148848 B/op	    8416 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1         	     168	    714967 ns/op	         1.000 transitions/op	 1160584 B/op	    8643 allocs/op
+PAIR experiment 2/5 ^BenchmarkTransitionCosts$/^EmbeddedSingleWireRunOnly$ :: ^BenchmarkTransitionCosts$/^EmbeddedFullWire1$
+BenchmarkTransitionCosts/EmbeddedFullWire1         	     170	    714180 ns/op	         1.000 transitions/op	 1160585 B/op	    8643 allocs/op
+BenchmarkTransitionCosts/EmbeddedSingleWireRunOnly         	     175	    683262 ns/op	 1148848 B/op	    8416 allocs/op
+PAIR experiment 3/5 ^BenchmarkTransitionCosts$/^EmbeddedSingleWireRunOnly$ :: ^BenchmarkTransitionCosts$/^EmbeddedFullWire1$
+BenchmarkTransitionCosts/EmbeddedSingleWireRunOnly         	     177	    676190 ns/op	 1148849 B/op	    8416 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1         	     168	    729665 ns/op	         1.000 transitions/op	 1160585 B/op	    8643 allocs/op
+PAIR experiment 4/5 ^BenchmarkTransitionCosts$/^EmbeddedSingleWireRunOnly$ :: ^BenchmarkTransitionCosts$/^EmbeddedFullWire1$
+BenchmarkTransitionCosts/EmbeddedFullWire1         	     163	    720265 ns/op	         1.000 transitions/op	 1160582 B/op	    8643 allocs/op
+BenchmarkTransitionCosts/EmbeddedSingleWireRunOnly         	     177	    682012 ns/op	 1148849 B/op	    8416 allocs/op
+PAIR experiment 5/5 ^BenchmarkTransitionCosts$/^EmbeddedSingleWireRunOnly$ :: ^BenchmarkTransitionCosts$/^EmbeddedFullWire1$
+BenchmarkTransitionCosts/EmbeddedSingleWireRunOnly         	     176	    685451 ns/op	 1148849 B/op	    8416 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1         	     166	    724527 ns/op	         1.000 transitions/op	 1160585 B/op	    8643 allocs/op
+PAIR experiment 1/5 ^BenchmarkTransitionCosts$/^EmbeddedScalarNoJSON$ :: ^BenchmarkTransitionCosts$/^EmbeddedFullWire1$
+BenchmarkTransitionCosts/EmbeddedScalarNoJSON         	     246	    466691 ns/op	  815585 B/op	    6575 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1         	     169	    713172 ns/op	         1.000 transitions/op	 1160585 B/op	    8643 allocs/op
+PAIR experiment 2/5 ^BenchmarkTransitionCosts$/^EmbeddedScalarNoJSON$ :: ^BenchmarkTransitionCosts$/^EmbeddedFullWire1$
+BenchmarkTransitionCosts/EmbeddedFullWire1         	     166	    717605 ns/op	         1.000 transitions/op	 1160583 B/op	    8643 allocs/op
+BenchmarkTransitionCosts/EmbeddedScalarNoJSON         	     258	    464854 ns/op	  815585 B/op	    6575 allocs/op
+PAIR experiment 3/5 ^BenchmarkTransitionCosts$/^EmbeddedScalarNoJSON$ :: ^BenchmarkTransitionCosts$/^EmbeddedFullWire1$
+BenchmarkTransitionCosts/EmbeddedScalarNoJSON         	     248	    478771 ns/op	  815585 B/op	    6575 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1         	     166	    718180 ns/op	         1.000 transitions/op	 1160584 B/op	    8643 allocs/op
+PAIR experiment 4/5 ^BenchmarkTransitionCosts$/^EmbeddedScalarNoJSON$ :: ^BenchmarkTransitionCosts$/^EmbeddedFullWire1$
+BenchmarkTransitionCosts/EmbeddedFullWire1         	     169	    717519 ns/op	         1.000 transitions/op	 1160584 B/op	    8643 allocs/op
+BenchmarkTransitionCosts/EmbeddedScalarNoJSON         	     252	    478271 ns/op	  815585 B/op	    6575 allocs/op
+PAIR experiment 5/5 ^BenchmarkTransitionCosts$/^EmbeddedScalarNoJSON$ :: ^BenchmarkTransitionCosts$/^EmbeddedFullWire1$
+BenchmarkTransitionCosts/EmbeddedScalarNoJSON         	     252	    477626 ns/op	  815586 B/op	    6575 allocs/op
+BenchmarkTransitionCosts/EmbeddedFullWire1         	     166	    713684 ns/op	         1.000 transitions/op	 1160586 B/op	    8643 allocs/op

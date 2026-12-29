@@ -1,0 +1,26 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/experiments/state-machine-verification
+cpu: Apple M1
+BenchmarkMatchedHostBoundary/RequestString         	   90921	      1110 ns/op	     960 B/op	       5 allocs/op
+BenchmarkMatchedHostBoundary/RequestString         	  106434	      1105 ns/op	     960 B/op	       5 allocs/op
+BenchmarkMatchedHostBoundary/RequestString         	  107734	      1100 ns/op	     960 B/op	       5 allocs/op
+BenchmarkMatchedHostBoundary/RequestString         	  107700	      1104 ns/op	     960 B/op	       5 allocs/op
+BenchmarkMatchedHostBoundary/RequestString         	  107721	      1092 ns/op	     960 B/op	       5 allocs/op
+BenchmarkMatchedHostBoundary/StrictResponse        	    6573	     19919 ns/op	   10865 B/op	     221 allocs/op
+BenchmarkMatchedHostBoundary/StrictResponse        	    7119	     19861 ns/op	   10865 B/op	     221 allocs/op
+BenchmarkMatchedHostBoundary/StrictResponse        	    7200	     19818 ns/op	   10865 B/op	     221 allocs/op
+BenchmarkMatchedHostBoundary/StrictResponse        	    7177	     19847 ns/op	   10865 B/op	     221 allocs/op
+BenchmarkMatchedHostBoundary/StrictResponse        	    7194	     19828 ns/op	   10865 B/op	     221 allocs/op
+BenchmarkMatchedHostBoundary/FramedResponse        	    7137	     19986 ns/op	   11121 B/op	     223 allocs/op
+BenchmarkMatchedHostBoundary/FramedResponse        	    7024	     20010 ns/op	   11121 B/op	     223 allocs/op
+BenchmarkMatchedHostBoundary/FramedResponse        	    7134	     20031 ns/op	   11121 B/op	     223 allocs/op
+BenchmarkMatchedHostBoundary/FramedResponse        	    7214	     20000 ns/op	   11121 B/op	     223 allocs/op
+BenchmarkMatchedHostBoundary/FramedResponse        	    7158	     19969 ns/op	   11121 B/op	     223 allocs/op
+BenchmarkMatchedHostBoundary/CaptureWriter         	 1000000	       100.4 ns/op	     528 B/op	       2 allocs/op
+BenchmarkMatchedHostBoundary/CaptureWriter         	 1000000	       100.3 ns/op	     528 B/op	       2 allocs/op
+BenchmarkMatchedHostBoundary/CaptureWriter         	 1000000	       101.0 ns/op	     528 B/op	       2 allocs/op
+BenchmarkMatchedHostBoundary/CaptureWriter         	 1000000	       101.2 ns/op	     528 B/op	       2 allocs/op
+BenchmarkMatchedHostBoundary/CaptureWriter         	 1000000	       101.4 ns/op	     528 B/op	       2 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/experiments/state-machine-verification	3.034s
