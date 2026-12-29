@@ -1,0 +1,42 @@
+ok  	github.com/nutria-lang/nutriac	0.375s
+?   	github.com/nutria-lang/nutriac/ast	[no test files]
+ok  	github.com/nutria-lang/nutriac/cmd/nutria	4.937s
+ok  	github.com/nutria-lang/nutriac/compiler	3.874s
+ok  	github.com/nutria-lang/nutriac/examples/embedded_inventory	0.994s
+?   	github.com/nutria-lang/nutriac/examples/go_embed	[no test files]
+ok  	github.com/nutria-lang/nutriac/examples/go_embed/attempts	1.562s
+ok  	github.com/nutria-lang/nutriac/experiments/state-machine-verification	31.957s
+ok  	github.com/nutria-lang/nutriac/internal/cmd/checkbinaries	(cached)
+ok  	github.com/nutria-lang/nutriac/internal/cmd/gennativedocs	(cached)
+ok  	github.com/nutria-lang/nutriac/internal/docsyntax	(cached)
+ok  	github.com/nutria-lang/nutriac/internal/formatter	1.372s
+ok  	github.com/nutria-lang/nutriac/internal/lsp	3.040s
+ok  	github.com/nutria-lang/nutriac/lexer	(cached)
+ok  	github.com/nutria-lang/nutriac/parser	(cached)
+?   	github.com/nutria-lang/nutriac/token	[no test files]
+ok  	github.com/nutria-lang/nutriac	0.350s
+?   	github.com/nutria-lang/nutriac/ast	[no test files]
+ok  	github.com/nutria-lang/nutriac/cmd/nutria	4.350s
+ok  	github.com/nutria-lang/nutriac/compiler	3.331s
+ok  	github.com/nutria-lang/nutriac/examples/embedded_inventory	0.312s
+?   	github.com/nutria-lang/nutriac/examples/go_embed	[no test files]
+ok  	github.com/nutria-lang/nutriac/examples/go_embed/attempts	1.329s
+ok  	github.com/nutria-lang/nutriac/experiments/state-machine-verification	32.526s
+ok  	github.com/nutria-lang/nutriac/internal/cmd/checkbinaries	(cached)
+ok  	github.com/nutria-lang/nutriac/internal/cmd/gennativedocs	(cached)
+ok  	github.com/nutria-lang/nutriac/internal/docsyntax	(cached)
+ok  	github.com/nutria-lang/nutriac/internal/formatter	1.776s
+ok  	github.com/nutria-lang/nutriac/internal/lsp	2.875s
+ok  	github.com/nutria-lang/nutriac/lexer	(cached)
+ok  	github.com/nutria-lang/nutriac/parser	(cached)
+?   	github.com/nutria-lang/nutriac/token	[no test files]
+ok  	github.com/nutria-lang/nutriac/compiler	2.898s
+ok  	github.com/nutria-lang/nutriac	0.342s
+ok  	github.com/nutria-lang/nutriac/compiler	3.078s
+ok  	github.com/nutria-lang/nutriac	1.692s
+ok  	github.com/nutria-lang/nutriac/compiler	3.313s
+ok  	github.com/nutria-lang/nutriac	1.688s
+ok  	github.com/nutria-lang/nutriac	0.400s
+ok  	github.com/nutria-lang/nutriac/compiler	0.375s
+PASS
+PASS

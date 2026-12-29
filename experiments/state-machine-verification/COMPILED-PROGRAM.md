@@ -168,6 +168,9 @@ permission, proof of correctness or detached binary attestation.
 
 ## Matched current #125 policy experiment
 
+**Historical stage 2 cohort.** PR #157 review tightened the timed outcome
+validation schedule. See the [corrected five-sample rerun](COMPILED-PROGRAM-REVIEW-157.md); use that cohort for current results. The original results below and raw evidence are preserved.
+
 Apple M1, Go 1.27.4, CGO disabled, GOMAXPROCS=1. Both profiles include the
 prepared-program tag; the accelerated build still uses the reference
 embedded evaluator. Five alternating timing samples per row: 100ms
