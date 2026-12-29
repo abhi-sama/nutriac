@@ -60,7 +60,7 @@ var effectLabels = []struct {
 }{
 	{effectArgs, "args.read", ""}, {effectClock, "clock.read", "--allow-clock"},
 	{effectEnv, "env.read", "--allow-env=NAME"},
-	{effectCreate, "fs.create", ""}, {effectRead, "fs.read", "--allow-read=PATH"},
+	{effectCreate, "fs.create", "--allow-create=PATH"}, {effectRead, "fs.read", "--allow-read=PATH"},
 	{effectLocalMutation, "mutation.local", ""}, {effectSharedMutation, "mutation.shared", ""}, {effectNetwork, "net.https", "--allow-net=HOST"},
 	{effectEntropy, "random.read", ""}, {effectStdin, "stdin.read", ""},
 	{effectStdout, "stdout.write", ""},

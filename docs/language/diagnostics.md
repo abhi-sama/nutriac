@@ -60,7 +60,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N3033 | The current run does not grant wall-clock access |
 | N3034 | Execution exceeded the configured step limit |
 | N3035 | Division or remainder by zero, including `/=` and `%=` |
-| N3036 | `text.TryCreate` requires filesystem create access from a Go host |
+| N3036 | `text.TryCreate` lacks an exact native create grant or its path is unsafe |
 | N3038 | Invalid Unicode code-point conversion argument |
 | N3039 | Invalid Result failure code |
 | N4001 | Program reported failure with `cli.Fail` |

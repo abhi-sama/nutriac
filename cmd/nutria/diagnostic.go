@@ -43,6 +43,11 @@ func withCLIRunHint(err error, policyFile bool, maxSteps int) error {
 		if policyFile {
 			next.Hint = "Add the exact script-relative path shown above to fs.read in the capabilities file."
 		}
+	case token.FileCreateDenied:
+		next.Hint = "Pass --allow-create=PATH with the exact script-relative path shown above."
+		if policyFile {
+			next.Hint = "Add the exact script-relative path shown above to fs.create in the capabilities file."
+		}
 	case token.InvalidEnvLookup:
 		next.Hint = "Pass --allow-env=NAME with the exact variable name shown above."
 		if policyFile {

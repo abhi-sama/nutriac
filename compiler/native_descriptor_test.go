@@ -84,6 +84,12 @@ func TestNativeDescriptorPilot(t *testing.T) {
 	// Bytes exposed to Go callers are independently owned.
 	e.Contract[0] = 'x'
 	_, _ = pilotExport(t, "text.TryLoad")
+	e, c = pilotExport(t, "text.TryCreate")
+	if len(c.Returns) != 1 || c.Returns[0].Kind != "Result" || c.Returns[0].Success.Kind != "Bool" || !c.Failures.Complete || !reflect.DeepEqual(c.Failures.Recoverable, []string{"already_exists", "not_found", "io_error"}) || !c.Capabilities.Complete || len(c.Capabilities.Requirements) != 1 || c.Capabilities.Requirements[0].Category != "fs.create" || e.Grant != "--allow-create=PATH" {
+		t.Fatal(c)
+	}
+	e.Contract[0] = 'x'
+	_, _ = pilotExport(t, "text.TryCreate")
 	if parallelExperimentEnabled {
 		_, c = pilotExport(t, "list.Map")
 		if c.Returns[0].Kind != "List" || c.Returns[0].Element.Kind != "unknown" || c.Returns[0].Element.Reason == "" || c.Capabilities.Complete || c.Availability.BuildCondition != "!nutria_experimental_typed_loop || nutria_experimental_parallel" {

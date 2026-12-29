@@ -1559,6 +1559,57 @@
             ],
             "count_diagnostic": null,
             "kind_diagnostic": null
+          },
+          "contract": {
+            "returns": [
+              {
+                "kind": "Result",
+                "success": {
+                  "kind": "Bool"
+                }
+              }
+            ],
+            "failures": {
+              "recoverable_codes": [
+                "already_exists",
+                "not_found",
+                "io_error"
+              ],
+              "recoverable_complete": true,
+              "fatal_categories": [
+                "argument",
+                "capability_denial",
+                "path_confinement",
+                "resource_limit"
+              ],
+              "fatal_codes": [
+                "N3036",
+                "N3020"
+              ]
+            },
+            "capabilities": {
+              "requirements": [
+                {
+                  "category": "fs.create",
+                  "argument_index": 0,
+                  "resource": "relative_file",
+                  "conditional": false
+                }
+              ],
+              "complete": true
+            },
+            "availability": {
+              "platforms": [
+                "native",
+                "js/wasm",
+                "wasip1/wasm"
+              ],
+              "runtime_requirements": {
+                "native_cli": "linux_or_macos_exact_create_grant",
+                "embedded": "trusted_CreateFS",
+                "playground": "unavailable"
+              }
+            }
           }
         },
         {

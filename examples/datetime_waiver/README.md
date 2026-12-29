@@ -22,8 +22,9 @@ Expected stdout from the first command:
 ~~~
 
 To publish a single audit file, have the runner write to a temporary file
-and move it into place only after success. The native CLI does not grant
-script file creation:
+and move it into place only after success. This example writes to stdout;
+Linux/macOS scripts that call `text.TryCreate` may instead be granted exact
+new-file creation via `--allow-create` or `fs.create`:
 
 ~~~sh
 tmp=$(mktemp ./audit.json.XXXXXX) || exit 1

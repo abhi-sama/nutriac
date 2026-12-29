@@ -77,6 +77,11 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		allowRead = append(allowRead, value)
 		return nil
 	})
+	var allowCreate []string
+	parser.Func("allow-create", "", func(value string) error {
+		allowCreate = append(allowCreate, value)
+		return nil
+	})
 	var maxSteps int
 	parser.Func("max-steps", "", func(value string) error {
 		if maxSteps != 0 {
@@ -133,8 +138,8 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		if len(capabilities) != 1 || capabilities[0] == "" {
 			return failCapabilities("", "specify --capabilities exactly once with a file path")
 		}
-		if len(allowNet)+len(allowEnv)+len(allowRead) != 0 || clockFlag {
-			return failCapabilities("", "--capabilities cannot be combined with --allow-net, --allow-env, --allow-read or --allow-clock")
+		if len(allowNet)+len(allowEnv)+len(allowRead)+len(allowCreate) != 0 || clockFlag {
+			return failCapabilities("", "--capabilities cannot be combined with --allow-net, --allow-env, --allow-read, --allow-create or --allow-clock")
 		}
 		if *repl || *testFixture || parser.NArg() == 0 || (*check && parser.NArg() != 1) {
 			return failCapabilities("", "--capabilities requires a native script entry (run or --check)")
@@ -154,6 +159,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 			}
 		} else {
 			allowRead = append(allowRead, policy.read...)
+			allowCreate = policy.create
 			// The current network runtime only dispatches HTTPS GET.
 			// A future method must not interpret AllowNet as its grant.
 			allowEnv, allowNet = policy.env, policy.httpsGet
@@ -165,6 +171,16 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 			return 2
 		}
 		if err := compiler.ValidateReadGrants(allowRead); err != nil {
+			fmt.Fprintln(stderr, safeText(err.Error(), 240))
+			return 2
+		}
+	}
+	if len(capabilities) == 0 && len(allowCreate) != 0 {
+		if *check || *repl || *testFixture {
+			fmt.Fprintln(stderr, "--allow-create is only available for native script runs")
+			return 2
+		}
+		if err := compiler.ValidateCreateGrants(allowCreate); err != nil {
 			fmt.Fprintln(stderr, safeText(err.Error(), 240))
 			return 2
 		}
@@ -228,7 +244,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		return 0
 	}
 	err := compiler.RunWithOptions(parser.Arg(0), stdout, compiler.RunOptions{
-		Args: parser.Args()[1:], Input: stdin, AllowNet: allowNet, AllowEnv: allowEnv, AllowClock: *allowClock, AllowRead: allowRead, IncludeSource: *format == "text", TestFixture: *testFixture, MaxSteps: maxSteps, ExperimentalBytecode: *vm, ExperimentalBytecodeFusion: *vmFusion,
+		Args: parser.Args()[1:], Input: stdin, AllowNet: allowNet, AllowEnv: allowEnv, AllowClock: *allowClock, AllowRead: allowRead, AllowCreate: allowCreate, IncludeSource: *format == "text", TestFixture: *testFixture, MaxSteps: maxSteps, ExperimentalBytecode: *vm, ExperimentalBytecodeFusion: *vmFusion,
 	})
 	if err == nil {
 		return 0

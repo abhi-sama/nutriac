@@ -37,7 +37,7 @@ type ExportDoc struct {
 	Effects []string `json:"effects"`
 	// Grant is the CLI option that a script run needs, if any.
 	Grant string `json:"grant,omitempty"`
-	// CLI is false if only a Go host can grant what the call needs.
+	// CLI describes the native Linux/macOS CLI, not browser/WASI authority.
 	CLI bool `json:"cli"`
 	// Arguments is absent for a type or an unavailable descriptor.
 	Arguments *ArgumentRules `json:"arguments,omitempty"`
@@ -196,7 +196,7 @@ func documentPackage(path string, mod *module, member string, single bool) (*Pac
 		if !ok {
 			return missingDoc(path + "." + name)
 		}
-		export := &ExportDoc{Name: name, Kind: kind, Signature: prefix + name + signature, Summary: summary, Effects: effects.labels(), CLI: effects&effectCreate == 0}
+		export := &ExportDoc{Name: name, Kind: kind, Signature: prefix + name + signature, Summary: summary, Effects: effects.labels(), CLI: true}
 		if kind == "function" {
 			export.Arguments = docArgumentRules(rule)
 			if contract != "" {
