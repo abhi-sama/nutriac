@@ -1,0 +1,64 @@
+pkg main
+
+import (io/text, collections/list, regex, os/cli)
+
+fun escape(s: String) String {
+    return text.Replace(text.NewReplacer([
+        ["&", "&amp;"], ["<", "&lt;"], [">", "&gt;"],
+        ["\"", "&quot;"], ["'", "&#39;"]
+    ]), s)
+}
+
+fun formatInline(line: String) String {
+    // The current native API searches only the first match; use the suffix
+    // as the next input. This deliberately retains the baseline bottleneck.
+    let pattern = regex.Compile("^(.*?)(?:\x60([^\x60]+)\x60|\\*\\*([^*]+)\\*\\*|\\*([^*]+)\\*|\\[([^\\]]+)\\]\\((https?://[^\\s()<>]+)\\))(.*)$")
+    let fragments = []
+    let rest = line
+    for Len(rest) > 0 {
+        let hit = regex.FindFirst(pattern, rest)
+        if !hit["found"] { list.Append(fragments, escape(rest)); break }
+        let groups = hit["groups"]
+        list.Append(fragments, escape(groups[0]["text"]))
+        if groups[1]["matched"] {
+            list.Append(fragments, "<code>" + escape(groups[1]["text"]) + "</code>")
+        } elseif groups[2]["matched"] {
+            list.Append(fragments, "<strong>" + escape(groups[2]["text"]) + "</strong>")
+        } elseif groups[3]["matched"] {
+            list.Append(fragments, "<em>" + escape(groups[3]["text"]) + "</em>")
+        } else {
+            list.Append(fragments, text.Format("<a href=\"{}\">{}</a>", escape(groups[5]["text"]), escape(groups[4]["text"])))
+        }
+        rest = groups[6]["text"]
+    }
+    return text.Join(fragments, "")
+}
+
+fun markup(raw: String) String {
+    let result = []
+    let code = []
+    let fenced = false
+    let listOpen = false
+    for line := text.Split(raw, "\n") {
+        if fenced {
+            if line == "\x60\x60\x60" {
+                list.Append(result, "<pre><code>" + escape(text.Join(code, "\n")) + "</code></pre>")
+                fenced = false
+                code = []
+            } else { list.Append(code, line) }
+            continue
+        }
+        let bullet = text.HasPrefix(line, "- ")
+        if listOpen && !bullet { list.Append(result, "</ul>"); listOpen = false }
+        if line == "\x60\x60\x60" { fenced = true }
+        elseif bullet {
+            if !listOpen { list.Append(result, "<ul>"); listOpen = true }
+            list.Append(result, "<li>" + formatInline(text.Join(list.Slice(text.Split(line, " "), 1, Len(text.Split(line, " "))), " ")) + "</li>")
+        } elseif text.HasPrefix(line, "## ") {
+            list.Append(result, "<h2>" + formatInline(text.Join(list.Slice(text.Split(line, " "), 1, Len(text.Split(line, " "))), " ")) + "</h2>")
+        } elseif !text.IsBlank(line) { list.Append(result, "<p>" + formatInline(line) + "</p>") }
+    }
+    if fenced { cli.Fail("unfinished code fence") }
+    if listOpen { list.Append(result, "</ul>") }
+    return text.Join(result, "\n")
+}

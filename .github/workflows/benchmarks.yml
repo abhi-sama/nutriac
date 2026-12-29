@@ -34,17 +34,17 @@ jobs:
             printf '%s\n' '```'
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
-      - name: Report accelerated policy benchmark sample (informational)
+      - name: Report accelerated policy and static-site benchmark sample (informational)
         shell: bash
         continue-on-error: true
         run: |
-          log="$RUNNER_TEMP/nutria-policy-accelerated.txt"
+          log="$RUNNER_TEMP/nutria-policy-static-site-accelerated.txt"
           status=0
-          NUTRIA_BENCH_PROFILE=accelerated scripts/bench.sh -benchtime=150ms -count=3 -bench '^(BenchmarkNutria|BenchmarkReviewPolicyVM)$/^(EvalReviewPolicyStep|EvalReviewPolicy4096|RunReviewPolicy4096)$' >"$log" 2>&1 || status=$?
+          NUTRIA_BENCH_PROFILE=accelerated scripts/bench.sh -benchtime=150ms -count=3 -bench '^(BenchmarkNutria|BenchmarkReviewPolicyVM|BenchmarkStaticSite)$/^(EvalReviewPolicyStep|EvalReviewPolicy4096|RunReviewPolicy4096|Tar7|Book7|Tar25|Tar50|Tar100|Tar200)$' >"$log" 2>&1 || status=$?
           cat "$log"
           {
-            echo '### Nutria accelerated review-policy sample'
-            echo 'BenchmarkNutria uses reference execution; BenchmarkReviewPolicyVM explicitly enables the VM. Informational, not a regression threshold.'
+            echo '### Nutria accelerated review-policy and static-site sample'
+            echo 'BenchmarkNutria and BenchmarkStaticSite use reference execution; BenchmarkReviewPolicyVM explicitly enables the VM. Informational, not a regression threshold.'
             printf 'Benchmark process exit code: %s\n\n' "$status"
             printf '%s\n' '```text'
             cat "$log"
