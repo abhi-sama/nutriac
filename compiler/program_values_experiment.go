@@ -110,11 +110,14 @@ func (b *programBoundary) reserve(n int) {
 		b.m.charge(b.at, n)
 	}
 }
-func (b *programBoundary) text(s string) string {
+func (b *programBoundary) checkText(s string) {
 	b.spend(0, len(s))
 	if !utf8.ValidString(s) {
 		b.invalid("invalid UTF-8 string")
 	}
+}
+func (b *programBoundary) text(s string) string {
+	b.checkText(s)
 	return strings.Clone(s)
 }
 func (b *programBoundary) enterGo(kind uint8, ptr uintptr, n int) func() {
@@ -236,8 +239,10 @@ func (b *programBoundary) into(v any, h *hostType, depth int) any {
 		}
 		return r
 	case ProgramRecord:
-		typ := b.text(x.Type)
-		kind := b.p.recordTypes[typ]
+		// Lookup-only labels are transient; the guest retains the canonical
+		// prepared type, not the caller string. Still meter and validate them.
+		b.checkText(x.Type)
+		kind := b.p.recordTypes[x.Type]
 		if kind == nil || len(x.Fields) != len(kind.fields) {
 			b.invalid("unknown record or incorrect field count")
 		}
@@ -250,7 +255,7 @@ func (b *programBoundary) into(v any, h *hostType, depth int) any {
 			if !ok {
 				b.invalid("missing field " + f.Name.Text)
 			}
-			b.text(f.Name.Text)
+			b.checkText(f.Name.Text)
 			var expected *hostType
 			if host != nil {
 				expected = host.fields[i]
@@ -263,12 +268,13 @@ func (b *programBoundary) into(v any, h *hostType, depth int) any {
 		}
 		return r
 	case ProgramEnum:
-		typ, variant := b.text(x.Type), b.text(x.Variant)
-		kind := b.p.enumTypes[typ]
-		if kind == nil || kind.variants[variant] == nil {
+		b.checkText(x.Type)
+		b.checkText(x.Variant)
+		kind := b.p.enumTypes[x.Type]
+		if kind == nil || kind.variants[x.Variant] == nil {
 			b.invalid("unknown enum or variant")
 		}
-		return kind.variants[variant]
+		return kind.variants[x.Variant]
 	case ProgramResultValue:
 		if x.OK {
 			if x.Code != "" || x.Message != "" {

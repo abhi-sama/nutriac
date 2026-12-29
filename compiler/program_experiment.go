@@ -320,6 +320,10 @@ func compileProgramHostSchema(input []ProgramHostModule) ([]ProgramHostModule, *
 			if len(f.Params) > 8 || len(f.Effects) > 8 {
 				return nil, nil, nil, fmt.Errorf("invalid host function %s.%s", spec.Path, f.Name)
 			}
+			// Only guest effect analysis can establish private local mutation.
+			if slices.Contains(f.Effects, "mutation.local") {
+				return nil, nil, nil, fmt.Errorf("invalid host function %s.%s: mutation.local is reserved for guest effect analysis", spec.Path, f.Name)
+			}
 			v := ProgramHostFunction{Name: f.Name, Result: f.Result, Params: slices.Clone(f.Params), Effects: slices.Clone(f.Effects)}
 			r.Functions[j] = v
 			decl.Functions[j] = HostFunction{Name: v.Name, Params: v.Params, Result: v.Result, Effects: v.Effects, Call: programNeverInvoke}

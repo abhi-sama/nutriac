@@ -590,3 +590,86 @@ func TestProgramEntryNamesBounds(t *testing.T) {
 		t.Fatal(names, input, err)
 	}
 }
+
+func TestProgramRejectHostLocalMutationLabel(t *testing.T) {
+	ctx := context.Background()
+	const source = `pkg main
+import host/catalog
+fun Fetch(x: catalog.Box) Result { return catalog.Read(x) }
+fun Pure(x: Int) Int { let xs=[x]; xs[0]=x+1; return xs[0] }`
+	// Other declared labels remain recognized and are not pure.
+	opts := CompileOptions{Source: source, Entrypoints: []string{"Fetch"}, HostModules: programSchema(), AllowedEffects: []string{"catalog.read", "catalog.audit"}}
+	opts.HostModules[0].Functions[0].Effects = []string{"catalog.read", "catalog.audit"}
+	p, err := CompileProgram(ctx, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	report := p.Descriptor().Entrypoints[0].Effects
+	if report.Pure || !reflect.DeepEqual(report.Effects, []string{"catalog.audit", "catalog.read"}) {
+		t.Fatal(report)
+	}
+	// Legitimate guest-local mutation remains pure under an empty allowlist.
+	opts.Entrypoints, opts.AllowedEffects = []string{"Pure"}, []string{}
+	p, err = CompileProgram(ctx, opts)
+	if err != nil || !p.Descriptor().Entrypoints[0].Effects.Pure {
+		t.Fatal(err)
+	}
+	got, err := p.Run(ctx, ProgramRunOptions{Entry: "Pure", Inputs: []any{int64(41)}})
+	if err != nil || got.Value != int64(42) {
+		t.Fatal(err, got)
+	}
+	opts.Entrypoints = []string{"Fetch"}
+	for _, labels := range [][]string{{"mutation.local"}, {"catalog.read", "mutation.local"}} {
+		opts.HostModules[0].Functions[0].Effects = labels
+		for _, allowed := range [][]string{nil, {}, {"mutation.local"}, {"catalog.read", "mutation.local"}} {
+			opts.AllowedEffects = allowed
+			p, err := CompileProgram(ctx, opts)
+			var d *token.Diagnostic
+			if p != nil || !errors.As(err, &d) || d.Code != token.InvalidEmbedConfig || !strings.Contains(d.Message, "mutation.local is reserved") {
+				t.Fatalf("accepted reserved label %v with allowlist %v: %v", labels, allowed, err)
+			}
+		}
+	}
+}
+
+func TestProgramNominalLookupLabelsRemainMetered(t *testing.T) {
+	ctx := context.Background()
+	p, err := CompileProgram(ctx, CompileOptions{Source: `pkg main
+enum Kind { Yes }
+record Item { label: String, kind: Kind }
+fun Echo(x: Item) Item {return x}`, Entrypoints: []string{"Echo"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Repeat("x", 17)
+	input := ProgramRecord{Type: strings.Clone("main.Item"), Fields: map[string]any{
+		"label": text, "kind": ProgramEnum{Type: strings.Clone("main.Kind"), Variant: strings.Clone("Yes")},
+	}}
+	opts := ProgramRunOptions{Entry: "Echo", Inputs: []any{input}}
+	got, err := p.Run(ctx, opts)
+	bytes := len("main.Item") + len("label") + len(text) + len("kind") + len("main.Kind") + len("Yes")
+	if err != nil || !reflect.DeepEqual(input, got.Value) || got.Stats.InputBytes != bytes || got.Stats.OutputBytes != bytes || got.Stats.InputNodes != 3 || got.Stats.OutputNodes != 3 || got.Stats.BoundarySteps != 20 {
+		t.Fatal(err, got)
+	}
+	opts.MaxSteps = got.Stats.Steps
+	repeat, err := p.Run(ctx, opts)
+	if err != nil || !reflect.DeepEqual(got, repeat) {
+		t.Fatal(err, repeat)
+	}
+	opts.MaxSteps = 0
+	for _, tc := range []struct{ typ, enum, variant, message string }{
+		{"main.\xff", "main.Kind", "Yes", "invalid UTF-8 string"},
+		{"main.Item", "main.\xff", "Yes", "invalid UTF-8 string"},
+		{"main.Item", "main.Kind", "\xff", "invalid UTF-8 string"},
+		{"main.Missing", "main.Kind", "Yes", "unknown record"},
+		{"main.Item", "main.Missing", "Yes", "unknown enum or variant"},
+		{"main.Item", "main.Kind", "Missing", "unknown enum or variant"},
+	} {
+		opts.Inputs = []any{ProgramRecord{Type: tc.typ, Fields: map[string]any{"label": text, "kind": ProgramEnum{Type: tc.enum, Variant: tc.variant}}}}
+		got, err := p.Run(ctx, opts)
+		var d *token.Diagnostic
+		if !errors.As(err, &d) || d.Code != token.InvalidEmbedConfig || !strings.Contains(d.Message, tc.message) || got.Value != nil || got.Stats.GuestSteps != 0 || got.Stats.InputBytes == 0 {
+			t.Fatal(tc, err, got)
+		}
+	}
+}

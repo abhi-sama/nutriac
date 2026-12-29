@@ -114,3 +114,34 @@ profiles. No live provider calls were made.
 [parity log](evidence/compiled-program/review-157/parity.log),
 [test log](evidence/compiled-program/review-157/tests.log) and
 [gate log](evidence/compiled-program/review-157/size.log).
+
+## Follow-up patches
+
+Reject host signatures declaring `mutation.local`, regardless of the
+entry allowlist: only the guest analyzer can establish private local
+mutation. Other host labels remain supported. The typed input converter
+now meters and validates lookup-only record/enum labels without cloning
+them; it retains canonical linked types/variants, not caller strings.
+Actual string payloads and all guest→Go output strings remain detached.
+
+Five alternating before/after samples (150ms each, same corrected
+matched benchmark, Apple M1, Go 1.27.4, CGO=0, GOMAXPROCS=1), starting at
+the signed `f81dd87`:
+
+| Warm typed workload | Before → after time | Before → after B/op | Before → after allocs/op |
+|---|---:|---:|---:|
+| Regular single | 21.33 → 21.91 µs | 10,704 → 10,456 | 171 → 144 |
+| Regular 64 | 1.145 → 1.107 ms | 409,257 → 392,696 | 9,916 → 8,188 |
+| Accelerated single | 19.08 → 18.55 µs | 10,704 → 10,456 | 171 → 144 |
+| Accelerated 64 | 1.032 → 1.002 ms | 409,256 → 392,696 | 9,916 → 8,188 |
+
+The allocation reduction is consistent (27 fewer allocations per transition;
+15.8% single, 17.4% batch64). The regular single timing was 2.7% slower,
+so we make no blanket latency claim. Reproduce either profile with
+`CGO_ENABLED=0 GOMAXPROCS=1 go test -tags nutria_experimental_prepared_program ./experiments/state-machine-verification -run '^$' -bench '^BenchmarkTypedProgram$/^Batch(1|64)$/^WarmTyped$' -benchmem -benchtime=150ms -count=5 -cpu=1`;
+append the accelerated build tags for that profile. For a paired comparison
+build both revisions' test binaries and alternate their invocation order.
+
+Both profiles' tagged Program/CompiledProgram tests and targeted race
+checks, Go 1.21 and vet passed. Exact policy parity (28,315 outcomes,
+747 batches and ten mutant digests/replays) and total steps unchanged.
