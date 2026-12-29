@@ -246,6 +246,15 @@ func decodeOutcome(line []byte) (Outcome, error) {
 	return got, nil
 }
 func (n *nutriaEngine) Run(ctx context.Context, cases []Case) ([]Outcome, error) {
+	return runWire(ctx, cases, func(ctx context.Context, opts nutria.RunOptions) error {
+		opts.Source = n.source
+		return nutria.Run(ctx, opts)
+	})
+}
+
+// Both fresh and experimental prepared execution use exactly this transport,
+// framing, caps and strict decoder. Preparation does not change the verifier.
+func runWire(ctx context.Context, cases []Case, execute func(context.Context, nutria.RunOptions) error) ([]Outcome, error) {
 	if len(cases) > maxBatch {
 		return nil, fmt.Errorf("batch cap exceeded")
 	}
@@ -258,7 +267,7 @@ func (n *nutriaEngine) Run(ctx context.Context, cases []Case) ([]Outcome, error)
 	}
 	var w limitedOutput
 	// NO host modules, grants, clock, read/create FS or HTTPS hosts are set.
-	runtimeErr := nutria.Run(ctx, nutria.RunOptions{Source: n.source, Args: []string{string(encoded)}, Stdout: &w})
+	runtimeErr := execute(ctx, nutria.RunOptions{Args: []string{string(encoded)}, Stdout: &w})
 	out := make([]Outcome, 0, len(cases))
 	for _, line := range bytes.Split(w.Bytes(), []byte{'\n'}) {
 		if len(line) == 0 {
