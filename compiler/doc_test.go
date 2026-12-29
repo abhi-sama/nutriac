@@ -166,6 +166,7 @@ var docCalls = map[string]string{
 	"glob.Compile":           `"*.txt"`,
 	"glob.Match":             "glob.Compile(\"*.txt\")\n\"a.txt\"",
 	"glob.TryCompile":        `"*.txt"`,
+	"text.ByteLen":           `"é"`,
 	"text.Contains":          "\"abc\"\n\"b\"",
 	"text.Format":            "\"{} {:.2f}\"\n1\n2.5",
 	"text.HasAnySuffix":      "\"a.txt\"\n[\".txt\"]",

@@ -87,8 +87,8 @@ within a supported version. Consumers that reject every unknown key need updatin
 
 ### Experimental descriptor pilot
 
-The optional `contract` object is available for the five audited exports
-`text.TryLoad`, `math.Min`, `text.Split`, `list.Map`, and `json.TryQuery`
+The optional `contract` object is available for the six audited exports
+`text.TryLoad`, `math.Min`, `text.Split`, `list.Map`, `json.TryQuery`, and `text.ByteLen`
 when the export is installed. JSONPath requires its experimental tag; Map is
 absent from isolated typed-loop builds unless parallel support is enabled.
 For installed exports, an absent contract means not yet enriched, not a

@@ -454,7 +454,10 @@ func TestPinnedStaticSiteReadGrant(t *testing.T) {
 }
 
 func benchRunStaticSite(b *testing.B, tc staticSiteCase) {
-	f := prepareStaticSite(b, tc.posts)
+	benchStaticSiteFixture(b, tc, prepareStaticSite(b, tc.posts))
+}
+
+func benchStaticSiteFixture(b *testing.B, tc staticSiteCase, f staticSiteFixture) {
 	var sample bytes.Buffer
 	steps, err := f.measured(&sample, tc.mode)
 	if err != nil {

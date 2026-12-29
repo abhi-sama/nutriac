@@ -47,3 +47,12 @@ Reed-inspired generator. No original site files or articles are included.
 - Keep this baseline unchanged even if adding a native API permits simpler
   code. A revised generator using the new API belongs to a separately
   named fixture, with the same expected content where possible.
+
+
+The additive #161 ByteLen variant overlays only
+`static_site_byte_len/archive.nutria` (SHA-256
+`9d0da1074bbf956ab741738a932429ee287719375874d86811a04088a810bd57`)
+in the disposable fixture, **after** verifying the unchanged v1
+source and materialization hashes. `BenchmarkStaticSiteByteLen` measures
+the same five tar workloads with the same output digests and limits.
+See [ByteLen measurements](../../../../docs/performance/text-byte-length.md).
