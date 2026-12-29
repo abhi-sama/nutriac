@@ -1,0 +1,55 @@
+// Synthetic, frozen static-site benchmark. No original site content.
+pkg main
+
+import (enc/json, io/text, os/cli, collections/list, collections/dict, regex)
+
+record Post {
+    slug: String, title: String, date: String, topic: String,
+    cover: Int, summary: String, html: String, words: Int
+}
+
+fun parse(path: String, slug: String, cover: Int) Post {
+    let lines = text.Split(text.Load(path), "\n")
+    let fields = {}
+    if lines[0] != "---" { cli.Fail("missing metadata") }
+    let pattern = regex.Compile("^([a-z]+): *(.*)$")
+    for i := 1..<Len(lines) {
+        if lines[i] == "---" {
+            let body = text.Join(list.Slice(lines, i + 1, Len(lines)), "\n")
+            return Post {
+                slug: slug, title: fields["title"], date: fields["date"],
+                topic: fields["topic"], cover: cover, summary: fields["summary"],
+                html: markup(body), words: Len(text.Words(body))
+            }
+        }
+        let matchField = regex.FindFirst(pattern, lines[i])
+        if !matchField["found"] { cli.Fail("invalid metadata") }
+        let key = matchField["groups"][0]["text"]
+        if key in fields { cli.Fail("duplicate metadata key") }
+        fields[key] = matchField["groups"][1]["text"]
+    }
+    cli.Fail("missing metadata terminator")
+}
+
+fun readPosts(input: List) List {
+    let out = []
+    for i := 0..<Len(input) {
+        let item = input[i]
+        if item["draft"] { continue }
+        list.Append(out, parse(item["path"], item["slug"], item["cover"]))
+    }
+    return list.Sorted(out, fun(a, b) {
+        if a.date == b.date { return a.slug < b.slug }
+        return a.date > b.date
+    })
+}
+
+fun Main() {
+    let manifest = json.Load("manifest.json")
+    let entries = readPosts(manifest["posts"])
+    let pages = build(entries, text.Load("style.css"), text.Load("about.md"), json.Load("site.json"))
+    let args = cli.Args()
+    if Len(args) == 1 && args[0] == "tar" { archive(pages) }
+    elseif Len(args) == 1 && args[0] == "book" { offlineBook(pages) }
+    else { cli.Fail("expected tar or book") }
+}

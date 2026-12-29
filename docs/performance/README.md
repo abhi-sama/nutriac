@@ -96,6 +96,12 @@ interleaved before/after trial of a single change.
   including source I/O, parse, link/runtime validation and output. Checks
   `4096\n`; bills 496,011 steps/op. No process launch, JSON transport, or
   full BFS verifier. See the [initial policy baseline](review-policy-regression.md).
+- `BenchmarkStaticSite/Tar7`, `Book7`, `Tar25`, `Tar50`, `Tar100`,
+  and `Tar200`: fresh public native runs of a frozen synthetic static-site
+  generator, including exact read grants, data loading, parsing, rendering,
+  SVG/HTML/XML and output assembly. Output digest checked on every timed
+  invocation outside the timer. See the [static-site baseline](static-site-regression.md)
+  for exact steps, allocation, CLI peak RSS and default-budget outcomes.
 - `CLIHello`: build excluded; launch the CLI from outside the checkout
   and check stdout. Includes the parent process launch/output overhead and
   minimal script work. Child process allocations are not measured.
@@ -133,6 +139,6 @@ of linked tags. A separate `BenchmarkReviewPolicyVM` explicitly enables the
 VM for these same workloads; see the baseline for observed eligibility.
 
 The separate GitHub Actions workflow publishes an informational Linux
-sample to its job summary. Do not compare shared-runner absolute timings
+sample to its job summary (including the static-site workload for both profiles). Do not compare shared-runner absolute timings
 against this Mac baseline or enforce a timing threshold until there are
 repeat measurements from a controlled runner.
