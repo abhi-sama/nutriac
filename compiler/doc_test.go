@@ -143,6 +143,7 @@ var docCalls = map[string]string{
 	"result.Ok":              `strconv.TryParseInt("1")`,
 	"result.Value":           `strconv.TryParseInt("1")`,
 	"test.Equal":             "1\n1",
+	"test.EqualAll":          "[(1, 1)]",
 	"test.ExpectError":       "strconv.TryParseInt(\"x\")\n\"invalid_integer\"",
 	"datetime.Between":       "datetime.Parse(\"2026-01-01T00:00:00Z\")\ndatetime.Parse(\"2026-01-02T00:00:00Z\")",
 	"datetime.Compare":       "datetime.Parse(\"2026-01-01T00:00:00Z\")\ndatetime.Parse(\"2026-01-02T00:00:00Z\")",

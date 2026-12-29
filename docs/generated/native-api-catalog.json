@@ -572,6 +572,24 @@
           }
         },
         {
+          "name": "EqualAll",
+          "declaration": "EqualAll(pairs: List)",
+          "summary": "Compare each (got, want) pair like Equal and report every mismatch.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "List"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N5001",
+            "kind_diagnostic": "N5001"
+          }
+        },
+        {
           "name": "ExpectError",
           "declaration": "ExpectError(result, code: String)",
           "summary": "Fail unless the Result is an err with this code.",

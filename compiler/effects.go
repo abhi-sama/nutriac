@@ -601,7 +601,7 @@ var nativeEffectGroups = []struct {
 	{effectEntropy, "|random.SystemSeed|"},
 	{effectArgs, "|cli.Args|"},
 	{effectSharedMutation, "|list.Append|list.Pop|list.TryPop|set.Add|random.IntN|"},
-	{effectAssert, "|test.Equal|test.ExpectError|"},
+	{effectAssert, "|test.Equal|test.EqualAll|test.ExpectError|"},
 	{effectBorrowAll, "|core.Len|"},
 	{effectBorrowFirst, "|list.Reverse|list.Sorted|list.Slice|dict.Get|set.FromList|set.Contains|"},
 	{0, "|set.New|" +
