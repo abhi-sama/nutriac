@@ -157,3 +157,26 @@ func TestResultReturnProofMatchesDocumentation(t *testing.T) {
 		t.Errorf("only %d documented Results", results)
 	}
 }
+
+// Knowing that a call returns a Result also proves these runtime failures.
+func TestResultReturnProofChecksContracts(t *testing.T) {
+	entry := source(t, t.TempDir(), "main.nutria", `pkg main
+import strconv
+fun Need(n: Int) { Println(n) }
+fun Give() Int { return strconv.TryParseInt("1") }
+fun Keep() Result { return strconv.TryParseInt("1") }
+fun Main() {
+    Need(strconv.TryParseInt("1"))
+    let _ = Keep()
+}
+`)
+	ds := Check(entry, nil).Diagnostics
+	if len(ds) != 2 || ds[0].Code != token.ReturnContractMismatch || ds[0].At.Line != 4 ||
+		ds[1].Code != token.ContractMismatch || ds[1].At.Line != 7 {
+		t.Fatalf("got %v", ds)
+	}
+	var d *token.Diagnostic
+	if err := Run(entry, io.Discard); !errors.As(err, &d) || d.Code != token.ContractMismatch || d.At.Line != 7 {
+		t.Fatalf("got %v", d)
+	}
+}
