@@ -225,10 +225,15 @@ func programEntryNames(names []string) ([]string, error) {
 	if len(names) > 128 {
 		return nil, embeddedConfigError("too many program entrypoints")
 	}
+	for _, name := range names {
+		if len(name) == 0 || len(name) > 128 {
+			return nil, embeddedConfigError("invalid or duplicate program entrypoint")
+		}
+	}
 	out := slices.Clone(names)
 	slices.Sort(out)
 	for i, name := range out {
-		if len(name) == 0 || len(name) > 128 || i > 0 && name == out[i-1] {
+		if i > 0 && name == out[i-1] {
 			return nil, embeddedConfigError("invalid or duplicate program entrypoint")
 		}
 	}
@@ -237,6 +242,7 @@ func programEntryNames(names []string) ([]string, error) {
 
 func resolveProgramEntries(m *machine, pkg *module, names []string, at token.Pos) (map[string]*function, error) {
 	entries := make(map[string]*function, len(names))
+	visited := make(map[*recordType]bool)
 	for _, name := range names {
 		if name == "Main" {
 			entries[name] = m.mainEntry(pkg, at)
@@ -253,13 +259,39 @@ func resolveProgramEntries(m *machine, pkg *module, names []string, at token.Pos
 			if c.kind == "Set" || c.timestamp {
 				return nil, embeddedConfigError("unsupported named entry parameter kind " + c.kind)
 			}
+			if err := programCheckRecordBoundary(c.record, visited); err != nil {
+				return nil, err
+			}
 		}
 		if fn.decl.Return.Type.Text == "Set" || fn.returnTimestamp {
 			return nil, embeddedConfigError("unsupported named entry return kind " + fn.decl.Return.Type.Text)
 		}
+		if err := programCheckRecordBoundary(fn.returnRecord, visited); err != nil {
+			return nil, err
+		}
 		entries[name] = fn
 	}
 	return entries, nil
+}
+
+// Required nominal fields must be representable at the boundary too.
+// Untyped fields and generic collections may still carry supported values;
+// their actual contents are validated by conversion. Host declarations have
+// already passed the bounded host type validator.
+func programCheckRecordBoundary(kind *recordType, visited map[*recordType]bool) error {
+	if kind == nil || visited[kind] {
+		return nil
+	}
+	visited[kind] = true
+	for i, f := range kind.fields {
+		if f.Contract.Text == "Set" || kind.fieldTimestamps[i] {
+			return embeddedConfigError("unsupported named entry record field " + kind.updateLabel() + "." + f.Name.Text + " of kind " + f.Contract.Text)
+		}
+		if err := programCheckRecordBoundary(kind.fieldRecords[i], visited); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func compileProgramHostSchema(input []ProgramHostModule) ([]ProgramHostModule, *hostRun, map[string]programHostSlot, error) {

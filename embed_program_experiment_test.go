@@ -56,3 +56,24 @@ fun Read() Result { return echo.Read() }
 		t.Fatal(err, r, calls)
 	}
 }
+
+func TestCompiledProgramPublicBoundaryPreflight(t *testing.T) {
+	ctx := context.Background()
+	p, err := nutria.Compile(ctx, nutria.CompileOptions{Source: `pkg main
+fun Echo(x: List) List {return x}`, Entrypoints: []string{"Echo"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := p.Run(ctx, nutria.ProgramRunOptions{Entry: "Echo", Inputs: []any{[]any{int64(1), int64(2)}}, MaxSteps: 2})
+	var d *nutria.Diagnostic
+	if !errors.As(err, &d) || r.Value != nil || r.Stats.InputNodes != 1 || r.Stats.BoundarySteps != 1 || r.Stats.GuestSteps != 0 {
+		t.Fatal(err, r)
+	}
+	_, err = nutria.Compile(ctx, nutria.CompileOptions{Source: `pkg main
+record Inner {tags: Set}
+record Outer {inner: Inner}
+fun Step(x: Outer) Outer {return x}`, Entrypoints: []string{"Step"}})
+	if !errors.As(err, &d) {
+		t.Fatal("accepted impossible record boundary", err)
+	}
+}

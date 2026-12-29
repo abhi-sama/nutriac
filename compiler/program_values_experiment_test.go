@@ -439,3 +439,154 @@ fun Entry(x: Int) Int {return x}
 		}
 	}
 }
+
+func TestProgramRequiredRecordBoundary(t *testing.T) {
+	ctx := context.Background()
+	const source = `pkg main
+import (datetime as dt, host/catalog)
+record UnsupportedSet { tags: Set }
+record UnsupportedTimestamp { at: dt.Timestamp }
+record WrappedSet { nested: UnsupportedSet }
+record WrappedTimestamp { nested: UnsupportedTimestamp }
+record NestedHost { box: catalog.Box }
+record Dynamic { values: List }
+fun SetInput(x: WrappedSet) Int { return 1 }
+fun TimeInput(x: WrappedTimestamp) Int { return 1 }
+fun SetOutput(x: WrappedSet) WrappedSet { return x }
+fun TimeOutput(x: WrappedTimestamp) WrappedTimestamp { return x }
+fun DirectSetOutput() UnsupportedSet { return UnsupportedSet { tags: {1} } }
+fun HostIdentity(x: NestedHost) NestedHost { return x }
+fun DynamicIdentity(x: Dynamic) Dynamic { return x }
+`
+	for name, field := range map[string]string{
+		"SetInput":        "main.UnsupportedSet.tags of kind Set",
+		"TimeInput":       "main.UnsupportedTimestamp.at of kind dt.Timestamp",
+		"SetOutput":       "main.UnsupportedSet.tags of kind Set",
+		"TimeOutput":      "main.UnsupportedTimestamp.at of kind dt.Timestamp",
+		"DirectSetOutput": "main.UnsupportedSet.tags of kind Set",
+	} {
+		_, err := CompileProgram(ctx, CompileOptions{Source: source, HostModules: programSchema(), Entrypoints: []string{name}})
+		var d *token.Diagnostic
+		if !errors.As(err, &d) || d.Code != token.InvalidEmbedConfig || !strings.Contains(d.Message, field) {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+	p, err := CompileProgram(ctx, CompileOptions{Source: source, HostModules: programSchema(), Entrypoints: []string{"HostIdentity", "DynamicIdentity"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := map[string]ProgramRecord{
+		"HostIdentity":    {Type: "main.NestedHost", Fields: map[string]any{"box": ProgramRecord{Type: "host/catalog.Box", Fields: map[string]any{"items": []any{ProgramRecord{Type: "host/catalog.Item", Fields: map[string]any{"labels": []any{"ok"}}}}}}}},
+		"DynamicIdentity": {Type: "main.Dynamic", Fields: map[string]any{"values": []any{int64(1), nil}}},
+	}
+	for name, input := range values {
+		got, err := p.Run(ctx, ProgramRunOptions{Entry: name, Inputs: []any{input}})
+		if err != nil || !reflect.DeepEqual(got.Value, input) {
+			t.Fatal(name, err, got)
+		}
+	}
+	// Required record cycles are already rejected by the ordinary checker.
+	_, err = CompileProgram(ctx, CompileOptions{Source: `pkg main
+record A { b: B }
+record B { a: A }
+fun Step(x: A) A { return x }`, Entrypoints: []string{"Step"}})
+	if err == nil || !strings.Contains(err.Error(), "required record-field cycle") {
+		t.Fatal(err)
+	}
+	// Untyped/generic fields are not statically impossible. A dynamic
+	// unsupported value still fails at the boundary, never escapes.
+	p, err = CompileProgram(ctx, CompileOptions{Source: `pkg main
+record Dynamic { values: List }
+fun Step() Dynamic { return Dynamic { values: [{1}] } }`, Entrypoints: []string{"Step"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := p.Run(ctx, ProgramRunOptions{Entry: "Step"})
+	if err == nil || got.Value != nil || !strings.Contains(err.Error(), "Set is not a supported output") {
+		t.Fatal(err, got)
+	}
+}
+
+func TestProgramContainerStepPreflight(t *testing.T) {
+	ctx := context.Background()
+	const source = `pkg main
+record Box { left: Int, right: Int }
+fun EchoList(x: List) List {return x}
+fun EchoTuple(x: Tuple) Tuple {return x}
+fun EchoRecord(x: Box) Box {return x}
+fun EchoDict(x: Dict) Dict {return x}
+`
+	p, err := CompileProgram(ctx, CompileOptions{Source: source, Entrypoints: []string{"EchoList", "EchoTuple", "EchoRecord", "EchoDict"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name                string
+		value               any
+		rootSteps, children int
+	}{
+		{"EchoList", []any{int64(1), int64(2)}, 1, 2},
+		{"EchoTuple", ProgramTuple{Items: []any{int64(1), int64(2)}}, 1, 2},
+		{"EchoRecord", ProgramRecord{Type: "main.Box", Fields: map[string]any{"left": int64(1), "right": int64(2)}}, 2, 2},
+		{"EchoDict", ProgramDict{Entries: []ProgramDictEntry{{int64(1), int64(2)}, {int64(3), int64(4)}}}, 1, 4},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			opts := ProgramRunOptions{Entry: tc.name, Inputs: []any{tc.value}}
+			good, err := p.Run(ctx, opts)
+			if err != nil || !reflect.DeepEqual(tc.value, good.Value) {
+				t.Fatal(err, good)
+			}
+			// Enough steps for the root and some, but not all, children.
+			// Before this fix one or more child nodes would be converted.
+			opts.MaxSteps = tc.rootSteps + tc.children - 1
+			got, err := p.Run(ctx, opts)
+			var d *token.Diagnostic
+			if !errors.As(err, &d) || d.Code != token.EmbeddedStepLimit || got.Value != nil || got.Stats.InputNodes != 1 || got.Stats.BoundarySteps != tc.rootSteps || got.Stats.GuestSteps != 0 {
+				t.Fatal("input preflight", err, got)
+			}
+			inputSteps := good.Stats.Steps - good.Stats.GuestSteps
+			// Echo has symmetric input/output trees and therefore charges.
+			inputSteps /= 2
+			opts.MaxSteps = inputSteps + good.Stats.GuestSteps + tc.rootSteps + tc.children - 1
+			got, err = p.Run(ctx, opts)
+			if !errors.As(err, &d) || d.Code != token.EmbeddedStepLimit || got.Value != nil || got.Stats.OutputNodes != 1 || got.Stats.BoundarySteps != inputSteps+tc.rootSteps || got.Stats.GuestSteps != good.Stats.GuestSteps {
+				t.Fatal("output preflight", err, got)
+			}
+			opts.MaxSteps = good.Stats.Steps
+			got, err = p.Run(ctx, opts)
+			if err != nil || !reflect.DeepEqual(good, got) {
+				t.Fatal("exact successful limit", err, got, good)
+			}
+			opts.MaxSteps++
+			got, err = p.Run(ctx, opts)
+			if err != nil || !reflect.DeepEqual(good, got) {
+				t.Fatal("above successful limit", err, got, good)
+			}
+		})
+	}
+	// Also reject top-level argument backing allocation before converting
+	// even the first argument when their minimum node cost cannot fit.
+	p, err = CompileProgram(ctx, CompileOptions{Source: `pkg main
+fun Step(x: Int, y: Int) Int {return x+y}`, Entrypoints: []string{"Step"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := p.Run(ctx, ProgramRunOptions{Entry: "Step", Inputs: []any{int64(1), int64(2)}, MaxSteps: 1})
+	var d *token.Diagnostic
+	if !errors.As(err, &d) || d.Code != token.EmbeddedStepLimit || got.Stats != (ProgramStats{}) || got.Value != nil {
+		t.Fatal(err, got)
+	}
+}
+
+func TestProgramEntryNamesBounds(t *testing.T) {
+	for _, names := range [][]string{{strings.Repeat("a", 129)}, {"", "A"}, {"A", "A"}, {strings.Repeat("a", 129), strings.Repeat("a", 130)}} {
+		if _, err := programEntryNames(names); err == nil {
+			t.Fatal("accepted invalid names")
+		}
+	}
+	input := []string{"B", strings.Repeat("a", 128), "A"}
+	names, err := programEntryNames(input)
+	if err != nil || names[0] != "A" || names[1] != "B" || len(names[2]) != 128 || input[0] != "B" {
+		t.Fatal(names, input, err)
+	}
+}

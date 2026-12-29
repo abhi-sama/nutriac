@@ -86,7 +86,9 @@ script-created Result codes retain their rules; a native host Failure
 may carry its existing bounded host-code grammar. Set, ranges, timestamps,
 compiled regexes, generators, streams, closures, arbitrary Go maps,
 pointers/handles and unsupported numeric types are not this boundary.
-Direct Set/Timestamp named contracts are rejected at Compile. The existing
+Direct Set/Timestamp named contracts and required nominal record fields of
+those kinds (including transitively nested fields) are rejected at Compile.
+Untyped and generic collection contents remain checked during conversion. The existing
 language has Result return contracts but no Result parameter contract;
 nested Results in other containers are representable, with no new type
 syntax introduced.
@@ -101,7 +103,9 @@ The cumulative input **plus** output boundary limit is **16,384 value
 nodes** (each scalar or container), **1,048,576 text bytes** including
 nominal labels, field names, and Result codes/messages, and **32 value
 levels** including the root. Bounds are checked before container allocation
-or text copy; cycles are rejected (not silently truncated). Each node
+or text copy; the minimum future child-node step charges must also fit
+before container backing allocation. Rejected reservations do not bill
+unperformed conversions; cycles are rejected (not silently truncated). Each node
 charges one step and each text value charges ceil(bytes/16) additional
 steps. Boundary steps are included in `Stats.Steps` and separately reported
 in `BoundarySteps`; `GuestSteps` is the rest, including existing guest
@@ -155,7 +159,10 @@ entry/schema/effect order, allowlist (including nil vs empty), and
 reported compiler/build identity are included. Module version/sum and
 compiler repository revision are explicit unknown when not available
 in Go build metadata; never substitute the Go host application's own
-revision for the compiler's. Feature flags and Go version/platform are
+revision for the compiler's. When the compiler is a replaced dependency,
+`Module` remains the logical import module; `ReplacementModule` identifies
+the replacement whose version and sum are reported (unknown for local
+replacements without version or sum). Feature flags and Go version/platform are
 reported. The digest binds those reported data, not a security receipt,
 permission, proof of correctness or detached binary attestation.
 

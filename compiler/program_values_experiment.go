@@ -96,9 +96,18 @@ func (b *programBoundary) node(depth int) {
 	}
 	b.spend(1, 0)
 }
+
+// reserve preflights the minimum future node charges before allocating
+// backing storage. Individual conversion work remains billed by spend;
+// rejected reservations do not charge for unperformed child conversions.
 func (b *programBoundary) reserve(n int) {
 	if n > b.remainingNodes() {
 		b.invalid("value boundary node budget exceeded")
+	}
+	if n > DefaultRunSteps+b.m.stepBudgetDelta-b.m.steps {
+		// Use the standard cancellation/step-limit diagnostic at this site.
+		// Boundary conversion runs outside any parallel worker budget.
+		b.m.charge(b.at, n)
 	}
 }
 func (b *programBoundary) text(s string) string {
@@ -275,6 +284,7 @@ func (b *programBoundary) into(v any, h *hostType, depth int) any {
 		if len(x.Entries) > b.remainingNodes()/2 {
 			b.invalid("value boundary node budget exceeded")
 		}
+		b.reserve(2 * len(x.Entries))
 		defer b.enterGo(4, reflect.ValueOf(x.Entries).Pointer(), len(x.Entries))()
 		o := newOrderedSized(false, len(x.Entries))
 		for _, entry := range x.Entries {
@@ -381,6 +391,7 @@ func (b *programBoundary) out(v any, h *hostType, depth int) any {
 		if len(x.keys) > b.remainingNodes()/2 {
 			b.invalid("value boundary node budget exceeded")
 		}
+		b.reserve(2 * len(x.keys))
 		defer b.enterGuest(x)()
 		entries := make([]ProgramDictEntry, len(x.keys))
 		for i, key := range x.keys {

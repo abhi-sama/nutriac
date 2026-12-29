@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
 	"os"
 	"reflect"
@@ -12,6 +13,7 @@ import (
 	"testing"
 
 	nutria "github.com/nutria-lang/nutriac"
+	"github.com/nutria-lang/nutriac/token"
 )
 
 //go:embed compiled-policy-typed.nutria.txt
@@ -270,8 +272,12 @@ func TestTypedCompiledVerificationParity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pure.Run(ctx, nutria.ProgramRunOptions{}); err == nil {
-		t.Fatal("unlisted Main invoked")
+	for _, entry := range []string{"", "Main"} {
+		got, err := pure.Run(ctx, nutria.ProgramRunOptions{Entry: entry})
+		var d *token.Diagnostic
+		if !errors.As(err, &d) || d.Code != token.InvalidEmbedConfig || d.Message != "nutria: program entry not allowed: Main" || got.Stats != (nutria.ProgramStats{}) {
+			t.Fatalf("unlisted Main (%q): %#v, %v", entry, got, err)
+		}
 	}
 	for _, size := range []int{1, 64} {
 		c, w := compiledCases(size)
@@ -392,6 +398,10 @@ func BenchmarkTypedProgram(b *testing.B) {
 						e = &matchedProgramEngine{program: p, hash: n.hash, typed: mode == "WarmTyped"}
 					}
 					var got []Outcome
+					// Keep a small fixed block of results, then validate every
+					// invocation with the timer stopped. This amortizes timer /
+					// allocation counter reads without retaining b.N results.
+					var block [32][]Outcome
 					var cumulative nutria.ProgramStats
 					b.ReportAllocs()
 					b.ResetTimer()
@@ -417,10 +427,20 @@ func BenchmarkTypedProgram(b *testing.B) {
 							cumulative.GuestSteps += e.stats.GuestSteps
 							cumulative.BoundarySteps += e.stats.BoundarySteps
 						}
-					}
-					b.StopTimer()
-					if !reflect.DeepEqual(got, w) {
-						b.Fatal("checked outcome mismatch")
+						slot := i % len(block)
+						block[slot] = got
+						if slot == len(block)-1 || i == b.N-1 {
+							b.StopTimer()
+							for j := 0; j <= slot; j++ {
+								if !reflect.DeepEqual(block[j], w) {
+									b.Fatalf("checked outcome mismatch at iteration %d", i-slot+j)
+								}
+								block[j] = nil
+							}
+							if i != b.N-1 {
+								b.StartTimer()
+							}
+						}
 					}
 					if mode == "WarmJSON" || mode == "WarmTyped" {
 						cumulative = e.stats

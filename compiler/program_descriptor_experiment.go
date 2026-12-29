@@ -13,16 +13,17 @@ import (
 )
 
 type ProgramBuildIdentity struct {
-	Module    string   `json:"module"`
-	Version   string   `json:"version"`
-	ModuleSum string   `json:"module_sum"`
-	Revision  string   `json:"revision"`
-	Modified  bool     `json:"modified"`
-	GoVersion string   `json:"go_version"`
-	GOOS      string   `json:"goos"`
-	GOARCH    string   `json:"goarch"`
-	BuildTags string   `json:"build_tags"`
-	Features  []string `json:"features"`
+	Module            string   `json:"module"`
+	Version           string   `json:"version"`
+	ModuleSum         string   `json:"module_sum"`
+	ReplacementModule string   `json:"replacement_module,omitempty"`
+	Revision          string   `json:"revision"`
+	Modified          bool     `json:"modified"`
+	GoVersion         string   `json:"go_version"`
+	GOOS              string   `json:"goos"`
+	GOARCH            string   `json:"goarch"`
+	BuildTags         string   `json:"build_tags"`
+	Features          []string `json:"features"`
 }
 type ProgramParameter struct {
 	Name string `json:"name"`
@@ -73,46 +74,52 @@ func programBuildIdentity() ProgramBuildIdentity {
 	}
 	sort.Strings(b.Features)
 	if info, ok := debug.ReadBuildInfo(); ok {
-		for _, s := range info.Settings {
-			if s.Key == "-tags" {
-				b.BuildTags = s.Value
-			}
-		}
-		// A host application's VCS revision is not the compiler module's.
-		if info.Main.Path == mod {
-			if info.Main.Version != "" {
-				b.Version = info.Main.Version
-			}
-			if info.Main.Sum != "" {
-				b.ModuleSum = info.Main.Sum
-			}
-			for _, s := range info.Settings {
-				switch s.Key {
-				case "vcs.revision":
-					b.Revision = s.Value
-				case "vcs.modified":
-					b.Modified = s.Value == "true"
-				}
-			}
-		} else {
-			for _, dep := range info.Deps {
-				if dep.Path != mod {
-					continue
-				}
-				if dep.Replace != nil {
-					dep = dep.Replace
-				}
-				if dep.Version != "" {
-					b.Version = dep.Version
-				}
-				if dep.Sum != "" {
-					b.ModuleSum = dep.Sum
-				}
-				break
-			}
-		}
+		applyProgramModuleIdentity(&b, info)
 	}
 	return b
+}
+
+func applyProgramModuleIdentity(b *ProgramBuildIdentity, info *debug.BuildInfo) {
+	mod := b.Module
+	for _, s := range info.Settings {
+		if s.Key == "-tags" {
+			b.BuildTags = s.Value
+		}
+	}
+	// A host application's VCS revision is not the compiler module's.
+	if info.Main.Path == mod {
+		if info.Main.Version != "" {
+			b.Version = info.Main.Version
+		}
+		if info.Main.Sum != "" {
+			b.ModuleSum = info.Main.Sum
+		}
+		for _, s := range info.Settings {
+			switch s.Key {
+			case "vcs.revision":
+				b.Revision = s.Value
+			case "vcs.modified":
+				b.Modified = s.Value == "true"
+			}
+		}
+	} else {
+		for _, dep := range info.Deps {
+			if dep.Path != mod {
+				continue
+			}
+			if dep.Replace != nil {
+				b.ReplacementModule = dep.Replace.Path
+				dep = dep.Replace
+			}
+			if dep.Version != "" {
+				b.Version = dep.Version
+			}
+			if dep.Sum != "" {
+				b.ModuleSum = dep.Sum
+			}
+			break
+		}
+	}
 }
 
 func programTypeLabel(record *recordType, enum *enumType, raw string, timestamp bool) string {
