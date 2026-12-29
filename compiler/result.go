@@ -179,33 +179,37 @@ func (m *machine) matchResult(f *frame, s ast.Stmt) (any, flow) {
 	}
 	if r.failure == nil {
 		arm := s.Match.Success
-		return m.block(f, arm.Body, armScope(arm.Names, []any{r.value}))
+		return m.matchArmBlock(f, arm.Body, arm.Names, []any{r.value}, nil)
 	}
 	arm := s.Match.Failure
-	return m.block(f, arm.Body, armScope(arm.Names, []any{r.failure.code, r.failure.message}))
+	return m.matchArmBlock(f, arm.Body, arm.Names, []any{r.failure.code, r.failure.message}, nil)
 }
 
-// Keep eligibility in sync with armScope: a compact frame can enter
-// an arm only when this function says no scope map will be needed.
-func hasArmBindings(names []token.Token) bool {
-	for _, name := range names {
-		if name.Text != "_" {
-			return true
-		}
-	}
-	return false
-}
-
-func armScope(names []token.Token, values []any) map[string]any {
+// A selected typed or Result arm owns its pattern bindings as well as any
+// declarations inside the body. Restore the pre-arm floor even on guard
+// rejection, return, loop control or a diagnostic panic.
+func (m *machine) matchArmBlock(f *frame, body []ast.Stmt, names []token.Token, values []any, guard *ast.Expr) (any, flow) {
+	local := f.compact
 	var scope map[string]any
+	if local != nil {
+		defer local.reset(local.used)
+	}
 	for i, name := range names {
 		if name.Text == "_" {
 			continue
 		}
-		if scope == nil {
-			scope = make(map[string]any, len(names))
+		if local != nil {
+			local.bindings[local.used] = localBinding{name.Text, values[i]}
+			local.used++
+		} else {
+			if scope == nil {
+				scope = make(map[string]any, len(names))
+			}
+			scope[name.Text] = values[i]
 		}
-		scope[name.Text] = values[i]
 	}
-	return scope
+	if local != nil {
+		return m.runBlock(f, body, guard)
+	}
+	return m.blockWhen(f, body, scope, guard)
 }

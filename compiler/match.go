@@ -225,7 +225,7 @@ func (m *machine) matchValue(f *frame, s ast.Stmt) (any, flow) {
 					copy(t.items, items)
 					value = t
 				}
-				result, outcome := m.blockWhen(f, arm.Body, armScope(arm.Names, []any{value}), arm.Guard)
+				result, outcome := m.matchArmBlock(f, arm.Body, arm.Names, []any{value}, arm.Guard)
 				if outcome != flowSkipArm {
 					return result, outcome
 				}
