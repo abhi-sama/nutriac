@@ -1,0 +1,709 @@
+{
+  "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+  "samples": {
+    "regular/reference/CLI-single": [
+      {
+        "elapsed_ns": 378366875,
+        "max_rss_bytes": 12648448
+      },
+      {
+        "elapsed_ns": 9643250,
+        "max_rss_bytes": 12582912
+      },
+      {
+        "elapsed_ns": 9836541,
+        "max_rss_bytes": 12533760
+      },
+      {
+        "elapsed_ns": 9318458,
+        "max_rss_bytes": 12615680
+      },
+      {
+        "elapsed_ns": 9275916,
+        "max_rss_bytes": 12681216
+      }
+    ],
+    "regular/reference/CLI-batch10000": [
+      {
+        "elapsed_ns": 60078833,
+        "max_rss_bytes": 17301504
+      },
+      {
+        "elapsed_ns": 40090083,
+        "max_rss_bytes": 17367040
+      },
+      {
+        "elapsed_ns": 40239334,
+        "max_rss_bytes": 17727488
+      },
+      {
+        "elapsed_ns": 40237375,
+        "max_rss_bytes": 17317888
+      },
+      {
+        "elapsed_ns": 39066750,
+        "max_rss_bytes": 17711104
+      }
+    ],
+    "regular/reference/WarmStep": [
+      {
+        "elapsed_ns": 390068500,
+        "max_rss_bytes": 18087936
+      },
+      {
+        "elapsed_ns": 13837334,
+        "max_rss_bytes": 18104320
+      },
+      {
+        "elapsed_ns": 13823625,
+        "max_rss_bytes": 17924096
+      },
+      {
+        "elapsed_ns": 14048916,
+        "max_rss_bytes": 17956864
+      },
+      {
+        "elapsed_ns": 13695333,
+        "max_rss_bytes": 17924096
+      }
+    ],
+    "regular/reference/WarmBatch10000": [
+      {
+        "elapsed_ns": 60617250,
+        "max_rss_bytes": 20299776
+      },
+      {
+        "elapsed_ns": 44129458,
+        "max_rss_bytes": 20234240
+      },
+      {
+        "elapsed_ns": 44502917,
+        "max_rss_bytes": 20217856
+      },
+      {
+        "elapsed_ns": 44499458,
+        "max_rss_bytes": 20430848
+      },
+      {
+        "elapsed_ns": 43336792,
+        "max_rss_bytes": 20201472
+      }
+    ],
+    "regular/reference/FreshBatch10000": [
+      {
+        "elapsed_ns": 44374167,
+        "max_rss_bytes": 20414464
+      },
+      {
+        "elapsed_ns": 46705041,
+        "max_rss_bytes": 20611072
+      },
+      {
+        "elapsed_ns": 45697958,
+        "max_rss_bytes": 20496384
+      },
+      {
+        "elapsed_ns": 45710834,
+        "max_rss_bytes": 20267008
+      },
+      {
+        "elapsed_ns": 45418541,
+        "max_rss_bytes": 20086784
+      }
+    ],
+    "regular/GoSingle": [
+      {
+        "elapsed_ns": 397048291,
+        "max_rss_bytes": 17547264
+      },
+      {
+        "elapsed_ns": 12008250,
+        "max_rss_bytes": 17448960
+      },
+      {
+        "elapsed_ns": 13396708,
+        "max_rss_bytes": 17661952
+      },
+      {
+        "elapsed_ns": 12821333,
+        "max_rss_bytes": 17514496
+      },
+      {
+        "elapsed_ns": 13551125,
+        "max_rss_bytes": 17580032
+      }
+    ],
+    "regular/GoMixed10000": [
+      {
+        "elapsed_ns": 17018417,
+        "max_rss_bytes": 17711104
+      },
+      {
+        "elapsed_ns": 12699750,
+        "max_rss_bytes": 17678336
+      },
+      {
+        "elapsed_ns": 14774125,
+        "max_rss_bytes": 17760256
+      },
+      {
+        "elapsed_ns": 13074042,
+        "max_rss_bytes": 17661952
+      },
+      {
+        "elapsed_ns": 13001959,
+        "max_rss_bytes": 17694720
+      }
+    ],
+    "regular/EmbeddedScalarNoJSON": [
+      {
+        "elapsed_ns": 15339000,
+        "max_rss_bytes": 18087936
+      },
+      {
+        "elapsed_ns": 13795250,
+        "max_rss_bytes": 18038784
+      },
+      {
+        "elapsed_ns": 17948583,
+        "max_rss_bytes": 18284544
+      },
+      {
+        "elapsed_ns": 12725167,
+        "max_rss_bytes": 18219008
+      },
+      {
+        "elapsed_ns": 13226334,
+        "max_rss_bytes": 17956864
+      }
+    ],
+    "regular/EmbeddedFullWire1": [
+      {
+        "elapsed_ns": 15628208,
+        "max_rss_bytes": 18284544
+      },
+      {
+        "elapsed_ns": 13978792,
+        "max_rss_bytes": 17940480
+      },
+      {
+        "elapsed_ns": 13186875,
+        "max_rss_bytes": 18186240
+      },
+      {
+        "elapsed_ns": 13396417,
+        "max_rss_bytes": 18251776
+      },
+      {
+        "elapsed_ns": 13255750,
+        "max_rss_bytes": 17940480
+      }
+    ],
+    "regular/EmbeddedFullWire64": [
+      {
+        "elapsed_ns": 18100625,
+        "max_rss_bytes": 18546688
+      },
+      {
+        "elapsed_ns": 15570708,
+        "max_rss_bytes": 18219008
+      },
+      {
+        "elapsed_ns": 14443333,
+        "max_rss_bytes": 18415616
+      },
+      {
+        "elapsed_ns": 15734958,
+        "max_rss_bytes": 18481152
+      },
+      {
+        "elapsed_ns": 16186458,
+        "max_rss_bytes": 18464768
+      }
+    ],
+    "regular/EmbeddedSingleWireRunOnly": [
+      {
+        "elapsed_ns": 19871167,
+        "max_rss_bytes": 18071552
+      },
+      {
+        "elapsed_ns": 13111292,
+        "max_rss_bytes": 17956864
+      },
+      {
+        "elapsed_ns": 32354167,
+        "max_rss_bytes": 18219008
+      },
+      {
+        "elapsed_ns": 13168125,
+        "max_rss_bytes": 17940480
+      },
+      {
+        "elapsed_ns": 13251250,
+        "max_rss_bytes": 18202624
+      }
+    ],
+    "accelerated/reference/CLI-single": [
+      {
+        "elapsed_ns": 341376125,
+        "max_rss_bytes": 12730368
+      },
+      {
+        "elapsed_ns": 9364667,
+        "max_rss_bytes": 12681216
+      },
+      {
+        "elapsed_ns": 10951334,
+        "max_rss_bytes": 12599296
+      },
+      {
+        "elapsed_ns": 9709291,
+        "max_rss_bytes": 12615680
+      },
+      {
+        "elapsed_ns": 9725000,
+        "max_rss_bytes": 12730368
+      }
+    ],
+    "accelerated/reference/CLI-batch10000": [
+      {
+        "elapsed_ns": 41456208,
+        "max_rss_bytes": 17596416
+      },
+      {
+        "elapsed_ns": 40968500,
+        "max_rss_bytes": 17563648
+      },
+      {
+        "elapsed_ns": 96340542,
+        "max_rss_bytes": 17727488
+      },
+      {
+        "elapsed_ns": 40230541,
+        "max_rss_bytes": 17694720
+      },
+      {
+        "elapsed_ns": 40008500,
+        "max_rss_bytes": 17629184
+      }
+    ],
+    "accelerated/reference/WarmStep": [
+      {
+        "elapsed_ns": 347365541,
+        "max_rss_bytes": 17743872
+      },
+      {
+        "elapsed_ns": 14349042,
+        "max_rss_bytes": 17694720
+      },
+      {
+        "elapsed_ns": 12720333,
+        "max_rss_bytes": 17989632
+      },
+      {
+        "elapsed_ns": 14044792,
+        "max_rss_bytes": 17842176
+      },
+      {
+        "elapsed_ns": 14029583,
+        "max_rss_bytes": 18055168
+      }
+    ],
+    "accelerated/reference/WarmBatch10000": [
+      {
+        "elapsed_ns": 45719083,
+        "max_rss_bytes": 20054016
+      },
+      {
+        "elapsed_ns": 43946500,
+        "max_rss_bytes": 20086784
+      },
+      {
+        "elapsed_ns": 41630208,
+        "max_rss_bytes": 19709952
+      },
+      {
+        "elapsed_ns": 44063709,
+        "max_rss_bytes": 19709952
+      },
+      {
+        "elapsed_ns": 44381750,
+        "max_rss_bytes": 19759104
+      }
+    ],
+    "accelerated/reference/FreshBatch10000": [
+      {
+        "elapsed_ns": 45991917,
+        "max_rss_bytes": 19906560
+      },
+      {
+        "elapsed_ns": 45270916,
+        "max_rss_bytes": 20086784
+      },
+      {
+        "elapsed_ns": 43119875,
+        "max_rss_bytes": 20496384
+      },
+      {
+        "elapsed_ns": 46359416,
+        "max_rss_bytes": 20004864
+      },
+      {
+        "elapsed_ns": 45326583,
+        "max_rss_bytes": 20054016
+      }
+    ],
+    "accelerated/experimentalVM/CLI-single": [
+      {
+        "elapsed_ns": 9938083,
+        "max_rss_bytes": 12681216
+      },
+      {
+        "elapsed_ns": 9970291,
+        "max_rss_bytes": 12697600
+      },
+      {
+        "elapsed_ns": 8386375,
+        "max_rss_bytes": 12681216
+      },
+      {
+        "elapsed_ns": 9911208,
+        "max_rss_bytes": 12697600
+      },
+      {
+        "elapsed_ns": 9822666,
+        "max_rss_bytes": 12713984
+      }
+    ],
+    "accelerated/experimentalVM/CLI-batch10000": [
+      {
+        "elapsed_ns": 41536959,
+        "max_rss_bytes": 17924096
+      },
+      {
+        "elapsed_ns": 40716500,
+        "max_rss_bytes": 17596416
+      },
+      {
+        "elapsed_ns": 40043292,
+        "max_rss_bytes": 17825792
+      },
+      {
+        "elapsed_ns": 40696959,
+        "max_rss_bytes": 17612800
+      },
+      {
+        "elapsed_ns": 40239875,
+        "max_rss_bytes": 17498112
+      }
+    ],
+    "accelerated/experimentalVM/WarmStep": [
+      {
+        "elapsed_ns": 14471166,
+        "max_rss_bytes": 17874944
+      },
+      {
+        "elapsed_ns": 14057833,
+        "max_rss_bytes": 17776640
+      },
+      {
+        "elapsed_ns": 12284541,
+        "max_rss_bytes": 18006016
+      },
+      {
+        "elapsed_ns": 12682292,
+        "max_rss_bytes": 17956864
+      },
+      {
+        "elapsed_ns": 13121416,
+        "max_rss_bytes": 17694720
+      }
+    ],
+    "accelerated/experimentalVM/WarmBatch10000": [
+      {
+        "elapsed_ns": 44288667,
+        "max_rss_bytes": 19726336
+      },
+      {
+        "elapsed_ns": 44314958,
+        "max_rss_bytes": 20070400
+      },
+      {
+        "elapsed_ns": 40301458,
+        "max_rss_bytes": 19873792
+      },
+      {
+        "elapsed_ns": 44406542,
+        "max_rss_bytes": 19972096
+      },
+      {
+        "elapsed_ns": 44259291,
+        "max_rss_bytes": 19988480
+      }
+    ],
+    "accelerated/experimentalVM/FreshBatch10000": [
+      {
+        "elapsed_ns": 46504917,
+        "max_rss_bytes": 20070400
+      },
+      {
+        "elapsed_ns": 46646833,
+        "max_rss_bytes": 20135936
+      },
+      {
+        "elapsed_ns": 42301292,
+        "max_rss_bytes": 20529152
+      },
+      {
+        "elapsed_ns": 46884375,
+        "max_rss_bytes": 20627456
+      },
+      {
+        "elapsed_ns": 46286125,
+        "max_rss_bytes": 20529152
+      }
+    ],
+    "accelerated/GoSingle": [
+      {
+        "elapsed_ns": 361760625,
+        "max_rss_bytes": 17563648
+      },
+      {
+        "elapsed_ns": 12656958,
+        "max_rss_bytes": 17694720
+      },
+      {
+        "elapsed_ns": 10953375,
+        "max_rss_bytes": 17711104
+      },
+      {
+        "elapsed_ns": 12758792,
+        "max_rss_bytes": 17727488
+      },
+      {
+        "elapsed_ns": 12798417,
+        "max_rss_bytes": 17760256
+      }
+    ],
+    "accelerated/GoMixed10000": [
+      {
+        "elapsed_ns": 13400875,
+        "max_rss_bytes": 17842176
+      },
+      {
+        "elapsed_ns": 13809375,
+        "max_rss_bytes": 17809408
+      },
+      {
+        "elapsed_ns": 11034791,
+        "max_rss_bytes": 17694720
+      },
+      {
+        "elapsed_ns": 13314958,
+        "max_rss_bytes": 17661952
+      },
+      {
+        "elapsed_ns": 13831584,
+        "max_rss_bytes": 17858560
+      }
+    ],
+    "accelerated/EmbeddedScalarNoJSON": [
+      {
+        "elapsed_ns": 13795250,
+        "max_rss_bytes": 18153472
+      },
+      {
+        "elapsed_ns": 13205542,
+        "max_rss_bytes": 18038784
+      },
+      {
+        "elapsed_ns": 11060667,
+        "max_rss_bytes": 18268160
+      },
+      {
+        "elapsed_ns": 13499292,
+        "max_rss_bytes": 18153472
+      },
+      {
+        "elapsed_ns": 13549167,
+        "max_rss_bytes": 18087936
+      }
+    ],
+    "accelerated/EmbeddedFullWire1": [
+      {
+        "elapsed_ns": 13749000,
+        "max_rss_bytes": 17989632
+      },
+      {
+        "elapsed_ns": 13565083,
+        "max_rss_bytes": 18104320
+      },
+      {
+        "elapsed_ns": 11811875,
+        "max_rss_bytes": 17924096
+      },
+      {
+        "elapsed_ns": 13302750,
+        "max_rss_bytes": 17891328
+      },
+      {
+        "elapsed_ns": 13199708,
+        "max_rss_bytes": 18038784
+      }
+    ],
+    "accelerated/EmbeddedFullWire64": [
+      {
+        "elapsed_ns": 15902625,
+        "max_rss_bytes": 18595840
+      },
+      {
+        "elapsed_ns": 15826084,
+        "max_rss_bytes": 18677760
+      },
+      {
+        "elapsed_ns": 13518750,
+        "max_rss_bytes": 18776064
+      },
+      {
+        "elapsed_ns": 14070375,
+        "max_rss_bytes": 18300928
+      },
+      {
+        "elapsed_ns": 16006459,
+        "max_rss_bytes": 18644992
+      }
+    ],
+    "accelerated/EmbeddedSingleWireRunOnly": [
+      {
+        "elapsed_ns": 13805542,
+        "max_rss_bytes": 18137088
+      },
+      {
+        "elapsed_ns": 13563041,
+        "max_rss_bytes": 18432000
+      },
+      {
+        "elapsed_ns": 11269292,
+        "max_rss_bytes": 18120704
+      },
+      {
+        "elapsed_ns": 11277666,
+        "max_rss_bytes": 18497536
+      },
+      {
+        "elapsed_ns": 13545042,
+        "max_rss_bytes": 18137088
+      }
+    ]
+  },
+  "medians": {
+    "regular/reference/CLI-single": {
+      "elapsed_ns": 9643250,
+      "max_rss_bytes": 12615680
+    },
+    "regular/reference/CLI-batch10000": {
+      "elapsed_ns": 40237375,
+      "max_rss_bytes": 17367040
+    },
+    "regular/reference/WarmStep": {
+      "elapsed_ns": 13837334,
+      "max_rss_bytes": 17956864
+    },
+    "regular/reference/WarmBatch10000": {
+      "elapsed_ns": 44499458,
+      "max_rss_bytes": 20234240
+    },
+    "regular/reference/FreshBatch10000": {
+      "elapsed_ns": 45697958,
+      "max_rss_bytes": 20414464
+    },
+    "regular/GoSingle": {
+      "elapsed_ns": 13396708,
+      "max_rss_bytes": 17547264
+    },
+    "regular/GoMixed10000": {
+      "elapsed_ns": 13074042,
+      "max_rss_bytes": 17694720
+    },
+    "regular/EmbeddedScalarNoJSON": {
+      "elapsed_ns": 13795250,
+      "max_rss_bytes": 18087936
+    },
+    "regular/EmbeddedFullWire1": {
+      "elapsed_ns": 13396417,
+      "max_rss_bytes": 18186240
+    },
+    "regular/EmbeddedFullWire64": {
+      "elapsed_ns": 15734958,
+      "max_rss_bytes": 18464768
+    },
+    "regular/EmbeddedSingleWireRunOnly": {
+      "elapsed_ns": 13251250,
+      "max_rss_bytes": 18071552
+    },
+    "accelerated/reference/CLI-single": {
+      "elapsed_ns": 9725000,
+      "max_rss_bytes": 12681216
+    },
+    "accelerated/reference/CLI-batch10000": {
+      "elapsed_ns": 40968500,
+      "max_rss_bytes": 17629184
+    },
+    "accelerated/reference/WarmStep": {
+      "elapsed_ns": 14044792,
+      "max_rss_bytes": 17842176
+    },
+    "accelerated/reference/WarmBatch10000": {
+      "elapsed_ns": 44063709,
+      "max_rss_bytes": 19759104
+    },
+    "accelerated/reference/FreshBatch10000": {
+      "elapsed_ns": 45326583,
+      "max_rss_bytes": 20054016
+    },
+    "accelerated/experimentalVM/CLI-single": {
+      "elapsed_ns": 9911208,
+      "max_rss_bytes": 12697600
+    },
+    "accelerated/experimentalVM/CLI-batch10000": {
+      "elapsed_ns": 40696959,
+      "max_rss_bytes": 17612800
+    },
+    "accelerated/experimentalVM/WarmStep": {
+      "elapsed_ns": 13121416,
+      "max_rss_bytes": 17874944
+    },
+    "accelerated/experimentalVM/WarmBatch10000": {
+      "elapsed_ns": 44288667,
+      "max_rss_bytes": 19972096
+    },
+    "accelerated/experimentalVM/FreshBatch10000": {
+      "elapsed_ns": 46504917,
+      "max_rss_bytes": 20529152
+    },
+    "accelerated/GoSingle": {
+      "elapsed_ns": 12758792,
+      "max_rss_bytes": 17711104
+    },
+    "accelerated/GoMixed10000": {
+      "elapsed_ns": 13400875,
+      "max_rss_bytes": 17809408
+    },
+    "accelerated/EmbeddedScalarNoJSON": {
+      "elapsed_ns": 13499292,
+      "max_rss_bytes": 18153472
+    },
+    "accelerated/EmbeddedFullWire1": {
+      "elapsed_ns": 13302750,
+      "max_rss_bytes": 17989632
+    },
+    "accelerated/EmbeddedFullWire64": {
+      "elapsed_ns": 15826084,
+      "max_rss_bytes": 18644992
+    },
+    "accelerated/EmbeddedSingleWireRunOnly": {
+      "elapsed_ns": 13545042,
+      "max_rss_bytes": 18137088
+    }
+  }
+}

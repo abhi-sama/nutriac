@@ -1,0 +1,40 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkStateMachineCosts/reference/WarmStep         	   52616	      1792 ns/op	         0 step_vm_eligible	       102.0 steps/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkStateMachineCosts/reference/FreshLinkedStep  	   39228	      2414 ns/op	       102.0 steps/op	    3640 B/op	      12 allocs/op
+BenchmarkStateMachineCosts/reference/WarmBatch10000   	       3	  28314958 ns/op	   1209640 steps/op	     10000 transitions/op	         0 vm_calls/op	 9553576 B/op	  141375 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkStateMachineCosts/reference/WarmStep         	   50136	      3941 ns/op	         0 step_vm_eligible	       102.0 steps/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkStateMachineCosts/reference/FreshLinkedStep  	   39026	      2492 ns/op	       102.0 steps/op	    3640 B/op	      12 allocs/op
+BenchmarkStateMachineCosts/reference/WarmBatch10000   	       3	  31259139 ns/op	   1209640 steps/op	     10000 transitions/op	         0 vm_calls/op	 9553576 B/op	  141375 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkStateMachineCosts/reference/WarmStep         	   54282	      1996 ns/op	         0 step_vm_eligible	       102.0 steps/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkStateMachineCosts/reference/FreshLinkedStep  	   32043	      3002 ns/op	       102.0 steps/op	    3640 B/op	      12 allocs/op
+BenchmarkStateMachineCosts/reference/WarmBatch10000   	       3	  29820861 ns/op	   1209640 steps/op	     10000 transitions/op	         0 vm_calls/op	 9553576 B/op	  141375 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkStateMachineCosts/reference/WarmStep         	   56787	      1768 ns/op	         0 step_vm_eligible	       102.0 steps/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkStateMachineCosts/reference/FreshLinkedStep  	   37706	      2434 ns/op	       102.0 steps/op	    3640 B/op	      12 allocs/op
+BenchmarkStateMachineCosts/reference/WarmBatch10000   	       3	  29117333 ns/op	   1209640 steps/op	     10000 transitions/op	         0 vm_calls/op	 9553581 B/op	  141375 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkStateMachineCosts/reference/WarmStep         	   56522	      1818 ns/op	         0 step_vm_eligible	       102.0 steps/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkStateMachineCosts/reference/FreshLinkedStep  	   38085	      2464 ns/op	       102.0 steps/op	    3640 B/op	      12 allocs/op
+BenchmarkStateMachineCosts/reference/WarmBatch10000   	       3	  29542625 ns/op	   1209640 steps/op	     10000 transitions/op	         0 vm_calls/op	 9553576 B/op	  141375 allocs/op
+PASS

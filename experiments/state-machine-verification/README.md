@@ -154,3 +154,5 @@ considering production use, measure the impact of an existing-API persistent
 batch/compiled invocation design, broader actual workflow states/fixtures and
 model authoring errors; do not weaken verification or add language features to
 hide these costs. No production release-size budget changes.
+
+See [transition cost breakdown](COSTS.md) for the pinned follow-up profiling grid.

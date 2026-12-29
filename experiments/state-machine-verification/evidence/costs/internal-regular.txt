@@ -1,0 +1,66 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkStateMachineCosts/reference/ParseSingle         	     229	    410700 ns/op	  773864 B/op	    6177 allocs/op
+BenchmarkStateMachineCosts/reference/ParseSingle         	     236	    407721 ns/op	  773864 B/op	    6177 allocs/op
+BenchmarkStateMachineCosts/reference/ParseSingle         	     234	    407260 ns/op	  773864 B/op	    6177 allocs/op
+BenchmarkStateMachineCosts/reference/ParseSingle         	     229	    406926 ns/op	  773864 B/op	    6177 allocs/op
+BenchmarkStateMachineCosts/reference/ParseSingle         	     232	    405794 ns/op	  773864 B/op	    6177 allocs/op
+BenchmarkStateMachineCosts/reference/LinkSingleParsed    	    1300	     75399 ns/op	   37016 B/op	     362 allocs/op
+BenchmarkStateMachineCosts/reference/LinkSingleParsed    	    1291	     89113 ns/op	   37016 B/op	     362 allocs/op
+BenchmarkStateMachineCosts/reference/LinkSingleParsed    	    1278	     87089 ns/op	   37016 B/op	     362 allocs/op
+BenchmarkStateMachineCosts/reference/LinkSingleParsed    	    1240	     72814 ns/op	   37016 B/op	     362 allocs/op
+BenchmarkStateMachineCosts/reference/LinkSingleParsed    	    1239	     98361 ns/op	   37016 B/op	     362 allocs/op
+BenchmarkStateMachineCosts/reference/FreshScalarInternal 	     169	    960841 ns/op	       188.0 steps/op	  815477 B/op	    6573 allocs/op
+BenchmarkStateMachineCosts/reference/FreshScalarInternal 	     163	    552653 ns/op	       188.0 steps/op	  815478 B/op	    6573 allocs/op
+BenchmarkStateMachineCosts/reference/FreshScalarInternal 	     171	    538942 ns/op	       188.0 steps/op	  815478 B/op	    6573 allocs/op
+BenchmarkStateMachineCosts/reference/FreshScalarInternal 	     183	    523925 ns/op	       188.0 steps/op	  815478 B/op	    6573 allocs/op
+BenchmarkStateMachineCosts/reference/FreshScalarInternal 	     180	    539057 ns/op	       188.0 steps/op	  815478 B/op	    6573 allocs/op
+BenchmarkStateMachineCosts/reference/FreshBatch10000     	       3	  34672458 ns/op	   1209640 steps/op	     10000 transitions/op	11643194 B/op	  157055 allocs/op
+BenchmarkStateMachineCosts/reference/FreshBatch10000     	       3	  32617236 ns/op	   1209640 steps/op	     10000 transitions/op	11643189 B/op	  157055 allocs/op
+BenchmarkStateMachineCosts/reference/FreshBatch10000     	       3	  32292014 ns/op	   1209640 steps/op	     10000 transitions/op	11643189 B/op	  157055 allocs/op
+BenchmarkStateMachineCosts/reference/FreshBatch10000     	       3	  32562583 ns/op	   1209640 steps/op	     10000 transitions/op	11643189 B/op	  157055 allocs/op
+BenchmarkStateMachineCosts/reference/FreshBatch10000     	       3	  32454792 ns/op	   1209640 steps/op	     10000 transitions/op	11643200 B/op	  157055 allocs/op
+BenchmarkStateMachineCosts/reference/FreshWireInternal1  	     122	    768665 ns/op	       659.0 steps/op	         1.000 transitions/op	 1147856 B/op	    8412 allocs/op
+BenchmarkStateMachineCosts/reference/FreshWireInternal1  	     123	    771936 ns/op	       659.0 steps/op	         1.000 transitions/op	 1147856 B/op	    8412 allocs/op
+BenchmarkStateMachineCosts/reference/FreshWireInternal1  	     123	    772388 ns/op	       659.0 steps/op	         1.000 transitions/op	 1147856 B/op	    8412 allocs/op
+BenchmarkStateMachineCosts/reference/FreshWireInternal1  	     122	    771571 ns/op	       659.0 steps/op	         1.000 transitions/op	 1147856 B/op	    8412 allocs/op
+BenchmarkStateMachineCosts/reference/FreshWireInternal1  	     124	    767147 ns/op	       659.0 steps/op	         1.000 transitions/op	 1147856 B/op	    8412 allocs/op
+BenchmarkStateMachineCosts/reference/FreshWireInternal64 	      58	   2107516 ns/op	     35484 steps/op	        64.00 transitions/op	 1662718 B/op	   15977 allocs/op
+BenchmarkStateMachineCosts/reference/FreshWireInternal64 	      67	   2059238 ns/op	     35484 steps/op	        64.00 transitions/op	 1662717 B/op	   15977 allocs/op
+BenchmarkStateMachineCosts/reference/FreshWireInternal64 	      66	   2105593 ns/op	     35484 steps/op	        64.00 transitions/op	 1662718 B/op	   15977 allocs/op
+BenchmarkStateMachineCosts/reference/FreshWireInternal64 	      64	   2194674 ns/op	     35484 steps/op	        64.00 transitions/op	 1662718 B/op	   15977 allocs/op
+BenchmarkStateMachineCosts/reference/FreshWireInternal64 	      62	   2208737 ns/op	     35484 steps/op	        64.00 transitions/op	 1662718 B/op	   15977 allocs/op
+BenchmarkStateMachineCosts/reference/WarmStep            	   52155	      1880 ns/op	         0 step_vm_eligible	       102.0 steps/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkStateMachineCosts/reference/WarmStep            	   51310	      1878 ns/op	         0 step_vm_eligible	       102.0 steps/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkStateMachineCosts/reference/WarmStep            	   52954	      1861 ns/op	         0 step_vm_eligible	       102.0 steps/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkStateMachineCosts/reference/WarmStep            	   52242	      1871 ns/op	         0 step_vm_eligible	       102.0 steps/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkStateMachineCosts/reference/WarmStep            	   53407	      1888 ns/op	         0 step_vm_eligible	       102.0 steps/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkStateMachineCosts/reference/WarmBatch10000      	       3	  30847694 ns/op	   1209640 steps/op	     10000 transitions/op	         0 vm_calls/op	 9553576 B/op	  141375 allocs/op
+BenchmarkStateMachineCosts/reference/WarmBatch10000      	       3	  30804375 ns/op	   1209640 steps/op	     10000 transitions/op	         0 vm_calls/op	 9553581 B/op	  141375 allocs/op
+BenchmarkStateMachineCosts/reference/WarmBatch10000      	       3	  31087889 ns/op	   1209640 steps/op	     10000 transitions/op	         0 vm_calls/op	 9553576 B/op	  141375 allocs/op
+BenchmarkStateMachineCosts/reference/WarmBatch10000      	       3	  30672014 ns/op	   1209640 steps/op	     10000 transitions/op	         0 vm_calls/op	 9553576 B/op	  141375 allocs/op
+BenchmarkStateMachineCosts/reference/WarmBatch10000      	       3	  30885764 ns/op	   1209640 steps/op	     10000 transitions/op	         0 vm_calls/op	 9553576 B/op	  141375 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONLoads1    	   19590	      4951 ns/op	        19.00 steps/op	    4544 B/op	      97 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONLoads1    	   19788	      4861 ns/op	        19.00 steps/op	    4544 B/op	      97 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONLoads1    	   19682	      4911 ns/op	        19.00 steps/op	    4544 B/op	      97 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONLoads1    	   19696	      4842 ns/op	        19.00 steps/op	    4544 B/op	      97 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONLoads1    	   20247	      4653 ns/op	        19.00 steps/op	    4544 B/op	      97 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps1    	   40912	      2360 ns/op	        21.00 steps/op	    1264 B/op	       3 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps1    	   40863	      2333 ns/op	        21.00 steps/op	    1264 B/op	       3 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps1    	   41403	      3000 ns/op	        21.00 steps/op	    1264 B/op	       3 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps1    	   38917	      2434 ns/op	        21.00 steps/op	    1264 B/op	       3 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps1    	   39130	      2438 ns/op	        21.00 steps/op	    1264 B/op	       3 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONLoads64   	     362	    266767 ns/op	      1153 steps/op	  221568 B/op	    4948 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONLoads64   	     362	    264682 ns/op	      1153 steps/op	  221568 B/op	    4948 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONLoads64   	     364	    264285 ns/op	      1153 steps/op	  221568 B/op	    4948 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONLoads64   	     364	    265366 ns/op	      1153 steps/op	  221568 B/op	    4948 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONLoads64   	     363	    261867 ns/op	      1153 steps/op	  221568 B/op	    4948 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps64   	     632	    157248 ns/op	      1344 steps/op	   72832 B/op	     192 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps64   	     602	    160361 ns/op	      1344 steps/op	   72832 B/op	     192 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps64   	     622	    154411 ns/op	      1344 steps/op	   72832 B/op	     192 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps64   	     631	    150290 ns/op	      1344 steps/op	   72832 B/op	     192 allocs/op
+BenchmarkStateMachineCosts/reference/NutriaJSONDumps64   	     639	    215246 ns/op	      1344 steps/op	   72832 B/op	     192 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	12.872s
