@@ -56,8 +56,6 @@ type embeddedRun struct {
 
 type embeddedCancellation struct{ err error }
 
-const maxEmbeddedCreateAttempts = 128
-
 // RunEmbedded executes a single source string with standard and explicitly registered host imports.
 // Context cancellation is checked during execution and passed to HTTPS and
 // CreateFS and host grants/callbacks. It cannot interrupt blocked host code.

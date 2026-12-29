@@ -23,6 +23,10 @@ Go embedding and REPL reject explicit parallel requests.
 | Go host callbacks | Not available | [Exact per-run host grants](host-adapters.md) | Not available |
 | Wall-clock time | `--allow-clock` or `clock.read` policy grant | Host supplies a `Clock` callback | Not available |
 
+Go callers using `compiler.RunWithOptions` with a non-nil `AllowCreate` slice
+also select explicit read authorization: supplying no `AllowRead` grants denies
+all runtime data reads. Legacy callers that omit both options retain their existing behavior.
+
 For native CLI runs, a [capabilities file](#cli-capabilities-file) can supply
 exact file reads and creations, HTTPS, environment reads, and wall-clock grants instead of command-line grant flags.
 Native source and local imports are loaded separately from runtime data.

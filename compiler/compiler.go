@@ -174,9 +174,11 @@ type RunOptions struct {
 	AllowClock bool
 	// AllowRead enables exact runtime data-file grants relative to the entry
 	// script directory. A non-nil empty slice denies every data file. Nil
-	// preserves the legacy compiler API; the native CLI always supplies a slice.
+	// preserves the legacy compiler API only when AllowCreate is also nil.
+	// The native CLI always supplies a slice.
 	AllowRead []string
 	// AllowCreate grants only exact, script-relative new files. Nil denies all.
+	// A non-nil slice also selects explicit read authorization, even if empty.
 	AllowCreate   []string
 	IncludeSource bool
 	// TestFixture restricts a subprocess fixture without enabling test assertions.
@@ -211,7 +213,7 @@ func RunWithOptions(filename string, out io.Writer, options RunOptions) (err err
 		}
 		m.clock = time.Now
 	}
-	if options.AllowRead != nil {
+	if options.AllowRead != nil || options.AllowCreate != nil {
 		if err := ValidateReadGrants(options.AllowRead); err != nil {
 			return err
 		}

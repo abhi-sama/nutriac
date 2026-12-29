@@ -4,7 +4,6 @@ package compiler
 
 import (
 	"errors"
-	"github.com/nutria-lang/nutriac/token"
 	"io"
 	"os"
 	"path/filepath"
@@ -12,6 +11,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/nutria-lang/nutriac/token"
 	"golang.org/x/sys/unix"
 )
 
@@ -127,7 +127,7 @@ func TestCreateGrantBoundedAttemptsAndBytes(t *testing.T) {
 		t.Fatalf("wrote %d bytes: %v", len(data), err)
 	}
 	m = newMachine(DefaultRunSteps)
-	for i := 0; i < maxEmbeddedCreateAttempts; i++ {
+	for i := 0; i < maxCreateAttempts; i++ {
 		r, err := run(m, "")
 		if err != nil || r.failure == nil || r.failure.code != "already_exists" {
 			t.Fatalf("attempt %d: %+v, %v", i, r, err)
@@ -141,5 +141,95 @@ func TestCreateGrantBoundedAttemptsAndBytes(t *testing.T) {
 		if _, err := run(m, bad); err == nil || m.createGrants.attempts != 0 {
 			t.Fatalf("invalid contents accepted or charged: %v", err)
 		}
+	}
+}
+
+func TestCreateOnlyRunDoesNotImplicitlyGrantReads(t *testing.T) {
+	root := t.TempDir()
+	source(t, root, "secret.txt", "private")
+	entry := source(t, root, "main.nutria", `pkg main
+import io/text
+fun Main() { Println(text.Load("secret.txt")) }
+`)
+	for _, tc := range []struct {
+		name         string
+		read, create []string
+		allowed      bool
+	}{
+		{"legacy", nil, nil, true},
+		{"create only", nil, []string{"out.txt"}, false},
+		{"empty explicit create", nil, []string{}, false},
+		{"explicit both", []string{"secret.txt"}, []string{"out.txt"}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var out strings.Builder
+			err := RunWithOptions(entry, &out, RunOptions{AllowRead: tc.read, AllowCreate: tc.create})
+			if tc.allowed {
+				if err != nil || out.String() != "private\n" {
+					t.Fatalf("%v %q", err, out.String())
+				}
+				return
+			}
+			var d *token.Diagnostic
+			if !errors.As(err, &d) || d.Code != token.FileReadDenied || !d.MissingGrant || out.Len() != 0 {
+				t.Fatalf("%v %q", err, out.String())
+			}
+		})
+	}
+}
+
+func TestCreateGrantSearchOnlyDirectory(t *testing.T) {
+	root := t.TempDir()
+	entry := source(t, root, "main.nutria", `pkg main
+import (io/text, core/result)
+fun Main() { Println(result.Ok(text.TryCreate("sub/out.txt", "hello"))) }
+`)
+	dir := filepath.Join(root, "sub")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(dir, 0700)
+	if err := os.Chmod(dir, 0300); err != nil {
+		t.Fatal(err)
+	}
+	// Running as root would not reproduce a read permission restriction.
+	if _, err := os.ReadDir(dir); err == nil {
+		t.Skip("directory read permissions not enforced for this test user")
+	}
+	var out strings.Builder
+	if err := RunWithOptions(entry, &out, RunOptions{AllowCreate: []string{"sub/out.txt"}}); err != nil || out.String() != "true\n" {
+		t.Fatalf("create: %v %q", err, out.String())
+	}
+	if err := os.Chmod(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "out.txt"))
+	entries, listErr := os.ReadDir(dir)
+	if err != nil || string(got) != "hello" || listErr != nil || len(entries) != 1 {
+		t.Fatalf("%q %v entries %v %v", got, err, entries, listErr)
+	}
+}
+
+func TestPublishNewFilePreservesMkdirPermissionError(t *testing.T) {
+	root := t.TempDir()
+	parent, _, err := openGrantedParentWithFlags(root, nil, createDirFlags)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unix.Close(parent)
+	defer os.Chmod(root, 0700)
+	if err := os.Chmod(root, 0500); err != nil {
+		t.Fatal(err)
+	}
+	if err := unix.Mkdirat(parent, "probe", 0700); err == nil {
+		_ = unix.Unlinkat(parent, "probe", unix.AT_REMOVEDIR)
+		t.Skip("directory write permissions not enforced for this test user")
+	}
+	err = publishNewFile(parent, "out", func(*os.File) error { t.Fatal("unexpected write"); return nil })
+	if !errors.Is(err, unix.EACCES) && !errors.Is(err, unix.EPERM) {
+		t.Fatalf("expected original permission error, got %v", err)
+	}
+	if _, err := os.Lstat(filepath.Join(root, "out")); !os.IsNotExist(err) {
+		t.Fatalf("unexpected target %v", err)
 	}
 }

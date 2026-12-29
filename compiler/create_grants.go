@@ -10,6 +10,8 @@ import (
 	"github.com/nutria-lang/nutriac/token"
 )
 
+const maxCreateAttempts = 128
+
 type nativeCreateGrants struct {
 	names    map[string]struct{}
 	attempts int
@@ -32,7 +34,7 @@ func (m *machine) chargeCreate(at token.Pos, contents string, attempts *int) {
 	if !utf8.ValidString(contents) {
 		m.fail(at, "text.TryCreate contents must be valid UTF-8")
 	}
-	if *attempts >= maxEmbeddedCreateAttempts {
+	if *attempts >= maxCreateAttempts {
 		m.fail(at, "text.TryCreate: create attempt limit exceeded")
 	}
 	m.charge(at, 1+(len(contents)+15)/16)

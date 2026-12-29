@@ -17,7 +17,7 @@ import (
 const nativeCreateAvailable = true
 
 func (m *machine) createGrantedFile(at token.Pos, name string, parts []string, contents string) error {
-	parent, atRoot, err := openGrantedParent(m.root, parts[:len(parts)-1])
+	parent, atRoot, err := openGrantedParentWithFlags(m.root, parts[:len(parts)-1], createDirFlags)
 	if err != nil {
 		if atRoot || errors.Is(err, unix.ELOOP) || errors.Is(err, unix.ENOTDIR) {
 			createDenied(at, name, false)
@@ -67,10 +67,13 @@ func publishNewFile(parent int, base string, write func(*os.File) error) error {
 	}
 	if err := unix.Mkdirat(parent, stage, 0700); err != nil {
 		// A collision on an internal staging name is not a destination collision.
-		return unix.EIO
+		if errors.Is(err, unix.EEXIST) {
+			return unix.EIO
+		}
+		return err
 	}
 	defer unix.Unlinkat(parent, stage, unix.AT_REMOVEDIR)
-	dir, err := unix.Openat(parent, stage, grantedDirFlags, 0)
+	dir, err := unix.Openat(parent, stage, createDirFlags, 0)
 	if err != nil {
 		return err
 	}
