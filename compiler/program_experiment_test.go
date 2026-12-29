@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"reflect"
 	"strings"
 	"sync"
@@ -263,7 +264,7 @@ func TestProgramHostParityAndCancellation(t *testing.T) {
 			got, err := p.Run(runctx, a)
 			want := RunEmbedded(runctx, programLegacyOptions(source, programSchema(), b))
 			programEqualError(t, err, want)
-			if ao.String() != bo.String() || c.Load() != fc.Load() || g.Load() != fg.Load() || got.Stats.HostCalls != int(c.Load())+int(g.Load()-c.Load()) {
+			if ao.String() != bo.String() || c.Load() != fc.Load() || g.Load() != fg.Load() || got.Stats.HostCalls != int(g.Load()) {
 				t.Fatal(err, got, ao.String(), bo.String(), c.Load(), g.Load())
 			}
 		}
@@ -481,5 +482,123 @@ func BenchmarkProgramHostDispatch(b *testing.B) {
 			b.StopTimer()
 			b.ReportMetric(2, "host_calls/op")
 		})
+	}
+}
+
+func TestProgramMatchedCurrentMainSteps(t *testing.T) {
+	model := strings.Replace(smvRead(t, "machine.nutria"), "import (core/result, enc/json, os/cli)", "import (core/result, enc/json, os/cli, collections/list)", 1)
+	wire := smvRead(t, "wire.nutria")
+	i := strings.LastIndex(wire, "fun Main() {")
+	if i < 0 {
+		t.Fatal("wire Main")
+	}
+	source := model + "\n" + smvRead(t, "compiled-policy-typed.nutria.txt") + "\n" + wire[:i] + smvRead(t, "compiled-policy-main.nutria.txt")
+	ctx := context.Background()
+	p, err := CompileProgram(ctx, CompileOptions{Source: source, Entrypoints: []string{"Main", "Step", "CheckedStep", "CheckedBatch"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, size := range []int{1, 64} {
+		input := smvRead(t, fmt.Sprintf("cost-input-%d.json", size))
+		var a, b, c bytes.Buffer
+		m, pkg := smvLink(smvParse(t, source), false)
+		m.out, m.scriptArgs = &a, []string{input}
+		entry := pkg.funcs["Main"]
+		m.call(entry, entry.decl.Name.At, nil)
+		if err := RunEmbedded(ctx, EmbeddedOptions{Source: source, Args: []string{input}, Stdout: &b}); err != nil {
+			t.Fatal(err)
+		}
+		r, err := p.Run(ctx, ProgramRunOptions{Entry: "Main", Args: []string{input}, Stdout: &c})
+		if err != nil || r.Stats.Steps != m.steps || r.Stats.BoundarySteps != 0 || a.String() != b.String() || a.String() != c.String() {
+			t.Fatal(err, r, m.steps)
+		}
+		t.Logf("same current matched source legacy/compiled JSON %d transitions: exactly %d steps, stdout %d bytes", size, m.steps, a.Len())
+	}
+}
+
+type programCreateCounter struct {
+	names    map[string]string
+	attempts int
+}
+
+func (c *programCreateCounter) CreateFile(_ context.Context, name, contents string) error {
+	c.attempts++
+	if _, ok := c.names[name]; ok {
+		return fs.ErrExist
+	}
+	c.names[name] = contents
+	return nil
+}
+
+type programOutputCounter int
+
+func (w *programOutputCounter) Write(b []byte) (int, error) {
+	*w += programOutputCounter(len(b))
+	return len(b), nil
+}
+func (w *programOutputCounter) WriteString(s string) (int, error) {
+	*w += programOutputCounter(len(s))
+	return len(s), nil
+}
+
+func TestProgramIndependentHostFileAndOutputBudgets(t *testing.T) {
+	ctx := context.Background()
+	schema := []ProgramHostModule{{Path: "host/catalog", Functions: []ProgramHostFunction{{Name: "Read", Result: "String", Effects: []string{"catalog.read"}}}}}
+	const hostSource = `pkg main
+import host/catalog
+fun Main() {
+    let _ = catalog.Read()
+    let _ = catalog.Read()
+    Println("two fit")
+    let _ = catalog.Read()
+}`
+	p, err := CompileProgram(ctx, CompileOptions{Source: hostSource, HostModules: schema})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		var calls int
+		var out bytes.Buffer
+		opts := ProgramRunOptions{Stdout: &out, HostBindings: map[string]HostCallback{programHostKey: func(context.Context, []any) HostResult { calls++; return HostResult{Value: strings.Repeat("x", 32768)} }}, HostGrants: map[string]HostGrant{programHostKey: func(context.Context, []any) bool { return true }}}
+		r, err := p.Run(ctx, opts)
+		if err == nil || !strings.Contains(err.Error(), "oversized host result") || calls != 3 || r.Stats.HostCalls != 3 || out.String() != "two fit\n" {
+			t.Fatal(err, r, calls, out.String())
+		}
+		opts.Stdout = nil
+		opts.HostBindings[programHostKey] = func(context.Context, []any) HostResult { panic("private provider detail") }
+		r, err = p.Run(ctx, opts)
+		if err == nil || !strings.Contains(err.Error(), "callback panicked") || strings.Contains(err.Error(), "private") || r.Stats.HostCalls != 1 {
+			t.Fatal(err, r)
+		}
+	}
+	const fileSource = `pkg main
+import io/text
+fun Main() { for i:=1..129 { let _ = text.TryCreate("same","test") } }
+`
+	p, err = CompileProgram(ctx, CompileOptions{Source: fileSource})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		fs := &programCreateCounter{names: map[string]string{}}
+		r, err := p.Run(ctx, ProgramRunOptions{CreateFS: fs})
+		if err == nil || !strings.Contains(err.Error(), "create attempt limit") || fs.attempts != 128 || len(fs.names) != 1 || r.Value != nil {
+			t.Fatal(err, r, fs)
+		}
+	}
+	const outputSource = `pkg main
+import io/text
+fun Main() { let chunk=text.Repeat("x",1048576); for i:=1..17 { Print(chunk) } }
+`
+	p, err = CompileProgram(ctx, CompileOptions{Source: outputSource})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		var counter programOutputCounter
+		r, err := p.Run(ctx, ProgramRunOptions{Stdout: &counter})
+		if err == nil || !strings.Contains(err.Error(), "output size limit") || counter != 16*sourceLimit || r.Stats.WrittenBytes != int(counter) || r.Value != nil {
+			t.Fatal(err, r, counter)
+		}
 	}
 }

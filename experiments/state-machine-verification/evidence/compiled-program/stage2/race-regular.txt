@@ -1,0 +1,2 @@
+ok  	github.com/nutria-lang/nutriac/compiler	4.422s
+ok  	github.com/nutria-lang/nutriac	1.377s

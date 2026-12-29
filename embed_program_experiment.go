@@ -19,6 +19,25 @@ type ProgramHostModule = compiler.ProgramHostModule
 type ProgramHostFunction = compiler.ProgramHostFunction
 type HostCallback = compiler.HostCallback
 
+type ProgramRecord = compiler.ProgramRecord
+type ProgramEnum = compiler.ProgramEnum
+type ProgramTuple = compiler.ProgramTuple
+type ProgramResultValue = compiler.ProgramResultValue
+type ProgramDict = compiler.ProgramDict
+type ProgramDictEntry = compiler.ProgramDictEntry
+type ProgramDescriptor = compiler.ProgramDescriptor
+type ProgramBuildIdentity = compiler.ProgramBuildIdentity
+type ProgramEntrypoint = compiler.ProgramEntrypoint
+type ProgramParameter = compiler.ProgramParameter
+type ProgramRecordSchema = compiler.ProgramRecordSchema
+type ProgramEnumSchema = compiler.ProgramEnumSchema
+
+const (
+	ProgramValueMaxDepth = compiler.ProgramValueMaxDepth
+	ProgramValueMaxNodes = compiler.ProgramValueMaxNodes
+	ProgramValueMaxBytes = compiler.ProgramValueMaxBytes
+)
+
 // Compile checks and links in-memory code, without granting authority or
 // running policy. Every Program.Run invocation uses fresh options and state.
 func Compile(ctx context.Context, opts CompileOptions) (*Program, error) {

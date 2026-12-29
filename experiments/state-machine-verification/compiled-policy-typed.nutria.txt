@@ -1,0 +1,21 @@
+// Same Step and TransitionInvariant for both typed and JSON transports.
+fun CheckedStep(s: State, e: Event) Tuple {
+    match Step(s, e) {
+        ok(pair) {
+            let (next, action) = pair
+            return (true, "", next, action, TransitionInvariant(s, e, next, action, true))
+        }
+        err(code, _) {
+            let action = Noop()
+            return (false, code, s, action, TransitionInvariant(s, e, s, action, false))
+        }
+    }
+}
+fun CheckedBatch(rows: List) List {
+    let out = []
+    for i := 0..<Len(rows) {
+        let (s, e) = rows[i]
+        list.Append(out, CheckedStep(s, e))
+    }
+    return out
+}

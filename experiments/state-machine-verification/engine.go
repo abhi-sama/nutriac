@@ -69,7 +69,11 @@ func (n *nutriaEngine) Snapshot() string { return n.hash }
 // may read invocation args/write captured stdout; every other named function
 // must have known effects consisting only of private local mutation.
 func newNutriaEngine(model string) (*nutriaEngine, error) {
-	source := model + "\n" + trustedWire
+	return newNutriaEngineWithWire(model, trustedWire)
+}
+
+func newNutriaEngineWithWire(model, wire string) (*nutriaEngine, error) {
+	source := model + "\n" + wire
 	if len(source) > 1<<20 {
 		return nil, fmt.Errorf("source snapshot exceeds 1 MiB")
 	}

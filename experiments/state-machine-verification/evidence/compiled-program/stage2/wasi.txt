@@ -1,0 +1,4 @@
+=== RUN   TestCompiledProgramPublicAPI
+--- PASS: TestCompiledProgramPublicAPI (0.00s)
+PASS
+PASS

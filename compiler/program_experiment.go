@@ -36,12 +36,18 @@ type HostCallback = func(context.Context, []any) HostResult
 type CompileOptions struct {
 	Source      string
 	HostModules []ProgramHostModule
+	// No entries defaults to Main; explicit named-only sources need no Main.
+	Entrypoints []string
+	// Nil is unrestricted; an empty non-nil allowlist permits pure entries.
+	AllowedEffects []string
 }
 
 // ProgramRunOptions supplies one independent invocation. No source may be
 // substituted. A registered but unbound or ungranted host slot denies when
 // called; extra binding/grant keys are invalid configuration.
 type ProgramRunOptions struct {
+	Entry         string
+	Inputs        []any
 	Args          []string
 	Stdout        io.Writer
 	ReadFS        fs.FS
@@ -55,9 +61,15 @@ type ProgramRunOptions struct {
 }
 
 type ProgramStats struct {
-	Steps        int
-	HostCalls    int
-	WrittenBytes int
+	Steps         int
+	GuestSteps    int
+	BoundarySteps int
+	InputNodes    int
+	InputBytes    int
+	OutputNodes   int
+	OutputBytes   int
+	HostCalls     int
+	WrittenBytes  int
 }
 
 type ProgramResult struct {
@@ -69,7 +81,7 @@ type ProgramResult struct {
 // cache, serialized artifact, or stable ABI. The zero value is invalid.
 // Independent runs may execute concurrently with trusted independent adapters.
 type Program struct {
-	entry          *function
+	entries        map[string]*function
 	closures       map[*ast.Expr]*closurePlan
 	knownCalls     map[*ast.Expr]any
 	recordLiterals map[*ast.Expr]recordLiteralPlan
@@ -78,6 +90,9 @@ type Program struct {
 	schema         []ProgramHostModule
 	slots          map[string]programHostSlot
 	hostRecords    map[*recordType]*hostType
+	recordTypes    map[string]*recordType
+	enumTypes      map[string]*enumType
+	descriptor     ProgramDescriptor
 }
 
 type programHostSlot struct {
@@ -96,6 +111,19 @@ func CompileProgram(ctx context.Context, opts CompileOptions) (_ *Program, err e
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	names, err := programEntryNames(opts.Entrypoints)
+	if err != nil {
+		return nil, err
+	}
+	if len(opts.AllowedEffects) > 1040 {
+		return nil, embeddedConfigError("too many allowed entry effects")
+	}
+	for _, fx := range opts.AllowedEffects {
+		if len(fx) > 128 {
+			return nil, embeddedConfigError("invalid entry effect name")
+		}
+	}
+	allowed := slices.Clone(opts.AllowedEffects)
 	schema, host, slots, err := compileProgramHostSchema(opts.HostModules)
 	if err != nil {
 		return nil, embeddedConfigError(err.Error())
@@ -134,27 +162,104 @@ func CompileProgram(ctx context.Context, opts CompileOptions) (_ *Program, err e
 	checkedPkg := &module{name: file.Package.Text, funcs: make(map[string]*function)}
 	checker.tryCheck(func() {
 		checker.linkPackage(checkedPkg, []*ast.Program{file}, "")
-		checker.mainEntry(checkedPkg, at)
 	})
+	var checkedEntries map[string]*function
+	if len(state.diagnostics) == 0 {
+		checker.tryCheck(func() { checkedEntries, err = resolveProgramEntries(&checker, checkedPkg, names, at) })
+	}
 	checked := finishCheckResult(&checker, state)
 	if len(checked.Diagnostics) != 0 {
 		return nil, checked.Diagnostics[0]
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err = ctx.Err(); err != nil {
+		return nil, err
+	}
+	effects, err := analyzeProgramEffects(&checker, checkedPkg, checkedEntries, schema, allowed)
+	if len(state.diagnostics) > 0 {
+		return nil, finishCheckResult(&checker, state).Diagnostics[0]
+	}
+	if err != nil {
+		return nil, err
 	}
 	if err = ctx.Err(); err != nil {
 		return nil, err
 	}
 	pkg := &module{name: file.Package.Text, funcs: make(map[string]*function)}
 	m.linkPackage(pkg, []*ast.Program{file}, "")
-	entry := m.mainEntry(pkg, at)
+	entries, err := resolveProgramEntries(&m, pkg, names, at)
+	if err != nil {
+		return nil, err
+	}
 	if err = ctx.Err(); err != nil {
 		return nil, err
 	}
-	p := &Program{entry: entry, closures: m.closures, knownCalls: m.knownCalls, recordLiterals: m.recordLiterals,
-		enumValues: m.enumValues, hasEnums: m.hasEnums, schema: schema, slots: slots}
+	p := &Program{entries: entries, closures: m.closures, knownCalls: m.knownCalls, recordLiterals: m.recordLiterals,
+		enumValues: m.enumValues, hasEnums: m.hasEnums, schema: schema, slots: slots,
+		recordTypes: make(map[string]*recordType), enumTypes: make(map[string]*enumType)}
+	for _, kind := range pkg.records {
+		p.recordTypes[kind.updateLabel()] = kind
+	}
+	for _, kind := range pkg.enums {
+		p.enumTypes[kind.label()] = kind
+	}
 	if host != nil {
 		p.hostRecords = host.records
+		for kind := range host.records {
+			p.recordTypes[kind.updateLabel()] = kind
+		}
+	}
+	p.finalizeDescriptor(opts.Source, allowed, effects)
+	if err = ctx.Err(); err != nil {
+		return nil, err
 	}
 	return p, nil
+}
+
+func programEntryNames(names []string) ([]string, error) {
+	if len(names) == 0 {
+		return []string{"Main"}, nil
+	}
+	if len(names) > 128 {
+		return nil, embeddedConfigError("too many program entrypoints")
+	}
+	out := slices.Clone(names)
+	slices.Sort(out)
+	for i, name := range out {
+		if len(name) == 0 || len(name) > 128 || i > 0 && name == out[i-1] {
+			return nil, embeddedConfigError("invalid or duplicate program entrypoint")
+		}
+	}
+	return out, nil
+}
+
+func resolveProgramEntries(m *machine, pkg *module, names []string, at token.Pos) (map[string]*function, error) {
+	entries := make(map[string]*function, len(names))
+	for _, name := range names {
+		if name == "Main" {
+			entries[name] = m.mainEntry(pkg, at)
+			continue
+		}
+		fn := pkg.funcs[name]
+		if fn == nil {
+			return nil, embeddedConfigError("unknown program entrypoint " + name)
+		}
+		if len(fn.contracts) != len(fn.decl.Params) || fn.decl.Return == nil {
+			return nil, embeddedConfigError("named entrypoint " + name + " requires explicit parameter and return contracts")
+		}
+		for _, c := range fn.contracts {
+			if c.kind == "Set" || c.timestamp {
+				return nil, embeddedConfigError("unsupported named entry parameter kind " + c.kind)
+			}
+		}
+		if fn.decl.Return.Type.Text == "Set" || fn.returnTimestamp {
+			return nil, embeddedConfigError("unsupported named entry return kind " + fn.decl.Return.Type.Text)
+		}
+		entries[name] = fn
+	}
+	return entries, nil
 }
 
 func compileProgramHostSchema(input []ProgramHostModule) ([]ProgramHostModule, *hostRun, map[string]programHostSlot, error) {
@@ -232,15 +337,11 @@ func (p *Program) bindHost(opts ProgramRunOptions) (*hostRun, error) {
 	if len(opts.HostBindings) > 128 || len(opts.HostGrants) > 128 || opts.HostCallLimit < 0 || opts.HostCallLimit > 128 {
 		return nil, fmt.Errorf("invalid host binding, grant, or call limit")
 	}
-	for key := range opts.HostBindings {
-		if _, ok := p.slots[key]; !ok {
-			return nil, fmt.Errorf("unknown host binding %q", key)
-		}
+	if err := programValidateBindingKeys(opts.HostBindings, p.slots, "binding"); err != nil {
+		return nil, err
 	}
-	for key := range opts.HostGrants {
-		if _, ok := p.slots[key]; !ok {
-			return nil, fmt.Errorf("unknown host grant %q", key)
-		}
+	if err := programValidateBindingKeys(opts.HostGrants, p.slots, "grant"); err != nil {
+		return nil, err
 	}
 	if len(opts.HostBindings) == 0 && len(opts.HostGrants) == 0 && opts.HostCallLimit == 0 {
 		return nil, nil
@@ -267,8 +368,29 @@ func (p *Program) bindHost(opts ProgramRunOptions) (*hostRun, error) {
 	return run, nil
 }
 
-// Run executes Main with independent capability state, budgets and output.
+// Report one stable unknown key without sorting/allocating on the valid path.
+// Extremely long caller-provided keys need not be included in diagnostics.
+func programValidateBindingKeys[T any](values map[string]T, slots map[string]programHostSlot, kind string) error {
+	var bad string
+	found := false
+	for key := range values {
+		if len(key) > 128 {
+			return fmt.Errorf("invalid host %s key length", kind)
+		}
+		if _, ok := slots[key]; !ok && (!found || key < bad) {
+			bad, found = key, true
+		}
+	}
+	if found {
+		return fmt.Errorf("unknown host %s %q", kind, bad)
+	}
+	return nil
+}
+
+// Run executes an allowed entry with independent capability state, budgets and output.
 // All failure paths return their actual consumed stats, never a reused frame.
+// Already performed host effects or writes are not rolled back by a later
+// failure (including output conversion). Run never implicitly retries.
 func (p *Program) Run(ctx context.Context, opts ProgramRunOptions) (result ProgramResult, err error) {
 	if ctx == nil {
 		return result, embeddedConfigError("a context is required")
@@ -276,8 +398,22 @@ func (p *Program) Run(ctx context.Context, opts ProgramRunOptions) (result Progr
 	if err = ctx.Err(); err != nil {
 		return result, err
 	}
-	if p == nil || p.entry == nil {
+	if p == nil || len(p.entries) == 0 {
 		return result, embeddedConfigError("a compiled program is required")
+	}
+	name := opts.Entry
+	if name == "" {
+		name = "Main"
+	}
+	if len(name) > 128 {
+		return result, embeddedConfigError("invalid program entry name")
+	}
+	entry := p.entries[name]
+	if entry == nil {
+		return result, embeddedConfigError("program entry not allowed: " + name)
+	}
+	if len(opts.Inputs) != len(entry.decl.Params) {
+		return result, wrongArgumentCount(entry.decl.Name.At, name, len(entry.decl.Params), len(opts.Inputs))
 	}
 	if opts.MaxSteps < 0 || opts.MaxSteps > MaxRunSteps {
 		return result, embeddedConfigError("invalid program step limit")
@@ -311,7 +447,9 @@ func (p *Program) Run(ctx context.Context, opts ProgramRunOptions) (result Progr
 		m.out = io.Discard
 	}
 	defer func() {
-		result.Stats = ProgramStats{Steps: m.steps, WrittenBytes: m.written}
+		result.Stats.Steps = m.steps
+		result.Stats.GuestSteps = m.steps - result.Stats.BoundarySteps
+		result.Stats.WrittenBytes = m.written
 		if host != nil {
 			result.Stats.HostCalls = host.calls
 		}
@@ -322,7 +460,25 @@ func (p *Program) Run(ctx context.Context, opts ProgramRunOptions) (result Progr
 	defer programCancellation(&err)
 	defer programDiagnostic(&err)
 	defer m.captureDiagnostic(&err)
-	m.call(p.entry, p.entry.decl.Name.At, nil)
+	if name == "Main" {
+		m.call(entry, entry.decl.Name.At, nil)
+		return result, ctx.Err()
+	}
+	b := programBoundary{p: p, m: &m, stats: &result.Stats, at: entry.decl.Name.At, site: name}
+	b.reserve(len(opts.Inputs))
+	args := make([]any, len(opts.Inputs))
+	for i, v := range opts.Inputs {
+		b.at, b.site = entry.decl.Params[i].At, entry.decl.Params[i].Text
+		args[i] = b.into(v, nil, 0)
+	}
+	// The ordinary call validates all parameter contracts before executing
+	// a body, and the ordinary return checker validates its typed result.
+	value := m.call(entry, entry.decl.Name.At, args)
+	if err := ctx.Err(); err != nil {
+		return result, err
+	}
+	b.output, b.at, b.site = true, entry.decl.Return.Type.At, entry.decl.Return.Type.Text
+	result.Value = b.out(value, nil, 0)
 	return result, ctx.Err()
 }
 
