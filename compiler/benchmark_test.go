@@ -25,6 +25,9 @@ func BenchmarkNutria(b *testing.B) {
 	b.Run("StreamGlobFilter25000", benchStreamGlobFilter)
 	b.Run("EvalRankRows1024", benchEvalRankRows)
 	b.Run("RunSalesReport", benchRunSalesReport)
+	b.Run("EvalReviewPolicyStep", func(b *testing.B) { benchReviewPolicyStep(b, false) })
+	b.Run("EvalReviewPolicy4096", func(b *testing.B) { benchReviewPolicyMixed(b, false) })
+	b.Run("RunReviewPolicy4096", func(b *testing.B) { benchRunReviewPolicy(b, false) })
 	b.Run("CLIHello", benchCLIHello)
 }
 

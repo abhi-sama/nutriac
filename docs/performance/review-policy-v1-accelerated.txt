@@ -1,0 +1,42 @@
+# build profile: accelerated (tags: nutria_experimental_vm nutria_experimental_typed_loop nutria_experimental_parallel)
+# interpreter checkout: 90938541d7fde66a8b88841d724dd0364fe1eb4e
+# toolchain: go version go1.27.4 darwin/arm64
+# system: Darwin arm64
+# macOS: 26.7.3
+# GOMAXPROCS=1 CGO_ENABLED=0; CLI build excluded
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkNutria/EvalReviewPolicyStep         	   63442	      1733 ns/op	       102.0 steps/op	         1.000 transitions/op	     392 B/op	       8 allocs/op
+BenchmarkNutria/EvalReviewPolicyStep         	   68161	      1738 ns/op	       102.0 steps/op	         1.000 transitions/op	     392 B/op	       8 allocs/op
+BenchmarkNutria/EvalReviewPolicyStep         	   66139	      1764 ns/op	       102.0 steps/op	         1.000 transitions/op	     392 B/op	       8 allocs/op
+BenchmarkNutria/EvalReviewPolicyStep         	   68389	      1750 ns/op	       102.0 steps/op	         1.000 transitions/op	     392 B/op	       8 allocs/op
+BenchmarkNutria/EvalReviewPolicyStep         	   67837	      1751 ns/op	       102.0 steps/op	         1.000 transitions/op	     392 B/op	       8 allocs/op
+BenchmarkNutria/EvalReviewPolicy4096         	      10	  11469325 ns/op	    496003 steps/op	      4096 transitions/op	 3920840 B/op	   57790 allocs/op
+BenchmarkNutria/EvalReviewPolicy4096         	      10	  11435250 ns/op	    496003 steps/op	      4096 transitions/op	 3920840 B/op	   57790 allocs/op
+BenchmarkNutria/EvalReviewPolicy4096         	      10	  11411642 ns/op	    496003 steps/op	      4096 transitions/op	 3920840 B/op	   57790 allocs/op
+BenchmarkNutria/EvalReviewPolicy4096         	      10	  11371342 ns/op	    496003 steps/op	      4096 transitions/op	 3920841 B/op	   57790 allocs/op
+BenchmarkNutria/EvalReviewPolicy4096         	       9	  11416889 ns/op	    496003 steps/op	      4096 transitions/op	 3920838 B/op	   57790 allocs/op
+BenchmarkNutria/RunReviewPolicy4096          	       8	  12725354 ns/op	    496011 steps/op	      4096 transitions/op	 6103644 B/op	   73556 allocs/op
+BenchmarkNutria/RunReviewPolicy4096          	       9	  12590949 ns/op	    496011 steps/op	      4096 transitions/op	 6103641 B/op	   73556 allocs/op
+BenchmarkNutria/RunReviewPolicy4096          	       8	  12787115 ns/op	    496011 steps/op	      4096 transitions/op	 6103640 B/op	   73556 allocs/op
+BenchmarkNutria/RunReviewPolicy4096          	       8	  12951979 ns/op	    496011 steps/op	      4096 transitions/op	 6103642 B/op	   73556 allocs/op
+BenchmarkNutria/RunReviewPolicy4096          	       8	  12834672 ns/op	    496011 steps/op	      4096 transitions/op	 6103645 B/op	   73556 allocs/op
+BenchmarkReviewPolicyVM/EvalReviewPolicyStep 	   66681	      1764 ns/op	         0 step_vm_eligible	       102.0 steps/op	         1.000 transitions/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkReviewPolicyVM/EvalReviewPolicyStep 	   69606	      1756 ns/op	         0 step_vm_eligible	       102.0 steps/op	         1.000 transitions/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkReviewPolicyVM/EvalReviewPolicyStep 	   68002	      1777 ns/op	         0 step_vm_eligible	       102.0 steps/op	         1.000 transitions/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkReviewPolicyVM/EvalReviewPolicyStep 	   66775	      1754 ns/op	         0 step_vm_eligible	       102.0 steps/op	         1.000 transitions/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkReviewPolicyVM/EvalReviewPolicyStep 	   68007	      1729 ns/op	         0 step_vm_eligible	       102.0 steps/op	         1.000 transitions/op	         0 vm_calls/op	     392 B/op	       8 allocs/op
+BenchmarkReviewPolicyVM/EvalReviewPolicy4096 	      10	  11455533 ns/op	    496003 steps/op	      4096 transitions/op	         0 typed_hits/op	         0 vm_calls/op	 3920840 B/op	   57790 allocs/op
+BenchmarkReviewPolicyVM/EvalReviewPolicy4096 	      10	  11503042 ns/op	    496003 steps/op	      4096 transitions/op	         0 typed_hits/op	         0 vm_calls/op	 3920840 B/op	   57790 allocs/op
+BenchmarkReviewPolicyVM/EvalReviewPolicy4096 	      10	  11510438 ns/op	    496003 steps/op	      4096 transitions/op	         0 typed_hits/op	         0 vm_calls/op	 3920840 B/op	   57790 allocs/op
+BenchmarkReviewPolicyVM/EvalReviewPolicy4096 	      10	  11537729 ns/op	    496003 steps/op	      4096 transitions/op	         0 typed_hits/op	         0 vm_calls/op	 3920840 B/op	   57790 allocs/op
+BenchmarkReviewPolicyVM/EvalReviewPolicy4096 	      10	  11464550 ns/op	    496003 steps/op	      4096 transitions/op	         0 typed_hits/op	         0 vm_calls/op	 3920840 B/op	   57790 allocs/op
+BenchmarkReviewPolicyVM/RunReviewPolicy4096  	       8	  12901854 ns/op	    496011 steps/op	      4096 transitions/op	 6133050 B/op	   73673 allocs/op
+BenchmarkReviewPolicyVM/RunReviewPolicy4096  	       8	  13011542 ns/op	    496011 steps/op	      4096 transitions/op	 6133064 B/op	   73673 allocs/op
+BenchmarkReviewPolicyVM/RunReviewPolicy4096  	       8	  12927734 ns/op	    496011 steps/op	      4096 transitions/op	 6133064 B/op	   73673 allocs/op
+BenchmarkReviewPolicyVM/RunReviewPolicy4096  	       8	  13022599 ns/op	    496011 steps/op	      4096 transitions/op	 6133064 B/op	   73673 allocs/op
+BenchmarkReviewPolicyVM/RunReviewPolicy4096  	       8	  12952672 ns/op	    496011 steps/op	      4096 transitions/op	 6133064 B/op	   73673 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	5.031s
