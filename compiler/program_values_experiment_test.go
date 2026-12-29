@@ -452,8 +452,8 @@ record NestedHost { box: catalog.Box }
 record Dynamic { values: List }
 fun SetInput(x: WrappedSet) Int { return 1 }
 fun TimeInput(x: WrappedTimestamp) Int { return 1 }
-fun SetOutput(x: WrappedSet) WrappedSet { return x }
-fun TimeOutput(x: WrappedTimestamp) WrappedTimestamp { return x }
+fun SetOutput() WrappedSet { return WrappedSet { nested: UnsupportedSet { tags: {1} } } }
+fun TimeOutput() WrappedTimestamp { return WrappedTimestamp { nested: UnsupportedTimestamp { at: dt.Now() } } }
 fun DirectSetOutput() UnsupportedSet { return UnsupportedSet { tags: {1} } }
 fun HostIdentity(x: NestedHost) NestedHost { return x }
 fun DynamicIdentity(x: Dynamic) Dynamic { return x }
