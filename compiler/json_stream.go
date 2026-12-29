@@ -155,14 +155,16 @@ func (m *machine) walkJSONItems(at token.Pos, dec *json.Decoder, path []jsonItem
 }
 
 // jsonStreamInput charges all bytes read, including ignored fields and
-// whitespace, and rejects malformed UTF-8 before Go can replace it.
+// whitespace, and rejects malformed UTF-8 and unpaired surrogate escapes
+// before Go can replace them.
 type jsonStreamInput struct {
-	m    *machine
-	at   token.Pos
-	r    io.Reader
-	n    int
-	tail [utf8.UTFMax]byte
-	left int
+	m          *machine
+	at         token.Pos
+	r          io.Reader
+	n          int
+	tail       [utf8.UTFMax]byte
+	left       int
+	surrogates surrogateScanner
 }
 
 func (r *jsonStreamInput) Read(p []byte) (int, error) {
@@ -181,6 +183,9 @@ func (r *jsonStreamInput) Read(p []byte) (int, error) {
 	}
 	r.m.charge(r.at, (r.n+31)/32-(old+31)/32)
 	r.validateUTF8(p[:n])
+	if i := r.surrogates.scan(p[:n]); i >= 0 {
+		failInput("invalid_json", unpairedSurrogate, old+i+1)
+	}
 	if err == io.EOF && r.left != 0 {
 		failInput("invalid_utf8", "JSON stdin ends inside a UTF-8 character")
 	}

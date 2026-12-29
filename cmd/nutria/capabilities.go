@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strconv"
 	"unicode/utf8"
 
 	"github.com/nutria-lang/nutriac/compiler"
@@ -48,7 +47,9 @@ func loadCapabilities(path string) (cliCapabilities, error) {
 
 func parseCapabilities(data []byte) (cliCapabilities, error) {
 	var p cliCapabilities
-	if !utf8.Valid(data) || !json.Valid(data) || !policyUnicodeScalars(data) {
+	// Do not let encoding/json silently turn an unpaired surrogate into a
+	// different grant containing U+FFFD.
+	if !utf8.Valid(data) || !json.Valid(data) || !compiler.ValidJSONSurrogates(data) {
 		return p, fmt.Errorf("expected one valid UTF-8 JSON document with no unpaired surrogate escapes")
 	}
 	var version bool
@@ -214,34 +215,4 @@ func policyObject(data []byte, field string, visit func(string, json.RawMessage)
 
 func unknownPolicyField(field, key string) error {
 	return fmt.Errorf("%s contains unknown field %q", field, key)
-}
-
-// JSON syntax is already validated. Do not let encoding/json silently turn an
-// unpaired surrogate into a different grant containing U+FFFD.
-func policyUnicodeScalars(data []byte) bool {
-	for i := 0; i < len(data); i++ {
-		if data[i] != '\\' {
-			continue
-		}
-		i++
-		if data[i] != 'u' {
-			continue
-		}
-		first, _ := strconv.ParseUint(string(data[i+1:i+5]), 16, 16)
-		i += 4
-		switch {
-		case first >= 0xDC00 && first <= 0xDFFF:
-			return false
-		case first >= 0xD800 && first <= 0xDBFF:
-			if i+6 >= len(data) || data[i+1] != '\\' || data[i+2] != 'u' {
-				return false
-			}
-			second, _ := strconv.ParseUint(string(data[i+3:i+7]), 16, 16)
-			if second < 0xDC00 || second > 0xDFFF {
-				return false
-			}
-			i += 6
-		}
-	}
-	return true
 }

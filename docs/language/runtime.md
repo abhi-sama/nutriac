@@ -580,6 +580,11 @@ objects use string keys, reject duplicates, and preserve input member
 order for iteration. On the native CLI, `json.Load` follows the same exact-file
 [grants](#read-granted-files-in-native-scripts) as text reads. Go hosts supply
 a restricted filesystem instead.
+JSON input must be valid UTF-8, and a `\ud800`-`\udfff` escape is accepted
+only as part of a surrogate pair such as `"\ud83e\udda6"` (🦦). Anything else
+is rejected as `invalid_json`, never replaced with U+FFFD, so two different
+inputs cannot become the same String. This also applies to HTTPS responses and
+[streamed](#streaming-json-from-stdin) input, including fields that the stream skips.
 JSON output rejects cyclic collections; sharing a nested object without
 a cycle remains valid.
 

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"unicode/utf8"
 
 	"github.com/nutria-lang/nutriac/token"
 )
@@ -44,6 +45,13 @@ func (m *machine) decodeJSON(at token.Pos, data []byte) any {
 		if out := m.decodeFlatJSONNumbers(at, data); out != nil {
 			return out
 		}
+	}
+	// Go's decoder would silently replace either of these with U+FFFD.
+	if !utf8.Valid(data) {
+		failInput("invalid_json", "JSON must be valid UTF-8")
+	}
+	if i := new(surrogateScanner).scan(data); i >= 0 {
+		failInput("invalid_json", unpairedSurrogate, i+1)
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()
