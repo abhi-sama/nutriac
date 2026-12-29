@@ -331,6 +331,15 @@ A Result match requires exactly one `ok(value)` arm and one `err(code, message)`
 
 A bare expression statement that evaluates to a Result stops with N3029, for both success and failure. Match, store, pass, or return the value to use it; write `let _ = expression` or `_ = expression` to intentionally discard it. The expression runs exactly once before the runtime check, so completed effects are not undone. `--check` does not diagnose this, and the interactive prompt still displays a top-level Result rather than discarding it.
 
+A Result is never equal to its payload, and `null` does not mean failure. So `==` and `!=` with a Result on either side, or on both, stop with N3040 instead of returning a Bool. This applies to `ok` and `err` alike, and to `in` when it compares a List or Tuple item. Use `match`, or `result.Ok`, `result.Value` and `result.Code` from `core/result`:
+
+```nutria
+let port = strconv.TryParseInt(raw)
+if result.Ok(port) && result.Value(port) == 8080 { Println("default port") }
+```
+
+`--check` reports N3040 when an operand is known to be a Result: a call to a standard function documented to return one, a call to a function with a `Result` return contract, or a local that still holds such a value.
+
 ```nutria
 pkg main
 

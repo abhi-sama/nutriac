@@ -244,14 +244,18 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					m.checkJSONPathLiteral(e, fn, visible)
 					if e.Kind == "call" {
 						target := m.checkCallArity(e, fn, visible)
-						rule := ""
+						var native nativeCallFacts
 						if target == nil {
-							rule = m.nativeCallRule(e.Args[0], fn, visible)
+							native = m.nativeCallRule(e.Args[0], fn, visible)
+						}
+						proof := datetimeCallProof(e, fn, visible)
+						if native.returnsResult {
+							proof.other = "Result"
 						}
 						// Annotated calls, known natives and potential methods need a second visit.
-						if rule != "" || target != nil && (len(target.contracts) != 0 || target.decl.Return != nil) ||
+						if native.rule != "" || target != nil && (len(target.contracts) != 0 || target.decl.Return != nil) ||
 							target == nil && e.Args[0].Kind == "member" {
-							nominalNodes = append(nominalNodes, nominalNode{expr: e, target: target, proof: datetimeCallProof(e, fn, visible), rule: rule})
+							nominalNodes = append(nominalNodes, nominalNode{expr: e, target: target, proof: proof, rule: native.rule})
 						}
 					}
 					m.checkLiteralArithmetic(e)

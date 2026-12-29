@@ -95,29 +95,36 @@ type nativeRuleKey struct {
 	name   string
 }
 
-func (m *machine) nativeCallRule(callee *ast.Expr, fn *function, visible map[string]token.Pos) string {
+// nativeCallFacts holds what the documentation of a native export proves about a
+// call: its argument rule, or an empty string, and whether it returns a Result.
+type nativeCallFacts struct {
+	rule          string
+	returnsResult bool
+}
+
+func (m *machine) nativeCallRule(callee *ast.Expr, fn *function, visible map[string]token.Pos) (none nativeCallFacts) {
 	key := nativeRuleKey{name: callee.Text}
 	path := "builtin"
 	switch callee.Kind {
 	case "identifier":
 		if _, local := visible[callee.Text]; local || fn.imports[callee.Text] != nil || fn.ambiguousImports[callee.Text] || fn.pkg.partial || fn.pkg.ambiguous[callee.Text] || fn.pkg.funcs[callee.Text] != nil || core[callee.Text] == nil {
-			return ""
+			return none
 		}
 	case "member":
 		if len(callee.Args) != 1 || callee.Args[0].Kind != "identifier" || !exported(callee.Text) {
-			return ""
+			return none
 		}
 		alias := callee.Args[0].Text
 		if _, local := visible[alias]; local || fn.ambiguousImports[alias] {
-			return ""
+			return none
 		}
 		mod := fn.imports[alias]
 		if mod == nil || mod.partial || mod.ambiguous[callee.Text] || mod.hostCalls != nil || mod.native[callee.Text] == nil || mod.funcs[callee.Text] != nil {
-			return ""
+			return none
 		}
 		key.module = mod
-		if raw, ok := m.check.nativeRules[key]; ok {
-			return raw
+		if known, ok := m.check.nativeRules[key]; ok {
+			return known
 		}
 		path = ""
 		for _, standard := range standardPackages {
@@ -127,24 +134,25 @@ func (m *machine) nativeCallRule(callee *ast.Expr, fn *function, visible map[str
 			}
 		}
 		if path == "" {
-			return ""
+			return none
 		}
 	default:
-		return ""
+		return none
 	}
-	if raw, ok := m.check.nativeRules[key]; ok {
-		return raw
+	if known, ok := m.check.nativeRules[key]; ok {
+		return known
 	}
 	_, entries := docSection(standardDocs, path)
-	_, _, raw, _, ok := docExportLine(entries, path, callee.Text, "(")
-	if !ok || raw == "0*/0/0/?" {
-		raw = "" // unconstrained variadic: there is nothing to prove
+	signature, _, rule, _, _ := docExportLine(entries, path, callee.Text, "(")
+	if rule == "0*/0/0/?" {
+		rule = "" // unconstrained variadic: there is nothing to prove
 	}
+	facts := nativeCallFacts{rule, strings.HasSuffix(signature, ") Result")}
 	if m.check.nativeRules == nil {
-		m.check.nativeRules = make(map[nativeRuleKey]string)
+		m.check.nativeRules = make(map[nativeRuleKey]nativeCallFacts)
 	}
-	m.check.nativeRules[key] = raw
-	return raw
+	m.check.nativeRules[key] = facts
+	return facts
 }
 
 func nativeCode(s string) string {

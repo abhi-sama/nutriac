@@ -195,6 +195,11 @@ func (m *machine) binary(at token.Pos, op string, a, b any) any {
 		if leftTimestamp || rightTimestamp {
 			failDatetime(at, "timestamps do not support %s; use datetime.Compare", op)
 		}
+		_, leftResult := a.(inputResult)
+		_, rightResult := b.(inputResult)
+		if leftResult || rightResult {
+			panic(resultComparison(at, op))
+		}
 		eq := false
 		if left, ok := a.(*enumValue); ok {
 			if right, ok := b.(*enumValue); ok {
