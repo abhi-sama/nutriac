@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	maxGrowthBasisPoints            = 780
-	acceleratedMaxGrowthBasisPoints = 900
+	maxGrowthBasisPoints            = 800
+	acceleratedMaxGrowthBasisPoints = 930
 )
 
 var targets = []string{"darwin-amd64", "darwin-arm64", "linux-amd64", "linux-arm64"}
@@ -149,7 +149,7 @@ func run(args []string, out, errOut io.Writer) error {
 	flags := flag.NewFlagSet("checkbinaries", flag.ContinueOnError)
 	flags.SetOutput(errOut)
 	baselinePath := flags.String("baseline", "scripts/release-size-baseline.json", "reviewed compressed-byte baseline")
-	accelerated := flags.Bool("accelerated", false, "check separately named accelerated binaries against the 9% limit")
+	accelerated := flags.Bool("accelerated", false, "check separately named accelerated binaries against the 9.3% limit")
 	printBaseline := flags.Bool("print-baseline", false, "print measurements; does not enforce or update a baseline")
 	if err := flags.Parse(args); err != nil {
 		return err

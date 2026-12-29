@@ -51,4 +51,4 @@ Development build, measured before commit. The existing limits are 7.8% regular 
 | linux-amd64 | 3,698,132 / 3,711,253 | 3,741,834 / 3,752,565 |
 | linux-arm64 | 3,344,477 / 3,349,694 | 3,386,356 / 3,386,982 |
 
-Do not ship while size gates fail. Re-measure exact signed build and decide separately whether to reclaim size, adjust a release ceiling, or keep file creation experimental.
+The exact signed prototype confirmed macOS ARM64 3,461,231 bytes regular (7.98%) and 3,502,680 bytes accelerated (9.27%). The maintainer approved the smallest rounded gates of 8.0% regular and 9.3% accelerated. The baseline remains unchanged, and the exact signed PR head must pass all eight gates before merging. Scoped directory creation remains separate (#164).
