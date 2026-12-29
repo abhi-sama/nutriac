@@ -112,6 +112,7 @@ type machine struct {
 	env                            map[string]envValue
 	clock                          func() time.Time
 	readGrants                     map[string]struct{}
+	createGrants                   *nativeCreateGrants
 	httpTests                      HTTPTestResponses
 	callScratch                    *[callScratchDepth][callScratchWidth]any
 	nativeCall                     *ast.Expr // current native invocation, for cold-path argument diagnostics
@@ -174,7 +175,9 @@ type RunOptions struct {
 	// AllowRead enables exact runtime data-file grants relative to the entry
 	// script directory. A non-nil empty slice denies every data file. Nil
 	// preserves the legacy compiler API; the native CLI always supplies a slice.
-	AllowRead     []string
+	AllowRead []string
+	// AllowCreate grants only exact, script-relative new files. Nil denies all.
+	AllowCreate   []string
 	IncludeSource bool
 	// TestFixture restricts a subprocess fixture without enabling test assertions.
 	TestFixture bool
@@ -218,6 +221,18 @@ func RunWithOptions(filename string, out io.Writer, options RunOptions) (err err
 		m.readGrants = make(map[string]struct{}, len(options.AllowRead))
 		for _, name := range options.AllowRead {
 			m.readGrants[name] = struct{}{}
+		}
+	}
+	if len(options.AllowCreate) != 0 {
+		if options.TestFixture || !nativeCreateAvailable {
+			return fmt.Errorf("file creation grants require a native Linux or macOS script run")
+		}
+		if err := ValidateCreateGrants(options.AllowCreate); err != nil {
+			return err
+		}
+		m.createGrants = &nativeCreateGrants{names: make(map[string]struct{}, len(options.AllowCreate))}
+		for _, name := range options.AllowCreate {
+			m.createGrants.names[name] = struct{}{}
 		}
 	}
 	if options.MaxSteps != 0 {

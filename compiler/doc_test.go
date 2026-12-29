@@ -229,16 +229,16 @@ var docCalls = map[string]string{
 var docCallStops = map[string]struct{ code, message string }{
 	// Loopback passes a matching grant, then stops before any connection.
 	"http.TryGetJSON": {token.NetworkDenied, "http.TryGetJSON: non-public network destinations are not allowed"},
-	"text.TryCreate":  {token.FileCreateDenied, "text.TryCreate: the Go host did not grant filesystem create access"},
 	"cli.Fail":        {token.ProgramFailure, "stop"},
 }
 
 // How a call stops without the grant for its effect.
 var docGrantDenials = map[string]string{
-	"--allow-read=PATH": token.FileReadDenied,
-	"--allow-net=HOST":  token.NetworkDenied,
-	"--allow-env=NAME":  token.InvalidEnvLookup,
-	"--allow-clock":     token.ClockDenied,
+	"--allow-read=PATH":   token.FileReadDenied,
+	"--allow-create=PATH": token.FileCreateDenied,
+	"--allow-net=HOST":    token.NetworkDenied,
+	"--allow-env=NAME":    token.InvalidEnvLookup,
+	"--allow-clock":       token.ClockDenied,
 }
 
 func TestDocSignaturesMatchFunctions(t *testing.T) {
@@ -261,6 +261,9 @@ func TestDocSignaturesMatchFunctions(t *testing.T) {
 				continue
 			}
 			t.Run(name, func(t *testing.T) {
+				if name == "text.TryCreate" && !nativeCreateAvailable {
+					t.Skip("native file creation is Linux/macOS only")
+				}
 				var args, params []string
 				if listed != "" {
 					args = strings.Split(listed, "\n")
@@ -305,7 +308,7 @@ func TestDocSignaturesMatchFunctions(t *testing.T) {
 				if d := run(returns, args, export.Grant); !valid(d) {
 					t.Fatalf("a valid call reports %v, want %q", d, stop)
 				}
-				if export.CLI != (stop.code != token.FileCreateDenied) {
+				if !export.CLI {
 					t.Errorf("cli is %v", export.CLI)
 				}
 				if export.Grant != "" {
@@ -380,6 +383,8 @@ func runDocProgram(t *testing.T, export *ExportDoc, body, grant string) *token.D
 	} else {
 		options := RunOptions{AllowRead: []string{}, Input: bytes.NewReader([]byte(`{"runs":[1]}`))}
 		switch grant {
+		case "--allow-create=PATH":
+			options.AllowCreate = []string{"new.txt"}
 		case "--allow-read=PATH":
 			options.AllowRead = []string{"data.json"}
 		case "--allow-env=NAME":

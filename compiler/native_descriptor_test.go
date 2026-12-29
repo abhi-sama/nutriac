@@ -81,6 +81,10 @@ func TestNativeDescriptorPilot(t *testing.T) {
 	if r.Category != "fs.read" || r.Index == nil || *r.Index != 0 || e.Grant != "--allow-read=PATH" {
 		t.Fatal(r)
 	}
+	e, c = pilotExport(t, "text.TryCreate")
+	if len(c.Returns) != 1 || c.Returns[0].Kind != "Result" || c.Returns[0].Success.Kind != "Bool" || !c.Failures.Complete || !reflect.DeepEqual(c.Failures.Recoverable, []string{"already_exists", "not_found", "io_error"}) || !c.Capabilities.Complete || len(c.Capabilities.Requirements) != 1 || c.Capabilities.Requirements[0].Category != "fs.create" || e.Grant != "--allow-create=PATH" {
+		t.Fatal(c)
+	}
 	// Bytes exposed to Go callers are independently owned.
 	e.Contract[0] = 'x'
 	_, _ = pilotExport(t, "text.TryLoad")

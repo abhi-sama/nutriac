@@ -44,7 +44,7 @@ text.TryLoad(path: String) Result
 text.TryCreate(path: String, contents: String) Result
     Create a new file, or return err such as already_exists.
     Effects: fs.create
-    Only Go hosts can grant this, not the CLI.
+    Needs: --allow-create=PATH
 `},
 		{"builtin", `// Functions available without an import.
 

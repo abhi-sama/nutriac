@@ -17,14 +17,14 @@ Go embedding and REPL reject explicit parallel requests.
 | Capability | Native CLI | Embedded in Go | Browser Playground |
 | --- | --- | --- | --- |
 | Read data files | Exact-file `--allow-read=PATH` grants | Host supplies a restricted `ReadFS` | Only files supplied to the Playground's virtual filesystem |
-| Create files | No file-create grant | `text.TryCreate` with host-supplied `CreateFS` | No script file creation |
+| Create files | Exact new-file `--allow-create=PATH` grant (Linux/macOS) | `text.TryCreate` with host-supplied `CreateFS` | No script file creation |
 | HTTPS JSON | `--allow-net=HOST` or `--allow-net=all` | Exact host names in `HTTPSHosts` | No live network access |
 | Host environment | Exact-name `--allow-env=NAME` grants | Not exposed by the embedding API | Not available |
 | Go host callbacks | Not available | [Exact per-run host grants](host-adapters.md) | Not available |
 | Wall-clock time | `--allow-clock` or `clock.read` policy grant | Host supplies a `Clock` callback | Not available |
 
 For native CLI runs, a [capabilities file](#cli-capabilities-file) can supply
-exact file reads, HTTPS, environment reads, and wall-clock grants instead of command-line grant flags.
+exact file reads and creations, HTTPS, environment reads, and wall-clock grants instead of command-line grant flags.
 Native source and local imports are loaded separately from runtime data.
 The interpreter has no subprocess execution API.
 
@@ -42,7 +42,7 @@ them, and only once.
 ```json
 {
   "version": 1,
-  "fs": { "read": ["inputs/findings.json"] },
+  "fs": { "read": ["inputs/findings.json"], "create": ["out.json"] },
   "net": { "https": [{ "host": "api.github.com", "methods": ["GET"] }] },
   "env": { "read": ["CI"] },
   "clock": { "read": false }
@@ -51,7 +51,7 @@ them, and only once.
 
 The runner explicitly selects the policy; Nutria never searches for one.
 Resolve the policy filename from the caller's working directory. Resolve
-`fs.read` paths from the script directory, exactly as with `--allow-read`;
+`fs.read` and `fs.create` paths from the script directory, exactly as with `--allow-read` and `--allow-create`;
 the example grants `tools/inputs/findings.json`. Reading the policy as
 configuration does not make it a data file the script can read.
 An `fs.read` entry naming an existing directory is a policy error on Linux and macOS, including in `--check`.
@@ -62,12 +62,12 @@ destination and response limits. There is no `all`, wildcard, URL path
 rule, or other HTTP method in policy version 1. Environment names are
 listed without their values. `clock.read` must be a Boolean; omitted or
 false leaves the clock unavailable. Omitted sections or empty lists grant nothing.
-File creation, mutation, and subprocess execution are not available.
+File creation grants apply only to absent, exactly named files. Directory creation, overwriting, appending and subprocess execution are not available.
 
 The file must contain one UTF-8 JSON object, at most 64 KiB, with integer
 `"version": 1`. Unknown fields, duplicate keys, and malformed or unsupported
 grants reject the entire invocation before the script runs. Do not combine
-`--capabilities` with `--allow-read`, `--allow-net`, `--allow-env`, or `--allow-clock`.
+`--capabilities` with `--allow-read`, `--allow-create`, `--allow-net`, `--allow-env`, or `--allow-clock`.
 `--check --capabilities=FILE` validates the configuration and checks the
 script without using any grants. A policy error exits with status 2
 (`N2010`). The flag is not available in the REPL, `test`, or `fmt`.
@@ -718,15 +718,46 @@ Import `net/http` and use `http.TryGetJSON(url)`. Native CLI scripts need
 Playground has no live HTTPS. See [HTTPS JSON](network.md) for constraints,
 Result codes, and offline fixtures.
 
-## Create new text files in Go embedding
+## Create new text files
 
-`text.TryCreate(path, contents)` requires a trusted `CreateFS` adapter
-supplied by the Go host. It takes a relative slash path and up to 1 MiB of
-valid UTF-8 text. The adapter must enforce containment and create a complete
-new file without overwriting or appending; an existing file returns
-`err("already_exists", message)`. A missing grant is fatal. A later failure
-does not roll back a successful creation. Neither the standalone CLI nor
-the Playground has a create grant.
+On Linux and macOS the native CLI can grant creation of one exact new file:
+
+```sh
+nutria --allow-create=out.json report.nutria
+```
+
+```nutria
+pkg main
+import (io/text, core/result)
+fun Main() {
+    let r = text.TryCreate("out.json", "{}")
+    Println(result.Ok(r))
+}
+```
+
+`text.TryCreate(path, contents)` takes an exact script-relative slash path and up to
+1 MiB of valid UTF-8 text. The parent must already exist; no directory listing,
+parent creation, overwrite, append, or read authority is implied. Repeat the flag
+for distinct paths or use `fs.create` in a version-1 policy file. A missing grant
+is fatal (`N3036`) with a grant hint; invalid paths and symlink components are
+fatal without a grant hint. Existing non-link targets return `already_exists`,
+missing parents return `not_found`, and ordinary I/O failures return `io_error`.
+
+The runtime stages the complete file privately in the destination directory,
+then publishes it atomically without replacing an existing name. The file has
+owner-only permissions (possibly further restricted by umask). No partial file
+is published at the target on failure; temporary staging entries are cleaned up
+on ordinary returns. This is not a transaction across calls or a crash-durability
+guarantee. A later script failure does not roll back a successful create. Runners
+must control the script directory and its ancestors; this is not a sandbox for
+hostile processes that can concurrently modify the runner's filesystem.
+
+A run can make at most 128 create attempts, including ordinary recoverable
+failures. Each granted attempt charges one step plus one per started 16 bytes of
+content, before performing I/O (in addition to normal call evaluation).
+Go embedding retains its trusted `CreateFS` adapter requirement, including its
+own containment, no-overwrite and storage guarantees. The Playground, WASI,
+REPL and test fixtures cannot receive native create grants.
 
 ## Local closures
 
