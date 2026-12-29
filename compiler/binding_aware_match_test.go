@@ -232,6 +232,52 @@ func TestCompactMatchBindingAwareParity(t *testing.T) {
 	}
 }
 
+// Warm one reusable frame, then require that exact frame to be returned
+// after each diagnostic. Inspecting only the surviving free-list entries
+// would not detect an implementation that silently drops the borrowed frame.
+func TestCompactMatchBindingAwareDiagnosticReturnsFrame(t *testing.T) {
+	entry := source(t, t.TempDir(), "main.nutria", bindingAwareMatchProgram)
+	for _, tc := range []struct {
+		name string
+		args []any
+		code string
+	}{
+		{"BadGuard", []any{int64(1)}, token.InvalidValueType},
+		{"BadBody", []any{&list{boxed: []any{int64(1)}}}, token.IndexBounds},
+		{"BadContract", []any{int64(1)}, token.ReturnContractMismatch},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var m machine
+			pkg, at := m.preparePackage(entry, io.Discard, false)
+			if !pkg.funcs[tc.name].compactLocals {
+				t.Fatal("expected compact diagnostic path")
+			}
+			if got := m.call(pkg.funcs["PeakEight"], at, []any{int64(4)}); got != int64(41) {
+				t.Fatalf("warmup got %v", got)
+			}
+			warm := m.compactFree
+			if warm == nil || warm.next != nil || warm.used != 0 || warm.bindings != ([compactWidth]localBinding{}) {
+				t.Fatal("warmup should leave exactly one empty reusable frame")
+			}
+			var err error
+			func() {
+				defer m.captureDiagnostic(&err)
+				m.call(pkg.funcs[tc.name], at, tc.args)
+			}()
+			var d *token.Diagnostic
+			if !errors.As(err, &d) || d.Code != tc.code {
+				t.Fatalf("expected %s, got %v", tc.code, err)
+			}
+			if m.compactFree != warm || warm.next != nil {
+				t.Fatal("diagnostic did not return the previously warmed frame")
+			}
+			if warm.used != 0 || warm.bindings != ([compactWidth]localBinding{}) {
+				t.Fatal("diagnostic left live bindings in the returned frame")
+			}
+		})
+	}
+}
+
 func TestCompactMatchBindingAwareTailReentry(t *testing.T) {
 	entry := source(t, t.TempDir(), "main.nutria", bindingAwareMatchProgram)
 	var m machine
