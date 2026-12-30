@@ -23,7 +23,8 @@ type WorkspaceApprover func(context.Context, WorkspacePublicationRequest) error
 // WorkspacePublicationPolicy supports unattended runner-owned approval.
 // MaxFiles and MaxBytes must be positive and Extensions nonempty;
 // MaxDirectories may be zero to permit flat output only. Extensions are exact
-// lower-case ASCII suffixes; policy cannot select a different destination.
+// lower-case ASCII suffixes of 2–32 bytes including the leading dot; policy
+// cannot select a different destination.
 type WorkspacePublicationPolicy struct {
 	ExpectedProgram, ExpectedInputSnapshot string
 	Destination                            string
@@ -47,7 +48,7 @@ func (p WorkspacePublicationPolicy) Approve(ctx context.Context, r WorkspacePubl
 		return fmt.Errorf("too many publication extensions")
 	}
 	for _, ext := range p.Extensions {
-		if len(ext) < 2 || len(ext) > 32 || ext != strings.ToLower(ext) || !workspacePathValid("x"+ext, WorkspaceLimits{MaxPathBytes: 32, MaxDepth: 1}) || path.Ext("x"+ext) != ext {
+		if len(ext) < 2 || len(ext) > 32 || ext != strings.ToLower(ext) || !workspacePathValid("x"+ext, WorkspaceLimits{MaxPathBytes: 33, MaxDepth: 1}) || path.Ext("x"+ext) != ext {
 			return fmt.Errorf("invalid publication extension %q", ext)
 		}
 		allowed[ext] = true
@@ -117,7 +118,12 @@ func validateWorkspaceResult(r *WorkspaceResult) error {
 // parent and ancestors it controls. The runner must serialize changes to the
 // parent and ancestor names with publication through the final rename: the
 // rename targets the approved directory descriptor, not a newly resolved path.
-// No staging is created before approval.
+// The runner must also ensure exclusive publisher control of the staging entry
+// and its entire subtree from creation through commit or failure cleanup. In
+// particular, host-side maintenance must not move, replace, or modify staging
+// entries. The final identity checks detect observed substitutions but cannot
+// make checking the source identity and renaming it one atomic operation.
+// No staging is created before approval. Host publication is Linux/macOS only.
 func PublishWorkspace(ctx context.Context, r *WorkspaceResult, destination string, approve WorkspaceApprover) error {
 	if ctx == nil || approve == nil {
 		return fmt.Errorf("workspace publication requires explicit runner authorization")

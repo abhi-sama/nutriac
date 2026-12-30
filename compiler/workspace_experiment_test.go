@@ -460,3 +460,25 @@ func BenchmarkWorkspaceRenameTree(b *testing.B) {
 		b.Fatal("rename changed tree")
 	}
 }
+
+// The suffix length is counted without the synthetic basename used for
+// portable filename validation.
+func TestWorkspacePublicationExtensionLimit(t *testing.T) {
+	for _, size := range []int{2, 31, 32, 33} {
+		t.Run(fmt.Sprint(size), func(t *testing.T) {
+			ext := "." + strings.Repeat("x", size-1)
+			src := workspaceTestImports + fmt.Sprintf(`fun Main(){ need(workspace.TryCreate(%q,"ok")) }`, "file"+ext)
+			r, err := workspaceRunTest(t, src, WorkspaceLimits{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			m, digest := r.Manifest()
+			request := WorkspacePublicationRequest{Manifest: m, ManifestSHA256: digest, Destination: "/trusted/dist", ParentIdentity: "dev:ino"}
+			policy := WorkspacePublicationPolicy{Destination: request.Destination, MaxFiles: 1, MaxBytes: 2, MaxDirectories: 0, Extensions: []string{ext}}
+			err = policy.Approve(context.Background(), request)
+			if (err == nil) != (size <= 32) {
+				t.Fatalf("suffix length %d: %v", size, err)
+			}
+		})
+	}
+}

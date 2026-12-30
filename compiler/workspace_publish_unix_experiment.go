@@ -198,6 +198,8 @@ func stageAndPublishWorkspace(ctx context.Context, r *WorkspaceResult, parent in
 	if !stageIdentityMatches(parent, stage, root) {
 		return fmt.Errorf("private staging directory identity changed")
 	}
+	// Source identity check and name-based rename are not atomic together.
+	// PublishWorkspace requires exclusive staging control through commit/cleanup.
 	// No fallback to overwrite or non-atomic rename on unsupported filesystems.
 	if err := workspaceRenameExclusive(parent, stage, parent, base); err != nil {
 		return err
