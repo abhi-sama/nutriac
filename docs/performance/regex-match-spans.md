@@ -247,3 +247,40 @@ tests, including a race-checked portable subset. Locally, the full
 ordinary test suite, tagged focused tests on Go 1.21.13 and Go 1.27.4,
 race, tagged vet, JavaScript/WASM and Wasmtime WASI preview1 portable
 tests passed. The original v1 benchmark remains untouched.
+
+### Remove the inline escaping wrapper
+
+A separate five-sample matched cohort on Apple M1 (Go 1.27.4,
+GOMAXPROCS=1, CGO disabled, 160 ms target) compares the original Reuse
+overlay to ReuseDirect. The latter calls `text.Replace(replacer, value)`
+directly, eliminating the extra Nutria `escapeWith` function frame.
+Both keep the existing shared `escape(s)` for other generator files
+and the same hoisted regex/replacer. No new regex API is used.
+[Raw evidence](raw/regex-direct-replacement-m1.txt).
+
+| Posts | Variant | Time ms | B/op | allocs/op | Billed steps |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 7 | Reuse | 6.201 | 3,345,366 | 50,037 | 189,241 |
+| 7 | ReuseDirect | 5.686 | 3,344,404 | 50,019 | 186,396 |
+| 25 | Reuse | 15.077 | 8,081,746 | 109,524 | 470,326 |
+| 25 | ReuseDirect | 15.381 | 8,074,441 | 109,505 | 460,191 |
+| 200 | Reuse | 90.175 | 54,035,808 | 688,234 | 3,206,394 |
+| 200 | ReuseDirect | 86.374 | 54,016,252 | 688,213 | 3,125,384 |
+
+At 200 posts direct replacement removes 81,010 steps (2.53% fewer),
+with effectively unchanged allocations. At 50 posts it removes 20,260
+steps (860,698 to 840,438), preserving the hard default-budget expectation.
+Dense, sparse, and no-match lines save 605, 15, and 5 steps respectively,
+with identical allocations. Timings were noisy on this machine (notably
+the 25- and 200-post rows); no consistent elapsed-time gain is claimed.
+Prefer direct calls for the measurable step reduction and simpler call
+path, not as a new production language feature. All pinned archives
+and book outputs, exact-budget and one-less checks, and ordinary API
+runs without experimental native registration passed.
+
+```sh
+GOMAXPROCS=1 CGO_ENABLED=0 go test -tags nutria_experimental_regex_spans ./compiler \
+  -run '^$' \
+  -bench '^BenchmarkRegexScan(Site|LineDensity)$/(7|25|200|Dense|Sparse|NoMatch)/(Reuse|ReuseDirect)$' \
+  -benchtime=160ms -count=5 -cpu=1
+```
