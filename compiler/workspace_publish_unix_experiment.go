@@ -201,6 +201,11 @@ func stageAndPublishWorkspace(ctx context.Context, r *WorkspaceResult, parent in
 	// Source identity check and name-based rename are not atomic together.
 	// PublishWorkspace requires exclusive staging control through commit/cleanup.
 	// No fallback to overwrite or non-atomic rename on unsupported filesystems.
+	// Observe cancellation that arrived during the identity checks. Cancellation
+	// racing the atomic syscall cannot undo a successful commit.
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if err := workspaceRenameExclusive(parent, stage, parent, base); err != nil {
 		return err
 	}

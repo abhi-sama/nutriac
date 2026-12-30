@@ -482,3 +482,81 @@ func TestWorkspacePublicationExtensionLimit(t *testing.T) {
 		})
 	}
 }
+
+// A fatal step-budget failure must precede the payload scan. Invalid UTF-8
+// makes the order observable without relying on timing or allocation noise.
+func TestWorkspaceWriteReservesBeforeUTF8(t *testing.T) {
+	for _, op := range []string{"TryCreate", "TryWrite"} {
+		t.Run(op, func(t *testing.T) {
+			limits, err := workspaceLimits(WorkspaceLimits{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			w := &workspaceRun{limits: limits, nodes: map[string]workspaceNode{}, aliases: map[string]string{}}
+			if op == "TryWrite" {
+				w.add("file", workspaceNode{text: "ok"})
+				w.files = 1
+				w.retained = 2
+			}
+			m := &machine{steps: DefaultRunSteps - 1}
+			m.virtual = w
+			invalid := strings.Repeat("a", sourceLimit-1) + "\xff"
+			func() { defer m.captureDiagnostic(&err); m.workspaceOperation(token.Pos{}, op, []any{"file", invalid}) }()
+			var d *token.Diagnostic
+			if !errors.As(err, &d) || d.Code != token.StepLimit {
+				t.Fatalf("budget must precede scan, got %v", err)
+			}
+			if w.written != 0 || w.operations != 0 {
+				t.Fatalf("charged or mutated after failed admission: %+v", w)
+			}
+			if op == "TryWrite" && w.nodes["file"].text != "ok" {
+				t.Fatal("original content changed")
+			}
+			if op == "TryCreate" && len(w.nodes) != 0 {
+				t.Fatal("created despite failed admission")
+			}
+		})
+	}
+}
+
+func TestWorkspaceListMetersUnrelatedPaths(t *testing.T) {
+	run := func(unrelated string, budget int) (int, error) {
+		limits, err := workspaceLimits(WorkspaceLimits{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		w := &workspaceRun{limits: limits, nodes: map[string]workspaceNode{}, aliases: map[string]string{}}
+		w.add("empty", workspaceNode{dir: true})
+		w.add(unrelated, workspaceNode{text: "x"})
+		m := &machine{stepBudgetDelta: budget - DefaultRunSteps}
+		m.virtual = w
+		func() {
+			defer m.captureDiagnostic(&err)
+			r := m.workspaceOperation(token.Pos{}, "TryList", []any{"empty"}).(inputResult)
+			if r.failure != nil || r.value.(*list).length() != 0 {
+				t.Fatal("expected empty list", r)
+			}
+		}()
+		return m.steps, err
+	}
+	small, err := run("x", MaxRunSteps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := strings.Repeat("x", 255)
+	large, err := run(path, MaxRunSteps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if large-small != workspaceUnits(len(path))-workspaceUnits(1) {
+		t.Fatalf("unrelated path scan unmetered: %d vs %d", small, large)
+	}
+	if exact, err := run(path, large); err != nil || exact != large {
+		t.Fatalf("exact budget %d %v", exact, err)
+	}
+	_, err = run(path, large-1)
+	var d *token.Diagnostic
+	if !errors.As(err, &d) || d.Code != token.StepLimit {
+		t.Fatalf("one-less budget: %v", err)
+	}
+}

@@ -224,3 +224,51 @@ func TestWorkspaceStageIdentityReplacement(t *testing.T) {
 		t.Fatal("private contents not cleaned via descriptor", entries, err)
 	}
 }
+
+// Arm after the staged file is complete. The first final Err check succeeds;
+// the next check observes cancellation, modeling expiry during identity checks.
+type workspaceFinalCommitContext struct {
+	context.Context
+	cancel context.CancelFunc
+	armed  bool
+	checks int
+}
+
+func (c *workspaceFinalCommitContext) Err() error {
+	if c.armed {
+		c.checks++
+		if c.checks == 2 {
+			c.cancel()
+		}
+	}
+	return c.Context.Err()
+}
+func TestWorkspacePublisherFinalCancellation(t *testing.T) {
+	r, err := workspaceRunTest(t, workspaceTestImports+`fun Main(){need(workspace.TryCreate("out.txt","ok"))}`, WorkspaceLimits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parent := canonicalTemp(t)
+	target := filepath.Join(parent, "dist")
+	fd, identity, err := workspacePublicationParent(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unix.Close(fd)
+	base, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	ctx := &workspaceFinalCommitContext{Context: base, cancel: cancel}
+	err = stageAndPublishWorkspace(ctx, r, fd, "dist", target, identity, func(_ context.Context, f *os.File, s string) error {
+		if err := writeWorkspaceFile(context.Background(), f, s); err != nil {
+			return err
+		}
+		ctx.armed = true
+		return nil
+	})
+	if !errors.Is(err, context.Canceled) || ctx.checks != 2 {
+		t.Fatalf("final checkpoint not observed: checks %d err %v", ctx.checks, err)
+	}
+	if entries, err := os.ReadDir(parent); err != nil || len(entries) != 0 {
+		t.Fatalf("publication or staging survived cancellation: %v %v", entries, err)
+	}
+}

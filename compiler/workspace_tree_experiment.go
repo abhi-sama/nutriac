@@ -162,7 +162,7 @@ func (m *machine) workspaceOperation(at token.Pos, op string, args []any) any {
 		w.requirePath(m, at, second)
 	}
 	if op == "TryWrite" || op == "TryCreate" {
-		if len(second) > w.limits.MaxFileBytes || !utf8.ValidString(second) {
+		if len(second) > w.limits.MaxFileBytes {
 			m.fail(at, "workspace file exceeds limit or is not valid UTF-8")
 		}
 		if len(second) > w.limits.MaxWrittenBytes-w.written {
@@ -171,6 +171,11 @@ func (m *machine) workspaceOperation(at token.Pos, op string, args []any) any {
 	}
 	w.begin(m, at, len(name)+len(second))
 	if op == "TryCreate" || op == "TryWrite" {
+		// Reserve cumulative write admission and execution steps before
+		// scanning the payload. Fatal validation does not mutate the tree.
+		if !utf8.ValidString(second) {
+			m.fail(at, "workspace file exceeds limit or is not valid UTF-8")
+		}
 		w.written += len(second)
 	}
 	return captureInput(func() any {
@@ -231,6 +236,13 @@ func (m *machine) workspaceOperation(at token.Pos, op string, args []any) any {
 				}
 			}
 			m.charge(at, len(w.nodes))
+			// Reserve the full path scan budget before inspecting any paths.
+			// A flat map requires inspecting even paths outside this directory.
+			units := 0
+			for p := range w.nodes {
+				units += workspaceUnits(len(p))
+			}
+			m.charge(at, units)
 			dir := name
 			if dir == "" {
 				dir = "."
@@ -238,7 +250,6 @@ func (m *machine) workspaceOperation(at token.Pos, op string, args []any) any {
 			names := make([]string, 0)
 			for p := range w.nodes {
 				if path.Dir(p) == dir {
-					m.charge(at, workspaceUnits(len(p)))
 					names = append(names, p)
 				}
 			}
