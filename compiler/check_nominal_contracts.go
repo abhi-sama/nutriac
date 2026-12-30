@@ -149,7 +149,7 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 			}
 		case "call":
 			if typedJSONEnabled {
-				m.checkTypedJSONCallOperands(e, proof)
+				m.checkTypedJSONCallOperands(e, fn, nodes[i].proof, proof)
 			}
 			callee := e.Args[0]
 			target := nodes[i].target

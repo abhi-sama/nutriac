@@ -124,3 +124,35 @@ fun IsFinding(s: String) Bool {
 		}
 	}
 }
+
+func TestTypedJSONEncodeParallelFallback(t *testing.T) {
+	m, pkg, at := parallelMachine(t, `pkg main
+import (enc/json, core/result)
+fun Encode(s: String) String { return json.Encode(s,String) }
+fun IsInt(x) Bool { return result.Ok(json.TryEncode(x,Int)) }
+fun Main() {}
+`)
+	for _, tc := range []struct {
+		name   string
+		xs     *list
+		filter bool
+	}{
+		{"Encode", &list{boxed: []any{"a", "b", "🙂"}}, false},
+		{"IsInt", &list{boxed: []any{int64(1), "bad", int64(2)}}, true},
+	} {
+		m.steps = 0
+		args := []any{tc.xs, pkg.funcs[tc.name]}
+		want, err := attemptTransform(m, at, args, tc.filter, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		steps := m.steps
+		for _, workers := range []int{-1, 1, 4} {
+			m.steps, m.parallelWorkers, m.parallelRuns, m.parallelReplays = 0, workers, 0, 0
+			got, err := attemptTransform(m, at, args, tc.filter, true)
+			if err != nil || !sameListResult(want, got) || m.steps != steps || m.parallelWorker {
+				t.Fatalf("%s workers=%d got=%v err=%v step=%d/%d", tc.name, workers, got, err, m.steps, steps)
+			}
+		}
+	}
+}

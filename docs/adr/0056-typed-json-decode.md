@@ -21,7 +21,8 @@ Export versioned standard JSON Schema from the same linked shapes. The
 closed-record profile rejects dynamic dictionaries and non-record roots
 without relaxing contracts. Float round-trip precision is a local-only
 constraint disclosed by the schema; no external schema, provider SDK,
-authority, proof of truth, or typed encoding is introduced.
+authority, or proof of truth is introduced. Typed encoding is addressed
+separately in [ADR 0057](0057-typed-json-encode.md).
 
 See [experimental API](../language/experimental-typed-json-decode.md)
 and [benchmarks](../performance/typed-json-boundaries.md).

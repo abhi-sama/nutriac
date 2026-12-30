@@ -163,7 +163,7 @@ func typedJSONRetain(m *replStateMeter, value any) {
 	}
 }
 func typedJSONNative(name string) bool {
-	return name == "json.Parse" || name == "json.TryParse" || name == "result.Details" || name == "json.Decode" || name == "json.TryDecode" || name == "json.Schema"
+	return name == "json.Parse" || name == "json.TryParse" || name == "result.Details" || name == "json.Decode" || name == "json.TryDecode" || name == "json.Schema" || name == "json.Encode" || name == "json.TryEncode"
 }
 func registerTypedJSON(mod *module) *module {
 	if mod.callModes == nil {

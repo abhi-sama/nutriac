@@ -3,6 +3,7 @@
 Source-build only: `nutria_experimental_typed_json`. The [strict Document
 parser](experimental-typed-json.md) is the mandatory first boundary. The
 regular CLI, legacy generic JSON APIs and ordinary syntax are unchanged.
+Typed encoding and round-trip validation are described in [slice 3](experimental-typed-json-encode.md).
 
 ```sh
 go build -tags nutria_experimental_typed_json -o nutria-typed-json ./cmd/nutria

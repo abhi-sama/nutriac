@@ -120,6 +120,8 @@ func TestDocMatchesCompletion(t *testing.T) {
 var docCalls = map[string]string{
 	"json.Decode":            `json.Parse("1")` + "\nInt",
 	"json.TryDecode":         `json.Parse("1")` + "\nInt",
+	"json.Encode":            "1\nInt",
+	"json.TryEncode":         "1\nInt",
 	"json.Schema":            "Int\n\"standard\"",
 	"json.Parse":             `"[1]"`,
 	"json.TryParse":          `"[1]"`,
