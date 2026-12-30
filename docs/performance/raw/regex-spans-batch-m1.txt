@@ -1,0 +1,151 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkRegexScanSite/7/Suffix         	      25	   7191567 ns/op	  10.32 MB/s	     74240 output_B/op	         7.000 posts/op	    209170 steps/op	 6339228 B/op	   73361 allocs/op
+BenchmarkRegexScanSite/7/Suffix         	      26	   7216473 ns/op	  10.29 MB/s	     74240 output_B/op	         7.000 posts/op	    209170 steps/op	 6339099 B/op	   73361 allocs/op
+BenchmarkRegexScanSite/7/Suffix         	      26	   7344035 ns/op	  10.11 MB/s	     74240 output_B/op	         7.000 posts/op	    209170 steps/op	 6339227 B/op	   73361 allocs/op
+BenchmarkRegexScanSite/7/Suffix         	      26	   7421445 ns/op	  10.00 MB/s	     74240 output_B/op	         7.000 posts/op	    209170 steps/op	 6339224 B/op	   73361 allocs/op
+BenchmarkRegexScanSite/7/Suffix         	      26	   7243026 ns/op	  10.25 MB/s	     74240 output_B/op	         7.000 posts/op	    209170 steps/op	 6339226 B/op	   73361 allocs/op
+BenchmarkRegexScanSite/7/Hoisted        	      31	   6283360 ns/op	  11.82 MB/s	     74240 output_B/op	         7.000 posts/op	    205428 steps/op	 5059448 B/op	   63185 allocs/op
+BenchmarkRegexScanSite/7/Hoisted        	      31	   6186609 ns/op	  12.00 MB/s	     74240 output_B/op	         7.000 posts/op	    205428 steps/op	 5059450 B/op	   63185 allocs/op
+BenchmarkRegexScanSite/7/Hoisted        	      31	   6258847 ns/op	  11.86 MB/s	     74240 output_B/op	         7.000 posts/op	    205428 steps/op	 5059444 B/op	   63185 allocs/op
+BenchmarkRegexScanSite/7/Hoisted        	      28	   6338856 ns/op	  11.71 MB/s	     74240 output_B/op	         7.000 posts/op	    205428 steps/op	 5059454 B/op	   63185 allocs/op
+BenchmarkRegexScanSite/7/Hoisted        	      31	   6321438 ns/op	  11.74 MB/s	     74240 output_B/op	         7.000 posts/op	    205428 steps/op	 5059449 B/op	   63185 allocs/op
+BenchmarkRegexScanSite/7/Spans          	      32	   5862345 ns/op	  12.66 MB/s	     74240 output_B/op	         7.000 posts/op	    670635 steps/op	 4726318 B/op	   62600 allocs/op
+BenchmarkRegexScanSite/7/Spans          	      33	   5675452 ns/op	  13.08 MB/s	     74240 output_B/op	         7.000 posts/op	    670635 steps/op	 4726312 B/op	   62600 allocs/op
+BenchmarkRegexScanSite/7/Spans          	      32	   5726599 ns/op	  12.96 MB/s	     74240 output_B/op	         7.000 posts/op	    670635 steps/op	 4726312 B/op	   62600 allocs/op
+BenchmarkRegexScanSite/7/Spans          	      33	   5642518 ns/op	  13.16 MB/s	     74240 output_B/op	         7.000 posts/op	    670635 steps/op	 4726308 B/op	   62600 allocs/op
+BenchmarkRegexScanSite/7/Spans          	      34	   5709486 ns/op	  13.00 MB/s	     74240 output_B/op	         7.000 posts/op	    670635 steps/op	 4726311 B/op	   62600 allocs/op
+BenchmarkRegexScanSite/7/Narrow         	      33	   5813991 ns/op	  12.77 MB/s	     74240 output_B/op	         7.000 posts/op	    246009 steps/op	 4816538 B/op	   63232 allocs/op
+BenchmarkRegexScanSite/7/Narrow         	      33	   5868941 ns/op	  12.65 MB/s	     74240 output_B/op	         7.000 posts/op	    246009 steps/op	 4816547 B/op	   63232 allocs/op
+BenchmarkRegexScanSite/7/Narrow         	      34	   5796645 ns/op	  12.81 MB/s	     74240 output_B/op	         7.000 posts/op	    246009 steps/op	 4816534 B/op	   63232 allocs/op
+BenchmarkRegexScanSite/7/Narrow         	      32	   5830038 ns/op	  12.73 MB/s	     74240 output_B/op	         7.000 posts/op	    246009 steps/op	 4816539 B/op	   63232 allocs/op
+BenchmarkRegexScanSite/7/Narrow         	      32	   5803440 ns/op	  12.79 MB/s	     74240 output_B/op	         7.000 posts/op	    246009 steps/op	 4816548 B/op	   63232 allocs/op
+BenchmarkRegexScanSite/7/Compact        	      33	   5990979 ns/op	  12.39 MB/s	     74240 output_B/op	         7.000 posts/op	    243574 steps/op	 4309038 B/op	   58509 allocs/op
+BenchmarkRegexScanSite/7/Compact        	      33	   5754158 ns/op	  12.90 MB/s	     74240 output_B/op	         7.000 posts/op	    243574 steps/op	 4309030 B/op	   58508 allocs/op
+BenchmarkRegexScanSite/7/Compact        	      32	   5707509 ns/op	  13.01 MB/s	     74240 output_B/op	         7.000 posts/op	    243574 steps/op	 4309030 B/op	   58508 allocs/op
+BenchmarkRegexScanSite/7/Compact        	      33	   5670697 ns/op	  13.09 MB/s	     74240 output_B/op	         7.000 posts/op	    243574 steps/op	 4309033 B/op	   58509 allocs/op
+BenchmarkRegexScanSite/7/Compact        	      34	   5776968 ns/op	  12.85 MB/s	     74240 output_B/op	         7.000 posts/op	    243574 steps/op	 4309033 B/op	   58508 allocs/op
+BenchmarkRegexScanSite/25/Suffix        	       9	  19001190 ns/op	   6.93 MB/s	    131584 output_B/op	        25.00 posts/op	    541249 steps/op	18728880 B/op	  193118 allocs/op
+BenchmarkRegexScanSite/25/Suffix        	       9	  19189287 ns/op	   6.86 MB/s	    131584 output_B/op	        25.00 posts/op	    541249 steps/op	18737136 B/op	  193119 allocs/op
+BenchmarkRegexScanSite/25/Suffix        	       9	  19587551 ns/op	   6.72 MB/s	    131584 output_B/op	        25.00 posts/op	    541249 steps/op	18733002 B/op	  193118 allocs/op
+BenchmarkRegexScanSite/25/Suffix        	       9	  19103713 ns/op	   6.89 MB/s	    131584 output_B/op	        25.00 posts/op	    541249 steps/op	18728840 B/op	  193117 allocs/op
+BenchmarkRegexScanSite/25/Suffix        	       9	  19143820 ns/op	   6.87 MB/s	    131584 output_B/op	        25.00 posts/op	    541249 steps/op	18728861 B/op	  193118 allocs/op
+BenchmarkRegexScanSite/25/Hoisted       	      12	  15701354 ns/op	   8.38 MB/s	    131584 output_B/op	        25.00 posts/op	    528075 steps/op	14220921 B/op	  157236 allocs/op
+BenchmarkRegexScanSite/25/Hoisted       	      12	  15983615 ns/op	   8.23 MB/s	    131584 output_B/op	        25.00 posts/op	    528075 steps/op	14227139 B/op	  157237 allocs/op
+BenchmarkRegexScanSite/25/Hoisted       	      10	  16056308 ns/op	   8.20 MB/s	    131584 output_B/op	        25.00 posts/op	    528075 steps/op	14225275 B/op	  157236 allocs/op
+BenchmarkRegexScanSite/25/Hoisted       	      12	  15744451 ns/op	   8.36 MB/s	    131584 output_B/op	        25.00 posts/op	    528075 steps/op	14227144 B/op	  157237 allocs/op
+BenchmarkRegexScanSite/25/Hoisted       	      12	  15769517 ns/op	   8.34 MB/s	    131584 output_B/op	        25.00 posts/op	    528075 steps/op	14217822 B/op	  157235 allocs/op
+BenchmarkRegexScanSite/25/Spans         	      13	  14145907 ns/op	   9.30 MB/s	    131584 output_B/op	        25.00 posts/op	   2153076 steps/op	13283557 B/op	  155481 allocs/op
+BenchmarkRegexScanSite/25/Spans         	      13	  14667840 ns/op	   8.97 MB/s	    131584 output_B/op	        25.00 posts/op	   2153076 steps/op	13277693 B/op	  155481 allocs/op
+BenchmarkRegexScanSite/25/Spans         	      13	  14383436 ns/op	   9.15 MB/s	    131584 output_B/op	        25.00 posts/op	   2153076 steps/op	13274961 B/op	  155480 allocs/op
+BenchmarkRegexScanSite/25/Spans         	      13	  14346083 ns/op	   9.17 MB/s	    131584 output_B/op	        25.00 posts/op	   2153076 steps/op	13274796 B/op	  155480 allocs/op
+BenchmarkRegexScanSite/25/Spans         	      13	  14103532 ns/op	   9.33 MB/s	    131584 output_B/op	        25.00 posts/op	   2153076 steps/op	13294864 B/op	  155483 allocs/op
+BenchmarkRegexScanSite/25/Narrow        	      13	  14496083 ns/op	   9.08 MB/s	    131584 output_B/op	        25.00 posts/op	    672948 steps/op	13576435 B/op	  157536 allocs/op
+BenchmarkRegexScanSite/25/Narrow        	      13	  14658487 ns/op	   8.98 MB/s	    131584 output_B/op	        25.00 posts/op	    672948 steps/op	13573521 B/op	  157535 allocs/op
+BenchmarkRegexScanSite/25/Narrow        	      13	  14684231 ns/op	   8.96 MB/s	    131584 output_B/op	        25.00 posts/op	    672948 steps/op	13573513 B/op	  157535 allocs/op
+BenchmarkRegexScanSite/25/Narrow        	      13	  14494853 ns/op	   9.08 MB/s	    131584 output_B/op	        25.00 posts/op	    672948 steps/op	13570724 B/op	  157535 allocs/op
+BenchmarkRegexScanSite/25/Narrow        	      13	  14727660 ns/op	   8.93 MB/s	    131584 output_B/op	        25.00 posts/op	    672948 steps/op	13570711 B/op	  157535 allocs/op
+BenchmarkRegexScanSite/25/Compact       	      13	  13778869 ns/op	   9.55 MB/s	    131584 output_B/op	        25.00 posts/op	    664177 steps/op	11508308 B/op	  139939 allocs/op
+BenchmarkRegexScanSite/25/Compact       	      13	  13992583 ns/op	   9.40 MB/s	    131584 output_B/op	        25.00 posts/op	    664177 steps/op	11514049 B/op	  139940 allocs/op
+BenchmarkRegexScanSite/25/Compact       	      13	  13808968 ns/op	   9.53 MB/s	    131584 output_B/op	        25.00 posts/op	    664177 steps/op	11511169 B/op	  139940 allocs/op
+BenchmarkRegexScanSite/25/Compact       	      13	  13957833 ns/op	   9.43 MB/s	    131584 output_B/op	        25.00 posts/op	    664177 steps/op	11508288 B/op	  139939 allocs/op
+BenchmarkRegexScanSite/25/Compact       	      13	  14071859 ns/op	   9.35 MB/s	    131584 output_B/op	        25.00 posts/op	    664177 steps/op	11514032 B/op	  139940 allocs/op
+BenchmarkRegexScanSite/200/Suffix       	       2	 119046479 ns/op	   5.81 MB/s	    691712 output_B/op	       200.0 posts/op	   3773092 steps/op	139168008 B/op	 1357741 allocs/op
+BenchmarkRegexScanSite/200/Suffix       	       2	 118587292 ns/op	   5.83 MB/s	    691712 output_B/op	       200.0 posts/op	   3773092 steps/op	139186680 B/op	 1357745 allocs/op
+BenchmarkRegexScanSite/200/Suffix       	       2	 121129750 ns/op	   5.71 MB/s	    691712 output_B/op	       200.0 posts/op	   3773092 steps/op	139168092 B/op	 1357742 allocs/op
+BenchmarkRegexScanSite/200/Suffix       	       2	 120525062 ns/op	   5.74 MB/s	    691712 output_B/op	       200.0 posts/op	   3773092 steps/op	139167992 B/op	 1357741 allocs/op
+BenchmarkRegexScanSite/200/Suffix       	       2	 118983104 ns/op	   5.81 MB/s	    691712 output_B/op	       200.0 posts/op	   3773092 steps/op	139186744 B/op	 1357745 allocs/op
+BenchmarkRegexScanSite/200/Hoisted      	       2	  99106479 ns/op	   6.98 MB/s	    691712 output_B/op	       200.0 posts/op	   3668218 steps/op	103244176 B/op	 1071953 allocs/op
+BenchmarkRegexScanSite/200/Hoisted      	       2	  98092729 ns/op	   7.05 MB/s	    691712 output_B/op	       200.0 posts/op	   3668218 steps/op	103244152 B/op	 1071953 allocs/op
+BenchmarkRegexScanSite/200/Hoisted      	       2	  97845730 ns/op	   7.07 MB/s	    691712 output_B/op	       200.0 posts/op	   3668218 steps/op	103262780 B/op	 1071956 allocs/op
+BenchmarkRegexScanSite/200/Hoisted      	       2	 102466688 ns/op	   6.75 MB/s	    691712 output_B/op	       200.0 posts/op	   3668218 steps/op	103262704 B/op	 1071955 allocs/op
+BenchmarkRegexScanSite/200/Hoisted      	       2	 102264021 ns/op	   6.76 MB/s	    691712 output_B/op	       200.0 posts/op	   3668218 steps/op	103244344 B/op	 1071955 allocs/op
+BenchmarkRegexScanSite/200/Narrow       	       2	  89164167 ns/op	   7.76 MB/s	    691712 output_B/op	       200.0 posts/op	   4827041 steps/op	98574612 B/op	 1074701 allocs/op
+BenchmarkRegexScanSite/200/Narrow       	       2	  91192396 ns/op	   7.59 MB/s	    691712 output_B/op	       200.0 posts/op	   4827041 steps/op	98574568 B/op	 1074700 allocs/op
+BenchmarkRegexScanSite/200/Narrow       	       2	  90143438 ns/op	   7.67 MB/s	    691712 output_B/op	       200.0 posts/op	   4827041 steps/op	98593056 B/op	 1074702 allocs/op
+BenchmarkRegexScanSite/200/Narrow       	       2	  90600188 ns/op	   7.63 MB/s	    691712 output_B/op	       200.0 posts/op	   4827041 steps/op	98593156 B/op	 1074703 allocs/op
+BenchmarkRegexScanSite/200/Narrow       	       2	  90351354 ns/op	   7.66 MB/s	    691712 output_B/op	       200.0 posts/op	   4827041 steps/op	98574412 B/op	 1074701 allocs/op
+BenchmarkRegexScanSite/200/Compact      	       2	  86881916 ns/op	   7.96 MB/s	    691712 output_B/op	       200.0 posts/op	   4756670 steps/op	81476472 B/op	  931980 allocs/op
+BenchmarkRegexScanSite/200/Compact      	       2	  86173584 ns/op	   8.03 MB/s	    691712 output_B/op	       200.0 posts/op	   4756670 steps/op	81457840 B/op	  931976 allocs/op
+BenchmarkRegexScanSite/200/Compact      	       2	  85579229 ns/op	   8.08 MB/s	    691712 output_B/op	       200.0 posts/op	   4756670 steps/op	81457816 B/op	  931976 allocs/op
+BenchmarkRegexScanSite/200/Compact      	       2	  86580667 ns/op	   7.99 MB/s	    691712 output_B/op	       200.0 posts/op	   4756670 steps/op	81476420 B/op	  931979 allocs/op
+BenchmarkRegexScanSite/200/Compact      	       2	  92395021 ns/op	   7.49 MB/s	    691712 output_B/op	       200.0 posts/op	   4756670 steps/op	81476480 B/op	  931980 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Suffix         	     378	    500051 ns/op	   0.86 MB/s	     26103 steps/op	  668420 B/op	    6096 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Suffix         	     380	    501206 ns/op	   0.85 MB/s	     26103 steps/op	  668420 B/op	    6096 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Suffix         	     381	    499697 ns/op	   0.86 MB/s	     26103 steps/op	  668421 B/op	    6096 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Suffix         	     382	    501472 ns/op	   0.85 MB/s	     26103 steps/op	  668420 B/op	    6096 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Suffix         	     382	    500972 ns/op	   0.85 MB/s	     26103 steps/op	  668420 B/op	    6096 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Hoisted        	     379	    501776 ns/op	   0.85 MB/s	     26104 steps/op	  668421 B/op	    6096 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Hoisted        	     379	    508956 ns/op	   0.84 MB/s	     26104 steps/op	  668421 B/op	    6096 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Hoisted        	     378	    508357 ns/op	   0.84 MB/s	     26104 steps/op	  668421 B/op	    6096 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Hoisted        	     376	    501930 ns/op	   0.85 MB/s	     26104 steps/op	  668420 B/op	    6096 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Hoisted        	     380	    502874 ns/op	   0.85 MB/s	     26104 steps/op	  668421 B/op	    6096 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Spans          	     505	    372827 ns/op	   1.15 MB/s	     62022 steps/op	  597217 B/op	    6012 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Spans          	     442	    377905 ns/op	   1.13 MB/s	     62022 steps/op	  597217 B/op	    6012 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Spans          	     504	    376829 ns/op	   1.14 MB/s	     62022 steps/op	  597217 B/op	    6012 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Spans          	     505	    374633 ns/op	   1.14 MB/s	     62022 steps/op	  597217 B/op	    6012 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Spans          	     508	    373584 ns/op	   1.15 MB/s	     62022 steps/op	  597217 B/op	    6012 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Narrow         	     504	    382333 ns/op	   1.12 MB/s	     33494 steps/op	  608488 B/op	    6091 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Narrow         	     498	    382110 ns/op	   1.12 MB/s	     33494 steps/op	  608488 B/op	    6091 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Narrow         	     500	    382600 ns/op	   1.12 MB/s	     33494 steps/op	  608488 B/op	    6091 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Narrow         	     499	    381974 ns/op	   1.12 MB/s	     33494 steps/op	  608488 B/op	    6091 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Narrow         	     500	    381953 ns/op	   1.12 MB/s	     33494 steps/op	  608488 B/op	    6091 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Compact        	     564	    332251 ns/op	   1.29 MB/s	     32829 steps/op	  465407 B/op	    4899 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Compact        	     574	    330641 ns/op	   1.29 MB/s	     32829 steps/op	  465407 B/op	    4899 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Compact        	     572	    333561 ns/op	   1.28 MB/s	     32829 steps/op	  465407 B/op	    4899 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Compact        	     574	    332087 ns/op	   1.29 MB/s	     32829 steps/op	  465407 B/op	    4899 allocs/op
+BenchmarkRegexScanLineDensity/Dense/Compact        	     580	    332851 ns/op	   1.29 MB/s	     32829 steps/op	  465407 B/op	    4899 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Suffix        	    4218	     46139 ns/op	   9.28 MB/s	      1437 steps/op	   41962 B/op	     352 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Suffix        	    4192	     46003 ns/op	   9.30 MB/s	      1437 steps/op	   41962 B/op	     352 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Suffix        	    4204	     46117 ns/op	   9.28 MB/s	      1437 steps/op	   41962 B/op	     352 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Suffix        	    4177	     46070 ns/op	   9.29 MB/s	      1437 steps/op	   41962 B/op	     352 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Suffix        	    4186	     46194 ns/op	   9.27 MB/s	      1437 steps/op	   41962 B/op	     352 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Hoisted       	    4250	     45918 ns/op	   9.32 MB/s	      1438 steps/op	   41962 B/op	     352 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Hoisted       	    4255	     45794 ns/op	   9.35 MB/s	      1438 steps/op	   41962 B/op	     352 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Hoisted       	    4218	     45969 ns/op	   9.31 MB/s	      1438 steps/op	   41962 B/op	     352 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Hoisted       	    4227	     45992 ns/op	   9.31 MB/s	      1438 steps/op	   41962 B/op	     352 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Hoisted       	    4273	     46022 ns/op	   9.30 MB/s	      1438 steps/op	   41962 B/op	     352 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Spans         	    5800	     32853 ns/op	  13.03 MB/s	     51858 steps/op	   31897 B/op	     298 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Spans         	    5883	     32883 ns/op	  13.02 MB/s	     51858 steps/op	   31897 B/op	     298 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Spans         	    5949	     32915 ns/op	  13.00 MB/s	     51858 steps/op	   31897 B/op	     298 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Spans         	    5806	     32940 ns/op	  12.99 MB/s	     51858 steps/op	   31897 B/op	     298 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Spans         	    5893	     32952 ns/op	  12.99 MB/s	     51858 steps/op	   31897 B/op	     298 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Narrow        	    4813	     39589 ns/op	  10.81 MB/s	      2554 steps/op	   43170 B/op	     377 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Narrow        	    4892	     39754 ns/op	  10.77 MB/s	      2554 steps/op	   43170 B/op	     377 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Narrow        	    4874	     39552 ns/op	  10.82 MB/s	      2554 steps/op	   43170 B/op	     377 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Narrow        	    4908	     39669 ns/op	  10.79 MB/s	      2554 steps/op	   43170 B/op	     377 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Narrow        	    4875	     39553 ns/op	  10.82 MB/s	      2554 steps/op	   43170 B/op	     377 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Compact       	    4774	     40021 ns/op	  10.69 MB/s	      2567 steps/op	   41698 B/op	     365 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Compact       	    4868	     40036 ns/op	  10.69 MB/s	      2567 steps/op	   41698 B/op	     365 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Compact       	    4609	     40191 ns/op	  10.65 MB/s	      2567 steps/op	   41698 B/op	     365 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Compact       	    4732	     39947 ns/op	  10.71 MB/s	      2567 steps/op	   41698 B/op	     365 allocs/op
+BenchmarkRegexScanLineDensity/Sparse/Compact       	    4777	     40120 ns/op	  10.67 MB/s	      2567 steps/op	   41698 B/op	     365 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Suffix       	    5390	     35934 ns/op	  11.91 MB/s	       793.0 steps/op	   30473 B/op	     251 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Suffix       	    5517	     35927 ns/op	  11.91 MB/s	       793.0 steps/op	   30473 B/op	     251 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Suffix       	    5503	     35802 ns/op	  11.95 MB/s	       793.0 steps/op	   30473 B/op	     251 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Suffix       	    5553	     36001 ns/op	  11.89 MB/s	       793.0 steps/op	   30473 B/op	     251 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Suffix       	    5482	     35814 ns/op	  11.95 MB/s	       793.0 steps/op	   30473 B/op	     251 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Hoisted      	    5612	     35640 ns/op	  12.01 MB/s	       794.0 steps/op	   30473 B/op	     251 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Hoisted      	    5614	     35440 ns/op	  12.08 MB/s	       794.0 steps/op	   30473 B/op	     251 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Hoisted      	    5511	     35883 ns/op	  11.93 MB/s	       794.0 steps/op	   30473 B/op	     251 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Hoisted      	    5613	     35576 ns/op	  12.03 MB/s	       794.0 steps/op	   30473 B/op	     251 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Hoisted      	    5642	     36287 ns/op	  11.79 MB/s	       794.0 steps/op	   30473 B/op	     251 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Spans        	    8172	     26881 ns/op	  15.92 MB/s	     51687 steps/op	   21857 B/op	     197 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Spans        	    8247	     26826 ns/op	  15.95 MB/s	     51687 steps/op	   21857 B/op	     197 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Spans        	    8466	     26837 ns/op	  15.95 MB/s	     51687 steps/op	   21857 B/op	     197 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Spans        	    8356	     27237 ns/op	  15.71 MB/s	     51687 steps/op	   21857 B/op	     197 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Spans        	    8196	     26827 ns/op	  15.95 MB/s	     51687 steps/op	   21857 B/op	     197 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Narrow       	    5650	     33699 ns/op	  12.70 MB/s	       815.0 steps/op	   33121 B/op	     276 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Narrow       	    5650	     33509 ns/op	  12.77 MB/s	       815.0 steps/op	   33121 B/op	     276 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Narrow       	    5755	     33567 ns/op	  12.75 MB/s	       815.0 steps/op	   33121 B/op	     276 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Narrow       	    5760	     33811 ns/op	  12.66 MB/s	       815.0 steps/op	   33121 B/op	     276 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Narrow       	    5392	     33805 ns/op	  12.66 MB/s	       815.0 steps/op	   33121 B/op	     276 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Compact      	    5502	     34200 ns/op	  12.51 MB/s	       840.0 steps/op	   33081 B/op	     278 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Compact      	    5557	     34297 ns/op	  12.48 MB/s	       840.0 steps/op	   33081 B/op	     278 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Compact      	    5460	     34152 ns/op	  12.53 MB/s	       840.0 steps/op	   33081 B/op	     278 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Compact      	    5584	     34463 ns/op	  12.42 MB/s	       840.0 steps/op	   33081 B/op	     278 allocs/op
+BenchmarkRegexScanLineDensity/NoMatch/Compact      	    5425	     34254 ns/op	  12.49 MB/s	       840.0 steps/op	   33081 B/op	     278 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	40.213s
