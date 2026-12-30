@@ -39,7 +39,9 @@ Usage:
   nutria workspace --root DIR --manifest FILE --destination DIR --policy FILE [--trust-acquisition] [-- ARGS...]
 
 Preview is the default: no host outputs are created. The runner selects exact
-source and data paths in a version-1 manifest. All input bytes are sealed before
+source and data paths in a version-1 manifest. Optional discover rules enumerate
+bounded immediate files before sealing, with separate explicit read permission.
+All input bytes are sealed before
 execution. --approve requires typing the fresh request digest after reviewing the
 exact publication request; --policy validates a trusted version-1 output policy.
 Root, manifest, policy and destination paths must be canonical and absolute.
@@ -50,9 +52,11 @@ JSON output contains the frozen manifest, digest and captured guest stdout.
 `
 
 type workspaceCLIInput struct {
-	entry           string
-	sources, inputs []string
-	expected        map[string]string
+	entry            string
+	sources, inputs  []string
+	expected         map[string]string
+	discovery        []workspaceDiscoveryRule
+	expectedListings map[string]string
 }
 
 func workspaceJSON(data []byte) bool {
@@ -91,6 +95,18 @@ func parseWorkspaceInput(data []byte) (workspaceCLIInput, error) {
 			p.sources, err = policyStrings(value, key)
 		case "inputs":
 			p.inputs, err = policyStrings(value, key)
+		case "discover":
+			p.discovery, err = parseWorkspaceDiscovery(value)
+		case "expected_listing_sha256":
+			p.expectedListings = map[string]string{}
+			err = policyObject(value, key, func(dir string, raw json.RawMessage) error {
+				hash, e := workspaceString(raw, "expected listing digest")
+				if e != nil || !workspaceDigest(hash) {
+					return fmt.Errorf("invalid expected listing SHA-256 for %q", dir)
+				}
+				p.expectedListings[dir] = hash
+				return nil
+			})
 		case "expected_sha256":
 			p.expected = map[string]string{}
 			err = policyObject(value, key, func(name string, raw json.RawMessage) error {
@@ -136,7 +152,7 @@ func parseWorkspaceInput(data []byte) (workspaceCLIInput, error) {
 			}
 		}
 	}
-	if !foundEntry || (p.expected != nil && len(p.expected) != len(seen)) {
+	if !foundEntry || (p.expected != nil && (len(p.expected) > 512 || (len(p.discovery) == 0 && len(p.expected) != len(seen)))) {
 		return p, fmt.Errorf("entry or complete expected digest coverage missing")
 	}
 	for name := range seen {
@@ -145,6 +161,9 @@ func parseWorkspaceInput(data []byte) (workspaceCLIInput, error) {
 				return p, fmt.Errorf("manifest file is also a directory: %q", parent)
 			}
 		}
+	}
+	if err := validateWorkspaceDiscoveryPins(p); err != nil {
+		return p, err
 	}
 	sort.Strings(p.sources)
 	sort.Strings(p.inputs)
@@ -340,9 +359,13 @@ func acquireWorkspace(ctx context.Context, root string, p workspaceCLIInput) (*c
 		return nil, err
 	}
 	defer unix.Close(fd)
-	options := compiler.WorkspaceSnapshotOptions{Entry: p.entry, Sources: map[string]string{}, Inputs: map[string]string{}, ExpectedSHA256: p.expected}
+	listings, inputs, err := expandWorkspaceDiscovery(ctx, fd, p)
+	if err != nil {
+		return nil, err
+	}
+	options := compiler.WorkspaceSnapshotOptions{Entry: p.entry, Sources: map[string]string{}, Inputs: map[string]string{}, ExpectedSHA256: p.expected, InputListings: listings, ExpectedListingSHA256: p.expectedListings}
 	remaining, sourceRemaining := 16<<20, 8<<20
-	for i, group := range [][]string{p.sources, p.inputs} {
+	for i, group := range [][]string{p.sources, inputs} {
 		for _, name := range group {
 			limit := 1 << 20
 			if remaining < limit {

@@ -138,10 +138,92 @@ ancestor/staging maintenance as described above. This is not a defense against
 a process that can modify the trusted runner's policy or memory. Preview does
 not create an approval artifact: a subsequent invocation acquires and executes
 again, validates the newly frozen result and requests fresh authorization. The
-CLI does not persist or restore arbitrary artifacts, enumerate live directories,
-overwrite a destination or change ordinary CLI capability semantics. SIGINT and
+CLI does not persist or restore arbitrary artifacts, permit guest enumeration
+of live directories, overwrite a destination or change ordinary CLI capability semantics. SIGINT and
 SIGTERM cancel the operation at context checkpoints; a committed rename is
 not undone. A very restrictive process umask may prevent opening private staging directories; publication fails closed rather than changing the process umask. Like the Go publisher, it does not promise crash recovery from
 SIGKILL or power loss.
 
 If publication commits but writing the JSON report fails, the CLI returns a nonzero status and reports that publication succeeded but reporting failed. A committed tree is not rolled back; a missing report or nonzero status is not evidence that a fresh destination is still available. Inspect the destination and verify the expected contents before deciding how to recover. Preview reporting failures never publish.
+
+## Sealed file discovery (experimental, #162)
+
+Directory discovery is **runner-side acquisition**, not a live filesystem
+operation. The runner may explicitly select a nonempty relative directory and a
+case-sensitive, slash-free basename pattern in the CLI's version-1 manifest:
+
+```json
+{
+  "version": 1,
+  "entry": "main.nutria",
+  "sources": ["main.nutria", "pages.nutria"],
+  "inputs": ["site.json", "style.css"],
+  "discover": [
+    {"directory": "content", "pattern": "*.md", "read": true}
+  ]
+}
+```
+
+The guest can use it without a handwritten filename manifest:
+
+```nutria
+pkg main
+import (io/workspace, io/text)
+
+fun Main() {
+    for name := workspace.ListInputs("content") {
+        Println(text.Load(name))
+    }
+}
+```
+
+`workspace.ListInputs(dir)` returns a fresh List of exact script-root-relative
+file names, sorted by UTF-8 byte order. It accepts only directories explicitly
+sealed for listing; selecting an empty directory returns an empty List. An
+unauthorized directory, invalid path or exhausted operation/step budget is
+fatal. Editing the returned List does not change the snapshot. It never
+enumerates the mutable output tree or the host. Existing `workspace.TryList`
+continues to list private **output** directories.
+
+A discovery rule without `read` (or with `"read": false`) exposes names only,
+not file contents; existing exact `inputs` may separately authorize selected
+files. `"read": true` explicitly expands data-read authority to matching
+regular files, with the same existing per-file, total byte and count limits.
+Explicit inputs and discovered reads of the same exact file are deduplicated;
+a discovered read cannot replace a source grant. Adding a matching post
+before a later invocation changes that invocation's sealed input set without
+editing capability declarations. Changes after acquisition cannot influence the
+running script.
+
+V1 is intentionally non-recursive, does not allow listing the ambient root,
+and accepts one pattern per exact directory. Patterns use Go `path.Match`
+basename wildcard syntax (`*`, `?`, character classes), up to 128 bytes, with
+no slash, backslash, colon or NUL. As with Go path.Match, leading-dot names
+can match wildcard patterns; choose a narrower rule if they should not be exposed.
+Each selected directory is opened by the
+trusted runner with descriptor-relative no-follow checks. The runner scans at
+most 4,096 immediate names across at most 64 directories, including nonmatches;
+the snapshot retains at most 512 listed names, each at most 1,024 bytes.
+Missing directories, matching nonregular entries (including directories,
+symlinks, hard links and FIFOs), or exhausted limits fail before guest
+execution rather than silently returning a partial listing. Unmatched names
+are not visible to the guest. Directory metadata is checked before and after
+enumeration; acquisition is not an atomic host snapshot, and the existing
+trusted acquisition requirements still apply.
+
+For a pinned build, `expected_sha256` must cover every actual source and data
+file including discovered reads; if listing metadata is present, also supply
+`expected_listing_sha256` covering every selected directory. Each listing
+digest is SHA-256 of the Go JSON encoding of the sorted exact path array
+(an empty listing encodes as `[]`). A trusted runner may pin listing metadata
+independently, but those digests are not a substitute for pinning input bytes.
+Neither extra nor missing entries are silently accepted.
+
+Go embedding supports `WorkspaceSnapshotOptions.InputListings` (map from
+exact directory to immediate root-relative file names) independently of
+`Inputs`. `ExpectedListingSHA256` enables complete metadata verification.
+The snapshot manifest exposes one `kind: "listing"` entry per directory,
+including the encoded array's length and SHA-256; the entire snapshot identity
+binds both file bytes and listing grants. Snapshots with no listing grants
+retain the original identity format. No live enumeration capability is added
+to ordinary native invocations, the legacy embedding API or Playground.
