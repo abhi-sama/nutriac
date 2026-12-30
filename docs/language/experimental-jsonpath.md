@@ -34,7 +34,7 @@ the document. Their corresponding `TryQuery`, `TryQueryPaths`, and
 `TryCompilePath` variants return the usual Result. For example, dynamic
 user-supplied invalid paths can be handled with `match`; valid paths with
 no matches are successful. Invalid direct literal paths are reported by
-`--check` as N3037. Limits and cancellation remain fatal even with Try APIs.
+`nutria check` as N3037. Limits and cancellation remain fatal even with Try APIs.
 
 Use RFC 9535 member/index, wildcard, union, slice, and descendant selectors,
 filters with existence/comparison/logical operators, and the `length`,

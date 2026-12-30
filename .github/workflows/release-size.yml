@@ -90,5 +90,6 @@ jobs:
           fi
           result=$("$bin" --experimental-vm examples/records/main.nutria)
           test "$result" = "$(printf 'original: 7\nupdated: 9')"
+          "$bin" check --tests examples/records/main.nutria
           "$bin" --check --tests examples/records/main.nutria
           "$bin" test examples/records/main.nutria

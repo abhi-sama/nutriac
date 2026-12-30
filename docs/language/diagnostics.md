@@ -76,7 +76,7 @@ Where a member is read from the unknown name, as in `lib.Colr.Red`, only exporte
 
 [`nutria doc`](doc.md) reports N2001 for an unknown export and N2012 for an unknown package, without a file or span.
 
-For example, both `--check` and normal execution mark `Push` in `list.Push([], 1)` when `list` does not export it.
+For example, both `nutria check` and normal execution mark `Push` in `list.Push([], 1)` when `list` does not export it.
 For native script runs, set `--max-steps=N` before the script path to adjust the step limit up to 10,000,000.
 The [Go embedding API](../../examples/go_embed/README.md) retains its own runtime, access and step-limit codes.
 
