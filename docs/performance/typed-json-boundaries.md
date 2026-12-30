@@ -59,3 +59,26 @@ regular and accelerated release-size limits passed locally, unchanged.
 
 [Slice 1 raw samples](raw/typed-json-slice2-ordinary-before-m1.txt);
 [Slice 2 raw samples](raw/typed-json-slice2-ordinary-after-m1.txt).
+
+## Correctness review and Float allocation follow-up
+
+Apple M1, Go 1.27.4, default GOMAXPROCS=8; five 250 ms medians on the
+same workloads, signed head `76b899f` versus the review fixes. Canonical
+Float spellings avoid decimal normalization and long equivalent decimal
+spellings are reduced before conversion.
+
+| Typed workload | Prior time | Fixed time | Allocated bytes | Allocations | Billed steps (both) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Policy transition | 5.090 µs | 5.019 µs | 2,689 → 2,689 | 35 → 35 | 318.9 |
+| Single finding | 2.114 µs | 1.986 µs | 2,080 → 2,064 | 31 → 28 | 140 |
+| 1,000 findings | 1.694 ms | 1.610 ms | 1,187,004 → 1,171,009 | 21,088 → 18,088 | 122,299 |
+
+The allocation reductions are 9.7% and 14.2% for one and 1,000 findings.
+These samples are not a general throughput claim. Deep record literals
+now revalidate after later potentially mutating calls; that additional
+validation is metered when needed, not bypassed for benchmark parity.
+All three matched manual controls also retain their billed steps and
+allocation counts.
+
+[Before samples](raw/typed-json-review-before-m1.txt);
+[after samples](raw/typed-json-review-after-m1.txt).

@@ -449,11 +449,36 @@ func typedJSONInt(raw string) (int64, bool) {
 	return v, err == nil
 }
 func typedJSONFloat(raw string) (float64, bool) {
+	// Long mantissas can cancel a large exponent. Reduce them before
+	// ParseFloat, whose exponent accumulator is deliberately bounded.
+	if len(raw) > 64 {
+		x := normalizeTypedDecimal(raw)
+		if x.digits == "" {
+			if raw[0] == '-' {
+				return math.Copysign(0, -1), true
+			}
+			return 0, true
+		}
+		// A shortest binary64 round trip never needs more than 17 digits.
+		if len(x.digits) > 17 {
+			return 0, false
+		}
+		raw = x.digits + "e" + strconv.Itoa(x.scale)
+		if x.negative {
+			raw = "-" + raw
+		}
+	}
 	f, err := strconv.ParseFloat(raw, 64)
 	if err != nil || math.IsInf(f, 0) || math.IsNaN(f) {
 		return 0, false
 	}
-	if normalizeTypedDecimal(raw) != normalizeTypedDecimal(strconv.FormatFloat(f, 'g', -1, 64)) {
+	// Canonical spellings require no decimal normalization.
+	var buf [32]byte
+	canonical := strconv.AppendFloat(buf[:0], f, 'g', -1, 64)
+	if raw == string(canonical) {
+		return f, true
+	}
+	if normalizeTypedDecimal(raw) != normalizeTypedDecimal(string(canonical)) {
 		return 0, false
 	}
 	return f, true

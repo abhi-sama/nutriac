@@ -65,8 +65,10 @@ fun Main() {
   the Document. Deep List/Dict/nullable contracts also apply to explicit
   record fields, function arguments and returns. Collections remain
   ordinarily mutable and may invalidate a prior deep check; subsequent
-  typed argument, return, record update and supported prepared-program
-  value boundaries revalidate. No inferred permanent element type.
+  typed argument, return, completed record construction/update and
+  supported prepared-program value boundaries revalidate. A later
+  field initializer may mutate an earlier field through an alias;
+  potentially mutating calls trigger a metered final check. No inferred permanent element type.
 - Acyclic contract expansion is bounded to 32 levels and 4,096 expanded
   nodes; contract syntax text is limited to 4,096 bytes. Runtime decode
   and deep checks retain ordinary execution budgets and depth limits.
@@ -86,7 +88,9 @@ decimal. `0.1`, `1.10`, and `5e-324` are accepted; `9007199254740993`,
 `0.10000000000000001`, overflow and nonzero underflow are rejected.
 This is decimal round-trip preservation, not exact representation of
 every decimal as a binary fraction. The immutable Document lexeme is
-the input to both checks.
+the input to both checks. Long equivalent decimal spellings are reduced
+before conversion (for example, a long integer mantissa with a
+cancelling exponent); they remain subject to input and step limits.
 
 ## Structured validation failures
 

@@ -21,6 +21,29 @@ type typedJSONShape struct {
 	enum     *enumType
 }
 type typedJSONContractState struct{ shape *typedJSONShape }
+
+// A later call can mutate an already checked collection through an alias.
+// Decide once when linking so simple literals need only one deep pass.
+type typedJSONLiteralState struct{ recheck bool }
+
+func (p *typedJSONLiteralState) checkLaterCalls(fields []*ast.Expr) {
+	pending := append([]*ast.Expr(nil), fields...)
+	for len(pending) != 0 {
+		i := len(pending) - 1
+		e := pending[i]
+		pending = pending[:i]
+		if e == nil {
+			continue
+		}
+		if e.Kind == "call" {
+			p.recheck = true
+			return
+		}
+		pending = append(pending, e.Args...)
+	}
+}
+func (p typedJSONLiteralState) needsRecheck() bool { return p.recheck }
+
 type typedJSONRecordState struct {
 	typedFields  map[int]*typedJSONShape
 	cachedFields []*typedJSONShape
@@ -371,7 +394,7 @@ func (m *machine) typedJSONUpdateFields(r *recordValue, at token.Pos) {
 		return
 	}
 	if !typedJSONMatches(m, at, &typedJSONShape{record: r.kind}, r, 0) {
-		panic(&token.Diagnostic{At: at, Code: token.ContractMismatch, Message: "record update violates a deep field contract: " + r.kind.name.Text})
+		panic(&token.Diagnostic{At: at, Code: token.ContractMismatch, Message: "record violates a deep field contract: " + r.kind.name.Text})
 	}
 }
 

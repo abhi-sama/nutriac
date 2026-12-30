@@ -47,6 +47,7 @@ func newRecordValue(kind *recordType, fields int) *recordValue {
 }
 
 type recordLiteralPlan struct {
+	typedJSONLiteralState
 	kind  *recordType
 	slots []int // source order for evaluation; declaration order for storage
 }
@@ -200,7 +201,11 @@ func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *defini
 		if m.recordLiterals == nil {
 			m.recordLiterals = make(map[*ast.Expr]recordLiteralPlan)
 		}
-		m.recordLiterals[e] = recordLiteralPlan{kind, slots}
+		plan := recordLiteralPlan{kind: kind, slots: slots}
+		if typedJSONEnabled && base == nil && typedJSONRichRecord(kind) && len(fields) > 1 {
+			plan.checkLaterCalls(fields[1:])
+		}
+		m.recordLiterals[e] = plan
 	}
 	if !valid || pkg.partial || pkg.ambiguous[target.Text] ||
 		target.Kind == "member" && fn.ambiguousImports[target.Args[0].Text] {
@@ -301,7 +306,7 @@ func (m *machine) constructRecord(f *frame, e *ast.Expr) *recordValue {
 		}
 		out.values[slot] = value
 	}
-	if typedJSONEnabled && source != nil {
+	if typedJSONEnabled && (source != nil || plan.needsRecheck()) {
 		m.typedJSONUpdateFields(out, e.At)
 	}
 	return out

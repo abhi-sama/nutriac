@@ -532,7 +532,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				}
 				if checkValueFacts && contractFn.decl.Return != nil {
 					want := proofFromContract(contractFn.returnRecord, contractFn.returnEnum, contractFn.decl.Return.Type.Text, contractFn.returnTimestamp)
-					if want != (nominalProof{}) {
+					if want != (nominalProof{}) || typedJSONEnabled && contractFn.typedReturn.typedShapeKnown() {
 						if s.Value == nil {
 							m.report(returnContractDiagnostic(contractFn, s.At, s.ReturnKeyword(), "no value returned"))
 						} else if kindOfValue.other != "Function" && returnTypedJSONMismatch(contractFn, want, kindOfValue) {

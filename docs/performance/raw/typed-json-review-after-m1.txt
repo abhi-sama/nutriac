@@ -1,0 +1,36 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkTypedJSONPolicyWire/ManualWireStep-8         	   36278	      8267 ns/op	       208.1 steps/op	    5451 B/op	     103 allocs/op
+BenchmarkTypedJSONPolicyWire/ManualWireStep-8         	   36022	      8273 ns/op	       208.1 steps/op	    5451 B/op	     103 allocs/op
+BenchmarkTypedJSONPolicyWire/ManualWireStep-8         	   36682	      8239 ns/op	       208.1 steps/op	    5451 B/op	     103 allocs/op
+BenchmarkTypedJSONPolicyWire/ManualWireStep-8         	   36165	      8242 ns/op	       208.1 steps/op	    5451 B/op	     103 allocs/op
+BenchmarkTypedJSONPolicyWire/ManualWireStep-8         	   36204	      8289 ns/op	       208.1 steps/op	    5451 B/op	     103 allocs/op
+BenchmarkTypedJSONPolicyWire/TypedWireStep-8          	   59841	      5019 ns/op	       318.9 steps/op	    2689 B/op	      35 allocs/op
+BenchmarkTypedJSONPolicyWire/TypedWireStep-8          	   60009	      5019 ns/op	       318.9 steps/op	    2689 B/op	      35 allocs/op
+BenchmarkTypedJSONPolicyWire/TypedWireStep-8          	   59754	      5034 ns/op	       318.9 steps/op	    2689 B/op	      35 allocs/op
+BenchmarkTypedJSONPolicyWire/TypedWireStep-8          	   59016	      5029 ns/op	       318.9 steps/op	    2689 B/op	      35 allocs/op
+BenchmarkTypedJSONPolicyWire/TypedWireStep-8          	   59654	      5015 ns/op	       318.9 steps/op	    2689 B/op	      35 allocs/op
+BenchmarkTypedJSONReviewBoundary/single/ManualOne-8   	  107620	      2741 ns/op	  48.52 MB/s	        84.00 steps/op	    2536 B/op	      57 allocs/op
+BenchmarkTypedJSONReviewBoundary/single/ManualOne-8   	  109820	      2745 ns/op	  48.45 MB/s	        84.00 steps/op	    2536 B/op	      57 allocs/op
+BenchmarkTypedJSONReviewBoundary/single/ManualOne-8   	  109431	      2737 ns/op	  48.59 MB/s	        84.00 steps/op	    2536 B/op	      57 allocs/op
+BenchmarkTypedJSONReviewBoundary/single/ManualOne-8   	  109144	      2751 ns/op	  48.35 MB/s	        84.00 steps/op	    2536 B/op	      57 allocs/op
+BenchmarkTypedJSONReviewBoundary/single/ManualOne-8   	  109261	      2748 ns/op	  48.39 MB/s	        84.00 steps/op	    2536 B/op	      57 allocs/op
+BenchmarkTypedJSONReviewBoundary/single/TypedOne-8    	  150158	      1989 ns/op	  66.88 MB/s	       140.0 steps/op	    2064 B/op	      28 allocs/op
+BenchmarkTypedJSONReviewBoundary/single/TypedOne-8    	  151074	      1993 ns/op	  66.74 MB/s	       140.0 steps/op	    2064 B/op	      28 allocs/op
+BenchmarkTypedJSONReviewBoundary/single/TypedOne-8    	  151075	      1986 ns/op	  66.98 MB/s	       140.0 steps/op	    2064 B/op	      28 allocs/op
+BenchmarkTypedJSONReviewBoundary/single/TypedOne-8    	  150360	      1986 ns/op	  66.97 MB/s	       140.0 steps/op	    2064 B/op	      28 allocs/op
+BenchmarkTypedJSONReviewBoundary/single/TypedOne-8    	  152295	      1986 ns/op	  66.97 MB/s	       140.0 steps/op	    2064 B/op	      28 allocs/op
+BenchmarkTypedJSONReviewBoundary/1000/ManualMany-8    	     100	   2639021 ns/op	  50.78 MB/s	     87011 steps/op	 1818526 B/op	   44044 allocs/op
+BenchmarkTypedJSONReviewBoundary/1000/ManualMany-8    	     100	   2645085 ns/op	  50.66 MB/s	     87011 steps/op	 1818527 B/op	   44044 allocs/op
+BenchmarkTypedJSONReviewBoundary/1000/ManualMany-8    	     100	   2631637 ns/op	  50.92 MB/s	     87011 steps/op	 1818530 B/op	   44044 allocs/op
+BenchmarkTypedJSONReviewBoundary/1000/ManualMany-8    	     100	   2613292 ns/op	  51.28 MB/s	     87011 steps/op	 1818533 B/op	   44044 allocs/op
+BenchmarkTypedJSONReviewBoundary/1000/ManualMany-8    	     100	   2624066 ns/op	  51.07 MB/s	     87011 steps/op	 1818531 B/op	   44044 allocs/op
+BenchmarkTypedJSONReviewBoundary/1000/TypedMany-8     	     187	   1623993 ns/op	  82.51 MB/s	    122299 steps/op	 1171009 B/op	   18088 allocs/op
+BenchmarkTypedJSONReviewBoundary/1000/TypedMany-8     	     187	   1602445 ns/op	  83.62 MB/s	    122299 steps/op	 1171010 B/op	   18088 allocs/op
+BenchmarkTypedJSONReviewBoundary/1000/TypedMany-8     	     187	   1601616 ns/op	  83.67 MB/s	    122299 steps/op	 1171007 B/op	   18088 allocs/op
+BenchmarkTypedJSONReviewBoundary/1000/TypedMany-8     	     184	   1630825 ns/op	  82.17 MB/s	    122299 steps/op	 1171011 B/op	   18088 allocs/op
+BenchmarkTypedJSONReviewBoundary/1000/TypedMany-8     	     184	   1609593 ns/op	  83.25 MB/s	    122299 steps/op	 1171006 B/op	   18088 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	11.139s

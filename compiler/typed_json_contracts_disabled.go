@@ -9,6 +9,10 @@ import (
 
 type typedJSONContractState struct{}
 type typedJSONRecordState struct{}
+type typedJSONLiteralState struct{}
+
+func (*typedJSONLiteralState) checkLaterCalls([]*ast.Expr) {}
+func (typedJSONLiteralState) needsRecheck() bool           { return false }
 
 func (*machine) linkTypedJSONContract(*module, map[string]*module, token.Token) (typedJSONContractState, bool) {
 	return typedJSONContractState{}, false
