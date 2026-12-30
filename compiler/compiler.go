@@ -89,6 +89,7 @@ const (
 )
 
 type machine struct {
+	workspaceExperimentState
 	typedLoopState
 	parallelState
 	bytecode                       *bytecodeState
@@ -626,6 +627,10 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 			importSites[a.Text] = a.At
 			if standard := standardModule(spec.Path); standard != nil {
 				imports[a.Text] = standard
+				continue
+			}
+			if virtual, ok := m.workspaceImport(spec.Path, a.At); ok {
+				imports[a.Text] = virtual
 				continue
 			}
 			if m.embedded != nil {
