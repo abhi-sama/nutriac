@@ -400,3 +400,63 @@ func TestWorkspaceOtherSealedReadersMetered(t *testing.T) {
 		})
 	}
 }
+
+// The root replacement may be the guest's exact substring, even when no
+// suffix needs concatenation. The final tree insertion must detach it.
+func TestWorkspaceRenameDetachesPath(t *testing.T) {
+	limits, err := workspaceLimits(WorkspaceLimits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := &workspaceRun{limits: limits, nodes: map[string]workspaceNode{}, aliases: map[string]string{}}
+	w.add("old", workspaceNode{dir: true})
+	w.add("old/a.txt", workspaceNode{text: "a"})
+	m := &machine{}
+	filename := "New"
+	backing := filename + strings.Repeat("x", sourceLimit-len(filename))
+	next := backing[:len(filename)]
+	if got := w.rename(m, token.Pos{}, "old", next); got != true {
+		t.Fatal(got)
+	}
+	if len(w.nodes) != 2 || !w.nodes["New"].dir || w.nodes["New/a.txt"].text != "a" {
+		t.Fatal(w.nodes)
+	}
+	for key := range w.nodes {
+		if unsafe.StringData(key) == unsafe.StringData(next) {
+			t.Fatal("rename retained large backing")
+		}
+		if unsafe.StringData(w.aliases[strings.ToLower(key)]) == unsafe.StringData(next) {
+			t.Fatal("alias retained large backing")
+		}
+	}
+	if w.occupied("old") || w.occupied("old/a.txt") {
+		t.Fatal("old aliases retained")
+	}
+}
+
+func BenchmarkWorkspaceRenameTree(b *testing.B) {
+	limits, err := workspaceLimits(WorkspaceLimits{})
+	if err != nil {
+		b.Fatal(err)
+	}
+	w := &workspaceRun{limits: limits, nodes: map[string]workspaceNode{}, aliases: map[string]string{}}
+	w.add("left", workspaceNode{dir: true})
+	for i := 0; i < 100; i++ {
+		w.add(fmt.Sprintf("left/file-%03d.txt", i), workspaceNode{text: "x"})
+	}
+	m := &machine{}
+	old, next := "left", "next"
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		m.steps = 0
+		if got := w.rename(m, token.Pos{}, old, next); got != true {
+			b.Fatal(got)
+		}
+		old, next = next, old
+	}
+	b.ReportMetric(float64(m.steps), "steps/op")
+	if len(w.nodes) != 101 || w.nodes[old+"/file-099.txt"].text != "x" {
+		b.Fatal("rename changed tree")
+	}
+}

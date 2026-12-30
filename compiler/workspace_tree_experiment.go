@@ -311,7 +311,9 @@ func (w *workspaceRun) rename(m *machine, at token.Pos, old, next string) any {
 		if w.occupied(dest) {
 			return workspaceConflict("already_exists", dest)
 		}
-		replacements[i] = strings.Clone(dest)
+		// Keep the validated path only until commit. add owns the final key,
+		// including root replacements that may alias the guest string.
+		replacements[i] = dest
 	}
 	// No more fallible guest operations after this point.
 	for i, name := range moving {

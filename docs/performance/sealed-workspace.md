@@ -76,3 +76,19 @@ Five fresh CPU samples in each profile, same 150 ms window and M1/Go 1.27.4. The
 | accelerated | 200 | 105.323 | 0.338 | 117.850 → 111.140 | 109.292 → 102.255 | 3,784,639 | 3,384,040 |
 
 See [corrected CPU benchmark samples](sealed-workspace-fixed-cpu.csv). Timing variation is not evidence of a speedup from metering; the new steps account for previously uncharged input bytes. Native publication code is unchanged. The runner must prevent parent/ancestor renames through the atomic descriptor-relative commit.
+
+## Rename path ownership follow-up
+
+A subtree rename validates all replacement paths before mutation, then inserts each path through the tree-owned cloning boundary. Keep the validated intermediate path without a redundant clone. The final insertion still detaches roots that are slices of larger guest strings. A regression test checks the root and descendant keys and aliases directly.
+
+Apple M1, Go 1.27.4, 100 files plus parent directory, five samples, 100 ms, identical rename steps and content. Before → after medians: **39.849 → 39.569 µs, 19,086 → 16,678 B/op, 612 → 511 allocations, 403 → 403 steps**. Exactly one fewer allocation for each of the 101 moved nodes. Timing is effectively unchanged.
+
+| Sample | Before ns/op | After ns/op | Before B/op | After B/op | Before allocs | After allocs |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 40057 | 45699 | 19086 | 16679 | 612 | 511 |
+| 2 | 40253 | 39569 | 19087 | 16678 | 612 | 511 |
+| 3 | 39214 | 38964 | 19086 | 16678 | 612 | 511 |
+| 4 | 39548 | 39356 | 19086 | 16678 | 612 | 511 |
+| 5 | 39849 | 40151 | 19086 | 16678 | 612 | 511 |
+
+Reproduce from the repository root: `go test -tags nutria_experimental_workspace ./compiler -run "^TestWorkspaceRenameDetachesPath$" -bench "^BenchmarkWorkspaceRenameTree$" -benchmem -benchtime=100ms -count=5`.
