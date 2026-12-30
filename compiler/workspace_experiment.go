@@ -115,6 +115,8 @@ func SealWorkspace(options WorkspaceSnapshotOptions) (*WorkspaceSnapshot, error)
 				return nil, fmt.Errorf("workspace snapshot byte limit exceeded")
 			}
 			total += len(value)
+			// All retained path headers must refer to a bounded owned string.
+			name = strings.Clone(name)
 			if group.kind == "source" {
 				if path.Ext(name) != ".nutria" || len(value) > workspaceSourceBytes-sourceTotal {
 					return nil, fmt.Errorf("invalid or oversized snapshot source %q", name)
@@ -124,7 +126,7 @@ func SealWorkspace(options WorkspaceSnapshotOptions) (*WorkspaceSnapshot, error)
 				if len(s.packages[dir]) >= 128 {
 					return nil, fmt.Errorf("workspace package file limit exceeded")
 				}
-				s.packages[dir] = append(s.packages[dir], strings.Clone(name))
+				s.packages[dir] = append(s.packages[dir], name)
 				if len(s.packages) > 64 {
 					return nil, fmt.Errorf("workspace package count exceeded")
 				}
@@ -135,8 +137,8 @@ func SealWorkspace(options WorkspaceSnapshotOptions) (*WorkspaceSnapshot, error)
 			if options.ExpectedSHA256 != nil && options.ExpectedSHA256[name] != hash {
 				return nil, fmt.Errorf("snapshot digest mismatch for %q", name)
 			}
-			group.dst[strings.Clone(name)] = strings.Clone(value)
-			e := WorkspaceInputEntry{strings.Clone(name), group.kind, len(value), hash}
+			group.dst[name] = strings.Clone(value)
+			e := WorkspaceInputEntry{name, group.kind, len(value), hash}
 			s.manifest = append(s.manifest, e)
 			if group.kind == "source" {
 				sourceManifest = append(sourceManifest, e)
@@ -205,9 +207,13 @@ func (m *machine) workspaceRequireInput(at token.Pos, name string) {
 	if !validWorkspaceInputName(name) {
 		m.fail(at, "invalid sealed input path")
 	}
-	if _, ok := m.virtual.snapshot.inputs[name]; !ok {
+	value, ok := m.virtual.snapshot.inputs[name]
+	if !ok {
 		failEmbedded(at, token.EmbeddedDenied, "workspace input was not sealed: "+name)
 	}
+	// Reserve the known full file charge before opening or allocating read buffers.
+	// This also bounds repeated line-stream opens, even on early exit.
+	m.charge(at, workspaceUnits(len(value)))
 }
 
 func (m *machine) workspaceImport(name string, at token.Pos) (*module, bool) {

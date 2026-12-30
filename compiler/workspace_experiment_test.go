@@ -10,9 +10,11 @@ import (
 	"github.com/nutria-lang/nutriac/token"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
+	"unsafe"
 )
 
 func workspaceSnapshotTest(t testing.TB, src string, inputs map[string]string) *WorkspaceSnapshot {
@@ -278,5 +280,123 @@ func TestWorkspaceOutputDoesNotShadowInput(t *testing.T) {
 	r, err := RunWorkspace(context.Background(), snapshot, WorkspaceRunOptions{})
 	if err != nil || r.Stdout() != "input\noutput\n" {
 		t.Fatal(r, err)
+	}
+}
+
+// Full-file sealing makes the length known before any guest read allocates.
+func TestWorkspaceSealedReadMetering(t *testing.T) {
+	const src = `pkg main
+import io/text
+fun Main(){
+    for i := 1..5 { let _ = text.Load("input.txt") }
+}`
+	run := func(content string, budget int) (*WorkspaceResult, error) {
+		return RunWorkspace(context.Background(), workspaceSnapshotTest(t, src, map[string]string{"input.txt": content}), WorkspaceRunOptions{MaxSteps: budget})
+	}
+	small, err := run("x", MaxRunSteps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	largeInput := strings.Repeat("x", sourceLimit)
+	large, err := run(largeInput, MaxRunSteps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, _ := small.Manifest()
+	b, _ := large.Manifest()
+	t.Logf("five reads: one byte %d steps, 1 MiB %d steps", a.Steps, b.Steps)
+	if b.Steps-a.Steps != 5*(workspaceUnits(sourceLimit)-workspaceUnits(1)) {
+		t.Fatalf("read byte charge mismatch: %d vs %d", a.Steps, b.Steps)
+	}
+	if ok, err := run(largeInput, b.Steps); err != nil || ok == nil {
+		t.Fatalf("exact budget: %v", err)
+	}
+	bad, err := run(largeInput, b.Steps-1)
+	var d *token.Diagnostic
+	if bad != nil || !errors.As(err, &d) || d.Code != token.EmbeddedStepLimit {
+		t.Fatalf("one-less budget: %v %v", bad, err)
+	}
+}
+
+// Go map assignment can replace an existing string key with the supplied
+// string header. A short slice of a large backing allocation must never
+// become the retained key after TryWrite.
+func TestWorkspaceWriteDetachesExistingPath(t *testing.T) {
+	limits, err := workspaceLimits(WorkspaceLimits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := &workspaceRun{limits: limits, nodes: map[string]workspaceNode{}, aliases: map[string]string{}}
+	m := &machine{}
+	m.virtual = w
+	for i := 0; i < 6; i++ {
+		filename := fmt.Sprintf("Out%d.txt", i)
+		backing := filename + strings.Repeat("x", sourceLimit-len(filename))
+		short := backing[:len(filename)]
+		for _, op := range []string{"TryCreate", "TryWrite"} {
+			m.workspaceOperation(token.Pos{}, op, []any{short, "ok"})
+			for key := range w.nodes {
+				if key == filename && unsafe.StringData(key) == unsafe.StringData(short) {
+					t.Fatalf("%s retained original 1 MiB filename backing", op)
+				}
+			}
+			if key := w.aliases[strings.ToLower(filename)]; unsafe.StringData(key) == unsafe.StringData(short) {
+				t.Fatalf("%s retained original filename in alias table", op)
+			}
+		}
+		if w.nodes[filename].text != "ok" {
+			t.Fatal("unexpected output", filename)
+		}
+	}
+	if w.retained != 12 || w.files != 6 {
+		t.Fatalf("unexpected tree after writes: %+v", w)
+	}
+}
+
+func TestWorkspaceSnapshotPackagePathDetached(t *testing.T) {
+	backing := "helper/helper.nutria" + strings.Repeat("x", sourceLimit-len("helper/helper.nutria"))
+	name := backing[:len("helper/helper.nutria")]
+	s, err := SealWorkspace(WorkspaceSnapshotOptions{Entry: "main.nutria", Sources: map[string]string{"main.nutria": "pkg main", name: "pkg helper"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key := range s.packages {
+		if key == "helper" && unsafe.StringData(key) == unsafe.StringData(name) {
+			t.Fatal("snapshot retained caller's large package path backing")
+		}
+	}
+}
+
+func TestWorkspaceOtherSealedReadersMetered(t *testing.T) {
+	for _, tc := range []struct{ name, body, small, large string }{
+		{"TryLoad", `let _ = text.TryLoad("in")`, "x", strings.Repeat("x", sourceLimit)},
+		{"JSON", `let _ = json.TryLoad("in")`, "0", "0" + strings.Repeat(" ", sourceLimit-1)},
+		{"Lines", `for line := text.Lines("in") { break }`, "x\n", "x\n" + strings.Repeat("x\n", (sourceLimit-2)/2)},
+		{"TryLines", `for line := text.TryLines("in") { break }`, "x\n", "x\n" + strings.Repeat("x\n", (sourceLimit-2)/2)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "pkg main\nimport (io/text, enc/json)\nfun Main(){ " + tc.body + " }"
+			run := func(v string, budget int) (*WorkspaceResult, error) {
+				return RunWorkspace(context.Background(), workspaceSnapshotTest(t, src, map[string]string{"in": v}), WorkspaceRunOptions{MaxSteps: budget})
+			}
+			small, err := run(tc.small, MaxRunSteps)
+			if err != nil {
+				t.Fatal(err)
+			}
+			a, _ := small.Manifest()
+			large, err := run(tc.large, MaxRunSteps)
+			if err != nil {
+				t.Fatal(err)
+			}
+			b, _ := large.Manifest()
+			if b.Steps-a.Steps < workspaceUnits(len(tc.large))-workspaceUnits(len(tc.small)) {
+				t.Fatalf("unmetered read: %d vs %d", a.Steps, b.Steps)
+			}
+			bad, err := run(tc.large, a.Steps)
+			var d *token.Diagnostic
+			if bad != nil || !errors.As(err, &d) || d.Code != token.EmbeddedStepLimit {
+				t.Fatalf("byte charge not fatal: %v %v", bad, err)
+			}
+		})
 	}
 }

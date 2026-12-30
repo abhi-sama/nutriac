@@ -20,8 +20,9 @@ type WorkspacePublicationRequest struct {
 }
 type WorkspaceApprover func(context.Context, WorkspacePublicationRequest) error
 
-// WorkspacePublicationPolicy supports unattended runner-owned approval. Zero
-// ceilings or an absent extension list deny publication. Extensions are exact
+// WorkspacePublicationPolicy supports unattended runner-owned approval.
+// MaxFiles and MaxBytes must be positive and Extensions nonempty;
+// MaxDirectories may be zero to permit flat output only. Extensions are exact
 // lower-case ASCII suffixes; policy cannot select a different destination.
 type WorkspacePublicationPolicy struct {
 	ExpectedProgram, ExpectedInputSnapshot string
@@ -113,7 +114,10 @@ func validateWorkspaceResult(r *WorkspaceResult) error {
 // PublishWorkspace validates a sealed result, invokes the runner's approval,
 // and atomically exposes a complete fresh directory. destination must be an
 // absolute, already canonical path selected by the trusted runner, whose
-// parent and ancestors it controls. No staging is created before approval.
+// parent and ancestors it controls. The runner must serialize changes to the
+// parent and ancestor names with publication through the final rename: the
+// rename targets the approved directory descriptor, not a newly resolved path.
+// No staging is created before approval.
 func PublishWorkspace(ctx context.Context, r *WorkspaceResult, destination string, approve WorkspaceApprover) error {
 	if ctx == nil || approve == nil {
 		return fmt.Errorf("workspace publication requires explicit runner authorization")

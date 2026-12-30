@@ -29,7 +29,7 @@ policy := nutria.WorkspacePublicationPolicy{
 return nutria.PublishWorkspace(ctx, frozen, policy.Destination, policy.Approve)
 ```
 
-`PublishWorkspace` must receive a trusted runner's approver; it refuses an already-existing destination. An explicit post-run approval callback can inspect the versioned request manifest, destination and identity and return an error to refuse. Never obtain the approver from guest code.
+`PublishWorkspace` must receive a trusted runner's approver; it refuses an already-existing destination. An explicit post-run approval callback can inspect the versioned request manifest, destination and identity and return an error to refuse. Never obtain the approver from guest code. Positive file/byte caps and a nonempty extension list are required; a zero directory cap permits flat output only. The runner must prevent parent/ancestor moves through publication commit: atomic rename targets the approved directory descriptor.
 
 | API | Success value | Representative recoverable conflicts |
 | --- | --- | --- |
@@ -41,4 +41,4 @@ return nutria.PublishWorkspace(ctx, frozen, policy.Destination, policy.Approve)
 | `workspace.TryRename(from, to)` | Bool true | `already_exists`, `not_found`, `not_directory`, `invalid_move` |
 | `workspace.TryRemove(path)` | Bool true | `not_found`, `not_empty` |
 
-List the virtual root with `TryList("")`; other operations require an exact nonempty output path. Source/data inputs are always separate and immutable. Invalid path/argument, denied authority and resource exhaustion fail the run. See [ADR 0053](../adr/0053-sealed-virtual-workspaces.md) for quotas, threat model and publication guarantees.
+List the virtual root with `TryList("")`; other operations require an exact nonempty output path. Source/data inputs are always separate and immutable. Each sealed input open reserves one extra step per 16 bytes (rounded up) before any read; line streams reserve the full known size each traversal even when ending early. Invalid path/argument, denied authority and resource exhaustion fail the run. See [ADR 0053](../adr/0053-sealed-virtual-workspaces.md) for quotas, threat model and publication guarantees.

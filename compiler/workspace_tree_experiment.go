@@ -206,7 +206,10 @@ func (m *machine) workspaceOperation(at token.Pos, op string, args []any) any {
 			if len(second) > w.limits.MaxBytes-w.retained+len(n.text) {
 				m.fail(at, "workspace retained byte limit exceeded")
 			}
-			w.nodes[name] = workspaceNode{text: strings.Clone(second)}
+			// Go may replace the map key header on assignment. Reuse the
+			// tree-owned canonical path rather than a guest substring.
+			ownedName := w.aliases[strings.ToLower(name)]
+			w.nodes[ownedName] = workspaceNode{text: strings.Clone(second)}
 			w.retained += len(second) - len(n.text)
 			return true
 		case "TryRead":
