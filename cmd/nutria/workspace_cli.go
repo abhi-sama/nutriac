@@ -21,6 +21,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/nutria-lang/nutriac/compiler"
@@ -222,15 +223,27 @@ func openWorkspaceRoot(name string) (int, error) {
 		return -1, err
 	}
 	if name == "/" {
+		if err := validateWorkspaceAcquisitionDirectory(fd); err != nil {
+			unix.Close(fd)
+			return -1, err
+		}
 		return fd, nil
 	}
 	for _, part := range strings.Split(strings.TrimPrefix(name, "/"), "/") {
+		if err := validateWorkspaceAcquisitionAncestor(fd); err != nil {
+			unix.Close(fd)
+			return -1, err
+		}
 		child, err := unix.Openat(fd, part, workspaceDirFlags, 0)
 		unix.Close(fd)
 		if err != nil {
 			return -1, err
 		}
 		fd = child
+	}
+	if err := validateWorkspaceAcquisitionDirectory(fd); err != nil {
+		unix.Close(fd)
+		return -1, err
 	}
 	return fd, nil
 }
@@ -605,10 +618,34 @@ func confirmWorkspaceRequest(ctx context.Context, in io.Reader, out io.Writer, r
 	if err != nil {
 		return err
 	}
+	// JSON escapes ASCII controls, but Unicode bidi/formatting characters
+	// could reorder a terminal-rendered path. Escape every non-ASCII scalar
+	// and DEL, then hash exactly the ASCII JSON that the runner sees.
+	data = escapeWorkspaceApprovalJSON(data)
 	digest := fmt.Sprintf("%x", sha256.Sum256(data))
-	// JSON escapes guest-controlled control characters; never print raw stdout.
 	if _, err := fmt.Fprintf(out, "%s\nType request SHA-256 %s to authorize publication: ", data, digest); err != nil {
 		return err
 	}
 	return readWorkspaceApproval(ctx, in, digest+"\n")
+}
+
+// Marshal already produced valid JSON. Non-ASCII characters only occur in
+// strings, so replacing each scalar with JSON Unicode escapes preserves the
+// exact request. Supplementary scalars require a UTF-16 surrogate pair.
+func escapeWorkspaceApprovalJSON(data []byte) []byte {
+	var out bytes.Buffer
+	out.Grow(len(data))
+	for _, r := range string(data) {
+		if r < 0x7f {
+			out.WriteByte(byte(r))
+			continue
+		}
+		if r <= 0xffff {
+			fmt.Fprintf(&out, "\\u%04x", r)
+			continue
+		}
+		hi, lo := utf16.EncodeRune(r)
+		fmt.Fprintf(&out, "\\u%04x\\u%04x", hi, lo)
+	}
+	return out.Bytes()
 }

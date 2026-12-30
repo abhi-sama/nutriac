@@ -16,11 +16,28 @@ const workspaceRequiresTrustedAcquisition = true
 // directories writable by other POSIX users; ACLs and other same-privilege
 // processes remain the trusted runner's responsibility.
 func validateWorkspaceAcquisitionDirectory(fd int) error {
+	return validateWorkspaceDarwinDirectory(fd, false)
+}
+
+// Shared sticky ancestors such as /private/tmp are valid only when owned by
+// root or the runner; each next opened descriptor is checked immediately
+// before it is used. The selected root and descendants never get this
+// exception. As before, ACLs and same-privilege writers require runner trust.
+func validateWorkspaceAcquisitionAncestor(fd int) error {
+	return validateWorkspaceDarwinDirectory(fd, true)
+}
+func validateWorkspaceDarwinDirectory(fd int, ancestor bool) error {
 	var stat unix.Stat_t
 	if err := unix.Fstat(fd, &stat); err != nil {
 		return err
 	}
-	if stat.Mode&unix.S_IFMT != unix.S_IFDIR || stat.Mode&0022 != 0 || (stat.Uid != uint32(os.Geteuid()) && stat.Uid != 0) {
+	trustedOwner := stat.Uid == uint32(os.Geteuid()) || stat.Uid == 0
+	writable := stat.Mode&0022 != 0
+	stickyAncestor := ancestor && stat.Mode&unix.S_ISVTX != 0
+	if stat.Mode&unix.S_IFMT != unix.S_IFDIR || !trustedOwner || (writable && !stickyAncestor) {
+		if ancestor {
+			return fmt.Errorf("macOS acquisition ancestor must be owned by the runner or root and not group/world writable unless sticky")
+		}
 		return fmt.Errorf("macOS acquisition directory must be owned by the runner or root and not group/world writable")
 	}
 	return nil

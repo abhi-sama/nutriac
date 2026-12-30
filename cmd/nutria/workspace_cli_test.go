@@ -467,3 +467,100 @@ func TestWorkspaceCLIClosedApprovalInput(t *testing.T) {
 		t.Fatalf("closed input must fail promptly, got %v", err)
 	}
 }
+
+func TestWorkspaceCLIApprovalDisplaySafeExactJSON(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	defer w.Close()
+	dest := "/trusted/abc\u202efed\u2069\u007f\u0085\U0001f600/dist"
+	req := compiler.WorkspacePublicationRequest{Destination: dest, ParentIdentity: "parent", ManifestSHA256: strings.Repeat("a", 64)}
+	out := &workspaceApprovalReply{pipe: w}
+	if err := confirmWorkspaceRequest(context.Background(), r, out, req); err != nil {
+		t.Fatal(err)
+	}
+	line, prompt, ok := strings.Cut(out.buf.String(), "\n")
+	if !ok {
+		t.Fatal("missing request line")
+	}
+	for _, c := range []byte(line) {
+		if c < 32 || c >= 127 {
+			t.Fatal("non-ASCII terminal character in request display")
+		}
+	}
+	var decoded struct {
+		compiler.WorkspacePublicationRequest
+		Nonce string
+	}
+	if err := json.Unmarshal([]byte(line), &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if decoded.Destination != dest || decoded.ParentIdentity != req.ParentIdentity || decoded.ManifestSHA256 != req.ManifestSHA256 || len(decoded.Nonce) != 32 {
+		t.Fatal("escaped request did not round-trip")
+	}
+	digest := fmt.Sprintf("%x", sha256.Sum256([]byte(line)))
+	if !strings.Contains(prompt, digest) {
+		t.Fatal("displayed digest does not match exact escaped request")
+	}
+}
+
+func TestWorkspaceCLIDarwinAncestorModes(t *testing.T) {
+	if !workspaceRequiresTrustedAcquisition {
+		t.Skip("Darwin trust checks only")
+	}
+	base := workspaceCLITestDir(t)
+	ancestor := filepath.Join(base, "ancestor")
+	root := filepath.Join(ancestor, "root")
+	if err := os.MkdirAll(root, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(ancestor, 0777); err != nil {
+		t.Fatal(err)
+	}
+	if fd, err := openWorkspaceRoot(root); err == nil {
+		unix.Close(fd)
+		t.Fatal("accepted writable non-sticky ancestor")
+	}
+	if err := os.Chmod(ancestor, os.ModeSticky|0777); err != nil {
+		t.Fatal(err)
+	}
+	fd, err := openWorkspaceRoot(root)
+	if err != nil {
+		t.Fatal("trusted sticky ancestor rejected", err)
+	}
+	unix.Close(fd)
+	// An ancestor exception cannot make a selected acquisition root writable.
+	if fd, err := openWorkspaceRoot(ancestor); err == nil {
+		unix.Close(fd)
+		t.Fatal("accepted writable selected root")
+	}
+	if err := os.Chmod(ancestor, 0700); err != nil {
+		t.Fatal(err)
+	}
+}
+
+type workspaceFailReportWriter struct{}
+
+func (workspaceFailReportWriter) Write([]byte) (int, error) {
+	return 0, fmt.Errorf("injected reporting error")
+}
+func TestWorkspaceCLIReportFailurePreservesCommit(t *testing.T) {
+	f := makeWorkspaceCLIFixture(t)
+	var errout bytes.Buffer
+	if code := runCLIWithInput(f.args(), strings.NewReader(""), workspaceFailReportWriter{}, &errout); code == 0 {
+		t.Fatal("preview should report writer error")
+	}
+	noWorkspaceCLIDestination(t, f)
+	policy := fmt.Sprintf(`{"version":1,"destination":%q,"max_files":1,"max_bytes":100,"max_directories":1,"extensions":[".html"]}`, f.destination)
+	workspaceCLIWrite(t, f.control, "policy.json", policy)
+	errout.Reset()
+	if code := runCLIWithInput(f.args("--destination", f.destination, "--policy", filepath.Join(f.control, "policy.json")), strings.NewReader(""), workspaceFailReportWriter{}, &errout); code == 0 || !strings.Contains(errout.String(), "publication succeeded but reporting failed") {
+		t.Fatal("committed result must distinguish reporting failure", code, errout.String())
+	}
+	data, err := os.ReadFile(filepath.Join(f.destination, "site/index.html"))
+	if err != nil || string(data) != "hello Nutria" {
+		t.Fatalf("committed output missing: %q %v", data, err)
+	}
+}

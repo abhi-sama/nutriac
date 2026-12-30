@@ -12,6 +12,7 @@ import (
 const workspaceRequiresTrustedAcquisition = false
 
 func validateWorkspaceAcquisitionDirectory(_ int) error { return nil }
+func validateWorkspaceAcquisitionAncestor(_ int) error  { return nil }
 
 // O_PATH pins a name without invoking a device's open handler. Validate that
 // object first, then reopen that exact inode via kernel procfs, not the name.

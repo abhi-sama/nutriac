@@ -75,8 +75,7 @@ procfs; missing procfs fails closed. On macOS, where that mechanism is not
 available, **`--trust-acquisition` is required**: the trusted runner must
 prevent untrusted replacement of acquisition directory entries and ancestor
 names throughout acquisition, including through ACLs or other same-privilege
-processes. Selected directories must be runner/root-owned and not group/world
-writable; these checks do not prove exclusive control. This flag is an
+processes. Every opened absolute-path ancestor must be runner/root-owned and not group/world writable, except trusted sticky ancestors such as /private/tmp. The selected root and acquisition descendants cannot be group/world writable even if sticky. These checks do not prove exclusive control. This flag is an
 explicit runner assertion, not a guest capability or a guarantee against a
 hostile writer with the runner's own privileges. Linux accepts the flag
 without relaxing its pinned-object checks. For a coherent trusted revision, use an immutable source or
@@ -101,7 +100,7 @@ set the bounded run budget. No live capability flags are accepted.
 For direct publication, the destination must be fresh. In interactive mode,
 the runner displays the exact validated publication request (including the
 manifest, destination, and parent identity) and waits for the operator to
-type the displayed request SHA-256 followed by Enter. The digest covers the exact JSON request line (excluding its newline), including the fresh runner nonce, destination, parent identity and frozen manifest. A preview manifest digest or earlier request response cannot authorize a new publication. EOF, a different digest,
+type the displayed request SHA-256 followed by Enter. The digest covers the exact ASCII-escaped JSON request line (excluding its newline), including the fresh runner nonce, destination, parent identity and frozen manifest. Non-ASCII characters and DEL are escaped so the terminal cannot visually reorder or hide any path component using Unicode formatting characters. A preview manifest digest or earlier request response cannot authorize a new publication. EOF, a different digest,
 an oversized reply, cancellation or invalid output denies publication. The
 runner must own its approval input descriptor while waiting; cancellation stops
 reading without consuming later operations' input. No
@@ -144,3 +143,5 @@ overwrite a destination or change ordinary CLI capability semantics. SIGINT and
 SIGTERM cancel the operation at context checkpoints; a committed rename is
 not undone. A very restrictive process umask may prevent opening private staging directories; publication fails closed rather than changing the process umask. Like the Go publisher, it does not promise crash recovery from
 SIGKILL or power loss.
+
+If publication commits but writing the JSON report fails, the CLI returns a nonzero status and reports that publication succeeded but reporting failed. A committed tree is not rolled back; a missing report or nonzero status is not evidence that a fresh destination is still available. Inspect the destination and verify the expected contents before deciding how to recover. Preview reporting failures never publish.
