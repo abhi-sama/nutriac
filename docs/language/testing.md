@@ -64,7 +64,7 @@ main.nutria:47:18: error[N5001]: 2 of 4 assertions failed
 Pairs are numbered from 1.
 With `--diagnostic-format=json`, the numbered lines are strings in the diagnostic's `details` array.
 A report lists at most 100 mismatches, followed by how many more there are, and shortens long strings.
-The count in the message always covers every pair.
+The count in the message always covers every pair. Each comparison costs one execution step, regardless of whether it differs; bounded scalar report formatting does not charge extra comparison steps. When two long strings have identical shortened previews, the report identifies the first differing zero-based byte and a UTF-8-safe excerpt if found within the first 4,096 bytes; otherwise it reports the shared-prefix lower bound and both lengths.
 
 The whole List is built before the first comparison, so an error while evaluating any value stops the test as usual.
 An empty List, an item that is not a two-item Tuple, or a value that is not a scalar also stops the test with `N5001`, without listing earlier mismatches.

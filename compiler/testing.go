@@ -6,6 +6,7 @@ import (
 	"io"
 	"path/filepath"
 	"sort"
+	"unicode/utf8"
 
 	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
@@ -238,12 +239,7 @@ func testEqualAll(m *machine, at token.Pos, args []any) any {
 			first = i
 		}
 		if failed <= equalAllDetails {
-			p := replPreview{m: m, at: at}
-			fmt.Fprintf(&p.b, "[%d] Expected ", i)
-			p.value(pair.items[1], 0)
-			fmt.Fprint(&p.b, ", got ")
-			p.value(pair.items[0], 0)
-			details = append(details, p.b.String())
+			details = append(details, equalAllDetail(i, pair.items[0], pair.items[1]))
 		}
 	}
 	if failed == 0 {
@@ -259,6 +255,42 @@ func testEqualAll(m *machine, at token.Pos, args []any) any {
 	}
 	panic(&token.Diagnostic{At: at, Code: token.TestAssertion, Details: details,
 		Message: fmt.Sprintf("%d of %d assertions failed", failed, pairs.length())})
+}
+
+// Bound extra diagnostic work independently of guest comparison steps. A
+// report may not turn an already determined assertion failure into a budget
+// failure merely because its scalar preview is rendered.
+const equalAllDifferenceScan = 4096
+
+func equalAllDetail(i int, actual, expected any) string {
+	p := replPreview{}
+	fmt.Fprintf(&p.b, "[%d] ", i)
+	a, aString := actual.(string)
+	e, eString := expected.(string)
+	if aString && eString && previewPrefix(a) == previewPrefix(e) && len(previewPrefix(a)) < len(a) && len(previewPrefix(e)) < len(e) {
+		limit := min(equalAllDifferenceScan, min(len(a), len(e)))
+		diff := 0
+		for diff < limit && a[diff] == e[diff] {
+			diff++
+		}
+		if diff == equalAllDifferenceScan && diff < len(a) && diff < len(e) {
+			fmt.Fprintf(&p.b, "Strings differ after at least %d shared bytes (expected %d bytes, got %d bytes); difference beyond diagnostic scan", diff, len(e), len(a))
+			return p.b.String()
+		}
+		start := diff
+		// Avoid starting an excerpt in a UTF-8 continuation byte. The
+		// common prefix means both strings share the earlier rune start.
+		for start > 0 && ((start < len(a) && !utf8.RuneStart(a[start])) || (start < len(e) && !utf8.RuneStart(e[start]))) {
+			start--
+		}
+		fmt.Fprintf(&p.b, "String mismatch at byte offset %d (expected %d bytes, got %d bytes); from byte %d: ", diff, len(e), len(a), start)
+		actual, expected = a[start:], e[start:]
+	}
+	p.b.WriteString("Expected ")
+	p.scalar(expected)
+	p.b.WriteString(", got ")
+	p.scalar(actual)
+	return p.b.String()
 }
 
 func requireTest(m *machine, at token.Pos, name string, args []any, count int) {

@@ -80,3 +80,48 @@ func TestEqualAllChargesEachPair(t *testing.T) {
 		t.Errorf("got %v, want the step limit", err)
 	}
 }
+
+func TestEqualAllMismatchStepBoundary(t *testing.T) {
+	for _, count := range []int{2, 101} {
+		pairs := &list{}
+		for i := 0; i < count; i++ {
+			pairs.appendItem(&tupleValue{items: []any{int64(i), int64(i + 1)}})
+		}
+		run := func(steps int) (used int, err error) {
+			m := machine{testing: true, stepBudgetDelta: steps - DefaultRunSteps}
+			defer func() { used = m.steps }()
+			defer m.captureDiagnostic(&err)
+			testEqualAll(&m, token.Pos{}, []any{pairs})
+			return
+		}
+		used, err := run(count)
+		var d *token.Diagnostic
+		if !errors.As(err, &d) || d.Code != token.TestAssertion || used != count {
+			t.Fatalf("%d pairs, exact budget: steps=%d err=%v", count, used, err)
+		}
+		wantDetails := min(count, equalAllDetails)
+		if count > equalAllDetails {
+			wantDetails++
+		}
+		if got := len(d.Details); got != wantDetails {
+			// The 101-pair case has the 100 detailed mismatches and one summary.
+			t.Fatalf("details=%d for %d pairs", got, count)
+		}
+		if _, err := run(count - 1); !errors.As(err, &d) || d.Code != token.StepLimit {
+			t.Fatal("one-less budget did not fail", err)
+		}
+	}
+}
+
+func TestEqualAllBoundedDifferenceScan(t *testing.T) {
+	prefix := strings.Repeat("x", equalAllDifferenceScan)
+	report := equalAllDetail(1, prefix+"a", prefix+"b")
+	if !strings.Contains(report, "after at least 4096 shared bytes") || !strings.Contains(report, "expected 4097 bytes, got 4097 bytes") || len(report) > 200 {
+		t.Fatal(report)
+	}
+	// A shorter string that shares a truncated prefix reports where it ends.
+	report = equalAllDetail(2, strings.Repeat("x", 100), strings.Repeat("x", 101))
+	if !strings.Contains(report, "byte offset 100") || !strings.Contains(report, "expected 101 bytes, got 100 bytes") {
+		t.Fatal(report)
+	}
+}

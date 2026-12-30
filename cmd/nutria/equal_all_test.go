@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func runEqualAll(t *testing.T, body string, args ...string) (int, string, string) {
@@ -88,5 +89,22 @@ func TestEqualAllInProperties(t *testing.T) {
 	// Rejected before any comparison, so no input reached an assertion.
 	if _, _, diag := runEqualAll(t, `test "empty"(n := 1..3) { test.EqualAll([]) }`); !strings.Contains(diag, "exhaustive: 0/1 inputs") {
 		t.Fatalf("diag=%q", diag)
+	}
+}
+
+func TestEqualAllDisambiguatesLongUnicodeStrings(t *testing.T) {
+	prefix := strings.Repeat("é", 48)
+	body := `test "long" { test.EqualAll([("` + prefix + `🙂", "` + prefix + `🙃")]) }`
+	code, _, diag := runEqualAll(t, body)
+	if code != 1 || !strings.Contains(diag, "error[N5001]") || !strings.Contains(diag, "byte offset 99") || !strings.Contains(diag, "from byte 96") || !strings.Contains(diag, `Expected "🙃", got "🙂"`) || !utf8.ValidString(diag) {
+		t.Fatalf("status=%d diag=%q", code, diag)
+	}
+	code, out, diag := runEqualAll(t, body, "--diagnostic-format=json")
+	var row struct{ Diagnostic wireDiagnostic }
+	if err := json.Unmarshal([]byte(out), &row); err != nil || code != 1 || diag != "" {
+		t.Fatalf("status=%d out=%q diag=%q err=%v", code, out, diag, err)
+	}
+	if len(row.Diagnostic.Details) != 1 || !strings.Contains(row.Diagnostic.Details[0], `Expected "🙃", got "🙂"`) || !strings.Contains(row.Diagnostic.Details[0], "byte offset 99") {
+		t.Fatal(row.Diagnostic)
 	}
 }
