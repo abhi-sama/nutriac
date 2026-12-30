@@ -272,3 +272,34 @@ func TestPackageErrorsAreNotUnresolvedImports(t *testing.T) {
 		verify(t, path, "cannot read package directory")
 	})
 }
+
+// Verify that a structured diagnostic is rendered from its fields rather than
+// flattening all its details into an unused error string.
+type countingDiagnosticError struct {
+	diagnostic *token.Diagnostic
+	calls      int
+}
+
+func (e *countingDiagnosticError) Unwrap() error { return e.diagnostic }
+func (e *countingDiagnosticError) Error() string {
+	e.calls++
+	return e.diagnostic.Error()
+}
+
+func TestWriteDiagnosticAvoidsFlatteningStructuredDetails(t *testing.T) {
+	for _, format := range []string{"text", "json"} {
+		t.Run(format, func(t *testing.T) {
+			d := &token.Diagnostic{Code: token.TestAssertion, Message: "100 of 100 assertions failed", Details: make([]string, 100)}
+			for i := range d.Details {
+				d.Details[i] = strings.Repeat("mismatch ", 40)
+			}
+			wrapped := &countingDiagnosticError{diagnostic: d}
+			var got, want bytes.Buffer
+			writeDiagnostic(&got, wrapped, format, false)
+			writeDiagnostic(&want, d, format, false)
+			if wrapped.calls != 0 || got.String() != want.String() {
+				t.Fatalf("Error() called %d times; output equal: %t", wrapped.calls, got.String() == want.String())
+			}
+		})
+	}
+}

@@ -44,10 +44,12 @@ fun rankFile(path: String) {
 
 test "plain text is tokenized and ranked by frequency" {
     let ranked = rankFile("excerpt.txt")
-    test.Equal(ranked[0]["word"], "of")
-    test.Equal(ranked[0]["count"], 3)
-    test.Equal(ranked[1]["word"], "was")
-    test.Equal(ranked[1]["count"], 2)
+    test.EqualAll([
+        (ranked[0]["word"], "of"),
+        (ranked[0]["count"], 3),
+        (ranked[1]["word"], "was"),
+        (ranked[1]["count"], 2),
+    ])
 }
 
 test "punctuation splits words and ties are alphabetical" {

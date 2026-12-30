@@ -46,9 +46,9 @@ func (m *machine) writeREPLPreview(at token.Pos, v any, marker string) {
 	}
 }
 
-func (p *replPreview) value(v any, depth int) {
-	p.left--
-	p.m.step(p.at)
+// scalar renders a bounded scalar value without charging execution steps.
+// Callers that traverse live values (the REPL) charge separately.
+func (p *replPreview) scalar(v any) bool {
 	switch x := v.(type) {
 	case nil:
 		p.b.WriteString("null")
@@ -64,6 +64,19 @@ func (p *replPreview) value(v any, depth int) {
 		if len(s) < len(x) {
 			p.b.WriteString("...")
 		}
+	default:
+		return false
+	}
+	return true
+}
+
+func (p *replPreview) value(v any, depth int) {
+	p.left--
+	p.m.step(p.at)
+	if p.scalar(v) {
+		return
+	}
+	switch x := v.(type) {
 	case *list:
 		p.collection(x, depth, "[", "]", x.length(), func(i int) { p.value(x.item(int(i)), depth+1) })
 	case *tupleValue:

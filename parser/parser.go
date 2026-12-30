@@ -488,7 +488,7 @@ func (p *parser) statement() ast.Stmt {
 					Range:   t.Span(),
 					Code:    token.InvalidTestReturn,
 					Message: "test blocks cannot return a value",
-					Hint:    "Use test.Equal or test.ExpectError to assert an outcome, or bare return to exit early.",
+					Hint:    "Use test.Equal, test.EqualAll or test.ExpectError to assert an outcome, or bare return to exit early.",
 				})
 			}
 			s.Value = p.expr(1)

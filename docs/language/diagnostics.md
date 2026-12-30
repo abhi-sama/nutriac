@@ -24,8 +24,9 @@ the current directory if it is beneath it, otherwise absolute. The span
 `[startLine,startColumn,endLine,endColumn]` uses one-based lines and
 Unicode code-point columns, with an exclusive end. A zero-width span is
 a point (for example, end of file or an indirect call without individual
-argument source spans). `hint` is optional. Do not parse message wording
-to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
+argument source spans). `hint` is optional. `details` is an optional array of
+strings, used by `test.EqualAll` to list up to 100 mismatches and count any
+remaining ones. Do not parse message wording to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 
 | Code | Meaning |
 | --- | --- |

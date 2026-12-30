@@ -35,6 +35,40 @@ with `--diagnostic-format=json` (before the entry file) for one JSON record
 per case, or rerun a single case with `--match "exact test name"`. The suite
 exits with status 1 for failed tests and 2 for invalid invocation or setup.
 
+### Compare several values at once
+
+`test.EqualAll(pairs)` checks a List of `(actual, expected)` Tuples.
+Each pair follows the rules of `test.Equal`, but a mismatch does not stop the comparison, so one run counts all mismatches and lists the first 100:
+
+```nutria
+test "plain text is tokenized and ranked by frequency" {
+    let ranked = rankFile("excerpt.txt")
+    test.EqualAll([
+        (ranked[0]["word"], "of"),
+        (ranked[0]["count"], 3),
+        (ranked[1]["word"], "was"),
+        (ranked[1]["count"], 2),
+    ])
+}
+```
+
+```text
+FAIL plain text is tokenized and ranked by frequency
+main.nutria:47:18: error[N5001]: 2 of 4 assertions failed
+47 |     test.EqualAll([
+   |                  ^
+[1] Expected "of", got "the"
+[4] Expected 2, got 5
+```
+
+Pairs are numbered from 1.
+With `--diagnostic-format=json`, the numbered lines are strings in the diagnostic's `details` array.
+A report lists at most 100 mismatches, followed by how many more there are, and shortens long strings.
+The count in the message always covers every pair. Each comparison costs one execution step, regardless of whether it differs; bounded scalar report formatting does not charge extra comparison steps. When two long strings have identical shortened previews, the report identifies the first differing zero-based byte and a UTF-8-safe excerpt if found within the first 4,096 bytes; otherwise it reports the shared-prefix lower bound and both lengths.
+
+The whole List is built before the first comparison, so an error while evaluating any value stops the test as usual.
+An empty List, an item that is not a two-item Tuple, or a value that is not a scalar also stops the test with `N5001`, without listing earlier mismatches.
+
 ## Check tests without running them
 
 Plain `nutria check` validates test names, parameter syntax and domains, and
@@ -137,8 +171,8 @@ cannot. The rightmost parameter advances fastest. The checker calculates the
 product cardinality without evaluating user code; the total must be 1–256.
 The runner generates combinations lazily, without storing the entire product.
 
-A property counts as one test. Every exhaustive input must reach `test.Equal`
-or `test.ExpectError`, including through a helper or an import alias, or the
+A property counts as one test. Every exhaustive input must reach `test.Equal`,
+`test.EqualAll` or `test.ExpectError`, including through a helper or an import alias, or the
 first unexercised case fails with `N5003`. For seeded properties, skipping some
 inputs is allowed but skipping all inputs fails. Reports count input cases,
 not assertion calls. Ordinary tests are unchanged.
@@ -164,7 +198,8 @@ out-of-domain values are rejected before any execution. Reordering an enum's
 variants does not change what a replay runs. A seeded assertion
 mismatch can additionally report a smaller input. The runner makes up to
 64 isolated attempts toward zero, accepting only the same kind of mismatch
-at the same assertion. It does not guarantee a global minimum. The original
+at the same assertion. For `test.EqualAll`, the first pair that differs must
+also be the same. It does not guarantee a global minimum. The original
 diagnostic, input, seed, and replay command remain available. Exact replays,
 exhaustive runs, and other runtime errors are not shrunk.
 
