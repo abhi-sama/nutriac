@@ -40,17 +40,21 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		printHelp(stderr, "auto", rootHelp)
 		return 2
 	}
-	if len(args) > 0 && args[0] == "inspect" {
+	switch args[0] {
+	case "inspect":
 		return runInspect(args[1:], stdout, stderr)
-	}
-	if len(args) > 0 && args[0] == "doc" {
+	case "doc":
 		return runDoc(args[1:], stdout, stderr)
-	}
-	if len(args) > 0 && args[0] == "test" {
+	case "test":
 		return runTestSuite(args[1:], stdout, stderr)
-	}
-	if len(args) > 0 && args[0] == "fmt" {
+	case "fmt":
 		return runFormat(args[1:], stdout, stderr)
+	}
+	checkCommand := args[0] == "check"
+	help, usageText, command := rootHelp, "nutria [OPTIONS] <file.nutria> [ARGS...]", "nutria"
+	if checkCommand {
+		args = args[1:]
+		help, usageText, command = checkHelp, "nutria check [OPTIONS] <file.nutria>", "nutria check"
 	}
 	parser := flag.NewFlagSet("nutria", flag.ContinueOnError)
 	parser.SetOutput(io.Discard) // Help text is maintained in help.go.
@@ -99,9 +103,13 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		maxSteps = n
 		return nil
 	})
-	// The test runner starts fatal fixtures in script mode with entropy disabled.
-	testFixture := parser.Bool("test-fixture", false, "")
-	check := parser.Bool("check", false, "")
+	// The root invocation retains the compatibility flag and internal fixture
+	// mode. The check command cannot disable checking or start a fixture.
+	check, testFixture := checkCommand, false
+	if !checkCommand {
+		parser.BoolVar(&testFixture, "test-fixture", false, "")
+		parser.BoolVar(&check, "check", false, "")
+	}
 	tests := parser.Bool("tests", false, "")
 	vm := parser.Bool("experimental-vm", false, "")
 	// Compatibility alias for earlier experimental invocations. Fusion is now
@@ -111,11 +119,11 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	format := parser.String("diagnostic-format", "text", "")
 	color := parser.String("color", "auto", "")
 	usage := func(out io.Writer) {
-		usageHint(out, "nutria [OPTIONS] <file.nutria> [ARGS...]", "nutria")
+		usageHint(out, usageText, command)
 	}
 	if err := parser.Parse(args); err != nil {
 		if err == flag.ErrHelp {
-			return showHelp(stdout, stderr, *color, rootHelp)
+			return showHelp(stdout, stderr, *color, help)
 		}
 		fmt.Fprintln(stderr, safeText(err.Error(), 240))
 		usage(stderr)
@@ -141,7 +149,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		if len(allowNet)+len(allowEnv)+len(allowRead)+len(allowCreate) != 0 || clockFlag {
 			return failCapabilities("", "--capabilities cannot be combined with --allow-net, --allow-env, --allow-read, --allow-create or --allow-clock")
 		}
-		if *repl || *testFixture || parser.NArg() == 0 || (*check && parser.NArg() != 1) {
+		if *repl || testFixture || parser.NArg() == 0 || (check && parser.NArg() != 1) {
 			return failCapabilities("", "--capabilities requires a native script entry (run or --check)")
 		}
 		if (*format != "text" && *format != "json") || (*color != "auto" && *color != "always" && *color != "never") {
@@ -153,7 +161,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		if err != nil {
 			return failCapabilities(policyPath, err.Error())
 		}
-		if *check {
+		if check {
 			if d := compiler.CheckReadGrantDirectories(parser.Arg(0), policy.read); d != nil {
 				return failCapabilities(policyPath, d.Message)
 			}
@@ -166,7 +174,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 			*allowClock = policy.clock
 		}
 	} else if len(allowRead) != 0 {
-		if *check || *repl {
+		if check || *repl {
 			fmt.Fprintln(stderr, "--allow-read is only available for native script runs")
 			return 2
 		}
@@ -176,7 +184,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		}
 	}
 	if len(capabilities) == 0 && len(allowCreate) != 0 {
-		if *check || *repl || *testFixture {
+		if check || *repl || testFixture {
 			fmt.Fprintln(stderr, "--allow-create is only available for native script runs")
 			return 2
 		}
@@ -186,7 +194,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		}
 	}
 	if len(capabilities) == 0 && len(allowEnv) != 0 {
-		if *check || *repl || *testFixture {
+		if check || *repl || testFixture {
 			fmt.Fprintln(stderr, "--allow-env is only available for native script runs")
 			return 2
 		}
@@ -195,23 +203,23 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 			return 2
 		}
 	}
-	if clockFlag && (*check || *repl || *testFixture) {
+	if clockFlag && (check || *repl || testFixture) {
 		fmt.Fprintln(stderr, "--allow-clock is only available for native script runs")
 		return 2
 	}
-	if maxSteps != 0 && (*check || *repl || *testFixture) {
+	if maxSteps != 0 && (check || *repl || testFixture) {
 		fmt.Fprintln(stderr, "--max-steps is only available for native script runs")
 		return 2
 	}
-	if (*repl && (parser.NArg() != 0 || *check)) || (!*repl && parser.NArg() == 0) ||
-		(*check && parser.NArg() != 1) ||
-		((*check || *repl) && len(allowNet) != 0) ||
+	if (*repl && (parser.NArg() != 0 || check)) || (!*repl && parser.NArg() == 0) ||
+		(check && parser.NArg() != 1) ||
+		((check || *repl) && len(allowNet) != 0) ||
 		(*format != "text" && *format != "json") ||
 		(*color != "auto" && *color != "always" && *color != "never") {
 		usage(stderr)
 		return 2
 	}
-	if *tests && !*check {
+	if *tests && !check {
 		fmt.Fprintln(stderr, "--tests requires --check")
 		return 2
 	}
@@ -219,14 +227,14 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		fmt.Fprintln(stderr, "--experimental-vm-fusion requires --experimental-vm")
 		return 2
 	}
-	if *vm && (*repl || *check || *testFixture) {
+	if *vm && (*repl || check || testFixture) {
 		fmt.Fprintln(stderr, "--experimental-vm requires a native script run")
 		return 2
 	}
 	if *repl {
 		return runREPL(stdin, stdout, stderr, *format, *color)
 	}
-	if *check {
+	if check {
 		diagnostics := compiler.CheckWithOptions(parser.Arg(0), nil, compiler.CheckOptions{Tests: *tests}).Diagnostics
 		for _, diagnostic := range diagnostics {
 			writeDiagnostic(stderr, diagnostic, *format, useColor(stderr, *color))
@@ -244,7 +252,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		return 0
 	}
 	err := compiler.RunWithOptions(parser.Arg(0), stdout, compiler.RunOptions{
-		Args: parser.Args()[1:], Input: stdin, AllowNet: allowNet, AllowEnv: allowEnv, AllowClock: *allowClock, AllowRead: allowRead, AllowCreate: allowCreate, IncludeSource: *format == "text", TestFixture: *testFixture, MaxSteps: maxSteps, ExperimentalBytecode: *vm, ExperimentalBytecodeFusion: *vmFusion,
+		Args: parser.Args()[1:], Input: stdin, AllowNet: allowNet, AllowEnv: allowEnv, AllowClock: *allowClock, AllowRead: allowRead, AllowCreate: allowCreate, IncludeSource: *format == "text", TestFixture: testFixture, MaxSteps: maxSteps, ExperimentalBytecode: *vm, ExperimentalBytecodeFusion: *vmFusion,
 	})
 	if err == nil {
 		return 0
@@ -252,7 +260,7 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	if d, ok := err.(*token.Diagnostic); ok && d.Code == token.InvalidCapabilities {
 		return failCapabilities(policyPath, d.Message)
 	}
-	if !*testFixture {
+	if !testFixture {
 		err = withCLIRunHint(err, len(capabilities) != 0, maxSteps)
 	}
 	writeDiagnostic(stderr, err, *format, useColor(stderr, *color))

@@ -24,7 +24,7 @@ execute test bodies. Tests in imported packages are not discovered.
 Use assertions to decide whether a test passes. A test body may finish
 normally or exit early with a bare `return`, but it cannot return a value,
 including `false`, `null`, or a Result. An invalid return is diagnosed at
-`return` before execution (`N2007`), including in `--check`, seeded property
+`return` before execution (`N2007`), including in `nutria check`, seeded property
 runs, and exact replays. It is a setup error, not a counterexample. Helpers
 called by tests can still return values.
 
@@ -37,19 +37,19 @@ exits with status 1 for failed tests and 2 for invalid invocation or setup.
 
 ## Check tests without running them
 
-Plain `nutria --check` validates test names, parameter syntax and domains, and
+Plain `nutria check` validates test names, parameter syntax and domains, and
 rejects value returns.
 It does not check the names that tests bind or use, such as a parameter that
 hides an import.
 Add `--tests` to check those and the rest of each body, without executing it:
 
 ```sh
-nutria --check --tests path/to/file.nutria
+nutria check --tests path/to/file.nutria
 ```
 
 This applies the ordinary checker rules to every test body in the entry package,
 including sibling source files, and reports the results together with those that
-plain `--check` finds.
+plain `check` finds.
 It includes every source error that `nutria test` reports before it runs a body,
 and can find more, because `nutria test` stops at the first error in each test.
 For example, it reports a wrong argument count in a branch that is never taken.
@@ -68,7 +68,8 @@ Fatal fixtures are separate programs, so only their manifest entries are checked
 A package that declares tests does not need a `Main` here, just as with
 `nutria test`.
 The command exits with status 1 if it reports a problem.
-`--tests` is only valid with `--check`, before the entry file, and works with
+`--tests` is only valid with `nutria check` or the legacy `nutria --check` form,
+before the entry file, and works with
 `--diagnostic-format`, `--color` and `--capabilities`.
 
 ## Property tests
