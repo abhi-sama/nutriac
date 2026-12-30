@@ -9,5 +9,7 @@ const typedJSONDocs = `
 	TryParse(s: String) Result // Parse strict JSON; invalid input returns invalid_json with details. | 11/3025/3031/s
 	Decode(doc, target) // Decode a strict JSON Document into a statically resolved contract. | 22/0/0/?,?
 	TryDecode(doc, target) Result // Return a typed value or bounded structured validation errors. | 22/0/0/?,?
+	Encode(value, target) String // Validate a value against a static contract and encode deterministic JSON. | 22/0/0/?,?
+	TryEncode(value, target) Result // Return typed JSON text or bounded structured validation errors. | 22/0/0/?,?
 	Schema(target, profile = "standard") Dict // Export versioned JSON Schema for a statically resolved contract. | 12/0/0/?,s
 `

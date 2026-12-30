@@ -300,6 +300,7 @@ fun Main() {
     let x = wire.Decode(wire.Parse("{\"items\":[{\"name\":\"ok\",\"status\":\"Ready\",\"values\":[1,null]}]}"), m.Box)
     Println(x.items[0].status)
     Println(x.items[0].values)
+    Println(wire.Encode(x, m.Box))
     let y = wire.Decode(wire.Parse("{\"item\":null}"), Wrapper)
     Println(y.item)
 }
@@ -308,7 +309,7 @@ fun Main() {
 		t.Fatal(ds)
 	}
 	var out bytes.Buffer
-	if err := RunWithOptions(entry, &out, RunOptions{}); err != nil || out.String() != "Status.Ready\n[1, null]\nnull\n" {
+	if err := RunWithOptions(entry, &out, RunOptions{}); err != nil || out.String() != "Status.Ready\n[1, null]\n{\"items\":[{\"name\":\"ok\",\"status\":\"Ready\",\"values\":[1,null]}]}\nnull\n" {
 		t.Fatalf("%q %v", out.String(), err)
 	}
 }

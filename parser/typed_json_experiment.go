@@ -70,7 +70,7 @@ func (p *parser) typedJSONCallArgs(callee *ast.Expr) ([]*ast.Expr, bool) {
 		return nil, false
 	}
 	name := callee.Text
-	if name != "Decode" && name != "TryDecode" && name != "Schema" {
+	if name != "Decode" && name != "TryDecode" && name != "Encode" && name != "TryEncode" && name != "Schema" {
 		return nil, false
 	}
 	p.nl()

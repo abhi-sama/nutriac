@@ -15,7 +15,13 @@ import (
 
 const maxTypedJSONErrors = 16
 
-func typedJSONSpecialName(s string) bool { return s == "Decode" || s == "TryDecode" || s == "Schema" }
+func typedJSONSpecialName(s string) bool {
+	switch s {
+	case "Decode", "TryDecode", "Encode", "TryEncode", "Schema":
+		return true
+	}
+	return false
+}
 func typedJSONSpecialCallee(fn *function, callee *ast.Expr, visible map[string]token.Pos) bool {
 	if callee.Kind != "member" || len(callee.Args) != 1 || callee.Args[0].Kind != "identifier" || !typedJSONSpecialName(callee.Text) {
 		return false
@@ -73,8 +79,10 @@ func (m *machine) bindTypedJSONCall(fn *function, e *ast.Expr, visible map[strin
 		target.StringValue = s
 	}
 	switch name {
-	case "TryDecode":
+	case "TryDecode", "TryEncode":
 		return nominalProof{other: "Result"}, true
+	case "Encode":
+		return nominalProof{other: "String"}, true
 	case "Schema":
 		return nominalProof{other: "Dict"}, true
 	}
@@ -110,7 +118,9 @@ func registerTypedJSONDecode(mod *module) {
 	mod.native["Decode"] = decodeDocumentCall(false)
 	mod.native["TryDecode"] = decodeDocumentCall(true)
 	mod.native["Schema"] = schemaDocumentCall
-	for _, name := range []string{"Decode", "TryDecode", "Schema"} {
+	mod.native["Encode"] = encodeTypedJSONCall(false)
+	mod.native["TryEncode"] = encodeTypedJSONCall(true)
+	for _, name := range []string{"Decode", "TryDecode", "Schema", "Encode", "TryEncode"} {
 		mod.callModes[name] = nativeSpan
 	}
 }
@@ -505,7 +515,7 @@ func (m *machine) checkTypedJSONCallOperands(e *ast.Expr, proof func(*ast.Expr) 
 	if len(e.Args) < 2 {
 		return
 	}
-	if len(e.Args) == 3 && e.Args[2].Kind == "typedJSONTypeOperand" {
+	if len(e.Args) == 3 && (e.Args[0].Text == "Decode" || e.Args[0].Text == "TryDecode") && e.Args[2].Kind == "typedJSONTypeOperand" {
 		got := proof(e.Args[1])
 		if got != (nominalProof{}) && got.other != "json.Document" {
 			m.report(&token.Diagnostic{At: e.Args[1].At, Range: e.Args[1].Range, Code: token.InvalidValueType, Message: "typed JSON decode expects a Document, got " + got.label()})

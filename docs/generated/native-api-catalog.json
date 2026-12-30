@@ -1109,6 +1109,42 @@
           "build_condition": "nutria_experimental_typed_json"
         },
         {
+          "name": "Encode",
+          "declaration": "Encode(value, target) String",
+          "summary": "Validate a value against a static contract and encode deterministic JSON.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_typed_json"
+        },
+        {
+          "name": "TryEncode",
+          "declaration": "TryEncode(value, target) Result",
+          "summary": "Return typed JSON text or bounded structured validation errors.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_typed_json"
+        },
+        {
           "name": "Schema",
           "declaration": "Schema(target, profile = \"standard\") Dict",
           "summary": "Export versioned JSON Schema for a statically resolved contract.",
