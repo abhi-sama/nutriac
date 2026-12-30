@@ -65,6 +65,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0053](0053-sealed-virtual-workspaces.md) | Immutable input snapshots, bounded mutable outputs, runner-authorized publication | Experimental (#164) |
 | [0054](0054-sealed-input-discovery.md) | Deterministic discovery from sealed workspace input names | Experimental (#162) |
 | [0055](0055-strict-json-documents.md) | Immutable strict JSON documents for typed boundaries | Experimental (#119) |
+| [0056](0056-typed-json-decode.md) | Typed JSON decoding and standard schema export | Experimental (#119) |
 
 ## How to maintain these records
 

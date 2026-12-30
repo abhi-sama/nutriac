@@ -9,11 +9,19 @@ import (
 // ParseREPLLine shares the language grammar and keeps positions relative to
 // the input line. It intentionally accepts only a single simple operation.
 func ParseREPLLine(file, src string) (stmt *ast.Stmt, spec *ast.Import, err error) {
+	return ParseREPLLineWithImports(file, src, nil)
+}
+
+// ParseREPLLineWithImports recognizes syntax tied to active standard imports.
+func ParseREPLLineWithImports(file, src string, imports []ast.Import) (stmt *ast.Stmt, spec *ast.Import, err error) {
 	ts, err := lexer.Scan(file, src)
 	if err != nil {
 		return nil, nil, err
 	}
 	p := parser{ts: ts, repl: true}
+	if typedJSONSyntax {
+		p.typedJSONImports(imports)
+	}
 	defer func() {
 		if v := recover(); v != nil {
 			d, ok := v.(*token.Diagnostic)
@@ -61,6 +69,11 @@ type REPLSubmission struct {
 // also returns its diagnostic, for use if the input stream ends before it is
 // completed. Ordinary string literals cannot cross physical line boundaries.
 func ParseREPLSubmission(file, src string) (submission REPLSubmission, incomplete bool, err error) {
+	return ParseREPLSubmissionWithImports(file, src, nil)
+}
+
+// ParseREPLSubmissionWithImports also recognizes existing import aliases.
+func ParseREPLSubmissionWithImports(file, src string, imports []ast.Import) (submission REPLSubmission, incomplete bool, err error) {
 	// Enter adds a physical line break. A grammar position that rejects that
 	// break cannot become valid just by appending another physical line.
 	ts, lexIncomplete, lexErr := lexer.ScanInteractive(file, src+"\n")
@@ -68,6 +81,9 @@ func ParseREPLSubmission(file, src string) (submission REPLSubmission, incomplet
 		return REPLSubmission{}, false, lexErr
 	}
 	p := parser{ts: ts, repl: true}
+	if typedJSONSyntax {
+		p.typedJSONImports(imports)
+	}
 	defer func() {
 		if v := recover(); v != nil {
 			d, ok := v.(*token.Diagnostic)

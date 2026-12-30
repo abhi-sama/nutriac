@@ -151,6 +151,9 @@ func canonicalDeclarationTokens(tokens []token.Token, layout *parser.LayoutInfo)
 }
 
 func space(a, b lexer.Lexeme, roles map[token.Point]parser.LayoutRole) bool {
+	if parser.TypedJSONSyntax && b.Kind == "?" {
+		return false
+	}
 	if a.Kind == lexer.Comment || b.Kind == lexer.Comment {
 		return true
 	}

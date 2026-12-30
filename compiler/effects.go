@@ -362,6 +362,9 @@ func (s *effectScanner) value(e *ast.Expr, depth int) effectValue {
 		case "text.Load", "json.Load", "json.Loads":
 			return effectValue{nonstream: true}
 		default:
+			if typedJSONEnabled && typedJSONNative(c.native) {
+				return effectValue{nonstream: true}
+			}
 			if jpNative(c.native) || (parallelExperimentEnabled && isParallelTransform(c.native)) || strings.Contains("|set.New|set.FromList|random.New|list.Reverse|list.Slice|list.Sorted|text.Split|text.Words|text.WordCounts|cli.Args|", "|"+c.native+"|") {
 				return effectValue{nonstream: true, owner: freshObject}
 			}
@@ -481,7 +484,9 @@ func (s *effectScanner) expr(root *ast.Expr, borrowed bool) {
 		case "identifier", "string", "true", "false", "null", "recordBase", "recordField", "enumVariant":
 			// No external effect from these nodes.
 		default:
-			s.n.effects |= effectUnknown
+			if !(typedJSONEnabled && (e.Kind == "typedJSONTarget" || e.Kind == "typedJSONTypeOperand")) {
+				s.n.effects |= effectUnknown
+			}
 		}
 		// Iterative walk avoids stack growth on long left-folded expressions.
 		for j := len(e.Args) - 1; j >= 0; j-- {

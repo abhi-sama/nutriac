@@ -112,6 +112,25 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			last := len(pending) - 1
 			e := pending[last]
 			pending = pending[:last]
+			if typedJSONEnabled {
+				if proof, handled := m.bindTypedJSONCall(fn, e, visible); handled {
+					if checkValueFacts {
+						nominalNodes = append(nominalNodes, nominalNode{expr: e, proof: proof})
+					}
+					// The type operand is resolved by the linker, never a lexical expression.
+					if e.Args[0].Text == "Schema" {
+						if len(e.Args) == 3 {
+							pending = append(pending, e.Args[2])
+						}
+					} else if len(e.Args) >= 2 {
+						pending = append(pending, e.Args[1])
+					}
+					continue
+				}
+				if m.rejectTypedJSONMember(fn, e, visible) {
+					continue
+				}
+			}
 			if e.Kind == "closure" {
 				compactEligible = false
 				template := m.newFunction(*e.Lambda, fn.pkg, fn.imports, fn.importSites, fn.ambiguousImports)
@@ -249,6 +268,11 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 							native = m.nativeCallRule(e.Args[0], fn, visible)
 						}
 						proof := datetimeCallProof(e, fn, visible)
+						if typedJSONEnabled {
+							if p := typedJSONCallProof(e, fn, visible); p != (nominalProof{}) {
+								proof = p
+							}
+						}
 						if native.returnsResult {
 							proof.other = "Result"
 						}
@@ -508,10 +532,10 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				}
 				if checkValueFacts && contractFn.decl.Return != nil {
 					want := proofFromContract(contractFn.returnRecord, contractFn.returnEnum, contractFn.decl.Return.Type.Text, contractFn.returnTimestamp)
-					if want != (nominalProof{}) {
+					if want != (nominalProof{}) || typedJSONEnabled && contractFn.typedReturn.typedShapeKnown() {
 						if s.Value == nil {
 							m.report(returnContractDiagnostic(contractFn, s.At, s.ReturnKeyword(), "no value returned"))
-						} else if kindOfValue.other != "Function" && want.mismatch(kindOfValue) {
+						} else if kindOfValue.other != "Function" && returnTypedJSONMismatch(contractFn, want, kindOfValue) {
 							m.report(returnContractDiagnostic(contractFn, s.At, s.ReturnKeyword(), "got "+kindOfValue.label()))
 						}
 					}
@@ -614,7 +638,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 	}
 	fallsThrough := checkBlock(fn.decl.Body, nil, nil)
 	if fallsThrough && checkValueFacts && fn.decl.Return != nil &&
-		proofFromContract(fn.returnRecord, fn.returnEnum, fn.decl.Return.Type.Text, fn.returnTimestamp) != (nominalProof{}) &&
+		(proofFromContract(fn.returnRecord, fn.returnEnum, fn.decl.Return.Type.Text, fn.returnTimestamp) != (nominalProof{}) || typedJSONEnabled && fn.typedReturn.typedShapeKnown()) &&
 		!m.diagnosticLimitReached() && definiteReturnFallthrough(fn.decl.Body) {
 		m.report(returnContractDiagnostic(fn, fn.decl.Return.Close, "}", "no value returned"))
 	}
@@ -671,4 +695,13 @@ func (m *machine) rejectImportShadow(fn *function, name token.Token, visible map
 		Hint:    fmt.Sprintf("Rename the binding to %q.", replacement),
 	})
 	return true
+}
+
+func returnTypedJSONMismatch(fn *function, want, got nominalProof) bool {
+	if typedJSONEnabled {
+		if handled, mismatch := fn.typedReturn.typedProofMismatch(got); handled {
+			return mismatch
+		}
+	}
+	return want.mismatch(got)
 }

@@ -99,3 +99,28 @@ func TestTypedJSONParallelFallbackBudget(t *testing.T) {
 		}
 	}
 }
+
+func TestTypedJSONDecodeParallelFallback(t *testing.T) {
+	m, pkg, at := parallelMachine(t, typedFindingSource+`
+fun Main() {}
+fun IsFinding(s: String) Bool {
+    let parsed = wire.TryParse(s)
+    if !result.Ok(parsed) { return false }
+    return result.Ok(wire.TryDecode(result.Value(parsed), Finding))
+}
+`)
+	xs := &list{boxed: []any{goodFinding, `{"title":"bad"}`, "no", goodFinding}}
+	args := []any{xs, pkg.funcs["IsFinding"]}
+	want, err := attemptTransform(m, at, args, true, false)
+	if err != nil || want.length() != 2 {
+		t.Fatalf("serial got %v %v", want, err)
+	}
+	steps := m.steps
+	for _, workers := range []int{-1, 1, 4} {
+		m.steps, m.parallelWorkers, m.parallelRuns, m.parallelReplays = 0, workers, 0, 0
+		got, err := attemptTransform(m, at, args, true, true)
+		if !sameListResult(want, got) || err != nil || m.steps != steps || m.parallelWorker {
+			t.Fatalf("workers %d got %v err %v steps %d/%d", workers, got, err, m.steps, steps)
+		}
+	}
+}

@@ -41,8 +41,9 @@ jobs:
       - name: Verify experimental strict JSON documents and detached diagnostics
         run: |
           CGO_ENABLED=0 go test -tags nutria_experimental_typed_json ./compiler -run '^Test(TypedJSON|Doc)' -count=1
+          CGO_ENABLED=0 go test -tags nutria_experimental_typed_json ./lexer ./parser ./internal/formatter
           go test -race -tags nutria_experimental_typed_json ./compiler -run '^TestTypedJSON' -count=1
-          CGO_ENABLED=0 go test -tags 'nutria_experimental_typed_json nutria_experimental_prepared_program' ./compiler -run '^(TestTypedJSONPreparedBoundary|TestProgramBuildTypedJSONFeature)$' -count=1
+          CGO_ENABLED=0 go test -tags 'nutria_experimental_typed_json nutria_experimental_prepared_program' ./compiler -run '^(TestTypedJSONPrepared|TestProgramBuildTypedJSONFeature)' -count=1
           CGO_ENABLED=0 go test -tags nutria_experimental_prepared_program ./compiler -run '^TestProgramBuildTypedJSONFeature$' -count=1
       - name: Verify opt-in compact numeric List storage
         run: |
@@ -91,6 +92,9 @@ jobs:
             --dir "$RUNNER_TEMP/wasi-fixtures::/tmp" --dir "$RUNNER_TEMP/wasi-fixtures::." \
             --env TMPDIR=/tmp --env PWD=/tmp "$RUNNER_TEMP/compact-wasi.test" \
             -test.run='^Test(Compact(ComparisonFilter|TransformChainingAndReplay)|MembershipCompactStorage)$' -test.count=1 -test.timeout=90s
+          # The typed JSON policy parity test uses the pinned review-policy fixture.
+          mkdir -p "$RUNNER_TEMP/wasi-fixtures/testdata/benchmarks/v1/review_policy"
+          cp compiler/testdata/benchmarks/v1/review_policy/main.nutria "$RUNNER_TEMP/wasi-fixtures/testdata/benchmarks/v1/review_policy/main.nutria"
           GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_typed_json -c -o "$RUNNER_TEMP/typed-json-wasi.test" ./compiler
           "$RUNNER_TEMP/wasmtime/wasmtime" run -W max-wasm-stack=8388608 \
             --dir "$RUNNER_TEMP/wasi-fixtures::/tmp" --dir "$RUNNER_TEMP/wasi-fixtures::." \

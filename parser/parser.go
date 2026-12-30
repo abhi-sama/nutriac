@@ -11,6 +11,7 @@ import (
 )
 
 type parser struct {
+	typedJSONParserState
 	ts                  []token.Token
 	i, depth, loopDepth int
 	layout              *LayoutInfo
@@ -160,6 +161,9 @@ func (p *parser) program() *ast.Program {
 			out.Imports = append(out.Imports, p.importSpec())
 		}
 		p.end()
+	}
+	if typedJSONSyntax {
+		p.typedJSONImports(out.Imports)
 	}
 	for !p.at(token.EOF) {
 		// Contextual so import core/test and test.ExpectError remain legal.
@@ -798,6 +802,12 @@ func (p *parser) exprMode(min int, membershipRHS bool) *ast.Expr {
 		switch op.Kind {
 		case "(":
 			p.read()
+			if typedJSONSyntax {
+				if args, ok := p.typedJSONCallArgs(x); ok {
+					x = &ast.Expr{Kind: "call", At: op.At, Args: append([]*ast.Expr{x}, args...)}
+					continue
+				}
+			}
 			x = &ast.Expr{Kind: "call", At: op.At, Args: append([]*ast.Expr{x}, p.items(")")...)}
 			continue
 		case "[":
