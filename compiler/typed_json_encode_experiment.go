@@ -197,6 +197,14 @@ func (e *typedJSONEncoder) quoted(s string) bool {
 	}
 	e.reserve(size)
 	e.data = append(e.data, '"')
+	// Every escape expands the original UTF-8 bytes. Exact equality
+	// proves no escaping is necessary; avoid scanning the string again.
+	if size == len(s)+2 {
+		e.data = append(e.data, s...)
+		e.data = append(e.data, '"')
+		e.m.charge(e.at, 0)
+		return true
+	}
 	start := 0
 	lastCheck = 0
 	const hex = "0123456789abcdef"
@@ -288,31 +296,12 @@ func (e *typedJSONEncoder) value(v any, s *typedJSONShape, depth int) {
 		}
 	case "Int":
 		if x, ok := v.(int64); ok {
-			var buf [24]byte
-			e.write(string(strconv.AppendInt(buf[:0], x, 10)))
+			e.intValue(x)
 			return
 		}
 	case "Float":
 		if x, ok := v.(float64); ok {
-			if math.IsInf(x, 0) || math.IsNaN(x) {
-				e.invalid("number_not_representable", "finite Float", "nonfinite Float", "JSON cannot represent nonfinite numbers")
-				return
-			}
-			var buf [32]byte
-			// Shortest round-trip decimal is exactly the decoder's policy.
-			// Keep a float marker, including signed zero, for generic readers.
-			raw := strconv.AppendFloat(buf[:0], x, 'g', -1, 64)
-			marker := false
-			for _, c := range raw {
-				if c == '.' || c == 'e' || c == 'E' {
-					marker = true
-					break
-				}
-			}
-			if !marker {
-				raw = append(raw, '.', '0')
-			}
-			e.write(string(raw))
+			e.floatValue(x)
 			return
 		}
 	case "List":
@@ -321,6 +310,15 @@ func (e *typedJSONEncoder) value(v any, s *typedJSONShape, depth int) {
 				e.limit("typed JSON output exceeds token limit")
 			}
 			e.byte('[')
+			if numericStorageEnabled {
+				if raw := x.rawNumbers(); raw != nil &&
+					s.elem.record == nil && s.elem.enum == nil &&
+					(raw.kind == loopInt && s.elem.kind == "Int" || raw.kind == loopFloat && s.elem.kind == "Float") {
+					e.compactNumbers(raw, depth+1)
+					e.byte(']')
+					return
+				}
+			}
 			for i := 0; i < x.length() && !e.truncated; i++ {
 				if i > 0 {
 					e.byte(',')
@@ -366,4 +364,53 @@ func (e *typedJSONEncoder) value(v any, s *typedJSONShape, depth int) {
 		}
 	}
 	e.wrong(s, v)
+}
+
+// These scalar emitters are shared by boxed and compact lists. Value-token
+// billing, depth checks, paths, nonfinite errors, and output metering stay
+// identical across both representations.
+func (e *typedJSONEncoder) intValue(x int64) {
+	var buf [24]byte
+	e.write(string(strconv.AppendInt(buf[:0], x, 10)))
+}
+func (e *typedJSONEncoder) floatValue(x float64) {
+	if math.IsInf(x, 0) || math.IsNaN(x) {
+		e.invalid("number_not_representable", "finite Float", "nonfinite Float", "JSON cannot represent nonfinite numbers")
+		return
+	}
+	var buf [32]byte
+	raw := strconv.AppendFloat(buf[:0], x, 'g', -1, 64)
+	// Preserve a Float marker for generic JSON readers, including -0.
+	marker := false
+	for _, c := range raw {
+		if c == '.' || c == 'e' || c == 'E' {
+			marker = true
+			break
+		}
+	}
+	if !marker {
+		raw = append(raw, '.', '0')
+	}
+	e.write(string(raw))
+}
+func (e *typedJSONEncoder) compactNumbers(raw *numericListBacking, depth int) {
+	for i, bits := range raw.bits {
+		if e.truncated {
+			break
+		}
+		if i > 0 {
+			e.byte(',')
+		}
+		e.path = append(e.path, documentPathPart{array: true, index: i})
+		e.token()
+		if depth > maxDocumentDepth {
+			e.limit("typed JSON output exceeds nesting limit")
+		}
+		if raw.kind == loopInt {
+			e.intValue(int64(bits))
+		} else {
+			e.floatValue(math.Float64frombits(bits))
+		}
+		e.path = e.path[:len(e.path)-1]
+	}
 }

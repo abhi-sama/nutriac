@@ -36,9 +36,10 @@ func (*machine) rejectTypedJSONMember(*function, *ast.Expr, map[string]token.Pos
 func typedJSONCallProof(*ast.Expr, *function, map[string]token.Pos) nominalProof {
 	return nominalProof{}
 }
-func (*machine) checkTypedJSONCallOperands(*ast.Expr, func(*ast.Expr) nominalProof) {}
-func (typedJSONContractState) typedShapeLabel(fallback string) string               { return fallback }
-func (typedJSONContractState) typedShapeKnown() bool                                { return false }
-func (typedJSONContractState) typedProofMismatch(nominalProof) (bool, bool)         { return false, false }
-func (*recordType) typedFieldLabel(_ int, fallback string) string                   { return fallback }
-func (*recordType) typedFieldProofMismatch(int, nominalProof) (bool, bool)          { return false, false }
+func (*machine) checkTypedJSONCallOperands(*ast.Expr, *function, nominalProof, func(*ast.Expr) nominalProof) {
+}
+func (typedJSONContractState) typedShapeLabel(fallback string) string       { return fallback }
+func (typedJSONContractState) typedShapeKnown() bool                        { return false }
+func (typedJSONContractState) typedProofMismatch(nominalProof) (bool, bool) { return false, false }
+func (*recordType) typedFieldLabel(_ int, fallback string) string           { return fallback }
+func (*recordType) typedFieldProofMismatch(int, nominalProof) (bool, bool)  { return false, false }

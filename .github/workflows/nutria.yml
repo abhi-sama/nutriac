@@ -44,6 +44,7 @@ jobs:
           CGO_ENABLED=0 go test -tags nutria_experimental_typed_json ./lexer ./parser ./internal/formatter
           go test -race -tags nutria_experimental_typed_json ./compiler -run '^TestTypedJSON' -count=1
           CGO_ENABLED=0 go test -tags 'nutria_experimental_typed_json nutria_experimental_prepared_program' ./compiler -run '^(TestTypedJSONPrepared|TestProgramBuildTypedJSONFeature)' -count=1
+          CGO_ENABLED=0 go test -tags 'nutria_experimental_typed_json nutria_experimental_numeric_storage' ./compiler -run '^TestTypedJSONEncodeCompactParity$' -count=1
           CGO_ENABLED=0 go test -tags nutria_experimental_prepared_program ./compiler -run '^TestProgramBuildTypedJSONFeature$' -count=1
       - name: Verify opt-in compact numeric List storage
         run: |

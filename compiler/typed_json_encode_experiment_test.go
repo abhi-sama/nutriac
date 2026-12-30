@@ -341,3 +341,49 @@ fun Main(){Println(Transform(%q))}
 		t.Fatalf("reference=%q vm=%q %v", ref.String(), vm.String(), err)
 	}
 }
+
+func TestTypedJSONEncodeStrictPreflight(t *testing.T) {
+	const preamble = `pkg main
+import enc/json as wire
+record A { x: Int }
+record B { x: Int }
+enum E { Ready }
+enum F { Ready }
+fun Maybe() Int? { return null }
+fun Uncertain() { return }
+`
+	for _, tc := range []struct {
+		body string
+		bad  bool
+	}{
+		{`let _=wire.Encode("wrong", Int)`, true},
+		{`let _=wire.Encode(1, Float)`, true},
+		{`let _=wire.Encode(A{x:1}, B)`, true},
+		{`let _=wire.Encode(E.Ready, F)`, true},
+		{`let _=wire.Encode([1,"bad"],List[Int])`, true},
+		{`let _=wire.Encode({"x":[1,"bad"]},Dict[String,List[Int]])`, true},
+		{`let _=wire.Encode({1:2},Dict[String,Int])`, true},
+		{`let _=wire.Encode(null,Int)`, true},
+		{`let x="wrong"; let _=wire.Encode(x,Int)`, true},
+		{`let _=wire.Encode(1,Int?)`, false},
+		{`let _=wire.Encode(null,Int?)`, false},
+		{`let _=wire.Encode([1,null],List[Int?])`, false},
+		{`let _=wire.Encode(Maybe(),Int?)`, false},
+		{`let _=wire.Encode(Maybe(),Int)`, false},     // nullable return not a proven kind
+		{`let _=wire.Encode(Uncertain(),Int)`, false}, // unannotated return
+		{`let _=wire.TryEncode("wrong",Int)`, false},
+		{`let _=wire.TryEncode([1,"bad"],List[Int])`, false},
+		{`let _=wire.TryEncode(E.Ready,F)`, false},
+		{`let x=[1,"bad"]; let _=wire.Encode(x,List[Int])`, false}, // mutable list contents are not a static proof
+	} {
+		p := source(t, t.TempDir(), "main.nutria", preamble+"fun Main(){"+tc.body+" }")
+		ds := Check(p, nil).Diagnostics
+		if tc.bad {
+			if len(ds) != 1 || ds[0].Code != token.InvalidValueType {
+				t.Errorf("%s: expected N3031, got %v", tc.body, ds)
+			}
+		} else if len(ds) != 0 {
+			t.Errorf("%s: unexpected %v", tc.body, ds)
+		}
+	}
+}

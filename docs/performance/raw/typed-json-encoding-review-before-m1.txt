@@ -1,0 +1,26 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkTypedJSONEncodeQuickwins/compact-int-8         	     138	   1724528 ns/op	    214253 steps/op	 1799389 B/op	   53955 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/compact-int-8         	     138	   1725233 ns/op	    214253 steps/op	 1799388 B/op	   53955 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/compact-int-8         	     138	   1728440 ns/op	    214253 steps/op	 1799385 B/op	   53955 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/compact-int-8         	     138	   1727883 ns/op	    214253 steps/op	 1799388 B/op	   53955 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/compact-int-8         	     138	   1730138 ns/op	    214253 steps/op	 1799391 B/op	   53955 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/compact-float-8       	      69	   3500903 ns/op	    220863 steps/op	 1905886 B/op	   53955 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/compact-float-8       	      69	   3490158 ns/op	    220863 steps/op	 1905885 B/op	   53955 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/compact-float-8       	      68	   3516680 ns/op	    220863 steps/op	 1905895 B/op	   53955 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/compact-float-8       	      69	   3510422 ns/op	    220863 steps/op	 1905886 B/op	   53955 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/compact-float-8       	      69	   3523560 ns/op	    220863 steps/op	 1905888 B/op	   53955 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/plain-string-100k-8   	     367	    653610 ns/op	     20256 steps/op	  229392 B/op	       3 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/plain-string-100k-8   	     367	    654684 ns/op	     20256 steps/op	  229392 B/op	       3 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/plain-string-100k-8   	     366	    655320 ns/op	     20256 steps/op	  229393 B/op	       3 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/plain-string-100k-8   	     366	    654558 ns/op	     20256 steps/op	  229392 B/op	       3 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/plain-string-100k-8   	     366	    654585 ns/op	     20256 steps/op	  229392 B/op	       3 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/escaped-string-100k-8 	     369	    646422 ns/op	     24606 steps/op	  311312 B/op	       3 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/escaped-string-100k-8 	     370	    646272 ns/op	     24606 steps/op	  311312 B/op	       3 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/escaped-string-100k-8 	     370	    646399 ns/op	     24606 steps/op	  311314 B/op	       3 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/escaped-string-100k-8 	     370	    647645 ns/op	     24606 steps/op	  311312 B/op	       3 allocs/op
+BenchmarkTypedJSONEncodeQuickwins/escaped-string-100k-8 	     370	    646519 ns/op	     24606 steps/op	  311312 B/op	       3 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	7.089s

@@ -511,7 +511,7 @@ func typedJSONCallProof(e *ast.Expr, fn *function, visible map[string]token.Pos)
 	return nominalProof{}
 }
 
-func (m *machine) checkTypedJSONCallOperands(e *ast.Expr, proof func(*ast.Expr) nominalProof) {
+func (m *machine) checkTypedJSONCallOperands(e *ast.Expr, fn *function, linked nominalProof, proof func(*ast.Expr) nominalProof) {
 	if len(e.Args) < 2 {
 		return
 	}
@@ -521,10 +521,56 @@ func (m *machine) checkTypedJSONCallOperands(e *ast.Expr, proof func(*ast.Expr) 
 			m.report(&token.Diagnostic{At: e.Args[1].At, Range: e.Args[1].Range, Code: token.InvalidValueType, Message: "typed JSON decode expects a Document, got " + got.label()})
 		}
 	}
+	// Only a successfully bound strict Encode carries this String proof.
+	// TryEncode must retain ordinary recoverable data failures even when
+	// their mismatch is statically obvious. No facts about mutable
+	// collection contents are inferred from a prior check.
+	if len(e.Args) == 3 && e.Args[0].Kind == "member" && e.Args[0].Text == "Encode" &&
+		linked.other == "String" && e.Args[2].Kind == "typedJSONTypeOperand" {
+		if target, err := shapeFromText(fn.pkg, fn.imports, e.Args[2].Text); err == nil {
+			m.checkStrictEncodeLiteral(e.Args[1], target, proof)
+		}
+	}
 	if len(e.Args) == 3 && e.Args[1].Kind == "typedJSONTypeOperand" {
 		got := proof(e.Args[2])
 		if got != (nominalProof{}) && got.other != "String" {
 			m.report(&token.Diagnostic{At: e.Args[2].At, Range: e.Args[2].Range, Code: token.InvalidValueType, Message: "JSON Schema profile must be String"})
+		}
+	}
+}
+
+// The checker's existing facts prove only outer kinds. Explicit collection
+// literals also expose their individual operands, so check them against the
+// bounded target graph. Expressions which are not literals (including
+// mutable collection locals and nullable-returning calls) remain dynamic.
+func (m *machine) checkStrictEncodeLiteral(e *ast.Expr, s *typedJSONShape, proof func(*ast.Expr) nominalProof) {
+	if m.diagnosticLimitReached() {
+		return
+	}
+	got := proof(e)
+	if _, bad := (typedJSONContractState{shape: s}).typedProofMismatch(got); bad {
+		m.report(&token.Diagnostic{At: e.At, Range: e.Range, Code: token.InvalidValueType, Message: "json.Encode expects " + typedJSONShapeLabel(s) + ", got " + got.label()})
+		return
+	}
+	if s.elem == nil {
+		return
+	}
+	if s.kind == "List" && e.Kind == "list" {
+		for _, item := range e.Args {
+			if m.diagnosticLimitReached() {
+				break
+			}
+			m.checkStrictEncodeLiteral(item, s.elem, proof)
+		}
+	}
+	if s.kind == "Dict" && e.Kind == "dict" {
+		key := typedJSONShape{kind: "String"}
+		for i := 0; i+1 < len(e.Args); i += 2 {
+			if m.diagnosticLimitReached() {
+				break
+			}
+			m.checkStrictEncodeLiteral(e.Args[i], &key, proof)
+			m.checkStrictEncodeLiteral(e.Args[i+1], s.elem, proof)
 		}
 	}
 }

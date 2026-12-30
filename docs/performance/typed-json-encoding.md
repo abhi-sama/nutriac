@@ -42,3 +42,41 @@ go test -tags nutria_experimental_typed_json ./compiler -run '^$' \
 ```
 
 [Raw samples](raw/typed-json-encoding-m1.txt).
+
+## Review follow-up: compact numbers and unescaped strings
+
+Apple M1, Go 1.27.4, five 200 ms medians, exact same data and budgets
+before (`de22ac4`) and after. Both experimental typed JSON and numeric
+storage tags enabled. Lists have 53,940 values, compact Int values
+starting at 1,000 and Float values `i + 0.5`. String cases use 108,000
+unescaped bytes and 96,000 escaped bytes.
+
+| Workload | Before | After | Allocations (before → after) | Billed steps (both) |
+| --- | ---: | ---: | ---: | ---: |
+| Compact Int | 1.728 ms | 1.310 ms | 53,955 → 15 | 214,253 |
+| Compact Float | 3.510 ms | 2.784 ms | 53,955 → 15 | 220,863 |
+| Unescaped string | 654.585 µs | 359.098 µs | 3 → 3 | 20,256 |
+| Escaped string | 646.422 µs | 646.175 µs | 3 → 3 | 24,606 |
+
+Direct compact reads remove 53,940 boxes (99.97% fewer allocations),
+roughly 432 KB cumulative bytes for each numeric case. The unescaped
+string path skips the second scan only after the exact-size pass proves
+no escape is needed. Escaped strings retain their validated path.
+Tests compare compact and boxed outputs, diagnostics and every step
+budget cutoff on representative cases, including nonfinite Floats and
+mismatched kind fallbacks.
+
+```sh
+go test -tags 'nutria_experimental_typed_json nutria_experimental_numeric_storage' \
+  ./compiler -run '^$' -bench '^BenchmarkTypedJSONEncodeQuickwins$' \
+  -benchmem -count=5 -benchtime=200ms
+```
+
+[Before samples](raw/typed-json-encoding-review-before-m1.txt);
+[after samples](raw/typed-json-encoding-review-after-m1.txt).
+
+The original boxed-path benchmark was repeated without numeric storage
+(five 250 ms samples); single finding 1.148 → 0.937 µs, 1,000 findings
+0.972 → 0.757 ms, policy encode 1.332 → 1.069 µs. Allocation counts
+and billed steps remain identical; the 1,000-finding manual control
+is stable (1.633 → 1.635 ms). [Raw follow-up](raw/typed-json-encoding-boxed-after-m1.txt).

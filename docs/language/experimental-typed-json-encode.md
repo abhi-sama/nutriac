@@ -42,7 +42,10 @@ false
 
 - `json.Encode(value, Target)` returns a detached String.
   `json.TryEncode(value, Target)` returns a Result with that String or
-  `invalid_shape` and up to 16 structured errors. Target must be a
+  `invalid_shape` and up to 16 structured errors. Strict Encode rejects statically provable kind mismatches (including
+  explicit nested collection literals); TryEncode leaves those failures
+  recoverable. Unknown values and mutable collection contents still
+  require runtime validation. Target must be a
   statically resolved closed contract, including `Int`, `Float?`,
   `Finding`, `List[Finding]` or `Dict[String, Int]`. The String
   can be transmitted or parsed to an immutable Document.
