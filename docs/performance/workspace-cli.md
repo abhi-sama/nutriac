@@ -69,3 +69,22 @@ reader or read-ahead. The same five-by-five M1 benchmark after these changes:
 The cohorts have different host timing variance; no speedup is claimed.
 Effective guest outputs, hashes and steps remain unchanged. Raw samples:
 [workspace-cli-hardened-m1.txt](raw/workspace-cli-hardened-m1.txt).
+
+## Policy preflight and exact-size input reads
+
+Malformed policy extensions and destination syntax fail before acquiring or
+executing the guest. Interactive approval binds the manifest, destination,
+parent identity and a fresh nonce rather than the reusable preview digest.
+Acquisition reuses descriptor metadata, including modification/change times,
+and reserves the validated size plus one byte to detect growth. Exact-size
+reads fail on shrink/growth. The same local five-by-five M1 acquisition cohort:
+
+| Posts | Prior acquisition | Updated acquisition | Allocations before → after | Allocated bytes before → after |
+|---:|---:|---:|---:|---:|
+| 25 | 1.399 ms | 1.329 ms | 747 → 541 | 252,627 → 189,795 |
+| 200 | 9.429 ms | 8.023 ms | 4,285 → 3,017 | 1,475,667 → 1,092,502 |
+
+About 28–30% fewer acquisition allocations; guest billed steps unchanged.
+Time medians are separate local cohorts, not universal speed claims.
+Full CLI preview medians 14.231/109.294 ms for 25/200 posts. Raw samples:
+[workspace-cli-preflight-m1.txt](raw/workspace-cli-preflight-m1.txt).

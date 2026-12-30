@@ -124,15 +124,28 @@ func TestWorkspaceCLIStaticSitePublication(t *testing.T) {
 	if !r.Published || r.Manifest.TotalFiles != len(want) || r.Manifest.TotalDirectories != 2 {
 		t.Fatalf("wrong frozen counts: %+v", r.Manifest)
 	}
+	dirs := map[string]bool{"site": true, "site/pages": true}
 	for _, e := range r.Manifest.Files {
 		if e.Kind == "directory" {
+			if !dirs[e.Path] {
+				t.Fatalf("unexpected directory %s", e.Path)
+			}
+			delete(dirs, e.Path)
 			continue
 		}
-		name := strings.TrimPrefix(e.Path, "site/pages/")
+		name, ok := strings.CutPrefix(e.Path, "site/pages/")
+		hash, exists := want[name]
+		if !ok || !exists {
+			t.Fatalf("unexpected published path %s", e.Path)
+		}
 		body, err := os.ReadFile(filepath.Join(f.destination, e.Path))
-		if err != nil || want[name] != e.SHA256 || fmt.Sprintf("%x", sha256.Sum256(body)) != want[name] {
+		if err != nil || hash != e.SHA256 || fmt.Sprintf("%x", sha256.Sum256(body)) != hash {
 			t.Fatalf("published %s differs from pinned oracle: %v", e.Path, err)
 		}
+		delete(want, name)
+	}
+	if len(want) != 0 || len(dirs) != 0 {
+		t.Fatal("missing expected published paths", want, dirs)
 	}
 	t.Logf("published %d files; %d bytes; %d billed steps", r.Manifest.TotalFiles, r.Manifest.TotalBytes, r.Manifest.Steps)
 }

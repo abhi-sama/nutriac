@@ -101,7 +101,7 @@ set the bounded run budget. No live capability flags are accepted.
 For direct publication, the destination must be fresh. In interactive mode,
 the runner displays the exact validated publication request (including the
 manifest, destination, and parent identity) and waits for the operator to
-type the complete manifest SHA-256 followed by Enter. EOF, a different digest,
+type the displayed request SHA-256 followed by Enter. The digest covers the exact JSON request line (excluding its newline), including the fresh runner nonce, destination, parent identity and frozen manifest. A preview manifest digest or earlier request response cannot authorize a new publication. EOF, a different digest,
 an oversized reply, cancellation or invalid output denies publication. The
 runner must own its approval input descriptor while waiting; cancellation stops
 reading without consuming later operations' input. No
@@ -132,7 +132,7 @@ absolute path):
   --destination "$ROOT/dist" --policy "$ROOT/workspace-publish.json"
 ```
 
-Both the flag and policy must select the exact destination. The policy may also
+Both the flag and policy must select the exact destination. Malformed extensions and destination syntax are rejected before guest execution. The policy may also
 pin `expected_program` and `expected_input_snapshot` to the exact SHA-256
 identities. Require a trusted policy, trusted destination parent and serialized
 ancestor/staging maintenance as described above. This is not a defense against

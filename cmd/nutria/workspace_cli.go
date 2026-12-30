@@ -5,6 +5,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -37,7 +39,7 @@ Usage:
 
 Preview is the default: no host outputs are created. The runner selects exact
 source and data paths in a version-1 manifest. All input bytes are sealed before
-execution. --approve requires typing the manifest digest after reviewing the
+execution. --approve requires typing the fresh request digest after reviewing the
 exact publication request; --policy validates a trusted version-1 output policy.
 Root, manifest, policy and destination paths must be canonical and absolute.
 macOS requires --trust-acquisition: the runner controls acquisition directories
@@ -201,7 +203,10 @@ func parseWorkspacePolicy(data []byte) (compiler.WorkspacePublicationPolicy, err
 	if !version || !directories || p.Destination == "" || p.MaxFiles < 1 || p.MaxBytes < 1 || len(p.Extensions) == 0 {
 		return p, fmt.Errorf("policy requires version 1, destination, positive file/byte limits, explicit directory limit and extensions")
 	}
-	return p, nil
+	if err := compiler.ValidateWorkspaceDestination(p.Destination); err != nil {
+		return p, err
+	}
+	return p, compiler.ValidateWorkspaceExtensions(p.Extensions)
 }
 
 // Open each path component relative to an already-open directory descriptor.
@@ -234,7 +239,7 @@ func readWorkspaceFile(ctx context.Context, root int, name string, limit int) ([
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if compiler.ValidateReadGrants([]string{name}) != nil || limit < 0 {
+	if compiler.ValidateReadGrants([]string{name}) != nil || limit < 0 || limit > 1<<20 {
 		return nil, fmt.Errorf("invalid input path or budget")
 	}
 	parts := strings.Split(name, "/")
@@ -269,34 +274,39 @@ func readWorkspaceFile(ctx context.Context, root int, name string, limit int) ([
 	if after.Mode&unix.S_IFMT != unix.S_IFREG || after.Nlink != 1 || after.Dev != before.Dev || after.Ino != before.Ino {
 		return nil, fmt.Errorf("input changed while opening")
 	}
-	if after.Size > int64(limit) {
-		return nil, fmt.Errorf("input byte limit exceeded")
-	}
-	initial, err := f.Stat()
+	data, err := readWorkspaceSized(f, after.Size, limit)
 	if err != nil {
 		return nil, err
 	}
-	data, err := io.ReadAll(io.LimitReader(f, int64(limit)+1))
-	if err != nil {
-		return nil, err
-	}
-	if len(data) > limit {
-		return nil, fmt.Errorf("input byte limit exceeded")
-	}
-	final, err := f.Stat()
-	if err != nil {
-		return nil, err
-	}
-	if err := unix.Fstat(fd, &after); err != nil || after.Mode&unix.S_IFMT != unix.S_IFREG || after.Nlink != 1 {
+	// Compare the same descriptor before/after, including change time.
+	var final unix.Stat_t
+	if err := unix.Fstat(fd, &final); err != nil || final.Mode&unix.S_IFMT != unix.S_IFREG || final.Nlink != 1 {
 		return nil, fmt.Errorf("input descriptor changed while reading")
 	}
-	if final.Size() != int64(len(data)) || initial.Size() != final.Size() || !initial.ModTime().Equal(final.ModTime()) {
+	if final.Size != after.Size || final.Mtim != after.Mtim || final.Ctim != after.Ctim || final.Dev != after.Dev || final.Ino != after.Ino {
 		return nil, fmt.Errorf("input changed while reading; use an immutable snapshot or expected digests")
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	return data, nil
+}
+
+// The checked size plus one byte detects growth without a growing intermediate
+// buffer. Short reads or extra data fail closed rather than guessing a snapshot.
+func readWorkspaceSized(r io.Reader, size int64, limit int) ([]byte, error) {
+	if limit < 0 || limit > 1<<20 || size < 0 || size > int64(limit) {
+		return nil, fmt.Errorf("input byte limit exceeded")
+	}
+	data := make([]byte, int(size)+1)
+	n, err := io.ReadFull(r, data)
+	if err != nil && err != io.EOF && err != io.ErrUnexpectedEOF {
+		return nil, err
+	}
+	if int64(n) != size {
+		return nil, fmt.Errorf("input changed while reading; use an immutable snapshot or expected digests")
+	}
+	return data[:n], nil
 }
 
 func loadWorkspaceControl(ctx context.Context, name string) ([]byte, error) {
@@ -405,6 +415,9 @@ func readWorkspaceApproval(ctx context.Context, input io.Reader, expected string
 	switch r := input.(type) {
 	case *os.File:
 		fd := int(r.Fd())
+		if fd < 0 || int64(fd) > 1<<31-1 {
+			return os.ErrClosed
+		}
 		next = func() (byte, error) {
 			var b [1]byte
 			for {
@@ -510,8 +523,10 @@ func runWorkspaceCLIContext(ctx context.Context, args []string, stdin io.Reader,
 	}
 	// No implicit policy from guest source or data. The caller supplies it
 	// explicitly; load it before guest execution and retain only its values.
-	if *dest != "" && (!filepath.IsAbs(*dest) || filepath.Clean(*dest) != *dest || *dest == "/") {
-		return fail(fmt.Errorf("destination must be canonical and absolute"), 2)
+	if *dest != "" {
+		if err := compiler.ValidateWorkspaceDestination(*dest); err != nil {
+			return fail(err, 2)
+		}
 	}
 	var policy compiler.WorkspacePublicationPolicy
 	if *policyFile != "" {
@@ -548,15 +563,7 @@ func runWorkspaceCLIContext(ctx context.Context, args []string, stdin io.Reader,
 		authorize := policy.Approve
 		if *approve {
 			authorize = func(ctx context.Context, r compiler.WorkspacePublicationRequest) error {
-				// JSON escapes control characters, so no guest output can spoof
-				// the approval prompt. Show exact destination and parent identity.
-				if err := json.NewEncoder(stderr).Encode(r); err != nil {
-					return err
-				}
-				if _, err := fmt.Fprintf(stderr, "Type manifest SHA-256 %s to authorize publication: ", r.ManifestSHA256); err != nil {
-					return err
-				}
-				return readWorkspaceApproval(ctx, stdin, r.ManifestSHA256+"\n")
+				return confirmWorkspaceRequest(ctx, stdin, stderr, r)
 			}
 		}
 		if err := compiler.PublishWorkspace(ctx, frozen, *dest, authorize); err != nil {
@@ -578,4 +585,30 @@ func runWorkspaceCLIContext(ctx context.Context, args []string, stdin io.Reader,
 		return fail(err, 1)
 	}
 	return 0
+}
+
+// The preview digest only identifies output content. The displayed
+// confirmation binds this exact publication request (including destination and
+// parent identity) and a fresh runner nonce; previous approvals cannot replay.
+func confirmWorkspaceRequest(ctx context.Context, in io.Reader, out io.Writer, r compiler.WorkspacePublicationRequest) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	var nonce [16]byte
+	if _, err := rand.Read(nonce[:]); err != nil {
+		return err
+	}
+	data, err := json.Marshal(struct {
+		compiler.WorkspacePublicationRequest
+		Nonce string
+	}{r, hex.EncodeToString(nonce[:])})
+	if err != nil {
+		return err
+	}
+	digest := fmt.Sprintf("%x", sha256.Sum256(data))
+	// JSON escapes guest-controlled control characters; never print raw stdout.
+	if _, err := fmt.Fprintf(out, "%s\nType request SHA-256 %s to authorize publication: ", data, digest); err != nil {
+		return err
+	}
+	return readWorkspaceApproval(ctx, in, digest+"\n")
 }

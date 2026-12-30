@@ -115,7 +115,27 @@ func TestWorkspaceCLIPreviewAndApproval(t *testing.T) {
 	noWorkspaceCLIDestination(t, f)
 	workspaceCLIExecute(t, f.args("--destination", f.destination, "--approve"), strings.Repeat("x", 200)+"\n", 1)
 	noWorkspaceCLIDestination(t, f)
-	published, _ := workspaceCLIExecute(t, f.args("--destination", f.destination, "--approve"), preview.Digest+"\n", 0)
+	// Neither a preview digest nor an old, declined request can authorize a fresh request.
+	args := f.args("--destination", f.destination, "--approve")
+	workspaceCLIExecute(t, args, preview.Digest+"\n", 1)
+	oldLine, _, _ := strings.Cut(prompt, "\n")
+	workspaceCLIExecute(t, args, fmt.Sprintf("%x\n", sha256.Sum256([]byte(oldLine))), 1)
+	noWorkspaceCLIDestination(t, f)
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	defer w.Close()
+	var stdout bytes.Buffer
+	stderr := &workspaceApprovalReply{pipe: w}
+	if code := runCLIWithInput(args, r, &stdout, stderr); code != 0 {
+		t.Fatalf("fresh confirmation exit %d: %s", code, stderr.buf.String())
+	}
+	var published workspaceCLIResult
+	if err := json.Unmarshal(stdout.Bytes(), &published); err != nil {
+		t.Fatal(err)
+	}
 	if !published.Published || published.Digest != preview.Digest {
 		t.Fatal("publication differs from preview")
 	}
@@ -353,5 +373,97 @@ func TestWorkspaceCLIApprovalCancellationDoesNotConsumeLaterInput(t *testing.T) 
 	}
 	if err := readWorkspaceApproval(later, r, "following\n"); err != nil {
 		t.Fatalf("following input consumed by read-ahead: %v", err)
+	}
+}
+
+// Respond to the actual displayed request through an OS pipe, exercising the
+// same bounded polling reader used by a native CLI caller.
+type workspaceApprovalReply struct {
+	buf  bytes.Buffer
+	pipe *os.File
+	sent bool
+}
+
+func (w *workspaceApprovalReply) Write(p []byte) (int, error) {
+	n, err := w.buf.Write(p)
+	if err != nil {
+		return n, err
+	}
+	if !w.sent && strings.Contains(w.buf.String(), "Type request SHA-256 ") {
+		line, _, ok := strings.Cut(w.buf.String(), "\n")
+		if !ok {
+			return n, fmt.Errorf("missing request")
+		}
+		w.sent = true
+		_, err = w.pipe.WriteString(fmt.Sprintf("%x\n", sha256.Sum256([]byte(line))))
+	}
+	return n, err
+}
+
+func TestWorkspaceCLIMalformedPolicyRejectedBeforeGuest(t *testing.T) {
+	f := makeWorkspaceCLIFixture(t)
+	policy := filepath.Join(f.control, "policy.json")
+	workspaceCLIWrite(t, f.root, "main.nutria", "pkg main\nimport os/cli\nfun Main(){ cli.Fail(\"guest ran\") }")
+	for _, ext := range []string{"html", ".HTML", ".", ".bad/path", "." + strings.Repeat("x", 32)} {
+		body := fmt.Sprintf(`{"version":1,"destination":%q,"max_files":1,"max_bytes":100,"max_directories":1,"extensions":[%q]}`, f.destination, ext)
+		workspaceCLIWrite(t, f.control, "policy.json", body)
+		_, errout := workspaceCLIExecute(t, f.args("--destination", f.destination, "--policy", policy), "", 2)
+		if !strings.Contains(errout, "invalid publication extension") || strings.Contains(errout, "guest ran") {
+			t.Fatal(errout)
+		}
+	}
+	workspaceCLIExecute(t, f.args("--destination", f.control+"/bad name", "--approve"), "", 2)
+	noWorkspaceCLIDestination(t, f)
+}
+
+func TestWorkspaceCLIBoundedAcquisition(t *testing.T) {
+	root := workspaceCLITestDir(t)
+	fd, err := openWorkspaceRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unix.Close(fd)
+	for _, size := range []int{0, 1, 4096, 1 << 20} {
+		body := strings.Repeat("x", size)
+		workspaceCLIWrite(t, root, "data", body)
+		got, err := readWorkspaceFile(context.Background(), fd, "data", size)
+		if err != nil || string(got) != body {
+			t.Fatalf("size %d: %v", size, err)
+		}
+		if size > 0 {
+			if _, err := readWorkspaceFile(context.Background(), fd, "data", size-1); err == nil {
+				t.Fatal("exceeded budget")
+			}
+		}
+	}
+}
+
+func TestWorkspaceCLISizedReadRejectsGrowthAndShrink(t *testing.T) {
+	for _, tc := range []struct {
+		data  string
+		size  int64
+		limit int
+	}{
+		{"abc", 2, 10}, {"a", 2, 10}, {"x", 0, 0}, {"a", 1, 0}, {"", -1, 0},
+	} {
+		if _, err := readWorkspaceSized(strings.NewReader(tc.data), tc.size, tc.limit); err == nil {
+			t.Fatalf("accepted inconsistent size: %+v", tc)
+		}
+	}
+}
+
+func TestWorkspaceCLIClosedApprovalInput(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	if err := r.Close(); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if err := readWorkspaceApproval(ctx, r, "expected\n"); !errors.Is(err, os.ErrClosed) {
+		t.Fatalf("closed input must fail promptly, got %v", err)
 	}
 }
