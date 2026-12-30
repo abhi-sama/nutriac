@@ -13,6 +13,23 @@ import (
 )
 
 const typedJSONEnabled = true
+
+// Opt-in native proof metadata: mark code pointers conservatively so aliases
+// cannot escape worker denial. The ordinary allow/deny proof still wins.
+type typedJSONSerialProofs struct {
+	serialNatives map[uintptr]bool
+}
+
+func (p *typedJSONSerialProofs) markTypedJSONSerial(id uintptr) {
+	if p.serialNatives == nil {
+		p.serialNatives = make(map[uintptr]bool)
+	}
+	p.serialNatives[id] = true
+}
+func (p *typedJSONSerialProofs) typedJSONSerial(id uintptr) bool {
+	return p.serialNatives[id]
+}
+
 const maxDocumentTokens = 262144
 const maxDocumentDepth = 128
 const maxDocumentPath = 1024
@@ -538,9 +555,13 @@ func (p *documentParser) object(depth int) {
 		p.m.charge(p.at, 1+(len(raw)+15)/16)
 		key := raw[1 : len(raw)-1]
 		if strings.ContainsRune(key, '\\') {
-			if err := json.Unmarshal([]byte(raw), &key); err != nil {
+			// Only escaped keys need an addressable decode target. Keep the
+			// direct source substring allocation-free for common plain keys.
+			var decoded string
+			if err := json.Unmarshal([]byte(raw), &decoded); err != nil {
 				p.bad("invalid_syntax", start, p.i, "valid object key", "invalid escape", "invalid object key")
 			}
+			key = decoded
 		}
 		p.path = append(p.path, documentPathPart{key: key})
 		if _, ok := seen[key]; ok {

@@ -56,8 +56,9 @@ func (m *machine) guardParallelFunction(fn *function, at token.Pos) {
 // Workers share immutable linked declarations and scalar
 // inputs, never the parent machine, its capabilities, or its scratch state.
 type parallelProofs struct {
-	pure   map[token.Pos]bool
-	native map[uintptr]bool
+	typedJSONSerialProofs // Empty in ordinary builds.
+	pure                  map[token.Pos]bool
+	native                map[uintptr]bool
 }
 
 type parallelUnsafe struct{ at token.Pos }
@@ -152,8 +153,11 @@ func (m *machine) parallelProofs() *parallelProofs {
 	p := &parallelProofs{pure: make(map[token.Pos]bool), native: make(map[uintptr]bool)}
 	add := func(name string, fn builtin) {
 		bits, known := nativeEffect(name)
-		allowed := known && !(typedJSONEnabled && typedJSONNative(name)) && bits&^(effectFailure|effectLocalMutation|effectSharedMutation|effectBorrowFirst|effectBorrowAll) == 0
+		allowed := known && bits&^(effectFailure|effectLocalMutation|effectSharedMutation|effectBorrowFirst|effectBorrowAll) == 0
 		id := reflect.ValueOf(fn).Pointer()
+		if typedJSONEnabled && typedJSONNative(name) {
+			p.markTypedJSONSerial(id)
+		}
 		if prior, ok := p.native[id]; ok {
 			allowed = allowed && prior
 		}
@@ -180,7 +184,14 @@ func (m *machine) parallelProofs() *parallelProofs {
 }
 
 func (m *machine) guardParallelNative(fn any, at token.Pos) {
-	if m.parallelWorker && !m.parallelProof.native[reflect.ValueOf(fn).Pointer()] {
+	if !m.parallelWorker {
+		return
+	}
+	id := reflect.ValueOf(fn).Pointer()
+	// The original machine's guarded serial replay has no shared worker
+	// budget. Permit only proven natives there, including the narrowly
+	// classified typed JSON APIs; spawned workers still deny those APIs.
+	if !m.parallelProof.native[id] || (typedJSONEnabled && m.parallelBudget != nil && m.parallelProof.typedJSONSerial(id)) {
 		panic(parallelUnsafe{at})
 	}
 }
@@ -545,7 +556,8 @@ func (m *machine) parallelTransform(at token.Pos, xs *list, fn *function, filter
 }
 
 // Replay on the original machine for precise diagnostics, with the same
-// native/function guard as workers; a missed static proof cannot enable an
+// native/function proof as workers; only explicitly classified serial-only
+// natives are additionally admitted. A missed static proof cannot enable an
 // external effect during fallback either.
 func (m *machine) replayTransform(at token.Pos, xs *list, fn *function, filter bool) (out *list) {
 	m.parallelWorker = true

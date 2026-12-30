@@ -78,8 +78,11 @@ not converted into a Go prepared-program host value.
   value boundary currently fails explicitly, rather than silently losing
   the details. Extract `result.Details` within guest code before crossing
   that boundary. The opaque Document is likewise not transportable.
-- Parallel workers conservatively fall back to serial execution for these
-  new APIs pending dedicated worker-budget/ownership validation.
+- Parallel callbacks using these APIs execute through guarded serial replay
+  pending dedicated worker-budget/ownership validation. Spawned workers
+  still deny the new APIs; the original machine admits only the explicitly
+  classified, proven serial-only natives. Other isolation guards remain in
+  force, including on failure and budget exhaustion.
 
 See [ADR 0055](../adr/0055-strict-json-documents.md) and the
 [benchmark](../performance/strict-json-documents.md).

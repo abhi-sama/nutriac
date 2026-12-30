@@ -4,6 +4,11 @@ package compiler
 
 const typedJSONEnabled = false
 
+type typedJSONSerialProofs struct{}
+
+func (*typedJSONSerialProofs) markTypedJSONSerial(uintptr)  {}
+func (*typedJSONSerialProofs) typedJSONSerial(uintptr) bool { return false }
+
 type inputFailure struct{ code, message string }
 
 func registerTypedJSON(mod *module) *module         { return mod }

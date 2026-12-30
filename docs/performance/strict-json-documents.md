@@ -55,3 +55,27 @@ Review-policy steps remain exactly 102; timing variations are small and
 do not establish a speedup or regression in the regular build.
 [Main raw samples](raw/strict-json-regular-main-m1.txt);
 [branch raw samples](raw/strict-json-regular-branch-m1.txt).
+
+## Reviewer follow-up: unescaped object keys
+
+Apple M1, Go 1.27.4, GOMAXPROCS=1, five matched 120 ms samples on PR #184
+head `8e80b97` versus the branch with the reviewer follow-up corrections.
+The ordinary unescaped key uses a source substring; only escaped keys
+require an addressable JSON decode temporary. Avoiding the escaping
+temporary for plain keys removes one allocation per such key.
+
+| Document workload | Before → after allocations | Before → after allocated bytes | Billed steps (both) | Retained bytes (both) |
+| --- | ---: | ---: | ---: | ---: |
+| Single finding | 14 → 7 | 1,344 → 1,232 | 71 | 766 |
+| 1,000 findings | 7,082 → 82 | 554,904 → 442,904 | 61,974 | 435,817 |
+| 53,940 integers | 226 → 226 | 1,200,472 → 1,200,472 | 116,166 | 1,185,579 |
+
+The 1,000-finding workload uses 98.8% fewer allocations and 20.2% fewer
+allocated bytes, exactly matching the independent Linux AMD64 reviewer's
+reported allocation counts. Median times were 1.225 → 1.215 µs,
+1.037 → 1.006 ms, and 1.812 → 1.855 ms; no reliable latency claim is made
+for these small changes. Grammar, duplicate keys (including equivalent
+escaped names), source ownership and exact diagnostic spans remain tested.
+
+[Before raw samples](raw/strict-json-key-baseline-m1.txt);
+[after raw samples](raw/strict-json-key-optimized-m1.txt).
