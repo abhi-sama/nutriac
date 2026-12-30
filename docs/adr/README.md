@@ -63,6 +63,7 @@ They are not new language requirements or guarantees of universal speedups.
 | [0051](0051-state-machine-verification-pilot.md) | Offline finite state-machine verification | Experimental (#125) |
 | [0052](0052-immutable-compiled-programs.md) | Immutable checked reusable programs and isolated typed Go invocation | Experimental (#156) |
 | [0053](0053-sealed-virtual-workspaces.md) | Immutable input snapshots, bounded mutable outputs, runner-authorized publication | Experimental (#164) |
+| [0054](0054-sealed-input-discovery.md) | Deterministic discovery from sealed workspace input names | Experimental (#162) |
 
 ## How to maintain these records
 

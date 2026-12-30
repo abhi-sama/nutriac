@@ -16,6 +16,18 @@ type WorkspaceResult = compiler.WorkspaceResult
 type WorkspaceManifest = compiler.WorkspaceManifest
 type WorkspaceOutputEntry = compiler.WorkspaceOutputEntry
 
+const (
+	MaxWorkspaceInputFiles         = compiler.MaxWorkspaceInputFiles
+	MaxWorkspaceListingEntries     = compiler.MaxWorkspaceListingEntries
+	MaxWorkspaceListingDirectories = compiler.MaxWorkspaceListingDirectories
+)
+
+// WorkspaceListingDigest computes the shared canonical listing SHA-256 and
+// encoded byte size without mutating names. It does not grant read authority.
+func WorkspaceListingDigest(names []string) (string, int) {
+	return compiler.WorkspaceListingDigest(names)
+}
+
 func SealWorkspace(options WorkspaceSnapshotOptions) (*WorkspaceSnapshot, error) {
 	return compiler.SealWorkspace(options)
 }

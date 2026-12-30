@@ -25,16 +25,23 @@ import (
 const workspaceVersion = 1
 const workspaceInputBytes = 16 << 20
 const workspaceSourceBytes = 8 << 20
-const workspaceInputFiles = 512
+
+// MaxWorkspaceInputFiles bounds the combined source and readable-data files.
+const MaxWorkspaceInputFiles = 512
 
 // WorkspaceSnapshotOptions are supplied by the trusted runner, never the guest.
 // Data and source names are exact, slash-relative paths. ExpectedSHA256, if
 // non-nil, must cover every source and data file (no extra or missing entries).
-// The caller may change maps after sealing, but not concurrently with sealing.
+// InputListings independently grants sorted immediate file names (never file
+// bytes); ExpectedListingSHA256 pins complete listing coverage, and is required
+// when pinning files with listings. The caller may change maps and slices after
+// sealing, but not concurrently with sealing.
 type WorkspaceSnapshotOptions struct {
 	Entry                        string
 	Sources, Inputs              map[string]string
 	ExpectedSHA256               map[string]string
+	InputListings                map[string][]string
+	ExpectedListingSHA256        map[string]string
 	MaxInputBytes, MaxInputFiles int
 }
 
@@ -49,6 +56,7 @@ type WorkspaceSnapshot struct {
 	entry, digest, program string
 	sources, inputs        map[string]string
 	packages               map[string][]string
+	listings               map[string]workspaceInputListing
 	manifest               []WorkspaceInputEntry
 }
 
@@ -83,9 +91,9 @@ func SealWorkspace(options WorkspaceSnapshotOptions) (*WorkspaceSnapshot, error)
 		maxBytes = workspaceInputBytes
 	}
 	if maxFiles == 0 {
-		maxFiles = workspaceInputFiles
+		maxFiles = MaxWorkspaceInputFiles
 	}
-	if maxBytes < 1 || maxBytes > workspaceInputBytes || maxFiles < 1 || maxFiles > workspaceInputFiles {
+	if maxBytes < 1 || maxBytes > workspaceInputBytes || maxFiles < 1 || maxFiles > MaxWorkspaceInputFiles {
 		return nil, fmt.Errorf("invalid workspace snapshot ceilings")
 	}
 	if len(options.Sources) > maxFiles || len(options.Inputs) > maxFiles-len(options.Sources) {
@@ -156,6 +164,9 @@ func SealWorkspace(options WorkspaceSnapshotOptions) (*WorkspaceSnapshot, error)
 				return nil, fmt.Errorf("snapshot file is an ancestor: %q", parent)
 			}
 		}
+	}
+	if err := s.sealInputListings(options.InputListings, options.ExpectedListingSHA256, options.ExpectedSHA256 != nil, all); err != nil {
+		return nil, err
 	}
 	sort.Slice(s.manifest, func(i, j int) bool { return s.manifest[i].Path < s.manifest[j].Path })
 	s.digest = workspaceJSONHash(s.manifest)

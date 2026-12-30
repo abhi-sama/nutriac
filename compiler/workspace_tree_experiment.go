@@ -349,5 +349,6 @@ func workspaceModule() *module {
 		op := operation
 		functions[op] = func(m *machine, at token.Pos, args []any) any { return m.workspaceOperation(at, op, args) }
 	}
+	functions["ListInputs"] = func(m *machine, at token.Pos, args []any) any { return m.workspaceListInputs(at, args) }
 	return &module{name: "workspace", native: functions}
 }
