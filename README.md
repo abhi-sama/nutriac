@@ -13,188 +13,180 @@
   <a href="https://nutrialang.org/">Website</a>
 </p>
 
-Nutria is a programming language for command-line tools, CI checks, and state
-machines. Write readable logic with explicit errors, test it with reproducible
-inputs, and run it with bounded execution.
+<p align="center">
+  <a href="https://github.com/nutria-lang/nutriac/releases/latest"><img src="https://img.shields.io/github/v/release/nutria-lang/nutriac" alt="Latest release"></a>
+  <a href="https://github.com/nutria-lang/nutriac/actions/workflows/nutria.yml"><img src="https://github.com/nutria-lang/nutriac/actions/workflows/nutria.yml/badge.svg?branch=main" alt="Conformance CI"></a>
+  <a href="https://github.com/nutria-lang/nutriac/releases/latest"><img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux-blue" alt="macOS and Linux, ARM64 and x86-64"></a>
+</p>
 
-Nutria pairs Python-style dynamic values with Go-style packages. Start with a
-script to clean logs or summarize a report, then use tests, diagnostics, and
-the formatter when it becomes a tool your team relies on.
+Nutria is a readable, dynamic programming language for humans and AI agents
+building automation, command-line tools, CI checks and state machines.
+Its design makes logic easier to inspect, test and run within explicit limits.
 
-## A small script that does something
+## Why Nutria?
 
-This cleans up a pipe-delimited log line without dropping empty fields:
+- **Readable logic.** Familiar syntax, Go-style packages, optional contracts,
+  records, enums and explicit Results.
+- **Verifiable behavior.** Check code before execution, inspect possible
+  effects, and use co-located tests with seeded or exhaustive inputs.
+  Structured diagnostics give humans and tools precise locations and codes.
+- **Controlled execution.** Execution budgets and explicit runtime grants
+  keep authority with the runner. Go applications can expose only the typed
+  operations a script is allowed to request.
+
+For AI-generated scripts, the workflow is the same as for human-written
+code: write, check, test, inspect, then execute with the permissions the
+runner chooses. Execution budgets and grants are not a replacement for
+process isolation when running untrusted code.
+
+## A state machine you can test exhaustively
+
+This small [example](examples/exhaustive_domains) checks every combination of
+two states, two events and a Boolean enable flag: eight independent cases.
 
 ```text
 pkg main
 
-import (
-    io/text
-    collections/list
-)
+import core/test
+
+enum Phase { Idle, Running }
+enum Event { Start, Stop }
+
+fun Transition(phase: Phase, event: Event, enabled: Bool) Phase {
+    if !enabled {
+        return phase
+    }
+    match event {
+        case Event.Start { return Phase.Running }
+        case Event.Stop { return Phase.Idle }
+    }
+}
 
 fun Main() {
-    let cleaned = []
-    for field := text.Split(" WARN |   | request timed out | ", "|") {
-        list.Append(cleaned, text.TrimSpace(field))
+    Println(Transition(Phase.Idle, Event.Start, true))
+}
+
+test "all transitions"(
+    phase := Phase,
+    event := Event,
+    enabled := Bool
+) {
+    let next = Transition(phase, event, enabled)
+    if !enabled {
+        test.Equal(next == phase, true)
+        return
     }
-    Println(text.Join(cleaned, "|"))
+    test.Equal(next == Phase.Running, event == Event.Start)
 }
 ```
 
-```text
-WARN||request timed out|
-```
+The program prints `Phase.Running`. The test checks all eight combinations,
+including that a disabled transition leaves its state unchanged.
+Explore the language in the [browser Playground](https://play.nutrialang.org/).
 
-[Run and test the log cleanup example in the Playground](https://play.nutrialang.org/?example=log_cleanup).
+## Get started
 
-## Run it locally
-
-### Homebrew
-
-Install with the [Nutria tap](https://github.com/nutria-lang/homebrew-brew) on macOS or
-Linux (ARM64 and x86-64):
+Install the standalone executable on macOS or Linux (ARM64 or x86-64):
 
 ```sh
 brew install nutria-lang/brew/nutria
 nutria --version
 ```
 
-Homebrew adds the tap automatically. The fully qualified name trusts only the Nutria formula.
-Afterward, `brew upgrade nutria` works when the name is unambiguous.
+Without Homebrew, download the [latest release](https://github.com/nutria-lang/nutriac/releases/latest)
+for your platform, unpack it and run the binary (use `./nutria` or put it on
+your PATH). No Go installation is required.
 
-Each command has its own help: `nutria test --help`, `nutria fmt --help`,
-`nutria inspect --help`, and `nutria doc --help`. `nutria --version`
-(or `nutria -V`) prints the release version. Ordinary local Go builds report
-`devel`.
-
-### Standalone download
-
-Download the [latest release](https://github.com/nutria-lang/nutriac/releases/latest)
-for macOS or Linux, then unpack it. The archive includes a standalone binary and
-the license. Download the source archive separately for the examples.
-No Go installation is needed.
-
-From the unpacked directory:
+Save the example above as `main.nutria`, then:
 
 ```sh
-curl -fL https://github.com/nutria-lang/nutriac/archive/refs/tags/v0.51.0.tar.gz -o source.tar.gz
-mkdir -p nutriac-source && tar -xzf source.tar.gz -C nutriac-source --strip-components=1
-./nutria nutriac-source/examples/log_cleanup/main.nutria
-./nutria test nutriac-source/examples/log_cleanup/main.nutria
+nutria main.nutria
+nutria --check --tests main.nutria
+nutria test main.nutria
+nutria inspect --format=json main.nutria
 ```
 
-Or build and test from a repository checkout with Go 1.21 or later:
+The `--check` form also works on earlier releases; the source tree supports
+`nutria check --tests main.nutria` as a command. Use the
+[CLI workflow guide](docs/language/cli-workflow.md) for formatting,
+interactive experimentation and syntax migration.
 
-```sh
-go test ./...
-go build -o ./nutria ./cmd/nutria
-```
+## What you can build
 
-### Collection transforms
-
-Since v0.50.0, Nutria provides `list.Map`, `list.Filter`,
-`list.ParallelMap`, and `list.ParallelFilter`. Ordinary Map and Filter
-remain sequential. Explicit parallel calls use isolated workers when
-worthwhile and guarded sequential fallback on WASM or small workloads.
-Go embedding and REPL retain their existing restrictions on explicit
-parallel requests. See the [collection transforms guide](docs/language/experimental-parallel.md).
-The earlier v0.49.0 release required an experimental build tag.
-
-### Experimental executors and specialization (research only)
-
-The source includes a typed intermediate representation for numeric
-loops, fused instructions, and dedicated numeric-list and dictionary-key
-reductions. These paths remain behind a build tag and private test gate:
-ordinary range/list loop execution is unchanged. The shared scalar IR also
-supports eligible collection callbacks in standard builds. The typed-loop
-build tag alone selects the isolated loop-research profile; the historical
-combined tags select the regular collection runtime.
-The LLVM comparison requires an external compiler in the test harness only.
-See the [experiment and measurements](experiments/typed-loop-ir/README.md)
-and [implementation decision](docs/adr/0021-typed-loop-specialization.md).
-The fused bytecode VM, optimized hybrid executor, conditional callback
-research and direct self-tail calls also remain explicit build experiments.
-The regular v0.51.0 release retains the reference evaluator and existing
-collection APIs; it does not enable these paths. See the [hybrid executor
-decision](docs/adr/0034-hybrid-executor-selection.md) and
-[tail-call experiment](docs/adr/0039-direct-self-tail-calls.md).
-
-### Migrate legacy syntax
-
-Nutria v0.49.0 prefers `record`, `fun Type::Method(self)` and `return`.
-The prior declaration and return spellings still work. To migrate a project,
-preview `nutria fmt --recursive .`, then apply
-`nutria fmt --recursive --write .`. The formatter preserves comments, strings
-and ordinary identifiers. The new reserved word `return` cannot be used as an
-identifier; rename any such existing identifier before formatting.
-
-### Interactive prompt
-
-Run `nutria --repl` to try expressions and session-local functions, enums,
-records, and record methods without creating a file. Incomplete input shows a continuation prompt. The REPL
-shows bounded value previews as plain text;
-explicit `Println` output is unchanged. See the [REPL guide](docs/language/repl.md)
-for supported input, terminal controls, and color settings.
-
-## What Nutria does differently
-
-- **Checks without running your code.** Use `nutria check main.nutria` for
-  syntax and name diagnostics, or add `--diagnostic-format=json` for tools.
-  Add `--tests` to include test bodies. The legacy `nutria --check` flag remains supported.
-- **Explicit permissions.** Scripts need runner-granted access to reach the
-  network or read named environment variables. The Playground makes no live
-  network requests on behalf of scripts.
-- **Predictable tests.** Co-located `test` blocks, seeded and exhaustive property tests, and
-  declared HTTP fixtures let you reproduce failures without a live service.
-- **One formatting style.** `nutria fmt main.nutria` previews the result;
-  `nutria fmt --write main.nutria` writes it. The formatter uses four spaces,
-  expands dense records and lists, and wraps long parenthesized Boolean chains
-  at operators. Short record updates, enums, numeric lists, and flat table
-  rows stay compact when short. The formatter preserves authored blank lines, comments, and
-  string spelling. Legacy `rec` declarations are formatted as `record`,
-  legacy method declarations gain the `fun` introducer, and legacy `ret`
-  becomes `return`. Upgrade older pinned Nutria binaries before migrating
-  source. The Playground, Zed and Neovim also expose the formatter.
-
-From a project root, `nutria fmt --recursive .` lists the files that would
-change. Run `nutria fmt --recursive --write .` to apply those changes. It
-walks regular `.nutria` files, skipping hidden entries and symlinks. It
-checks up to 4,096 source files and 64 MiB of input and validates the whole
-tree before making the first edit. Each file is replaced independently;
-an I/O error during writing can leave earlier edits in place.
-
-## Where to go next
-
-The [`datetime` guide](docs/language/datetime.md) covers reproducible
-timestamps, explicit instant comparison, and qualified
-`datetime.Timestamp` contracts.
-
-| Try | What it shows |
+| Example | What it shows |
 | --- | --- |
-| [Job state machine](examples/enum_state_machine) | Use enums and guarded tuple cases to express transitions. |
-| [Datetime waiver](examples/datetime_waiver) | Parse named-zone timestamps, compare instants, and replay a CI expiry decision. |
-| [Page-size properties](examples/property_testing) | Run every value in a bounded range and test wide integer inputs with a seed. |
-| [Sales report](examples/sales_report) | Read JSON, use a local package, and emit a summary you can pipe to another tool. |
-| [Depth-first stack](examples/list_stack) | Use `list.Pop` and handle an empty stack with `list.TryPop`. |
-| [Deduplicate paths](examples/set_dedup) | Use `set.Add` to keep the first occurrence of each path. |
+| [Job state machine](examples/enum_state_machine) | Records, enums, guarded transitions and testable policy logic. |
+| [Datetime waiver](examples/datetime_waiver) | Reproduce a CI expiry decision using explicit timestamps. |
+| [Log cleanup](examples/log_cleanup) | Transform text without dropping empty fields. |
+| [Sales report](examples/sales_report) | Read JSON and produce a summary using local packages. |
 | [SARIF summary](docs/language/examples/sarif_summary) | Stream findings from a large JSON report on the native CLI. |
+| [Page-size properties](examples/property_testing) | Exhaustive range tests and seeded integer properties. |
+| [Embedded inventory](examples/embedded_inventory) | Go-owned typed callbacks with separately granted read and write operations. |
 
-Read [Effective Nutria](https://nutrialang.org/effective-nutria/) for idioms,
-the [language specification](docs/language/spec.md) for semantics, and the
-[runtime reference](docs/language/runtime.md) for library APIs and limits.
-Go embedders can [register typed host adapters](docs/language/host-adapters.md)
-with per-run function grants.
-Use [effect inspection](docs/language/effects.md) to examine possible program effects without running it.
-Use [`nutria doc`](docs/language/doc.md) to look up a standard package or function, as text or JSON.
-See the [testing guide](docs/language/testing.md), [Zed setup](editors/zed),
-[Vim and Neovim setup](editors/vim), or [interactive prompt](docs/language/repl.md)
-for your workflow.
+[Browse all examples](examples) or read the [language tour and idioms](https://nutrialang.org/effective-nutria/).
 
-Nutria is pre-1.0. See the [releases](https://github.com/nutria-lang/nutriac/releases)
-for changes and the [benchmark guide](docs/performance/README.md) for how to measure it.
-The [implementation decision records](docs/adr/README.md) preserve algorithm choices,
-tradeoffs, experimental results and the reasons behind them.
+## Embed in Go
+
+Use Nutria as a scripting or policy layer inside a Go application. The host
+owns credentials, I/O, registered callbacks and per-run grants; guest code
+does not obtain those permissions merely by importing a package.
+
+```go
+package main
+
+import (
+    "context"
+    "log"
+    "os"
+
+    nutria "github.com/nutria-lang/nutriac"
+)
+
+func main() {
+    err := nutria.Run(context.Background(), nutria.RunOptions{
+        Source: "pkg main\nfun Main() { Println(\"Hello from Nutria\") }",
+        Stdout: os.Stdout,
+    })
+    if err != nil {
+        log.Fatal(err)
+    }
+}
+```
+
+This example grants no filesystem, network or host callback access; stdout is explicitly supplied.
+See the [embedding guide and runnable examples](examples/go_embed) and
+[typed host adapters](docs/language/host-adapters.md) for scoped integrations.
+
+## Documentation and tooling
+
+- [Quickstart](https://nutrialang.org/quickstart/) · [Effective Nutria](https://nutrialang.org/effective-nutria/) · [Language specification](docs/language/spec.md)
+- [Runtime and library reference](docs/language/runtime.md) · [Local API docs](docs/language/doc.md) (text or JSON)
+- [Testing](docs/language/testing.md) · [Effect inspection](docs/language/effects.md) · [Diagnostics](docs/language/diagnostics.md)
+- [Collection transforms](docs/language/experimental-parallel.md) · [Datetime](docs/language/datetime.md) · [REPL](docs/language/repl.md)
+- [Zed](editors/zed) · [Vim / Neovim](editors/vim) · [Formatter](docs/language/cli-workflow.md#formatting)
+- [Benchmarks and reproducible workloads](docs/performance/README.md) · [Implementation decisions](docs/adr/README.md)
+
+## Project status
+
+Nutria is pre-1.0. Pin a release for reproducible workflows;
+see the [release notes](https://github.com/nutria-lang/nutriac/releases)
+before upgrading.
+
+| Build | Purpose |
+| --- | --- |
+| Regular | Default released interpreter and standard library. |
+| Accelerated | Separate native distribution; opt in to the hybrid executor using `--experimental-vm`. |
+| Source experiments | Build-tag-only research, including [JSONPath](docs/language/experimental-jsonpath.md), [prepared programs](docs/adr/0052-immutable-compiled-programs.md) and [sealed workspaces](docs/language/experimental-workspace.md). Not part of the standard CLI. |
+
+See the [accelerated edition decision](docs/adr/0043-separate-accelerated-edition.md)
+and [executor research](docs/adr/0034-hybrid-executor-selection.md)
+for the scope and measured tradeoffs.
+
+## Contributing
+
+Contributions are welcome. Start with the [contributor guide](CONTRIBUTING.md),
+[open issues](https://github.com/nutria-lang/nutriac/issues) or the
+[implementation decisions](docs/adr/README.md).
 
 ## License
 
