@@ -1,0 +1,109 @@
+{
+  "name": "nutria",
+  "displayName": "Nutria",
+  "description": "Syntax highlighting and language-server integration for Nutria.",
+  "version": "0.1.0",
+  "publisher": "nutria-lang",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nutria-lang/nutriac.git",
+    "directory": "editors/vscode"
+  },
+  "homepage": "https://nutrialang.org/",
+  "bugs": {
+    "url": "https://github.com/nutria-lang/nutriac/issues"
+  },
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "nutria",
+    "language server",
+    "syntax highlighting"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:nutria",
+    "onCommand:nutria.restartLanguageServer"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Syntax highlighting is available. The native language server runs only in trusted workspaces."
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Syntax highlighting is available. The native language server requires files on disk."
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "nutria",
+        "aliases": [
+          "Nutria",
+          "nutria"
+        ],
+        "extensions": [
+          ".nutria",
+          ".nu"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "nutria",
+        "scopeName": "source.nutria",
+        "path": "./syntaxes/nutria.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "Nutria",
+      "properties": {
+        "nutria.server.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute path to the Nutria executable. Leave empty to find nutria on the extension host's PATH. Use a source-built experimental binary to enable experimental syntax and APIs."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "nutria.restartLanguageServer",
+        "title": "Nutria: Restart Language Server",
+        "enablement": "isWorkspaceTrusted"
+      }
+    ],
+    "configurationDefaults": {
+      "[nutria]": {
+        "editor.tabSize": 4,
+        "editor.insertSpaces": true,
+        "editor.defaultFormatter": "nutria-lang.nutria"
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/grammar.test.js test/lsp-smoke.test.js",
+    "test:integration": "node test/run-vscode-tests.js",
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "vscode-languageclient": "12.0.0"
+  },
+  "devDependencies": {
+    "@vscode/test-electron": "4.0.0",
+    "@vscode/vsce": "4.1.1",
+    "vscode-jsonrpc": "10.0.2",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.4.1"
+  }
+}

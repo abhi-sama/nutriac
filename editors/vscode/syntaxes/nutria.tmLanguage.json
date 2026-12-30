@@ -1,0 +1,331 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Nutria",
+  "scopeName": "source.nutria",
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#imports"
+    },
+    {
+      "include": "#declarations"
+    },
+    {
+      "include": "#arms"
+    },
+    {
+      "include": "#membership"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#calls"
+    },
+    {
+      "include": "#operators"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "match": "//.*$",
+          "name": "comment.line.double-slash.nutria"
+        },
+        {
+          "name": "comment.block.nutria",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.triple.nutria",
+          "begin": "\"\"\"[ \\t]*$",
+          "end": "^[ \\t]*\"\"\"",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.nutria"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.nutria"
+            }
+          }
+        },
+        {
+          "name": "string.quoted.double.nutria",
+          "begin": "\"",
+          "end": "\"|$",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.nutria"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.nutria"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\\\\[^\\r\\n]",
+              "name": "constant.character.escape.nutria"
+            }
+          ]
+        }
+      ]
+    },
+    "import-content": {
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "match": "(?<![_\\p{L}\\p{Nd}])(as)(?![_\\p{L}\\p{Nd}])[ \\t]+([_\\p{L}][_\\p{L}\\p{Nd}]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.other.nutria"
+            },
+            "2": {
+              "name": "entity.name.namespace.nutria"
+            }
+          }
+        },
+        {
+          "match": "(?<![_\\p{L}\\p{Nd}])(?:as)(?![_\\p{L}\\p{Nd}])",
+          "name": "keyword.other.nutria"
+        },
+        {
+          "match": "[_\\p{L}][_\\p{L}\\p{Nd}]*(?:/[_\\p{L}][_\\p{L}\\p{Nd}]*)*",
+          "name": "string.unquoted.import.nutria"
+        },
+        {
+          "match": "[,;]",
+          "name": "punctuation.separator.nutria"
+        }
+      ]
+    },
+    "imports": {
+      "patterns": [
+        {
+          "name": "meta.import.group.nutria",
+          "begin": "(?<![_\\p{L}\\p{Nd}])(import)(?![_\\p{L}\\p{Nd}])[ \\t]*(\\()",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.import.nutria"
+            },
+            "2": {
+              "name": "punctuation.section.group.begin.nutria"
+            }
+          },
+          "end": "\\)",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.group.end.nutria"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#import-content"
+            }
+          ]
+        },
+        {
+          "name": "meta.import.single.nutria",
+          "begin": "(?<![_\\p{L}\\p{Nd}])(?:import)(?![_\\p{L}\\p{Nd}])",
+          "beginCaptures": {
+            "0": {
+              "name": "keyword.other.import.nutria"
+            }
+          },
+          "end": "$",
+          "patterns": [
+            {
+              "include": "#import-content"
+            }
+          ]
+        }
+      ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "(?<![_\\p{L}\\p{Nd}])(record|rec|enum)(?![_\\p{L}\\p{Nd}])[ \\t]+([_\\p{L}][_\\p{L}\\p{Nd}]*)(?=[ \\t]*\\{)",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.nutria"
+            },
+            "2": {
+              "name": "entity.name.type.nutria"
+            }
+          }
+        },
+        {
+          "match": "(?<![_\\p{L}\\p{Nd}])(fun)(?![_\\p{L}\\p{Nd}])[ \\t]+([_\\p{L}][_\\p{L}\\p{Nd}]*)[ \\t]*(::)[ \\t]*([_\\p{L}][_\\p{L}\\p{Nd}]*)(?=[ \\t]*\\()",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.function.nutria"
+            },
+            "2": {
+              "name": "entity.name.type.nutria"
+            },
+            "3": {
+              "name": "keyword.operator.nutria"
+            },
+            "4": {
+              "name": "entity.name.function.method.nutria"
+            }
+          }
+        },
+        {
+          "match": "^(?:[ \\t]*)([_\\p{L}][_\\p{L}\\p{Nd}]*)[ \\t]*(::)[ \\t]*([_\\p{L}][_\\p{L}\\p{Nd}]*)(?=[ \\t]*\\()",
+          "captures": {
+            "1": {
+              "name": "entity.name.type.nutria"
+            },
+            "2": {
+              "name": "keyword.operator.nutria"
+            },
+            "3": {
+              "name": "entity.name.function.method.nutria"
+            }
+          }
+        },
+        {
+          "match": "(?<![_\\p{L}\\p{Nd}])(fun)(?![_\\p{L}\\p{Nd}])[ \\t]+([_\\p{L}][_\\p{L}\\p{Nd}]*)(?=[ \\t]*\\()",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.function.nutria"
+            },
+            "2": {
+              "name": "entity.name.function.nutria"
+            }
+          }
+        },
+        {
+          "match": "(?<![_\\p{L}\\p{Nd}])test(?![_\\p{L}\\p{Nd}])(?=[ \\t]+\")",
+          "name": "keyword.declaration.nutria"
+        }
+      ]
+    },
+    "arms": {
+      "patterns": [
+        {
+          "match": "(?:^|(?<=[{};]))[ \\t]*(case)(?=[ \\t]+(?:\\([^\\r\\n]*?\\)|\"(?:[^\"\\\\\\r\\n]|\\\\.)*\"|[-+]?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|[_\\p{L}][_\\p{L}\\p{Nd}]*(?:\\.[_\\p{L}][_\\p{L}\\p{Nd}]*){0,2}(?:[ \\t]*\\([ \\t]*[_\\p{L}][_\\p{L}\\p{Nd}]*[ \\t]*\\))?)[ \\t]*(?:\\{|->|if(?![_\\p{L}\\p{Nd}])))",
+          "captures": {
+            "1": {
+              "name": "keyword.control.nutria"
+            }
+          }
+        },
+        {
+          "match": "(?:^|(?<=[{};]))[ \\t]*(ok|err)(?=[ \\t]*\\([ \\t]*[_\\p{L}][_\\p{L}\\p{Nd}]*(?:[ \\t]*,[ \\t]*[_\\p{L}][_\\p{L}\\p{Nd}]*)*[ \\t]*\\)[ \\t]*(?:\\{|->))",
+          "captures": {
+            "1": {
+              "name": "keyword.control.nutria"
+            }
+          }
+        }
+      ]
+    },
+    "membership": {
+      "patterns": [
+        {
+          "match": "(?<=[_\\p{L}\\p{Nd}\\])}\"])(?<!\\bpkg)(?<!\\bimport)(?<!\\bas)(?<!\\bfun)(?<!\\blet)(?<!\\breturn)(?<!\\bret)(?<!\\bif)(?<!\\belseif)(?<!\\belse)(?<!\\bfor)(?<!\\bmatch)(?<!\\bcase)(?<!\\brecord)(?<!\\brec)(?<!\\benum)(?<!\\btest)(?<!\\bbreak)(?<!\\bcontinue)[ \\t]*(!in)(?![_\\p{L}\\p{Nd}])(?=[ \\t]*(?:[_\\p{L}\\p{Nd}(\\[{!\"~+\\-]))",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.word.nutria"
+            }
+          }
+        },
+        {
+          "match": "(?<=[_\\p{L}\\p{Nd}\\])}\"])(?<!\\bpkg)(?<!\\bimport)(?<!\\bas)(?<!\\bfun)(?<!\\blet)(?<!\\breturn)(?<!\\bret)(?<!\\bif)(?<!\\belseif)(?<!\\belse)(?<!\\bfor)(?<!\\bmatch)(?<!\\bcase)(?<!\\brecord)(?<!\\brec)(?<!\\benum)(?<!\\btest)(?<!\\bbreak)(?<!\\bcontinue)[ \\t]+(in)(?![_\\p{L}\\p{Nd}])(?=[ \\t]*(?:[_\\p{L}\\p{Nd}(\\[{!\"~+\\-]))",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.word.nutria"
+            }
+          }
+        },
+        {
+          "match": "(?<=[\\])}\"])(in)(?![_\\p{L}\\p{Nd}])(?=[ \\t]*(?:[_\\p{L}\\p{Nd}(\\[{!\"~+\\-]))",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.word.nutria"
+            }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "match": "(?<![_\\p{L}\\p{Nd}])(?:pkg|import|as|fun|let|ret|return|if|elseif|else|for|break|continue|match|pub|class|assert)(?![_\\p{L}\\p{Nd}])",
+          "name": "keyword.control.nutria"
+        },
+        {
+          "match": "(?<![_\\p{L}\\p{Nd}])(?:true|false)(?![_\\p{L}\\p{Nd}])",
+          "name": "constant.language.boolean.nutria"
+        },
+        {
+          "match": "(?<![_\\p{L}\\p{Nd}])(?:null)(?![_\\p{L}\\p{Nd}])",
+          "name": "constant.language.null.nutria"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "match": "(?<![_\\p{L}\\p{Nd}])[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?(?![_\\p{L}\\p{Nd}])",
+          "name": "constant.numeric.nutria"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "match": "(?<![_\\p{L}\\p{Nd}])(?:Int|Float|Bool|String|List|Dict|Set|Tuple|Result)(?![_\\p{L}\\p{Nd}])",
+          "name": "storage.type.builtin.nutria"
+        }
+      ]
+    },
+    "calls": {
+      "patterns": [
+        {
+          "match": "(?<![_\\p{L}\\p{Nd}])[_\\p{L}][_\\p{L}\\p{Nd}]*(?=[ \\t]*\\()",
+          "name": "entity.name.function.nutria"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "match": "\\.\\.\\.|\\.\\.<|\\.\\.|->|::|:=|<<=|>>=|<<|>>|==|!=|<=|>=|&&|\\|\\||[-+*/%&|^]=|[-+*/%&|^~!=<>?]",
+          "name": "keyword.operator.nutria"
+        },
+        {
+          "match": "[()\\[\\]{},;:.]",
+          "name": "punctuation.separator.nutria"
+        }
+      ]
+    }
+  }
+}

@@ -20,7 +20,7 @@ Use `nutria fmt main.nutria` to preview the result and
 expands dense records and lists, and wraps long parenthesized Boolean chains
 at operators. Short record updates, enums, numeric lists, and flat table
 rows stay compact when short. It preserves authored blank lines, comments
-and string spelling. The Playground, Zed and Neovim also expose the formatter.
+and string spelling. The Playground, [VS Code](../../editors/vscode), Zed and Neovim also expose the formatter.
 
 From a project root, `nutria fmt --recursive .` lists the files that would
 change. Run `nutria fmt --recursive --write .` to apply those changes. It
