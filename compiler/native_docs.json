@@ -609,6 +609,25 @@
             "count_diagnostic": null,
             "kind_diagnostic": null
           }
+        },
+        {
+          "name": "Details",
+          "declaration": "Details(result)",
+          "summary": "Return detached diagnostic details, or null when absent.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Result"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": "N3031"
+          },
+          "build_condition": "nutria_experimental_typed_json"
         }
       ]
     },
@@ -1087,6 +1106,44 @@
             "kind_diagnostic": null
           },
           "build_condition": "nutria_experimental_jsonpath"
+        },
+        {
+          "name": "Parse",
+          "declaration": "Parse(s: String)",
+          "summary": "Parse an immutable JSON document; invalid input stops execution.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": "N3031"
+          },
+          "build_condition": "nutria_experimental_typed_json"
+        },
+        {
+          "name": "TryParse",
+          "declaration": "TryParse(s: String) Result",
+          "summary": "Parse strict JSON; invalid input returns invalid_json with details.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": "N3031"
+          },
+          "build_condition": "nutria_experimental_typed_json"
         }
       ]
     },

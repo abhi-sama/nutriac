@@ -170,6 +170,14 @@ func docExportLine(entries, path, name, next string) (signature, summary, rule, 
 	if !found && path == "enc/json" {
 		_, line, found = strings.Cut(jpDocs, "\n\t"+name+next)
 	}
+	if !found && typedJSONEnabled {
+		switch path {
+		case "enc/json":
+			_, line, found = strings.Cut(typedJSONDocs, "\n\t"+name+next)
+		case "core/result":
+			_, line, found = strings.Cut(typedResultDocs, "\n\t"+name+next)
+		}
+	}
 	if !found {
 		return "", "", "", "", false
 	}

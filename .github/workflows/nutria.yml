@@ -38,6 +38,12 @@ jobs:
           go test -race -tags nutria_experimental_jsonpath ./compiler -run '^Test(JSONPath|NativeDescriptor)' -count=1
       - name: Verify isolated typed-loop research without cgo or LLVM
         run: CGO_ENABLED=0 go test -tags nutria_experimental_typed_loop ./...
+      - name: Verify experimental strict JSON documents and detached diagnostics
+        run: |
+          CGO_ENABLED=0 go test -tags nutria_experimental_typed_json ./compiler -run '^Test(TypedJSON|Doc)' -count=1
+          go test -race -tags nutria_experimental_typed_json ./compiler -run '^TestTypedJSON' -count=1
+          CGO_ENABLED=0 go test -tags 'nutria_experimental_typed_json nutria_experimental_prepared_program' ./compiler -run '^(TestTypedJSONPreparedBoundary|TestProgramBuildTypedJSONFeature)$' -count=1
+          CGO_ENABLED=0 go test -tags nutria_experimental_prepared_program ./compiler -run '^TestProgramBuildTypedJSONFeature$' -count=1
       - name: Verify opt-in compact numeric List storage
         run: |
           CGO_ENABLED=0 go test -tags nutria_experimental_numeric_storage ./...
@@ -63,6 +69,7 @@ jobs:
           GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -exec "$runner" ./compiler -run '^Test(Parallel|TypedTransform|TypedConditional|FilterExactBacking|FilterFailureReplay|MapFilter|JSONNumericFastPath|SingleReturnClosure|RegexCallbackScope|TextCodePoint|ScriptResult|NativeDescriptor|EnumReturnMatchProof|ImportedEnumReturnMatchProof|Membership|CompactMatch)' -count=1
           NUTRIA_JSONPATH_CTS="$RUNNER_TEMP/jsonpath-cts.json" NUTRIA_JSONPATH_CTS_EXPECTED_CASES=753 GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_jsonpath -exec "$runner" ./compiler -run '^Test(JSONPath|NativeDescriptor)' -count=1
           GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags 'nutria_experimental_tail nutria_experimental_vm' -exec "$runner" ./compiler -run '^Test(Tail|CompactMatchBindingAwareTailReentry)' -count=1
+          GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_typed_json -exec "$runner" ./compiler -run '^TestTypedJSON' -count=1
           GOOS=js GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_numeric_storage -exec "$runner" ./compiler -run '^Test(Compact(ComparisonFilter|TransformChainingAndReplay)|MembershipCompactStorage)$' -count=1
       - name: Run default collection and numeric JSON parity on WASI
         shell: bash
@@ -84,6 +91,11 @@ jobs:
             --dir "$RUNNER_TEMP/wasi-fixtures::/tmp" --dir "$RUNNER_TEMP/wasi-fixtures::." \
             --env TMPDIR=/tmp --env PWD=/tmp "$RUNNER_TEMP/compact-wasi.test" \
             -test.run='^Test(Compact(ComparisonFilter|TransformChainingAndReplay)|MembershipCompactStorage)$' -test.count=1 -test.timeout=90s
+          GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_typed_json -c -o "$RUNNER_TEMP/typed-json-wasi.test" ./compiler
+          "$RUNNER_TEMP/wasmtime/wasmtime" run -W max-wasm-stack=8388608 \
+            --dir "$RUNNER_TEMP/wasi-fixtures::/tmp" --dir "$RUNNER_TEMP/wasi-fixtures::." \
+            --env TMPDIR=/tmp --env PWD=/tmp "$RUNNER_TEMP/typed-json-wasi.test" \
+            -test.run='^TestTypedJSON' -test.count=1 -test.timeout=90s
           cp "$RUNNER_TEMP/jsonpath-cts.json" "$RUNNER_TEMP/wasi-fixtures/jsonpath-cts.json"
           GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 go test -tags nutria_experimental_jsonpath -c -o "$RUNNER_TEMP/jsonpath-wasi.test" ./compiler
           "$RUNNER_TEMP/wasmtime/wasmtime" run -W max-wasm-stack=8388608 \

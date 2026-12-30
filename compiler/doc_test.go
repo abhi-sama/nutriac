@@ -82,7 +82,7 @@ func TestDocDescribesEveryExport(t *testing.T) {
 		t.Errorf("packages %q, want sorted %q", paths, want)
 	}
 	// A line that no export claims is left over from a removed name.
-	if lines := strings.Count(strings.TrimSpace(standardDocs), "\n") + 1 + strings.Count(jpDocs, "\t"); parallelExperimentEnabled && lines != described {
+	if lines := strings.Count(strings.TrimSpace(standardDocs), "\n") + 1 + strings.Count(jpDocs, "\t") + strings.Count(typedJSONDocs, "\t") + strings.Count(typedResultDocs, "\t"); parallelExperimentEnabled && lines != described {
 		t.Errorf("%d descriptions for %d packages and exports", lines, described)
 	}
 }
@@ -118,6 +118,9 @@ func TestDocMatchesCompletion(t *testing.T) {
 // with them and with deliberately wrong ones, so a signature cannot promise
 // an arity, a type or a grant that the function does not have.
 var docCalls = map[string]string{
+	"json.Parse":             `"[1]"`,
+	"json.TryParse":          `"[1]"`,
+	"result.Details":         `result.Failure("invalid_age", "Age must be positive")`,
 	"Len":                    `"é"`,
 	"Print":                  "1\n2",
 	"Println":                "1\n2",

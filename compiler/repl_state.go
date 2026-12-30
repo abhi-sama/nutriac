@@ -112,11 +112,17 @@ func (m *replStateMeter) visit(value any) {
 			m.budget -= 32
 			if v.failure != nil {
 				m.budget -= len(v.failure.code) + len(v.failure.message)
+				if typedJSONEnabled {
+					typedJSONRetain(m, v.failure)
+				}
 			} else if m.budget >= 0 {
 				value = v.value
 				continue
 			}
 		default:
+			if typedJSONEnabled {
+				typedJSONRetain(m, value)
+			}
 			m.budget -= jpRetained(value)
 		}
 		return

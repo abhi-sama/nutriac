@@ -67,6 +67,7 @@ func programBuildIdentity() ProgramBuildIdentity {
 		{"nutria_experimental_vm", ExperimentalVMAvailable}, {"nutria_experimental_typed_loop", typedLoopExperimentEnabled},
 		{"nutria_experimental_parallel", parallelExperimentEnabled}, {"nutria_experimental_numeric_storage", numericStorageEnabled},
 		{"nutria_experimental_jsonpath", effectNoParallel != 0}, {"nutria_experimental_tail", tailEnabled},
+		{"nutria_experimental_typed_json", typedJSONEnabled},
 	} {
 		if f.enabled {
 			b.Features = append(b.Features, f.tag)

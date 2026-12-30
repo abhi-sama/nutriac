@@ -92,6 +92,8 @@ const (
 	InvalidCodePoint          = "N3038"
 	InvalidResultCode         = "N3039"
 	ResultComparison          = "N3040"
+	InvalidJSONDocument       = "N3041"
+	JSONDocumentLimit         = "N3042"
 )
 
 type Diagnostic struct {
