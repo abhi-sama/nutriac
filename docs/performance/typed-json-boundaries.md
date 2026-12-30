@@ -41,3 +41,21 @@ GOMAXPROCS=1 go test -tags nutria_experimental_typed_json ./compiler \
 ```
 
 [Raw measurements](raw/typed-json-boundaries-m1.txt).
+
+## Ordinary-build control
+
+Same five-sample 150 ms settings on the ordinary build (no typed JSON
+tag). Slice 1 code at `e9047ff` versus the Slice 2 implementation:
+
+| Frozen ordinary workload | Slice 1 | Slice 2 | Bytes / allocs (both) |
+| --- | ---: | ---: | ---: |
+| EvalLoopCalls | 175.216 µs | 176.940 µs | 20,856 / 2,605 |
+| EvalFractal128 | 1.451 ms | 1.487 ms | 70,584 / 266 |
+| EvalReviewPolicyStep | 1.850 µs | 1.776 µs | 392 / 8 |
+
+The review transition remains exactly 102 steps. Small timing variation
+does not establish an ordinary-runtime speedup or regression. All eight
+regular and accelerated release-size limits passed locally, unchanged.
+
+[Slice 1 raw samples](raw/typed-json-slice2-ordinary-before-m1.txt);
+[Slice 2 raw samples](raw/typed-json-slice2-ordinary-after-m1.txt).
