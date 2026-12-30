@@ -32,6 +32,38 @@ type WorkspacePublicationPolicy struct {
 	Extensions                             []string
 }
 
+// ValidateWorkspaceExtensions rejects malformed policy configuration before a
+// runner acquires inputs or executes a guest. Approve revalidates the policy.
+func ValidateWorkspaceExtensions(exts []string) error {
+	_, err := workspaceExtensions(exts)
+	return err
+}
+func workspaceExtensions(exts []string) (map[string]bool, error) {
+	if len(exts) == 0 {
+		return nil, fmt.Errorf("missing publication extensions")
+	}
+	allowed := map[string]bool{}
+	if len(exts) > 512 {
+		return nil, fmt.Errorf("too many publication extensions")
+	}
+	for _, ext := range exts {
+		if len(ext) < 2 || len(ext) > 32 || ext != strings.ToLower(ext) || !workspacePathValid("x"+ext, WorkspaceLimits{MaxPathBytes: 33, MaxDepth: 1}) || path.Ext("x"+ext) != ext {
+			return nil, fmt.Errorf("invalid publication extension %q", ext)
+		}
+		allowed[ext] = true
+	}
+	return allowed, nil
+}
+
+// ValidateWorkspaceDestination checks static destination syntax without I/O.
+// PublishWorkspace separately opens and validates the actual parent.
+func ValidateWorkspaceDestination(destination string) error {
+	if !utf8.ValidString(destination) || strings.ContainsRune(destination, 0) || !filepath.IsAbs(destination) || filepath.Clean(destination) != destination || destination == string(filepath.Separator) || !workspacePathValid(filepath.Base(destination), WorkspaceLimits{MaxPathBytes: 1024, MaxDepth: 1}) {
+		return fmt.Errorf("publication destination must be a canonical absolute fresh directory")
+	}
+	return nil
+}
+
 func (p WorkspacePublicationPolicy) Approve(ctx context.Context, r WorkspacePublicationRequest) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -43,15 +75,9 @@ func (p WorkspacePublicationPolicy) Approve(ctx context.Context, r WorkspacePubl
 	if p.Destination != r.Destination || p.MaxFiles < 1 || p.MaxBytes < 1 || p.MaxDirectories < 0 || len(p.Extensions) == 0 || m.TotalFiles > p.MaxFiles || m.TotalBytes > p.MaxBytes || m.TotalDirectories > p.MaxDirectories {
 		return fmt.Errorf("workspace publication exceeds policy or destination is not authorized")
 	}
-	allowed := map[string]bool{}
-	if len(p.Extensions) > 512 {
-		return fmt.Errorf("too many publication extensions")
-	}
-	for _, ext := range p.Extensions {
-		if len(ext) < 2 || len(ext) > 32 || ext != strings.ToLower(ext) || !workspacePathValid("x"+ext, WorkspaceLimits{MaxPathBytes: 33, MaxDepth: 1}) || path.Ext("x"+ext) != ext {
-			return fmt.Errorf("invalid publication extension %q", ext)
-		}
-		allowed[ext] = true
+	allowed, err := workspaceExtensions(p.Extensions)
+	if err != nil {
+		return err
 	}
 	for _, e := range m.Files {
 		if e.Kind == "file" && !allowed[strings.ToLower(path.Ext(e.Path))] {
@@ -131,8 +157,8 @@ func PublishWorkspace(ctx context.Context, r *WorkspaceResult, destination strin
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if !filepath.IsAbs(destination) || filepath.Clean(destination) != destination || destination == string(filepath.Separator) || !workspacePathValid(filepath.Base(destination), WorkspaceLimits{MaxPathBytes: 1024, MaxDepth: 1}) {
-		return fmt.Errorf("publication destination must be a canonical absolute fresh directory")
+	if err := ValidateWorkspaceDestination(destination); err != nil {
+		return err
 	}
 	if err := validateWorkspaceResult(r); err != nil {
 		return err

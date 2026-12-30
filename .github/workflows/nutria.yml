@@ -45,8 +45,8 @@ jobs:
           go test -race -tags nutria_experimental_numeric_storage ./compiler -run '^TestCompact' -count=1
       - name: Verify opt-in sealed workspace security and pinned outputs
         run: |
-          CGO_ENABLED=0 go test -tags nutria_experimental_workspace ./compiler -run '^TestWorkspace' -count=1
-          go test -race -tags nutria_experimental_workspace ./compiler -run '^TestWorkspace(Snapshot|Mutable|Fatal|Exact|Concurrent|Publication|Publisher|Stage|SealedRead|OtherSealedReaders|WriteDetaches|RenameDetaches|WriteReserves|ListMeters)' -count=1
+          CGO_ENABLED=0 go test -tags nutria_experimental_workspace ./compiler ./cmd/nutria -run '^TestWorkspace' -count=1
+          go test -race -tags nutria_experimental_workspace ./compiler ./cmd/nutria -run '^TestWorkspace(Snapshot|Mutable|Fatal|Exact|Concurrent|Publication|Publisher|Stage|SealedRead|OtherSealedReaders|WriteDetaches|RenameDetaches|WriteReserves|ListMeters|PrefixScan|CLI)' -count=1
       - name: Verify historical combined-tag collection profile
         run: CGO_ENABLED=0 go test -tags 'nutria_experimental_parallel nutria_experimental_typed_loop' ./compiler
       - name: Run default collection and numeric JSON parity on JavaScript WASM

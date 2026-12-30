@@ -40,6 +40,9 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		printHelp(stderr, "auto", rootHelp)
 		return 2
 	}
+	if workspaceCLIAvailable && args[0] == "workspace" {
+		return runWorkspaceCLI(args[1:], stdin, stdout, stderr)
+	}
 	switch args[0] {
 	case "inspect":
 		return runInspect(args[1:], stdout, stderr)

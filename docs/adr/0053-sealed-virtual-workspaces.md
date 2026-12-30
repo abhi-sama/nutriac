@@ -1,6 +1,6 @@
 # ADR-0053: Sealed virtual workspaces and runner-owned publication
 
-**Status:** Experimental prototype (#164). No default-runtime or CLI graduation.
+**Status:** Experimental prototype (#164), including opt-in Linux/macOS CLI integration. No default-runtime or CLI graduation.
 
 ## Context
 
@@ -49,4 +49,4 @@ Direct directory grant would expose intermediate output and live input races; re
 
 ## Validation and follow-up
 
-Use the unchanged #166 fixture and #168 ByteLen tar baseline; an additive variant generates the exact same output bytes in nested virtual files. Record source sealing, execution/freeze, publication, peak RSS and exact step counts separately. Direct creation comparisons only within #169's existing 128-attempt bound. Validate unsafe path/collision/limits, sealed input immutability, concurrent runs, explicit approval, manifest and staging substitution, partial stage failure, competing publisher and cancellation. See the [workspace performance report](../performance/sealed-workspace.md). CLI policy/interactive approval UX, acquisition convenience, durable cross-process replay artifact and release graduation follow separately.
+Use the unchanged #166 fixture and #168 ByteLen tar baseline; an additive variant generates the exact same output bytes in nested virtual files. Record source sealing, execution/freeze, publication, peak RSS and exact step counts separately. Direct creation comparisons only within #169's existing 128-attempt bound. Validate unsafe path/collision/limits, sealed input immutability, concurrent runs, explicit approval, manifest and staging substitution, partial stage failure, competing publisher and cancellation. See the [workspace performance report](../performance/sealed-workspace.md). The follow-up [experimental CLI](../language/experimental-workspace.md#experimental-cli-linux-and-macos) acquires exact runner-selected files (Linux pinned regular descriptors; Darwin explicit trusted acquisition namespace), seals them, and supports non-publishing preview, digest confirmation, and trusted policy publication. See [CLI measurements](../performance/workspace-cli.md). Directory discovery (#162), durable cross-process replay artifacts, and release graduation remain separate.
