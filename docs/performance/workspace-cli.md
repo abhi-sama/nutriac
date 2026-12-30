@@ -1,0 +1,41 @@
+# Sealed workspace CLI follow-up (#164)
+
+The CLI uses the same in-memory engine and trusted publisher as PR #170. It
+adds descriptor-relative input acquisition, strict runner-owned manifests,
+and either preview, digest confirmation or declarative publication. It does
+not expose the guest to a live filesystem.
+
+## Measured scope
+
+Apple M1, five samples of five iterations each, opt-in workspace tag, frozen
+synthetic #166 content and #168 ByteLen archive. A copied Main selects only
+the nested-output branch (so its steps differ from the older multi-mode
+benchmark by 16). Seven-post publication matched all 24 independent
+golden per-file hashes, 52,769 bytes, 166,058 steps. No private Reed content
+was included. The Go and CLI preview benchmark run the same nested branch,
+with the same input bytes and limits. CLI preview includes manifest
+decoding, descriptor-relative file reads, sealing and JSON reporting;
+Go run starts from an already sealed snapshot and validates its manifest.
+These are in-process CLI measurements, not cold process startup or physical
+publication measurements.
+
+| Posts | Acquire + seal | Sealed Go run | CLI preview | Same billed steps |
+|---:|---:|---:|---:|---:|
+| 25 | 1.566 ms | 12.562 ms | 14.655 ms | 465,889 |
+| 200 | 8.400 ms | 113.485 ms | 119.989 ms | 3,384,024 |
+
+Median allocations: 25 posts 747 (acquire/seal), 172,740 (Go run),
+173,964 (CLI); 200 posts 4,280, 1,254,463 and 1,260,814 respectively.
+Cumulative allocated bytes at 200 posts: 1.45 MB acquisition, 142.15 MB
+sealed Go, 143.94 MB CLI. These are not peak resident memory. The 200-post
+Go samples include a slow outlier (201 ms); treat the medians as local
+observations, not a universal speed claim. Publication cost was measured
+in the core workspace report and is not claimed to improve here.
+
+Reproduce from the repository root:
+```sh
+go test -tags nutria_experimental_workspace ./cmd/nutria -run '^TestWorkspaceCLIStaticSitePublication$' -v
+go test -tags nutria_experimental_workspace ./cmd/nutria -run '^$' \
+  -bench '^BenchmarkWorkspaceCLI$' -benchtime 5x -count=5 -benchmem
+```
+Raw samples: [workspace-cli-m1.txt](raw/workspace-cli-m1.txt).

@@ -22,7 +22,7 @@ Commands:
   fmt                      Format source files or directory trees
   inspect                  Analyze program effects without executing
   doc                      Look up standard packages and functions
-
+` + workspaceHelpLine + `
 Options:
   --check                  Legacy alias for check; except test bodies
   --tests                  Include test bodies in check or --check

@@ -1,6 +1,6 @@
-# Experimental sealed workspace (Go API)
+# Experimental sealed workspace
 
-Build with `-tags nutria_experimental_workspace`. This experiment does not change ordinary `nutria` CLI behavior. The runner supplies source and input bytes; it must acquire those bytes safely and may provide a complete map of expected SHA-256 digests. Do not pass a live `fs.FS` or callbacks to guest execution. Sealing and in-memory execution are separate from host publication, which is supported only on **Linux and macOS**; the final call in this example requires one of those platforms.
+Build with `-tags nutria_experimental_workspace`. Ordinary builds do not include this experiment. The opt-in CLI is described below. The runner supplies source and input bytes; it must acquire those bytes safely and may provide a complete map of expected SHA-256 digests. Do not pass a live `fs.FS` or callbacks to guest execution. Sealing and in-memory execution are separate from host publication, which is supported only on **Linux and macOS**; the final call in this example requires one of those platforms.
 
 ```go
 snapshot, err := nutria.SealWorkspace(nutria.WorkspaceSnapshotOptions{
@@ -42,3 +42,93 @@ return nutria.PublishWorkspace(ctx, frozen, policy.Destination, policy.Approve)
 | `workspace.TryRemove(path)` | Bool true | `not_found`, `not_empty` |
 
 List the virtual root with `TryList("")`; other operations require an exact nonempty output path. Source/data inputs are always separate and immutable. Each sealed input open reserves one extra step per 16 bytes (rounded up) before any read; line streams reserve the full known size each traversal even when ending early. Create/write reserve step and byte allowances before UTF-8 scanning, and list traversal charges every inspected path. Invalid path/argument, denied authority and resource exhaustion fail the run. Publication checks cancellation immediately before the atomic rename; cancellation racing the syscall does not undo a successful commit. See [ADR 0053](../adr/0053-sealed-virtual-workspaces.md) for quotas, threat model and publication guarantees.
+
+## Experimental CLI (Linux and macOS)
+
+The same experiment can be used without writing a Go runner. Build it explicitly:
+```sh
+go build -tags nutria_experimental_workspace -o nutria-workspace ./cmd/nutria
+```
+
+A **runner-owned** version-1 input manifest selects exact source and data files
+relative to the root; it is not a guest file-discovery or capability-policy
+format. For example, `workspace-inputs.json`:
+
+```json
+{
+  "version": 1,
+  "entry": "main.nutria",
+  "sources": ["main.nutria", "pages.nutria"],
+  "inputs": ["content/welcome.md", "style.css"]
+}
+```
+
+Use canonical absolute paths (on macOS, `pwd -P` instead of a symlinked
+directory name). Source and data paths are bounded, slash-relative, distinct,
+and may not name symlinks, hard-linked files, directories or special files.
+The runner opens the root and each directory component without following
+links, opens each selected regular file relative to its parent descriptor,
+and bounds the read before sealing. It rejects observed changes during
+acquisition. For a coherent trusted revision, use an immutable source or
+provide `"expected_sha256": {"main.nutria": "...", ...}` covering **every**
+selected source and input, with full lowercase 64-hex-digit digests. Never
+generate those expected digests from untrusted storage as a substitute for
+trusted revision identity. Acquisition is not itself an atomic filesystem
+snapshot; the guest sees only the sealed bytes after acquisition.
+
+Preview is non-publishing:
+
+```sh
+ROOT="$(pwd -P)"
+./nutria-workspace workspace --root "$ROOT" --manifest "$ROOT/workspace-inputs.json"
+```
+
+The command reports one JSON object containing `manifest`, `manifest_sha256`,
+`published` (false), and the successful guest's captured `stdout` as data.
+Guest arguments follow an explicit `--`; `--max-steps` may lower or explicitly
+set the bounded run budget. No live capability flags are accepted.
+
+For direct publication, the destination must be fresh. In interactive mode,
+the runner displays the exact validated publication request (including the
+manifest, destination, and parent identity) and waits for the operator to
+type the complete manifest SHA-256 followed by Enter. EOF, a different digest,
+an oversized reply, cancellation or invalid output denies publication. No
+approval occurs implicitly through guest stdout or a guest-provided policy.
+
+```sh
+./nutria-workspace workspace --root "$ROOT" --manifest "$ROOT/workspace-inputs.json" \
+  --destination "$ROOT/dist" --approve
+```
+
+For unattended CI, explicitly supply a trusted policy file, e.g.
+`workspace-publish.json` (replace the destination with your actual canonical
+absolute path):
+
+```json
+{
+  "version": 1,
+  "destination": "/trusted/project/dist",
+  "max_files": 250,
+  "max_bytes": 1048576,
+  "max_directories": 8,
+  "extensions": [".html", ".css", ".svg", ".xml"]
+}
+```
+
+```sh
+./nutria-workspace workspace --root "$ROOT" --manifest "$ROOT/workspace-inputs.json" \
+  --destination "$ROOT/dist" --policy "$ROOT/workspace-publish.json"
+```
+
+Both the flag and policy must select the exact destination. The policy may also
+pin `expected_program` and `expected_input_snapshot` to the exact SHA-256
+identities. Require a trusted policy, trusted destination parent and serialized
+ancestor/staging maintenance as described above. This is not a defense against
+a process that can modify the trusted runner's policy or memory. Preview does
+not create an approval artifact: a subsequent invocation acquires and executes
+again, validates the newly frozen result and requests fresh authorization. The
+CLI does not persist or restore arbitrary artifacts, enumerate live directories,
+overwrite a destination or change ordinary CLI capability semantics. SIGINT and
+SIGTERM cancel the operation at context checkpoints; a committed rename is
+not undone. Like the Go publisher, it does not promise crash recovery from
+SIGKILL or power loss.

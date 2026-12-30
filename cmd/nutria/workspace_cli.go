@@ -1,0 +1,517 @@
+//go:build nutria_experimental_workspace && (darwin || linux)
+
+package main
+
+import (
+	"bufio"
+	"context"
+	"encoding/hex"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"path"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"syscall"
+	"unicode/utf8"
+
+	"github.com/nutria-lang/nutriac/compiler"
+	"golang.org/x/sys/unix"
+)
+
+const workspaceCLIAvailable = true
+const workspaceHelpLine = "  workspace                Run an experimental sealed workspace\n"
+
+const workspaceCLIHelp = `Experimental sealed workspace (Linux/macOS only)
+
+Usage:
+  nutria workspace --root DIR --manifest FILE [--max-steps N] [-- ARGS...]
+  nutria workspace --root DIR --manifest FILE --destination DIR --approve [-- ARGS...]
+  nutria workspace --root DIR --manifest FILE --destination DIR --policy FILE [-- ARGS...]
+
+Preview is the default: no host outputs are created. The runner selects exact
+source and data paths in a version-1 manifest. All input bytes are sealed before
+execution. --approve requires typing the manifest digest after reviewing the
+exact publication request; --policy validates a trusted version-1 output policy.
+The destination must be fresh, absolute and canonical, with a trusted parent.
+JSON output contains the frozen manifest, digest and captured guest stdout.
+`
+
+type workspaceCLIInput struct {
+	entry           string
+	sources, inputs []string
+	expected        map[string]string
+}
+
+func workspaceJSON(data []byte) bool {
+	return utf8.Valid(data) && json.Valid(data) && policyUnicodeScalars(data)
+}
+
+func workspaceString(value []byte, field string) (string, error) {
+	var s string
+	if len(value) == 0 || value[0] != '"' || json.Unmarshal(value, &s) != nil || s == "" {
+		return "", fmt.Errorf("%s must be a nonempty string", field)
+	}
+	return s, nil
+}
+func workspaceDigest(s string) bool {
+	b, err := hex.DecodeString(s)
+	return err == nil && len(b) == 32 && s == strings.ToLower(s)
+}
+
+func parseWorkspaceInput(data []byte) (workspaceCLIInput, error) {
+	var p workspaceCLIInput
+	if !workspaceJSON(data) {
+		return p, fmt.Errorf("invalid workspace manifest JSON")
+	}
+	var version bool
+	err := policyObject(data, "manifest", func(key string, value json.RawMessage) error {
+		var err error
+		switch key {
+		case "version":
+			if string(value) != "1" {
+				return fmt.Errorf("manifest version must be 1")
+			}
+			version = true
+		case "entry":
+			p.entry, err = workspaceString(value, key)
+		case "sources":
+			p.sources, err = policyStrings(value, key)
+		case "inputs":
+			p.inputs, err = policyStrings(value, key)
+		case "expected_sha256":
+			p.expected = map[string]string{}
+			err = policyObject(value, key, func(name string, raw json.RawMessage) error {
+				hash, err := workspaceString(raw, "expected digest")
+				if err != nil || !workspaceDigest(hash) {
+					return fmt.Errorf("invalid expected SHA-256 for %q", name)
+				}
+				p.expected[name] = hash
+				return nil
+			})
+		default:
+			return unknownPolicyField("manifest", key)
+		}
+		return err
+	})
+	if err != nil {
+		return p, err
+	}
+	if !version || len(p.sources) == 0 || len(p.sources)+len(p.inputs) > 512 || path.Dir(p.entry) != "." || path.Ext(p.entry) != ".nutria" {
+		return p, fmt.Errorf("manifest requires version 1, a root .nutria entry and 1–512 exact files")
+	}
+	seen := map[string]bool{}
+	foundEntry := false
+	packages := map[string]int{}
+	for i, group := range [][]string{p.sources, p.inputs} {
+		for _, name := range group {
+			if len(name) > 1024 || strings.Count(name, "/") >= 16 || compiler.ValidateReadGrants([]string{name}) != nil || seen[name] {
+				return p, fmt.Errorf("invalid or duplicate manifest path %q", name)
+			}
+			if i == 0 {
+				if path.Ext(name) != ".nutria" {
+					return p, fmt.Errorf("source must end in .nutria: %q", name)
+				}
+				foundEntry = foundEntry || name == p.entry
+				packages[path.Dir(name)]++
+				if packages[path.Dir(name)] > 128 || len(packages) > 64 {
+					return p, fmt.Errorf("manifest exceeds source package limits")
+				}
+			}
+			seen[name] = true
+			if p.expected != nil && !workspaceDigest(p.expected[name]) {
+				return p, fmt.Errorf("missing expected digest for %q", name)
+			}
+		}
+	}
+	if !foundEntry || (p.expected != nil && len(p.expected) != len(seen)) {
+		return p, fmt.Errorf("entry or complete expected digest coverage missing")
+	}
+	for name := range seen {
+		for parent := path.Dir(name); parent != "."; parent = path.Dir(parent) {
+			if seen[parent] {
+				return p, fmt.Errorf("manifest file is also a directory: %q", parent)
+			}
+		}
+	}
+	sort.Strings(p.sources)
+	sort.Strings(p.inputs)
+	return p, nil
+}
+
+func parseWorkspacePolicy(data []byte) (compiler.WorkspacePublicationPolicy, error) {
+	var p compiler.WorkspacePublicationPolicy
+	if !workspaceJSON(data) {
+		return p, fmt.Errorf("invalid workspace policy JSON")
+	}
+	var version, directories bool
+	err := policyObject(data, "publication policy", func(key string, value json.RawMessage) error {
+		var err error
+		switch key {
+		case "version":
+			if string(value) != "1" {
+				return fmt.Errorf("policy version must be 1")
+			}
+			version = true
+		case "destination":
+			p.Destination, err = workspaceString(value, key)
+		case "expected_program", "expected_input_snapshot":
+			s, e := workspaceString(value, key)
+			if e != nil || !workspaceDigest(s) {
+				return fmt.Errorf("%s must be a lowercase SHA-256", key)
+			}
+			if key == "expected_program" {
+				p.ExpectedProgram = s
+			} else {
+				p.ExpectedInputSnapshot = s
+			}
+		case "max_files", "max_bytes", "max_directories":
+			var n int
+			if len(value) == 0 || value[0] < '0' || value[0] > '9' || json.Unmarshal(value, &n) != nil || n < 0 {
+				return fmt.Errorf("%s must be a nonnegative integer", key)
+			}
+			switch key {
+			case "max_files":
+				p.MaxFiles = n
+			case "max_bytes":
+				p.MaxBytes = n
+			case "max_directories":
+				p.MaxDirectories = n
+				directories = true
+			}
+		case "extensions":
+			p.Extensions, err = policyStrings(value, key)
+		default:
+			return unknownPolicyField("publication policy", key)
+		}
+		return err
+	})
+	if err != nil {
+		return p, err
+	}
+	if !version || !directories || p.Destination == "" || p.MaxFiles < 1 || p.MaxBytes < 1 || len(p.Extensions) == 0 {
+		return p, fmt.Errorf("policy requires version 1, destination, positive file/byte limits, explicit directory limit and extensions")
+	}
+	return p, nil
+}
+
+// Open each path component relative to an already-open directory descriptor.
+// Never resolve symlinks or reopen a checked name by an ambient host path.
+const workspaceDirFlags = unix.O_RDONLY | unix.O_DIRECTORY | unix.O_NOFOLLOW | unix.O_CLOEXEC
+
+func openWorkspaceRoot(name string) (int, error) {
+	if !filepath.IsAbs(name) || filepath.Clean(name) != name {
+		return -1, fmt.Errorf("workspace root must be canonical and absolute")
+	}
+	fd, err := unix.Open("/", workspaceDirFlags, 0)
+	if err != nil {
+		return -1, err
+	}
+	if name == "/" {
+		return fd, nil
+	}
+	for _, part := range strings.Split(strings.TrimPrefix(name, "/"), "/") {
+		child, err := unix.Openat(fd, part, workspaceDirFlags, 0)
+		unix.Close(fd)
+		if err != nil {
+			return -1, err
+		}
+		fd = child
+	}
+	return fd, nil
+}
+
+func readWorkspaceFile(ctx context.Context, root int, name string, limit int) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if compiler.ValidateReadGrants([]string{name}) != nil || limit < 0 {
+		return nil, fmt.Errorf("invalid input path or budget")
+	}
+	parts := strings.Split(name, "/")
+	parent, err := unix.Openat(root, ".", workspaceDirFlags, 0)
+	if err != nil {
+		return nil, err
+	}
+	for _, part := range parts[:len(parts)-1] {
+		child, err := unix.Openat(parent, part, workspaceDirFlags, 0)
+		unix.Close(parent)
+		if err != nil {
+			return nil, err
+		}
+		parent = child
+	}
+	defer unix.Close(parent)
+	base := parts[len(parts)-1]
+	var before, after unix.Stat_t
+	if err := unix.Fstatat(parent, base, &before, unix.AT_SYMLINK_NOFOLLOW); err != nil {
+		return nil, err
+	}
+	if before.Mode&unix.S_IFMT != unix.S_IFREG || before.Nlink != 1 {
+		return nil, fmt.Errorf("expected a regular, non-hard-linked file")
+	}
+	fd, err := unix.Openat(parent, base, unix.O_RDONLY|unix.O_CLOEXEC|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_NOCTTY, 0)
+	if err != nil {
+		return nil, err
+	}
+	f := os.NewFile(uintptr(fd), base)
+	defer f.Close()
+	if err := unix.Fstat(fd, &after); err != nil {
+		return nil, err
+	}
+	if after.Mode&unix.S_IFMT != unix.S_IFREG || after.Nlink != 1 || after.Dev != before.Dev || after.Ino != before.Ino {
+		return nil, fmt.Errorf("input changed while opening")
+	}
+	if after.Size > int64(limit) {
+		return nil, fmt.Errorf("input byte limit exceeded")
+	}
+	initial, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	data, err := io.ReadAll(io.LimitReader(f, int64(limit)+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > limit {
+		return nil, fmt.Errorf("input byte limit exceeded")
+	}
+	final, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if err := unix.Fstat(fd, &after); err != nil || after.Mode&unix.S_IFMT != unix.S_IFREG || after.Nlink != 1 {
+		return nil, fmt.Errorf("input descriptor changed while reading")
+	}
+	if final.Size() != int64(len(data)) || initial.Size() != final.Size() || !initial.ModTime().Equal(final.ModTime()) {
+		return nil, fmt.Errorf("input changed while reading; use an immutable snapshot or expected digests")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return data, nil
+}
+
+func loadWorkspaceControl(ctx context.Context, name string) ([]byte, error) {
+	absolute, err := filepath.Abs(name)
+	if err != nil {
+		return nil, err
+	}
+	root, err := openWorkspaceRoot(filepath.Dir(absolute))
+	if err != nil {
+		return nil, err
+	}
+	defer unix.Close(root)
+	return readWorkspaceFile(ctx, root, filepath.Base(absolute), 1<<20)
+}
+
+func acquireWorkspace(ctx context.Context, root string, p workspaceCLIInput) (*compiler.WorkspaceSnapshot, error) {
+	fd, err := openWorkspaceRoot(root)
+	if err != nil {
+		return nil, err
+	}
+	defer unix.Close(fd)
+	options := compiler.WorkspaceSnapshotOptions{Entry: p.entry, Sources: map[string]string{}, Inputs: map[string]string{}, ExpectedSHA256: p.expected}
+	remaining, sourceRemaining := 16<<20, 8<<20
+	for i, group := range [][]string{p.sources, p.inputs} {
+		for _, name := range group {
+			limit := 1 << 20
+			if remaining < limit {
+				limit = remaining
+			}
+			if i == 0 && sourceRemaining < limit {
+				limit = sourceRemaining
+			}
+			data, err := readWorkspaceFile(ctx, fd, name, limit)
+			if err != nil {
+				return nil, fmt.Errorf("acquire %q: %w", name, err)
+			}
+			remaining -= len(data)
+			if i == 0 {
+				options.Sources[name] = string(data)
+				sourceRemaining -= len(data)
+			} else {
+				options.Inputs[name] = string(data)
+			}
+		}
+	}
+	return compiler.SealWorkspace(options)
+}
+
+func runWorkspaceCLI(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	return runWorkspaceCLIContext(ctx, args, stdin, stdout, stderr)
+}
+
+// Require explicit -- before guest arguments and reject ambiguous repeated
+// runner options. The FlagSet still validates actual option values.
+func validateWorkspaceCLIFlags(args []string) error {
+	seen := map[string]bool{}
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			return nil
+		}
+		if !strings.HasPrefix(arg, "-") || arg == "-" {
+			return fmt.Errorf("guest arguments require -- separator")
+		}
+		name, value, hasValue := strings.Cut(strings.TrimPrefix(strings.TrimPrefix(arg, "-"), "-"), "=")
+		if seen[name] {
+			return fmt.Errorf("specify --%s only once", name)
+		}
+		seen[name] = true
+		switch name {
+		case "approve", "help", "h":
+			if (name == "help" || name == "h") && hasValue {
+				return fmt.Errorf("help does not take a value")
+			}
+		case "root", "manifest", "destination", "policy", "max-steps":
+			if !hasValue {
+				i++
+				if i >= len(args) || args[i] == "--" {
+					return fmt.Errorf("--%s requires a value", name)
+				}
+				value = args[i]
+			}
+			if value == "" {
+				return fmt.Errorf("--%s requires a value", name)
+			}
+			if name == "max-steps" {
+				for _, c := range value {
+					if c < '0' || c > '9' {
+						return fmt.Errorf("--max-steps must be a positive decimal integer")
+					}
+				}
+			}
+		default:
+			return fmt.Errorf("unknown workspace option %q", name)
+		}
+	}
+	return nil
+}
+
+func runWorkspaceCLIContext(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	fail := func(err error, code int) int { fmt.Fprintln(stderr, safeText(err.Error(), 1024)); return code }
+	if err := validateWorkspaceCLIFlags(args); err != nil {
+		return fail(err, 2)
+	}
+	f := flag.NewFlagSet("workspace", flag.ContinueOnError)
+	f.SetOutput(io.Discard)
+	root := f.String("root", "", "")
+	manifestFile := f.String("manifest", "", "")
+	dest := f.String("destination", "", "")
+	policyFile := f.String("policy", "", "")
+	approve := f.Bool("approve", false, "")
+	var maxSteps int
+	f.Func("max-steps", "", func(value string) error {
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 1 || n > compiler.MaxRunSteps {
+			return fmt.Errorf("--max-steps must be a decimal integer from 1 to %d", compiler.MaxRunSteps)
+		}
+		maxSteps = n
+		return nil
+	})
+	if err := f.Parse(args); err != nil {
+		if err == flag.ErrHelp {
+			fmt.Fprint(stdout, workspaceCLIHelp)
+			return 0
+		}
+		return fail(err, 2)
+	}
+	if *root == "" || *manifestFile == "" || (*approve && *policyFile != "") || ((*approve || *policyFile != "") != (*dest != "")) {
+		return fail(fmt.Errorf("invalid workspace options; see nutria workspace --help"), 2)
+	}
+	// No implicit policy from guest source or data. The caller supplies it
+	// explicitly; load it before guest execution and retain only its values.
+	if *dest != "" && (!filepath.IsAbs(*dest) || filepath.Clean(*dest) != *dest || *dest == "/") {
+		return fail(fmt.Errorf("destination must be canonical and absolute"), 2)
+	}
+	var policy compiler.WorkspacePublicationPolicy
+	if *policyFile != "" {
+		data, err := loadWorkspaceControl(ctx, *policyFile)
+		if err != nil {
+			return fail(err, 2)
+		}
+		policy, err = parseWorkspacePolicy(data)
+		if err != nil {
+			return fail(err, 2)
+		}
+		if policy.Destination != *dest {
+			return fail(fmt.Errorf("destination differs from publication policy"), 2)
+		}
+	}
+	data, err := loadWorkspaceControl(ctx, *manifestFile)
+	if err != nil {
+		return fail(err, 2)
+	}
+	input, err := parseWorkspaceInput(data)
+	if err != nil {
+		return fail(err, 2)
+	}
+	snapshot, err := acquireWorkspace(ctx, *root, input)
+	if err != nil {
+		return fail(err, 2)
+	}
+	frozen, err := compiler.RunWorkspace(ctx, snapshot, compiler.WorkspaceRunOptions{Args: f.Args(), MaxSteps: maxSteps})
+	if err != nil {
+		return fail(err, 1)
+	}
+	published := false
+	if *dest != "" {
+		authorize := policy.Approve
+		if *approve {
+			authorize = func(ctx context.Context, r compiler.WorkspacePublicationRequest) error {
+				// JSON escapes control characters, so no guest output can spoof
+				// the approval prompt. Show exact destination and parent identity.
+				if err := json.NewEncoder(stderr).Encode(r); err != nil {
+					return err
+				}
+				if _, err := fmt.Fprintf(stderr, "Type manifest SHA-256 %s to authorize publication: ", r.ManifestSHA256); err != nil {
+					return err
+				}
+				type response struct {
+					line string
+					err  error
+				}
+				done := make(chan response, 1)
+				go func() {
+					line, err := bufio.NewReaderSize(stdin, 128).ReadSlice('\n')
+					done <- response{string(line), err}
+				}()
+				select {
+				case <-ctx.Done():
+					return ctx.Err()
+				case reply := <-done:
+					if reply.err != nil || reply.line != r.ManifestSHA256+"\n" {
+						return fmt.Errorf("publication not approved")
+					}
+				}
+				return ctx.Err()
+			}
+		}
+		if err := compiler.PublishWorkspace(ctx, frozen, *dest, authorize); err != nil {
+			return fail(err, 1)
+		}
+		published = true
+	}
+	m, digest := frozen.Manifest()
+	result := struct {
+		Manifest       compiler.WorkspaceManifest `json:"manifest"`
+		ManifestSHA256 string                     `json:"manifest_sha256"`
+		Published      bool                       `json:"published"`
+		Stdout         string                     `json:"stdout"`
+	}{m, digest, published, frozen.Stdout()}
+	if err := json.NewEncoder(stdout).Encode(result); err != nil {
+		if published {
+			return fail(fmt.Errorf("publication succeeded but reporting failed: %w", err), 1)
+		}
+		return fail(err, 1)
+	}
+	return 0
+}
