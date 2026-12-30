@@ -41,7 +41,7 @@ return nutria.PublishWorkspace(ctx, frozen, policy.Destination, policy.Approve)
 | `workspace.TryRename(from, to)` | Bool true | `already_exists`, `not_found`, `not_directory`, `invalid_move` |
 | `workspace.TryRemove(path)` | Bool true | `not_found`, `not_empty` |
 
-List the virtual root with `TryList("")`; other operations require an exact nonempty output path. Source/data inputs are always separate and immutable. Each sealed input open reserves one extra step per 16 bytes (rounded up) before any read; line streams reserve the full known size each traversal even when ending early. Create/write reserve step and byte allowances before UTF-8 scanning, and list traversal charges every inspected path. Invalid path/argument, denied authority and resource exhaustion fail the run. Publication checks cancellation immediately before the atomic rename; cancellation racing the syscall does not undo a successful commit. See [ADR 0053](../adr/0053-sealed-virtual-workspaces.md) for quotas, threat model and publication guarantees.
+List the virtual root with `TryList("")`; other operations require an exact nonempty output path. Source/data inputs are always separate and immutable. Each sealed input open reserves one extra step per 16 bytes (rounded up) before any read; line streams reserve the full known size each traversal even when ending early. Create/write reserve step and byte allowances before UTF-8 scanning, and list, rename and directory removal scans charge every inspected path (including unrelated paths before early conflict exits). Invalid path/argument, denied authority and resource exhaustion fail the run. Publication checks cancellation immediately before the atomic rename; cancellation racing the syscall does not undo a successful commit. See [ADR 0053](../adr/0053-sealed-virtual-workspaces.md) for quotas, threat model and publication guarantees.
 
 ## Experimental CLI (Linux and macOS)
 
@@ -130,5 +130,5 @@ again, validates the newly frozen result and requests fresh authorization. The
 CLI does not persist or restore arbitrary artifacts, enumerate live directories,
 overwrite a destination or change ordinary CLI capability semantics. SIGINT and
 SIGTERM cancel the operation at context checkpoints; a committed rename is
-not undone. Like the Go publisher, it does not promise crash recovery from
+not undone. A very restrictive process umask may prevent opening private staging directories; publication fails closed rather than changing the process umask. Like the Go publisher, it does not promise crash recovery from
 SIGKILL or power loss.

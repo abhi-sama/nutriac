@@ -39,3 +39,16 @@ go test -tags nutria_experimental_workspace ./cmd/nutria -run '^$' \
   -bench '^BenchmarkWorkspaceCLI$' -benchtime 5x -count=5 -benchmem
 ```
 Raw samples: [workspace-cli-m1.txt](raw/workspace-cli-m1.txt).
+
+## Deferred review finding: prefix-scan metering
+
+The bounded flat-tree implementation now charges length units for every path
+inspected by rename and directory removal, as listing already did. The complete
+scan cost is charged before inspecting prefixes or allocating replacement names,
+including on early conflict; a one-less budget leaves the tree unchanged.
+Same-session Apple M1 five-by-100-iteration rename benchmark: 100-file tree,
+72.460 → 76.897 µs median (samples varied substantially), 511 allocations and
+16,876 allocated bytes unchanged. The deterministic billed steps intentionally
+increase from 403 to 604 (201 additional units for the 101 existing paths).
+The nested static-site fixture does not use rename/removal and its steps and
+exact hashes are unchanged. This correctness fix is not a speed optimization.

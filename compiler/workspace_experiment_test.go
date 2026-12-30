@@ -560,3 +560,59 @@ func TestWorkspaceListMetersUnrelatedPaths(t *testing.T) {
 		t.Fatalf("one-less budget: %v", err)
 	}
 }
+
+// Rename and empty-directory removal must meter paths they inspect even when
+// those paths are not part of the subtree. The exact budget is independent of
+// map order and a failed scan cannot modify the tree.
+func TestWorkspacePrefixScanMetering(t *testing.T) {
+	for _, op := range []string{"TryRename", "TryRemove"} {
+		t.Run(op, func(t *testing.T) {
+			run := func(unrelated string, budget int) (int, error) {
+				limits, err := workspaceLimits(WorkspaceLimits{})
+				if err != nil {
+					t.Fatal(err)
+				}
+				w := &workspaceRun{limits: limits, nodes: map[string]workspaceNode{}, aliases: map[string]string{}, dirs: 1, files: 1, retained: 1}
+				w.add("empty", workspaceNode{dir: true})
+				w.add(unrelated, workspaceNode{text: "x"})
+				m := &machine{stepBudgetDelta: budget - DefaultRunSteps}
+				m.virtual = w
+				args := []any{"empty"}
+				if op == "TryRename" {
+					args = append(args, "next")
+				}
+				func() {
+					defer m.captureDiagnostic(&err)
+					r := m.workspaceOperation(token.Pos{}, op, args).(inputResult)
+					if r.failure != nil || r.value != true {
+						t.Fatal(r)
+					}
+				}()
+				if err != nil && (!w.nodes["empty"].dir || len(w.nodes) != 2 || w.occupied("next")) {
+					t.Fatal("scan admission mutated tree")
+				}
+				return m.steps, err
+			}
+			small, err := run("x", MaxRunSteps)
+			if err != nil {
+				t.Fatal(err)
+			}
+			long := strings.Repeat("x", 255)
+			large, err := run(long, MaxRunSteps)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, want := large-small, workspaceUnits(len(long))-workspaceUnits(1); got != want {
+				t.Fatalf("scan byte charge %d, want %d", got, want)
+			}
+			if exact, err := run(long, large); err != nil || exact != large {
+				t.Fatal(exact, err)
+			}
+			_, err = run(long, large-1)
+			var d *token.Diagnostic
+			if !errors.As(err, &d) || d.Code != token.StepLimit {
+				t.Fatalf("one-less budget: %v", err)
+			}
+		})
+	}
+}

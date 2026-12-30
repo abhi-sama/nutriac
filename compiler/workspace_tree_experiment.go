@@ -95,6 +95,19 @@ func (w *workspaceRun) begin(m *machine, at token.Pos, n int) {
 	m.charge(at, 1+workspaceUnits(n))
 	w.operations++
 }
+
+// The flat map must inspect all path headers; reserve the deterministic full
+// scan cost, including byte comparisons, before scanning or allocating results.
+// Charge the whole scan even if a conflict short-circuits, since map order is
+// not deterministic. Path lengths and node count are independently bounded.
+func (w *workspaceRun) chargePathScan(m *machine, at token.Pos) {
+	m.charge(at, len(w.nodes))
+	units := 0
+	for name := range w.nodes {
+		units += workspaceUnits(len(name))
+	}
+	m.charge(at, units)
+}
 func (w *workspaceRun) parent(name string) (string, bool) {
 	p := path.Dir(name)
 	if p == "." {
@@ -235,14 +248,7 @@ func (m *machine) workspaceOperation(at token.Pos, op string, args []any) any {
 					return workspaceConflict("not_directory", name)
 				}
 			}
-			m.charge(at, len(w.nodes))
-			// Reserve the full path scan budget before inspecting any paths.
-			// A flat map requires inspecting even paths outside this directory.
-			units := 0
-			for p := range w.nodes {
-				units += workspaceUnits(len(p))
-			}
-			m.charge(at, units)
+			w.chargePathScan(m, at)
 			dir := name
 			if dir == "" {
 				dir = "."
@@ -267,9 +273,10 @@ func (m *machine) workspaceOperation(at token.Pos, op string, args []any) any {
 				return workspaceConflict("not_found", name)
 			}
 			if n.dir {
-				m.charge(at, len(w.nodes))
+				w.chargePathScan(m, at)
+				prefix := name + "/"
 				for p := range w.nodes {
-					if strings.HasPrefix(p, name+"/") {
+					if strings.HasPrefix(p, prefix) {
 						return workspaceConflict("not_empty", name)
 					}
 				}
@@ -302,10 +309,11 @@ func (w *workspaceRun) rename(m *machine, at token.Pos, old, next string) any {
 	if node.dir && strings.HasPrefix(next, old+"/") {
 		return workspaceConflict("invalid_move", next)
 	}
-	m.charge(at, len(w.nodes))
+	w.chargePathScan(m, at)
 	moving := make([]string, 0, 1)
+	prefix := old + "/"
 	for name := range w.nodes {
-		if name == old || strings.HasPrefix(name, old+"/") {
+		if name == old || strings.HasPrefix(name, prefix) {
 			moving = append(moving, name)
 		}
 	}

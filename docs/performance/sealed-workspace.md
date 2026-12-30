@@ -54,7 +54,7 @@ Raw [benchmark samples](sealed-workspace-samples.csv) and [RSS samples](sealed-w
 
 ## Status
 
-Opt-in Go harness for local experimentation, not standard CLI behavior. No normal/accelerated size ceiling change. CLI acquisition and approval UX, explicit durable artifact format, Windows publisher, live capability replay, and possible disk-backed staging remain follow-ups.
+Opt-in Go harness for local experimentation, not standard CLI behavior. No normal/accelerated size ceiling change. CLI acquisition and approval UX were subsequently implemented in the [opt-in CLI follow-up](workspace-cli.md). Explicit durable artifact format, Windows publisher, live capability replay, and possible disk-backed staging remain follow-ups.
 
 Local validation: regular and tagged full Go suites and vet, Go 1.21.13/1.26.2 tagged targeted tests, accelerated tagged static-site/security tests, race checks, and actual JavaScript/WASM and WASI memory-only tests passed. Linux publisher was cross-compiled; the opt-in Linux conformance lane executes the publication tests. On the local development build with the tag **disabled**, all eight ordinary release gates passed; tightest regular macOS ARM64 3,461,770 of 3,461,896 bytes, accelerated 3,502,888 of 3,503,567 bytes. Recheck from the clean signed head before publication. The frozen size baseline and 8.0% / 9.3% ceilings remain unchanged.
 
