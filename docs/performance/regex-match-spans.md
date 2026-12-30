@@ -7,6 +7,11 @@ five samples per row, 160 ms target. The pristine #166 workload and #168
 ByteLen archive remain pinned; overlays are generated only inside disposable
 test fixtures. No original Reed source or data is included.
 
+## Original cohort (#177)
+
+The original measurements below predate the input-proof hardening and
+replacer reuse. See the separate follow-up cohort at the end.
+
 ## Alternatives
 
 | Variant | Approach |
@@ -41,6 +46,11 @@ captures use (-1,-1); matched empty captures have equal nonnegative
 endpoints. A caller may use a validated, detached ByteSlice of the
 original string. Each search advances for nonempty matches and is charged
 before running the engine; the guest budget bounds repeated searches.
+For dense lines, remaining-byte precharges can sum to quadratic billed
+work when matches advance by only a few bytes. This is a conservative
+bound, not a claim that the engine actually performs quadratic work.
+Retain it as a design constraint; do not reduce accounting based on
+observed wall time.
 
 ## End-to-end pinned tar workload
 
@@ -135,3 +145,142 @@ search separately. Before exposing it as a native API, decide whether
 a deliberately restricted cursor is acceptable; reuse compile-time
 analysis rather than compiling a second plan, and remeasure sparse
 workloads against the hoisted control. Do not change FindFirst.
+
+## Follow-up: input proof and existing API reuse
+
+Base: 7bb7628 (merged #177), Apple M1, Go 1.27.4, GOMAXPROCS=1,
+CGO disabled, five samples per row, 160 ms target. This is a new cohort;
+do not compare timings against the original cohort as though interleaved.
+
+The inputs to the test-only scan and byte-slice helpers now share a
+1 MiB ceiling and strict UTF-8 validity. Raw Strings are validated and
+charged on each call. A test-only `regex.PrepareText` validates once,
+precharges and detaches the bounded immutable string; its proof can
+be reused for each capture slice and search. No production export or
+descriptor is introduced. Valid UTF-8 replacement characters are
+accepted; malformed byte sequences are rejected even when a selected
+slice would itself be valid. The underlying conservative search charge
+remains unchanged. Preparation adds bounded validation/copy steps;
+proven inputs do not repeat whole-input UTF-8 traversal.
+
+Reuse constructs the existing immutable `text.NewReplacer` once per
+markup invocation, alongside the hoisted regex. It preserves the
+shared `escape(s)` function for other generator files and passes a
+replacer explicitly to inline and fenced-block rendering. No regex
+experiment is needed for Reuse. ReuseCompact and ReuseCursor combine
+that control with the corresponding hardened candidates; all use the
+same frozen source/input/output oracles via temporary overlays.
+Existing-API parity is also tested without installing experimental
+native functions.
+
+Five-sample medians ([raw evidence](raw/regex-reuse-validation-m1.txt)):
+
+| Posts | Variant | Time ms | B/op | allocs/op | Billed steps |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 7 | Suffix | 7.192 | 6,340,137 | 73,367 | 209,170 |
+| 7 | Hoisted | 6.275 | 5,060,361 | 63,191 | 205,428 |
+| 7 | Reuse | 5.512 | 3,345,360 | 50,037 | 189,241 |
+| 7 | ReuseCompact | 5.041 | 2,603,470 | 45,514 | 228,427 |
+| 7 | ReuseCursor | 5.295 | 2,819,059 | 46,631 | 188,310 |
+| 25 | Suffix | 20.058 | 18,738,054 | 193,125 | 541,249 |
+| 25 | Hoisted | 16.204 | 14,221,850 | 157,242 | 528,075 |
+| 25 | Reuse | 13.420 | 8,075,102 | 109,523 | 470,326 |
+| 25 | ReuseCompact | 11.285 | 5,386,173 | 92,687 | 610,060 |
+| 25 | ReuseCursor | 12.185 | 6,153,724 | 96,525 | 466,749 |
+| 200 | Suffix | 127.219 | 139,187,532 | 1,357,750 | 3,773,092 |
+| 200 | Hoisted | 103.696 | 103,245,088 | 1,071,959 | 3,668,218 |
+| 200 | Reuse | 80.768 | 54,035,820 | 688,231 | 3,206,394 |
+| 200 | ReuseCompact | 67.245 | 32,396,818 | 551,689 | 4,323,678 |
+| 200 | ReuseCursor | 81.816 | 38,383,141 | 581,953 | 3,177,092 |
+
+At 200 posts, Reuse versus Hoisted reduces cumulative allocations
+from 103.25 MB to 54.04 MB (47.7%), allocated objects by 35.8%,
+billed steps by 12.6%, and median elapsed time by 22.1%. This reproduces
+the independent reviewer's allocation result. At 50 posts it succeeds
+on the implicit default one-million-step budget at 860,698 billed
+steps, versus 976,172 for Hoisted and 1,002,446 for Suffix; exact
+budget and one-less checks passed. Native and archive fixtures are
+unchanged. No peak-memory claim is made.
+
+The hardened cursor saves further allocated bytes (29.0% versus
+Reuse at 200 posts) and 0.9% billed steps, but is slightly slower in
+this cohort (81.82 versus 80.77 ms). Compact is faster but bills
+34.8% more steps than Reuse. Timings varied substantially on some
+single-line rows; use the stable allocation and step counts as
+stronger evidence rather than inferring a small latency improvement.
+
+| Equal-byte line | Variant | Time µs | B/op | allocs/op | Billed steps |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Dense | Reuse | 355.70 | 299,407 | 3,216 | 22,628 |
+| Dense | ReuseCompact | 260.10 | 96,316 | 2,022 | 29,414 |
+| Dense | ReuseCursor | 245.54 | 149,183 | 2,370 | 20,731 |
+| Sparse | Reuse | 47.40 | 35,817 | 304 | 1,384 |
+| Sparse | ReuseCompact | 42.70 | 36,065 | 320 | 2,574 |
+| Sparse | ReuseCursor | 39.62 | 36,233 | 320 | 1,400 |
+| NoMatch | Reuse | 43.51 | 30,473 | 251 | 798 |
+| NoMatch | ReuseCompact | 38.81 | 33,593 | 281 | 905 |
+| NoMatch | ReuseCursor | 36.51 | 33,921 | 284 | 890 |
+
+Reuse is the preferred immediate improvement for Reed. The additional
+compact/cursor tradeoffs are still workload-dependent; sparse/no-match
+inputs retain extra allocation and billing overhead. Keep #163 open;
+do not graduate a public scan API or rewrite the frozen fixture. A
+future design should establish input validity at a clear boundary
+without requiring unnecessary copies or repeated validation.
+
+### Follow-up reproduction
+
+From the repository root:
+
+```sh
+CGO_ENABLED=0 go test -tags nutria_experimental_regex_spans ./compiler \
+  -run '^TestRegex(ScanOriginalInput|ScanLimitsAndPlans|ScanInputValidation|CursorSafety|ScanSiteParity|ScanReuseExistingAPI)$' -count=1
+GOMAXPROCS=1 CGO_ENABLED=0 go test -tags nutria_experimental_regex_spans ./compiler \
+  -run '^$' \
+  -bench '^BenchmarkRegexScan(Site|LineDensity)$/(7|25|200|Dense|Sparse|NoMatch)/(Suffix|Hoisted|Reuse|ReuseCursor|ReuseCompact)$' \
+  -benchtime=160ms -count=5 -cpu=1
+```
+
+Conformance CI now explicitly builds the experiment tag and runs the
+focused input-validation, offset, pinned site, and existing-API parity
+tests, including a race-checked portable subset. Locally, the full
+ordinary test suite, tagged focused tests on Go 1.21.13 and Go 1.27.4,
+race, tagged vet, JavaScript/WASM and Wasmtime WASI preview1 portable
+tests passed. The original v1 benchmark remains untouched.
+
+### Remove the inline escaping wrapper
+
+A separate five-sample matched cohort on Apple M1 (Go 1.27.4,
+GOMAXPROCS=1, CGO disabled, 160 ms target) compares the original Reuse
+overlay to ReuseDirect. The latter calls `text.Replace(replacer, value)`
+directly, eliminating the extra Nutria `escapeWith` function frame.
+Both keep the existing shared `escape(s)` for other generator files
+and the same hoisted regex/replacer. No new regex API is used.
+[Raw evidence](raw/regex-direct-replacement-m1.txt).
+
+| Posts | Variant | Time ms | B/op | allocs/op | Billed steps |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 7 | Reuse | 6.201 | 3,345,366 | 50,037 | 189,241 |
+| 7 | ReuseDirect | 5.686 | 3,344,404 | 50,019 | 186,396 |
+| 25 | Reuse | 15.077 | 8,081,746 | 109,524 | 470,326 |
+| 25 | ReuseDirect | 15.381 | 8,074,441 | 109,505 | 460,191 |
+| 200 | Reuse | 90.175 | 54,035,808 | 688,234 | 3,206,394 |
+| 200 | ReuseDirect | 86.374 | 54,016,252 | 688,213 | 3,125,384 |
+
+At 200 posts direct replacement removes 81,010 steps (2.53% fewer),
+with effectively unchanged allocations. At 50 posts it removes 20,260
+steps (860,698 to 840,438), preserving the hard default-budget expectation.
+Dense, sparse, and no-match lines save 605, 15, and 5 steps respectively,
+with identical allocations. Timings were noisy on this machine (notably
+the 25- and 200-post rows); no consistent elapsed-time gain is claimed.
+Prefer direct calls for the measurable step reduction and simpler call
+path, not as a new production language feature. All pinned archives
+and book outputs, exact-budget and one-less checks, and ordinary API
+runs without experimental native registration passed.
+
+```sh
+GOMAXPROCS=1 CGO_ENABLED=0 go test -tags nutria_experimental_regex_spans ./compiler \
+  -run '^$' \
+  -bench '^BenchmarkRegexScan(Site|LineDensity)$/(7|25|200|Dense|Sparse|NoMatch)/(Reuse|ReuseDirect)$' \
+  -benchtime=160ms -count=5 -cpu=1
+```

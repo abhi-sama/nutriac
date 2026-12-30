@@ -13,18 +13,32 @@ import (
 )
 
 const (
-	inlineBaseline = "Suffix"
-	inlineHoisted  = "Hoisted"
-	inlineSpans    = "Spans"
-	inlineNarrow   = "Narrow"
-	inlineCompact  = "Compact"
-	inlineCursor   = "Cursor"
+	inlineBaseline     = "Suffix"
+	inlineHoisted      = "Hoisted"
+	inlineSpans        = "Spans"
+	inlineNarrow       = "Narrow"
+	inlineCompact      = "Compact"
+	inlineCursor       = "Cursor"
+	inlineReuse        = "Reuse"
+	inlineReuseDirect  = "ReuseDirect"
+	inlineReuseCursor  = "ReuseCursor"
+	inlineReuseCompact = "ReuseCompact"
 )
 
 // Only overlays the frozen markup source in disposable fixture copies.
 // The #166 original and #168 ByteLen archive remain independently pinned.
 func regexMarkupVariant(tb testing.TB, mode string) string {
 	tb.Helper()
+	direct := mode == inlineReuseDirect
+	reuse := mode == inlineReuse || direct || mode == inlineReuseCursor || mode == inlineReuseCompact
+	switch mode {
+	case inlineReuse, inlineReuseDirect:
+		mode = inlineHoisted
+	case inlineReuseCursor:
+		mode = inlineCursor
+	case inlineReuseCompact:
+		mode = inlineCompact
+	}
 	src := string(staticSiteRead(tb, "markup.nutria"))
 	if mode == inlineBaseline {
 		return src
@@ -98,7 +112,55 @@ func regexMarkupVariant(tb testing.TB, mode string) string {
         let hit = regex.NextSpan(pattern, line, cursor)
         if hit == null { break }`, 1)
 	}
+	if mode == inlineSpans || mode == inlineNarrow || mode == inlineCompact || mode == inlineCursor {
+		src = strings.Replace(src, "    let fragments = []", "    let input = regex.PrepareText(line)\n    let fragments = []", 1)
+		src = strings.ReplaceAll(src, "regex.Scan(pattern, line,", "regex.Scan(pattern, input,")
+		src = strings.ReplaceAll(src, "regex.Spans(pattern, line,", "regex.Spans(pattern, input,")
+		src = strings.ReplaceAll(src, "regex.NextSpan(pattern, line,", "regex.NextSpan(pattern, input,")
+		src = strings.ReplaceAll(src, "text.ByteSlice(line,", "text.ByteSlice(input,")
+	}
 	src = strings.Replace(src, "fun markup(raw: String) String {", "fun markup(raw: String) String {\n"+compile, 1)
+	if reuse {
+		src = reuseMarkupReplacer(tb, src, direct)
+	}
+	return src
+}
+
+// Reuse only the existing immutable replacer, independently from the
+// experimental regex APIs. The frozen markup fixture is never edited.
+func reuseMarkupReplacer(tb testing.TB, src string, direct bool) string {
+	tb.Helper()
+	const prefix = "    return text.Replace(text.NewReplacer("
+	const suffix = "), s)"
+	start := strings.Index(src, prefix)
+	if start < 0 {
+		tb.Fatal("missing HTML replacer")
+	}
+	end := strings.Index(src[start:], suffix)
+	if end < 0 {
+		tb.Fatal("missing HTML replacer end")
+	}
+	end += start
+	rules := src[start+len(prefix) : end]
+	// Other generator files call escape(s); preserve that function and
+	// replace only this file's internal rendering calls.
+	bodyEnd := end + len(suffix)
+	close := strings.Index(src[bodyEnd:], "\n}")
+	if close < 0 {
+		tb.Fatal("missing escape function closing brace")
+	}
+	close += bodyEnd + len("\n}")
+	if direct {
+		// Keep the exact same shared replacer and evaluation order, but
+		// call its native operation without a Nutria function frame.
+		src = src[:close] + strings.ReplaceAll(src[close:], "escape(", "text.Replace(replacer, ")
+	} else {
+		src = src[:close] + "\n\nfun escapeWith(replacer, s: String) String {\n    return text.Replace(replacer, s)\n}" +
+			strings.ReplaceAll(src[close:], "escape(", "escapeWith(replacer, ")
+	}
+	src = strings.Replace(src, "fun formatInline(line: String, pattern)", "fun formatInline(line: String, pattern, replacer)", 1)
+	src = strings.ReplaceAll(src, ", pattern)", ", pattern, replacer)")
+	src = strings.Replace(src, "fun markup(raw: String) String {", "fun markup(raw: String) String {\n    let replacer = text.NewReplacer("+rules+")", 1)
 	return src
 }
 
@@ -107,11 +169,44 @@ func regexSiteFixture(tb testing.TB, n int, mode string) staticSiteFixture {
 	staticSiteWrite(tb, filepath.Dir(f.entry), "markup.nutria", []byte(regexMarkupVariant(tb, mode)))
 	return f
 }
+
+// Do not install the experimental module factories here: the recommended
+// reuse overlay must run using only the existing regular native APIs.
+func TestRegexScanReuseExistingAPI(t *testing.T) {
+	for _, tc := range staticSiteCases {
+		t.Run(fmt.Sprintf("%d/%s", tc.posts, tc.mode), func(t *testing.T) {
+			var baselineSteps int
+			for _, mode := range []string{inlineReuse, inlineReuseDirect} {
+				f := regexSiteFixture(t, tc.posts, mode)
+				var out bytes.Buffer
+				steps, err := f.measured(&out, tc.mode)
+				if err != nil {
+					t.Fatalf("%s: %v", mode, err)
+				}
+				checkStaticSiteDigest(t, tc, out.Bytes())
+				// A fixed workload expectation, not the measured step count.
+				if tc.defaultRequired || tc.posts == 50 && tc.mode == "tar" {
+					var defaultOut bytes.Buffer
+					if err := f.run(&defaultOut, tc.mode, 0); err != nil || !bytes.Equal(out.Bytes(), defaultOut.Bytes()) {
+						t.Fatalf("%s must fit the default budget: %v", mode, err)
+					}
+				}
+				if mode == inlineReuse {
+					baselineSteps = steps
+				} else if steps > baselineSteps {
+					t.Fatalf("direct replacement must not increase steps: %d vs %d", steps, baselineSteps)
+				}
+				t.Logf("posts=%d mode=%s variant=%s steps=%d", tc.posts, tc.mode, mode, steps)
+			}
+		})
+	}
+}
+
 func TestRegexScanSiteParity(t *testing.T) {
 	installRegexScan(t)
 	for _, tc := range staticSiteCases {
 		t.Run(fmt.Sprintf("%d/%s", tc.posts, tc.mode), func(t *testing.T) {
-			for _, mode := range []string{inlineBaseline, inlineHoisted, inlineSpans, inlineNarrow, inlineCompact, inlineCursor} {
+			for _, mode := range []string{inlineBaseline, inlineHoisted, inlineSpans, inlineNarrow, inlineCompact, inlineCursor, inlineReuse, inlineReuseDirect, inlineReuseCompact, inlineReuseCursor} {
 				f := regexSiteFixture(t, tc.posts, mode)
 				var out bytes.Buffer
 				steps, err := f.measured(&out, tc.mode)
@@ -143,7 +238,7 @@ func BenchmarkRegexScanSite(b *testing.B) {
 			continue
 		}
 		b.Run(fmt.Sprint(tc.posts), func(b *testing.B) {
-			for _, mode := range []string{inlineBaseline, inlineHoisted, inlineSpans, inlineNarrow, inlineCompact, inlineCursor} {
+			for _, mode := range []string{inlineBaseline, inlineHoisted, inlineSpans, inlineNarrow, inlineCompact, inlineCursor, inlineReuse, inlineReuseDirect, inlineReuseCompact, inlineReuseCursor} {
 				b.Run(mode, func(b *testing.B) {
 					if mode == inlineSpans && tc.posts == 200 {
 						b.Skip("hard limit exceeded")
@@ -175,7 +270,7 @@ func BenchmarkRegexScanLineDensity(b *testing.B) {
 			b.Fatal("byte length mismatch")
 		}
 		b.Run(tc.name, func(b *testing.B) {
-			for _, mode := range []string{inlineBaseline, inlineHoisted, inlineSpans, inlineNarrow, inlineCompact, inlineCursor} {
+			for _, mode := range []string{inlineBaseline, inlineHoisted, inlineSpans, inlineNarrow, inlineCompact, inlineCursor, inlineReuse, inlineReuseDirect, inlineReuseCompact, inlineReuseCursor} {
 				b.Run(mode, func(b *testing.B) {
 					program := regexMarkupVariant(b, mode) + "\nfun Work(s: String) String { return markup(s) }\n"
 					run, m := benchRunnerWithMachine(b, program)
