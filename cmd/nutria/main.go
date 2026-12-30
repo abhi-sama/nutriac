@@ -58,34 +58,15 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	}
 	parser := flag.NewFlagSet("nutria", flag.ContinueOnError)
 	parser.SetOutput(io.Discard) // Help text is maintained in help.go.
-	var capabilities []string
-	addCapabilities := func(value string) error {
-		capabilities = append(capabilities, value)
-		return nil
-	}
-	parser.Func("capabilities", "", addCapabilities)
-	parser.Func("caps", "", addCapabilities)
-	var allowNet []string
-	parser.Func("allow-net", "", func(value string) error {
-		allowNet = append(allowNet, value)
-		return nil
-	})
+	var capabilities, allowNet, allowEnv, allowCreate repeatedStringFlag
+	allowRead := repeatedStringFlag{}
+	parser.Var(&capabilities, "capabilities", "")
+	parser.Var(&capabilities, "caps", "")
+	parser.Var(&allowNet, "allow-net", "")
 	allowClock := parser.Bool("allow-clock", false, "")
-	var allowEnv []string
-	parser.Func("allow-env", "", func(value string) error {
-		allowEnv = append(allowEnv, value)
-		return nil
-	})
-	allowRead := []string{}
-	parser.Func("allow-read", "", func(value string) error {
-		allowRead = append(allowRead, value)
-		return nil
-	})
-	var allowCreate []string
-	parser.Func("allow-create", "", func(value string) error {
-		allowCreate = append(allowCreate, value)
-		return nil
-	})
+	parser.Var(&allowEnv, "allow-env", "")
+	parser.Var(&allowRead, "allow-read", "")
+	parser.Var(&allowCreate, "allow-create", "")
 	var maxSteps int
 	parser.Func("max-steps", "", func(value string) error {
 		if maxSteps != 0 {
@@ -265,4 +246,14 @@ func runCLIWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	}
 	writeDiagnostic(stderr, err, *format, useColor(stderr, *color))
 	return 1
+}
+
+// Each occurrence appends a single argument. The CLI owns its help text,
+// so the default displayed by flag.Value is intentionally empty.
+type repeatedStringFlag []string
+
+func (r *repeatedStringFlag) String() string { return "" }
+func (r *repeatedStringFlag) Set(value string) error {
+	*r = append(*r, value)
+	return nil
 }
