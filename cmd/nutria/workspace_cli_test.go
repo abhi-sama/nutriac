@@ -7,11 +7,13 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nutria-lang/nutriac/compiler"
 	"golang.org/x/sys/unix"
@@ -57,7 +59,7 @@ func makeWorkspaceCLIFixture(t testing.TB) workspaceCLIFixture {
 	return workspaceCLIFixture{root, control, filepath.Join(control, "manifest.json"), filepath.Join(control, "dist")}
 }
 func (f workspaceCLIFixture) args(extra ...string) []string {
-	return append([]string{"workspace", "--root", f.root, "--manifest", f.manifest}, extra...)
+	return append([]string{"workspace", "--root", f.root, "--manifest", f.manifest, "--trust-acquisition"}, extra...)
 }
 
 type workspaceCLIResult struct {
@@ -262,4 +264,94 @@ func TestWorkspaceCLICancelled(t *testing.T) {
 		t.Fatal("cancelled run exposed output")
 	}
 	noWorkspaceCLIDestination(t, f)
+}
+
+func TestWorkspaceCLIRejectsNoncanonicalControlPaths(t *testing.T) {
+	f := makeWorkspaceCLIFixture(t)
+	// Keep traversal literal: filepath.Join would erase the attack itself.
+	if err := os.Symlink(f.root, filepath.Join(f.control, "alias")); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{
+		f.control + "/alias/../manifest.json",
+		f.control + "/./manifest.json",
+		f.control + "//manifest.json",
+		"manifest.json",
+		"../manifest.json",
+	} {
+		if _, err := loadWorkspaceControl(context.Background(), name); err == nil {
+			t.Fatal("accepted noncanonical control path", name)
+		}
+	}
+	// A syntactically canonical symlink path must still be rejected by openat.
+	if err := os.Symlink(f.manifest, filepath.Join(f.control, "linked.json")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadWorkspaceControl(context.Background(), filepath.Join(f.control, "linked.json")); err == nil {
+		t.Fatal("followed control-file symlink")
+	}
+	workspaceCLIExecute(t, f.args(), "", 0)
+	noWorkspaceCLIDestination(t, f)
+}
+
+func TestWorkspaceCLITrustAndDirectoryModes(t *testing.T) {
+	f := makeWorkspaceCLIFixture(t)
+	withoutFlag := f.args()[:len(f.args())-1]
+	if !workspaceRequiresTrustedAcquisition {
+		workspaceCLIExecute(t, withoutFlag, "", 0)
+		return
+	}
+	_, errout := workspaceCLIExecute(t, withoutFlag, "", 2)
+	if !strings.Contains(errout, "--trust-acquisition") {
+		t.Fatal(errout)
+	}
+	for _, dir := range []string{f.root, filepath.Join(f.root, "data"), f.control} {
+		if err := os.Chmod(dir, 0777); err != nil {
+			t.Fatal(err)
+		}
+		_, errout = workspaceCLIExecute(t, f.args(), "", 2)
+		if !strings.Contains(errout, "not group/world writable") {
+			t.Fatal(errout)
+		}
+		if err := os.Chmod(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	workspaceCLIExecute(t, f.args(), "", 0)
+}
+
+func TestWorkspaceCLIApprovalCancellationDoesNotConsumeLaterInput(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	defer w.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- readWorkspaceApproval(ctx, r, "expected\n") }()
+	// An open pipe with no bytes must wake on cancellation, without closing
+	// the caller's descriptor or starting a second, abandoned reader.
+	time.Sleep(20 * time.Millisecond)
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("want cancellation, got %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("approval did not cancel")
+	}
+	if _, err := w.WriteString("next\nfollowing\n"); err != nil {
+		t.Fatal(err)
+	}
+	later, stop := context.WithTimeout(context.Background(), time.Second)
+	defer stop()
+	if err := readWorkspaceApproval(later, r, "next\n"); err != nil {
+		t.Fatalf("next input lost: %v", err)
+	}
+	if err := readWorkspaceApproval(later, r, "following\n"); err != nil {
+		t.Fatalf("following input consumed by read-ahead: %v", err)
+	}
 }

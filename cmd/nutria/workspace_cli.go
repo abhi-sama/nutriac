@@ -3,10 +3,11 @@
 package main
 
 import (
-	"bufio"
+	"bytes"
 	"context"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -30,15 +31,18 @@ const workspaceHelpLine = "  workspace                Run an experimental sealed
 const workspaceCLIHelp = `Experimental sealed workspace (Linux/macOS only)
 
 Usage:
-  nutria workspace --root DIR --manifest FILE [--max-steps N] [-- ARGS...]
-  nutria workspace --root DIR --manifest FILE --destination DIR --approve [-- ARGS...]
-  nutria workspace --root DIR --manifest FILE --destination DIR --policy FILE [-- ARGS...]
+  nutria workspace --root DIR --manifest FILE [--trust-acquisition] [--max-steps N] [-- ARGS...]
+  nutria workspace --root DIR --manifest FILE --destination DIR --approve [--trust-acquisition] [-- ARGS...]
+  nutria workspace --root DIR --manifest FILE --destination DIR --policy FILE [--trust-acquisition] [-- ARGS...]
 
 Preview is the default: no host outputs are created. The runner selects exact
 source and data paths in a version-1 manifest. All input bytes are sealed before
 execution. --approve requires typing the manifest digest after reviewing the
 exact publication request; --policy validates a trusted version-1 output policy.
-The destination must be fresh, absolute and canonical, with a trusted parent.
+Root, manifest, policy and destination paths must be canonical and absolute.
+macOS requires --trust-acquisition: the runner controls acquisition directories
+and prevents untrusted entry replacement (including through ACLs). Linux pins
+regular files via kernel procfs. The destination must have a trusted parent.
 JSON output contains the frozen manifest, digest and captured guest stdout.
 `
 
@@ -239,6 +243,10 @@ func readWorkspaceFile(ctx context.Context, root int, name string, limit int) ([
 		return nil, err
 	}
 	for _, part := range parts[:len(parts)-1] {
+		if err := validateWorkspaceAcquisitionDirectory(parent); err != nil {
+			unix.Close(parent)
+			return nil, err
+		}
 		child, err := unix.Openat(parent, part, workspaceDirFlags, 0)
 		unix.Close(parent)
 		if err != nil {
@@ -248,19 +256,13 @@ func readWorkspaceFile(ctx context.Context, root int, name string, limit int) ([
 	}
 	defer unix.Close(parent)
 	base := parts[len(parts)-1]
-	var before, after unix.Stat_t
-	if err := unix.Fstatat(parent, base, &before, unix.AT_SYMLINK_NOFOLLOW); err != nil {
-		return nil, err
-	}
-	if before.Mode&unix.S_IFMT != unix.S_IFREG || before.Nlink != 1 {
-		return nil, fmt.Errorf("expected a regular, non-hard-linked file")
-	}
-	fd, err := unix.Openat(parent, base, unix.O_RDONLY|unix.O_CLOEXEC|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_NOCTTY, 0)
+	fd, before, err := openWorkspaceRegularInput(parent, base)
 	if err != nil {
 		return nil, err
 	}
 	f := os.NewFile(uintptr(fd), base)
 	defer f.Close()
+	var after unix.Stat_t
 	if err := unix.Fstat(fd, &after); err != nil {
 		return nil, err
 	}
@@ -298,16 +300,15 @@ func readWorkspaceFile(ctx context.Context, root int, name string, limit int) ([
 }
 
 func loadWorkspaceControl(ctx context.Context, name string) ([]byte, error) {
-	absolute, err := filepath.Abs(name)
-	if err != nil {
-		return nil, err
+	if !filepath.IsAbs(name) || filepath.Clean(name) != name || name == "/" {
+		return nil, fmt.Errorf("control file must be a canonical absolute path")
 	}
-	root, err := openWorkspaceRoot(filepath.Dir(absolute))
+	root, err := openWorkspaceRoot(filepath.Dir(name))
 	if err != nil {
 		return nil, err
 	}
 	defer unix.Close(root)
-	return readWorkspaceFile(ctx, root, filepath.Base(absolute), 1<<20)
+	return readWorkspaceFile(ctx, root, filepath.Base(name), 1<<20)
 }
 
 func acquireWorkspace(ctx context.Context, root string, p workspaceCLIInput) (*compiler.WorkspaceSnapshot, error) {
@@ -367,7 +368,7 @@ func validateWorkspaceCLIFlags(args []string) error {
 		}
 		seen[name] = true
 		switch name {
-		case "approve", "help", "h":
+		case "approve", "trust-acquisition", "help", "h":
 			if (name == "help" || name == "h") && hasValue {
 				return fmt.Errorf("help does not take a value")
 			}
@@ -396,6 +397,82 @@ func validateWorkspaceCLIFlags(args []string) error {
 	return nil
 }
 
+// Read exactly one bounded line; no background reader survives cancellation.
+// The CLI owns its input descriptor during approval. In-memory readers are
+// supported for tests; arbitrary blocking Reader implementations are not.
+func readWorkspaceApproval(ctx context.Context, input io.Reader, expected string) error {
+	var next func() (byte, error)
+	switch r := input.(type) {
+	case *os.File:
+		fd := int(r.Fd())
+		next = func() (byte, error) {
+			var b [1]byte
+			for {
+				if err := ctx.Err(); err != nil {
+					return 0, err
+				}
+				fds := []unix.PollFd{{Fd: int32(fd), Events: unix.POLLIN}}
+				n, err := unix.Poll(fds, 50)
+				if errors.Is(err, unix.EINTR) {
+					continue
+				}
+				if err != nil {
+					return 0, err
+				}
+				if n == 0 {
+					continue
+				}
+				if err := ctx.Err(); err != nil {
+					return 0, err
+				}
+				if fds[0].Revents&(unix.POLLIN|unix.POLLHUP) == 0 {
+					return 0, fmt.Errorf("approval input unavailable")
+				}
+				n, err = unix.Read(fd, b[:])
+				if errors.Is(err, unix.EINTR) || errors.Is(err, unix.EAGAIN) {
+					continue
+				}
+				if err != nil {
+					return 0, err
+				}
+				if n == 0 {
+					return 0, io.EOF
+				}
+				return b[0], nil
+			}
+		}
+	case *strings.Reader:
+		next = r.ReadByte
+	case *bytes.Reader:
+		next = r.ReadByte
+	case *bytes.Buffer:
+		next = r.ReadByte
+	default:
+		return fmt.Errorf("approval requires CLI input or a bounded in-memory reader")
+	}
+	var line [128]byte
+	for i := range line {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		b, err := next()
+		if err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			return fmt.Errorf("publication not approved")
+		}
+		line[i] = b
+		if b == '\n' {
+			if string(line[:i+1]) != expected {
+				return fmt.Errorf("publication not approved")
+			}
+			return ctx.Err()
+		}
+	}
+	return fmt.Errorf("publication not approved")
+}
+
 func runWorkspaceCLIContext(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fail := func(err error, code int) int { fmt.Fprintln(stderr, safeText(err.Error(), 1024)); return code }
 	if err := validateWorkspaceCLIFlags(args); err != nil {
@@ -408,6 +485,7 @@ func runWorkspaceCLIContext(ctx context.Context, args []string, stdin io.Reader,
 	dest := f.String("destination", "", "")
 	policyFile := f.String("policy", "", "")
 	approve := f.Bool("approve", false, "")
+	trustAcquisition := f.Bool("trust-acquisition", false, "")
 	var maxSteps int
 	f.Func("max-steps", "", func(value string) error {
 		n, err := strconv.Atoi(value)
@@ -426,6 +504,9 @@ func runWorkspaceCLIContext(ctx context.Context, args []string, stdin io.Reader,
 	}
 	if *root == "" || *manifestFile == "" || (*approve && *policyFile != "") || ((*approve || *policyFile != "") != (*dest != "")) {
 		return fail(fmt.Errorf("invalid workspace options; see nutria workspace --help"), 2)
+	}
+	if workspaceRequiresTrustedAcquisition && !*trustAcquisition {
+		return fail(fmt.Errorf("macOS workspace acquisition requires --trust-acquisition and runner-controlled directories"), 2)
 	}
 	// No implicit policy from guest source or data. The caller supplies it
 	// explicitly; load it before guest execution and retain only its values.
@@ -475,24 +556,7 @@ func runWorkspaceCLIContext(ctx context.Context, args []string, stdin io.Reader,
 				if _, err := fmt.Fprintf(stderr, "Type manifest SHA-256 %s to authorize publication: ", r.ManifestSHA256); err != nil {
 					return err
 				}
-				type response struct {
-					line string
-					err  error
-				}
-				done := make(chan response, 1)
-				go func() {
-					line, err := bufio.NewReaderSize(stdin, 128).ReadSlice('\n')
-					done <- response{string(line), err}
-				}()
-				select {
-				case <-ctx.Done():
-					return ctx.Err()
-				case reply := <-done:
-					if reply.err != nil || reply.line != r.ManifestSHA256+"\n" {
-						return fmt.Errorf("publication not approved")
-					}
-				}
-				return ctx.Err()
+				return readWorkspaceApproval(ctx, stdin, r.ManifestSHA256+"\n")
 			}
 		}
 		if err := compiler.PublishWorkspace(ctx, frozen, *dest, authorize); err != nil {

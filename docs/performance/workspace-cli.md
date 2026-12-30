@@ -52,3 +52,20 @@ Same-session Apple M1 five-by-100-iteration rename benchmark: 100-file tree,
 increase from 403 to 604 (201 additional units for the 101 existing paths).
 The nested static-site fixture does not use rename/removal and its steps and
 exact hashes are unchanged. This correctness fix is not a speed optimization.
+
+## Review hardening
+
+Linux now pins the regular inode before data-open via kernel procfs; Darwin
+requires explicit trusted acquisition and checks selected directory ownership
+and group/world write bits. Control paths are rejected before normalization.
+Approval input uses bounded cancellable descriptor polling without a lingering
+reader or read-ahead. The same five-by-five M1 benchmark after these changes:
+
+| Posts | Acquire + seal | Sealed Go run | CLI preview | Billed steps (both) |
+|---:|---:|---:|---:|---:|
+| 25 | 1.399 ms | 12.738 ms | 14.142 ms | 465,889 |
+| 200 | 9.429 ms | 101.366 ms | 111.092 ms | 3,384,024 |
+
+The cohorts have different host timing variance; no speedup is claimed.
+Effective guest outputs, hashes and steps remain unchanged. Raw samples:
+[workspace-cli-hardened-m1.txt](raw/workspace-cli-hardened-m1.txt).

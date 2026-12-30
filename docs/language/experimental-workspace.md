@@ -63,13 +63,23 @@ format. For example, `workspace-inputs.json`:
 }
 ```
 
-Use canonical absolute paths (on macOS, `pwd -P` instead of a symlinked
+Use canonical absolute root, control-file and destination paths (on macOS, `pwd -P` instead of a symlinked
 directory name). Source and data paths are bounded, slash-relative, distinct,
 and may not name symlinks, hard-linked files, directories or special files.
 The runner opens the root and each directory component without following
 links, opens each selected regular file relative to its parent descriptor,
 and bounds the read before sealing. It rejects observed changes during
-acquisition. For a coherent trusted revision, use an immutable source or
+acquisition. On Linux, the runner pins each final object with `O_PATH`,
+validates its regular-file type and reopens that exact object via kernel
+procfs; missing procfs fails closed. On macOS, where that mechanism is not
+available, **`--trust-acquisition` is required**: the trusted runner must
+prevent untrusted replacement of acquisition directory entries and ancestor
+names throughout acquisition, including through ACLs or other same-privilege
+processes. Selected directories must be runner/root-owned and not group/world
+writable; these checks do not prove exclusive control. This flag is an
+explicit runner assertion, not a guest capability or a guarantee against a
+hostile writer with the runner's own privileges. Linux accepts the flag
+without relaxing its pinned-object checks. For a coherent trusted revision, use an immutable source or
 provide `"expected_sha256": {"main.nutria": "...", ...}` covering **every**
 selected source and input, with full lowercase 64-hex-digit digests. Never
 generate those expected digests from untrusted storage as a substitute for
@@ -80,7 +90,7 @@ Preview is non-publishing:
 
 ```sh
 ROOT="$(pwd -P)"
-./nutria-workspace workspace --root "$ROOT" --manifest "$ROOT/workspace-inputs.json"
+./nutria-workspace workspace --root "$ROOT" --manifest "$ROOT/workspace-inputs.json" --trust-acquisition
 ```
 
 The command reports one JSON object containing `manifest`, `manifest_sha256`,
@@ -92,11 +102,13 @@ For direct publication, the destination must be fresh. In interactive mode,
 the runner displays the exact validated publication request (including the
 manifest, destination, and parent identity) and waits for the operator to
 type the complete manifest SHA-256 followed by Enter. EOF, a different digest,
-an oversized reply, cancellation or invalid output denies publication. No
+an oversized reply, cancellation or invalid output denies publication. The
+runner must own its approval input descriptor while waiting; cancellation stops
+reading without consuming later operations' input. No
 approval occurs implicitly through guest stdout or a guest-provided policy.
 
 ```sh
-./nutria-workspace workspace --root "$ROOT" --manifest "$ROOT/workspace-inputs.json" \
+./nutria-workspace workspace --root "$ROOT" --manifest "$ROOT/workspace-inputs.json" --trust-acquisition \
   --destination "$ROOT/dist" --approve
 ```
 
@@ -116,7 +128,7 @@ absolute path):
 ```
 
 ```sh
-./nutria-workspace workspace --root "$ROOT" --manifest "$ROOT/workspace-inputs.json" \
+./nutria-workspace workspace --root "$ROOT" --manifest "$ROOT/workspace-inputs.json" --trust-acquisition \
   --destination "$ROOT/dist" --policy "$ROOT/workspace-publish.json"
 ```
 
