@@ -481,9 +481,11 @@ func (p *documentParser) scanString() {
 			p.advance()
 			n := p.hexUnit()
 			if n >= 0xd800 && n <= 0xdbff {
-				if !p.take('\\') || !p.take('u') {
+				if len(p.s)-p.i < 2 || p.s[p.i] != '\\' || p.s[p.i+1] != 'u' {
 					p.bad("invalid_surrogate", start, p.i, "low surrogate", "missing low surrogate", "unpaired high surrogate")
 				}
+				p.advance()
+				p.advance()
 				low := p.hexUnit()
 				if low < 0xdc00 || low > 0xdfff {
 					p.bad("invalid_surrogate", start, p.i, "low surrogate", "different code unit", "unpaired high surrogate")

@@ -315,3 +315,17 @@ func TestTypedJSONEscapedDuplicateSourceSpan(t *testing.T) {
 		t.Fatalf("wrong exact byte span: %+v", d)
 	}
 }
+
+// A missing low-surrogate escape must not consume the next unrelated escape.
+func TestTypedJSONUnpairedSurrogateSpan(t *testing.T) {
+	for _, s := range []string{`"\ud800\n"`, `"\ud800\\"`, `"\ud800"`, `"\ud800\`, `"\ud800x"`} {
+		r := documentTry(&machine{}, s)
+		if r.failure == nil || r.failure.details == nil {
+			t.Fatalf("%q: expected diagnostic", s)
+		}
+		d := r.failure.details
+		if d.code != "invalid_surrogate" || d.start != 1 || d.end != 7 {
+			t.Errorf("%q: got %s [%d,%d); want invalid_surrogate [1,7)", s, d.code, d.start, d.end)
+		}
+	}
+}
