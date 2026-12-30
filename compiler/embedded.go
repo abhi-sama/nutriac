@@ -183,6 +183,7 @@ func (m *machine) embeddedPath(at token.Pos, path string) {
 
 func (m *machine) openEmbeddedFile(at token.Pos, path string, sizeLimit int64) io.ReadCloser {
 	m.embeddedPath(at, path)
+	m.workspaceRequireInput(at, path)
 	if m.embedded.read == nil {
 		failEmbedded(at, token.EmbeddedDenied, "the Go host did not grant filesystem read access")
 	}
