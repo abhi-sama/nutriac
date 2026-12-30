@@ -49,29 +49,36 @@ pkg main
 
 import core/test
 
+// Enums name the possible states and events.
 enum Phase { Idle, Running }
 enum Event { Start, Stop }
 
+// Compute the next state. The parameters and result have explicit contracts.
 fun Transition(phase: Phase, event: Event, enabled: Bool) Phase {
+    // A disabled transition leaves the current state unchanged.
     if !enabled {
         return phase
     }
+    // An arrow case runs one statement when its pattern matches.
     match event {
-        case Event.Start { return Phase.Running }
-        case Event.Stop { return Phase.Idle }
+        case Event.Start -> return Phase.Running
+        case Event.Stop -> return Phase.Idle
     }
 }
 
+// Main is the entry point; start an idle job with transitions enabled.
 fun Main() {
     Println(Transition(Phase.Idle, Event.Start, true))
 }
 
+// In test parameters, := enumerates each domain: 2 states × 2 events × 2 flags.
 test "all transitions"(
     phase := Phase,
     event := Event,
     enabled := Bool
 ) {
     let next = Transition(phase, event, enabled)
+    // Every combination must reach an assertion.
     if !enabled {
         test.Equal(next == phase, true)
         return
