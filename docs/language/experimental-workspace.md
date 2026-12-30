@@ -190,7 +190,7 @@ not file contents; existing exact `inputs` may separately authorize selected
 files. `"read": true` explicitly expands data-read authority to matching
 regular files, with the same existing per-file, total byte and count limits.
 Explicit inputs and discovered reads of the same exact file are deduplicated;
-a discovered read cannot replace a source grant. Adding a matching post
+a discovered read cannot replace a source grant. The native runner compares the opened device/inode identities before reading data, rejecting aliases of sealed sources even when the filesystem accepts another spelling. Adding a matching post
 before a later invocation changes that invocation's sealed input set without
 editing capability declarations. Changes after acquisition cannot influence the
 running script.
@@ -214,7 +214,7 @@ trusted acquisition requirements still apply.
 For a pinned build, `expected_sha256` must cover every actual source and data
 file including discovered reads; if listing metadata is present, also supply
 `expected_listing_sha256` covering every selected directory. Each listing
-digest is SHA-256 of the Go JSON encoding of the sorted exact path array
+digest uses the shared `nutria.WorkspaceListingDigest` canonical encoder: SHA-256 of the Go JSON encoding of the sorted exact path array
 (an empty listing encodes as `[]`). A trusted runner may pin listing metadata
 independently, but those digests are not a substitute for pinning input bytes.
 Neither extra nor missing entries are silently accepted.

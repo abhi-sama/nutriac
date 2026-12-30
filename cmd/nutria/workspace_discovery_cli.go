@@ -4,7 +4,6 @@ package main
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -218,11 +217,8 @@ func expandWorkspaceDiscovery(ctx context.Context, root int, p workspaceCLIInput
 		}
 		remaining -= len(names)
 		if p.expectedListings != nil {
-			raw, err := json.Marshal(names)
-			if err != nil {
-				return nil, nil, err
-			}
-			if fmt.Sprintf("%x", sha256.Sum256(raw)) != p.expectedListings[rule.directory] {
+			digest, _ := compiler.WorkspaceListingDigest(names)
+			if digest != p.expectedListings[rule.directory] {
 				return nil, nil, fmt.Errorf("workspace listing digest mismatch for %q", rule.directory)
 			}
 		}
@@ -233,7 +229,7 @@ func expandWorkspaceDiscovery(ctx context.Context, root int, p workspaceCLIInput
 					return nil, nil, fmt.Errorf("discovery read conflicts with source %q", name)
 				}
 				if !dataSet[name] {
-					if len(inputs)+len(p.sources) >= 512 {
+					if len(inputs)+len(p.sources) >= compiler.MaxWorkspaceInputFiles {
 						return nil, nil, fmt.Errorf("workspace input file limit exceeded")
 					}
 					inputs = append(inputs, name)

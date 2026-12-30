@@ -125,8 +125,8 @@ func parseWorkspaceInput(data []byte) (workspaceCLIInput, error) {
 	if err != nil {
 		return p, err
 	}
-	if !version || len(p.sources) == 0 || len(p.sources)+len(p.inputs) > 512 || path.Dir(p.entry) != "." || path.Ext(p.entry) != ".nutria" {
-		return p, fmt.Errorf("manifest requires version 1, a root .nutria entry and 1–512 exact files")
+	if !version || len(p.sources) == 0 || len(p.sources)+len(p.inputs) > compiler.MaxWorkspaceInputFiles || path.Dir(p.entry) != "." || path.Ext(p.entry) != ".nutria" {
+		return p, fmt.Errorf("manifest requires version 1, a root .nutria entry and 1–%d exact files", compiler.MaxWorkspaceInputFiles)
 	}
 	seen := map[string]bool{}
 	foundEntry := false
@@ -152,7 +152,7 @@ func parseWorkspaceInput(data []byte) (workspaceCLIInput, error) {
 			}
 		}
 	}
-	if !foundEntry || (p.expected != nil && (len(p.expected) > 512 || (len(p.discovery) == 0 && len(p.expected) != len(seen)))) {
+	if !foundEntry || (p.expected != nil && (len(p.expected) > compiler.MaxWorkspaceInputFiles || (len(p.discovery) == 0 && len(p.expected) != len(seen)))) {
 		return p, fmt.Errorf("entry or complete expected digest coverage missing")
 	}
 	for name := range seen {
@@ -267,7 +267,29 @@ func openWorkspaceRoot(name string) (int, error) {
 	return fd, nil
 }
 
+// A dev/inode identity comes from the same validated descriptor that will
+// supply data. Aliases on case-insensitive or normalization-insensitive hosts
+// must not turn a source into a readable data file.
+type workspaceFileIdentity struct{ dev, ino uint64 }
+type workspaceAcquisitionRoles map[workspaceFileIdentity]string
+
+func (r workspaceAcquisitionRoles) check(id workspaceFileIdentity, name string, source bool) error {
+	if source {
+		if _, seen := r[id]; !seen {
+			r[id] = name
+		}
+		return nil
+	}
+	if original, ok := r[id]; ok {
+		return fmt.Errorf("readable data %q aliases source %q", name, original)
+	}
+	return nil
+}
+
 func readWorkspaceFile(ctx context.Context, root int, name string, limit int) ([]byte, error) {
+	return readWorkspaceFileWithIdentity(ctx, root, name, limit, nil)
+}
+func readWorkspaceFileWithIdentity(ctx context.Context, root int, name string, limit int, check func(workspaceFileIdentity) error) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -305,6 +327,11 @@ func readWorkspaceFile(ctx context.Context, root int, name string, limit int) ([
 	}
 	if after.Mode&unix.S_IFMT != unix.S_IFREG || after.Nlink != 1 || after.Dev != before.Dev || after.Ino != before.Ino {
 		return nil, fmt.Errorf("input changed while opening")
+	}
+	if check != nil {
+		if err := check(workspaceFileIdentity{uint64(after.Dev), uint64(after.Ino)}); err != nil {
+			return nil, err
+		}
 	}
 	data, err := readWorkspaceSized(f, after.Size, limit)
 	if err != nil {
@@ -365,6 +392,7 @@ func acquireWorkspace(ctx context.Context, root string, p workspaceCLIInput) (*c
 	}
 	options := compiler.WorkspaceSnapshotOptions{Entry: p.entry, Sources: map[string]string{}, Inputs: map[string]string{}, ExpectedSHA256: p.expected, InputListings: listings, ExpectedListingSHA256: p.expectedListings}
 	remaining, sourceRemaining := 16<<20, 8<<20
+	roles := make(workspaceAcquisitionRoles, len(p.sources))
 	for i, group := range [][]string{p.sources, inputs} {
 		for _, name := range group {
 			limit := 1 << 20
@@ -374,7 +402,9 @@ func acquireWorkspace(ctx context.Context, root string, p workspaceCLIInput) (*c
 			if i == 0 && sourceRemaining < limit {
 				limit = sourceRemaining
 			}
-			data, err := readWorkspaceFile(ctx, fd, name, limit)
+			data, err := readWorkspaceFileWithIdentity(ctx, fd, name, limit, func(id workspaceFileIdentity) error {
+				return roles.check(id, name, i == 0)
+			})
 			if err != nil {
 				return nil, fmt.Errorf("acquire %q: %w", name, err)
 			}

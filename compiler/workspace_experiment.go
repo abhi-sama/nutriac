@@ -25,7 +25,9 @@ import (
 const workspaceVersion = 1
 const workspaceInputBytes = 16 << 20
 const workspaceSourceBytes = 8 << 20
-const workspaceInputFiles = 512
+
+// MaxWorkspaceInputFiles bounds the combined source and readable-data files.
+const MaxWorkspaceInputFiles = 512
 
 // WorkspaceSnapshotOptions are supplied by the trusted runner, never the guest.
 // Data and source names are exact, slash-relative paths. ExpectedSHA256, if
@@ -89,9 +91,9 @@ func SealWorkspace(options WorkspaceSnapshotOptions) (*WorkspaceSnapshot, error)
 		maxBytes = workspaceInputBytes
 	}
 	if maxFiles == 0 {
-		maxFiles = workspaceInputFiles
+		maxFiles = MaxWorkspaceInputFiles
 	}
-	if maxBytes < 1 || maxBytes > workspaceInputBytes || maxFiles < 1 || maxFiles > workspaceInputFiles {
+	if maxBytes < 1 || maxBytes > workspaceInputBytes || maxFiles < 1 || maxFiles > MaxWorkspaceInputFiles {
 		return nil, fmt.Errorf("invalid workspace snapshot ceilings")
 	}
 	if len(options.Sources) > maxFiles || len(options.Inputs) > maxFiles-len(options.Sources) {

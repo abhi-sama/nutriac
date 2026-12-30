@@ -34,3 +34,21 @@ go test -tags nutria_experimental_workspace ./cmd/nutria -run '^$' \
 ```
 
 Raw: [sealed-input-discovery-m1.txt](sealed-input-discovery-m1.txt).
+
+## Review follow-up
+
+The runner and sealer use one canonical listing digest implementation; the
+runner deliberately preflights expected listing identity before acquiring data,
+while sealing independently verifies it. The shared source/data file ceiling
+is now exported through the experimental Go API. Acquired source descriptor
+identities are compared against data identities before reading, rejecting
+case-insensitive aliasing without additional stat calls. Aggregate
+cross-directory scan, listing and readable file ceilings and nested listing
+authority have permanent tests.
+
+The additional same-machine five-by-five cohort preserved all exact outputs
+and billed steps. 200-post acquisition: explicit 8.613 ms, discovery
+8.976 ms; acquisition allocation counts 3,013 and 4,084 respectively.
+Full-run medians 117.128 and 112.727 ms were noisy (including a 153 ms
+sample); no speedup is claimed or inferred. Raw:
+[sealed-input-discovery-review-m1.txt](sealed-input-discovery-review-m1.txt).

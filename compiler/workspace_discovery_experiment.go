@@ -23,6 +23,26 @@ type workspaceInputListing struct {
 	units int
 }
 
+// WorkspaceListingDigest is the shared canonical encoding for runner preflight
+// and independent snapshot sealing. It sorts a copy only when needed, never
+// mutates the caller's slice, and encodes an empty listing as []. It returns
+// the SHA-256 and byte length of the canonical JSON array. Validation of
+// paths, uniqueness and bounds remains the responsibility of each caller.
+func WorkspaceListingDigest(names []string) (string, int) {
+	if names == nil {
+		names = []string{}
+	}
+	if !sort.StringsAreSorted(names) {
+		names = append([]string(nil), names...)
+		sort.Strings(names)
+	}
+	raw, err := json.Marshal(names)
+	if err != nil {
+		panic(err)
+	}
+	return workspaceHash(string(raw)), len(raw)
+}
+
 // InputListings explicitly authorizes names, never file bytes. Each key is a
 // nonempty canonical script-relative directory; values are its exact immediate
 // regular-file names, relative to the script root. A present empty list is an
@@ -65,17 +85,13 @@ func (s *WorkspaceSnapshot) sealInputListings(listings map[string][]string, expe
 			// cannot be a directory or an ancestor of another file.
 			files[name] = true
 		}
-		raw, err := json.Marshal(owned)
-		if err != nil {
-			return err
-		}
-		digest := workspaceHash(string(raw))
+		digest, size := WorkspaceListingDigest(owned)
 		if expected != nil && expected[dir] != digest {
 			return fmt.Errorf("workspace listing digest mismatch for %q", dir)
 		}
 		dir = strings.Clone(dir)
 		s.listings[dir] = workspaceInputListing{owned, units}
-		s.manifest = append(s.manifest, WorkspaceInputEntry{Path: dir, Kind: "listing", Bytes: len(raw), SHA256: digest})
+		s.manifest = append(s.manifest, WorkspaceInputEntry{Path: dir, Kind: "listing", Bytes: size, SHA256: digest})
 	}
 	for dir := range s.listings {
 		if files[dir] {

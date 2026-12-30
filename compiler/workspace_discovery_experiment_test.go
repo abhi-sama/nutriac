@@ -162,3 +162,41 @@ fun Main(){let _ = workspace.ListInputs("content")}`
 		t.Fatalf("name metering got %d want %d", got, want)
 	}
 }
+
+func TestWorkspaceDiscoveryCanonicalDigestAndCrossDirectoryLimits(t *testing.T) {
+	names := []string{"content/z.md", "content/a.md"}
+	digest, size := WorkspaceListingDigest(names)
+	raw, _ := json.Marshal([]string{"content/a.md", "content/z.md"})
+	if digest != workspaceHash(string(raw)) || size != len(raw) || names[0] != "content/z.md" {
+		t.Fatal("canonical digest changed input or encoding")
+	}
+	emptyA, sizeA := WorkspaceListingDigest(nil)
+	emptyB, sizeB := WorkspaceListingDigest([]string{})
+	if emptyA != emptyB || emptyA != workspaceHash("[]") || sizeA != 2 || sizeB != 2 {
+		t.Fatal("empty listing encoding diverged")
+	}
+	opts := WorkspaceSnapshotOptions{Entry: "main.nutria", Sources: map[string]string{"main.nutria": "pkg main\nfun Main() {}"}, InputListings: map[string][]string{}}
+	for _, dir := range []string{"a", "b"} {
+		for i := 0; i < MaxWorkspaceListingEntries/2; i++ {
+			opts.InputListings[dir] = append(opts.InputListings[dir], fmt.Sprintf("%s/%04d.md", dir, i))
+		}
+	}
+	if _, err := SealWorkspace(opts); err != nil {
+		t.Fatal("exact aggregate listing cap rejected", err)
+	}
+	opts.InputListings["b"] = append(opts.InputListings["b"], "b/extra.md")
+	if _, err := SealWorkspace(opts); err == nil {
+		t.Fatal("cross-directory entry cap bypassed")
+	}
+	opts.InputListings = map[string][]string{}
+	for i := 0; i < MaxWorkspaceListingDirectories; i++ {
+		opts.InputListings[fmt.Sprintf("dir%02d", i)] = nil
+	}
+	if _, err := SealWorkspace(opts); err != nil {
+		t.Fatal("exact directory cap rejected", err)
+	}
+	opts.InputListings["extra"] = nil
+	if _, err := SealWorkspace(opts); err == nil {
+		t.Fatal("directory cap bypassed")
+	}
+}

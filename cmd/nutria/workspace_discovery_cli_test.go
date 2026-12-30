@@ -183,3 +183,129 @@ func TestWorkspaceCLIDiscoveryMalformedRules(t *testing.T) {
 		workspaceCLIExecute(t, f.args(), "", 2)
 	}
 }
+
+func TestWorkspaceCLIDiscoverySourceDataIdentity(t *testing.T) {
+	// Portable identity-level regression even on case-sensitive Linux CI.
+	roles := workspaceAcquisitionRoles{}
+	id := workspaceFileIdentity{1, 42}
+	if err := roles.check(id, "content/PAGE.nutria", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := roles.check(id, "content/page.nutria", false); err == nil {
+		t.Fatal("source/data inode alias accepted")
+	}
+	if err := roles.check(workspaceFileIdentity{1, 43}, "content/page.nutria", false); err != nil {
+		t.Fatal("distinct files confused", err)
+	}
+	if err := roles.check(workspaceFileIdentity{2, 42}, "other/page.nutria", false); err != nil {
+		t.Fatal("device identity ignored", err)
+	}
+	// Actual host acquisition witness, where the volume supports case aliases.
+	f, _ := discoveryFixture(t, cliDiscoveryMain)
+	workspaceCLIWrite(t, f.root, "content/page.nutria", "pkg content\nfun Helper() { }")
+	lower, err := os.Stat(filepath.Join(f.root, "content/page.nutria"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	upper, err := os.Stat(filepath.Join(f.root, "content/PAGE.nutria"))
+	if err != nil || !os.SameFile(lower, upper) {
+		t.Skip("case alias unavailable on this filesystem")
+	}
+	p := workspaceCLIInput{entry: "main.nutria", sources: []string{"main.nutria", "content/PAGE.nutria"}, discovery: []workspaceDiscoveryRule{{directory: "content", pattern: "*.nutria", read: true}}}
+	if _, err := acquireWorkspace(context.Background(), f.root, p); err == nil || !strings.Contains(err.Error(), "aliases source") {
+		t.Fatal("discovered alias not rejected", err)
+	}
+	p.discovery = nil
+	p.inputs = []string{"content/page.nutria"}
+	if _, err := acquireWorkspace(context.Background(), f.root, p); err == nil || !strings.Contains(err.Error(), "aliases source") {
+		t.Fatal("exact read alias not rejected", err)
+	}
+}
+
+func TestWorkspaceCLIDiscoveryCrossDirectoryLimits(t *testing.T) {
+	f, _ := discoveryFixture(t, cliDiscoveryMain)
+	for _, dir := range []string{"a", "b"} {
+		if err := os.Mkdir(filepath.Join(f.root, dir), 0700); err != nil {
+			t.Fatal(err)
+		}
+		for i := 0; i < compiler.MaxWorkspaceListingEntries/2; i++ {
+			if err := os.WriteFile(filepath.Join(f.root, dir, fmt.Sprintf("%04d.md", i)), nil, 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	p := workspaceCLIInput{entry: "main.nutria", sources: []string{"main.nutria"}, discovery: []workspaceDiscoveryRule{{directory: "a", pattern: "*.md"}, {directory: "b", pattern: "*.md"}}}
+	if _, err := acquireWorkspace(context.Background(), f.root, p); err != nil {
+		t.Fatal("exact aggregate name-only cap rejected", err)
+	}
+	for i := range p.discovery {
+		p.discovery[i].read = true
+	}
+	if _, err := acquireWorkspace(context.Background(), f.root, p); err == nil || !strings.Contains(err.Error(), "input file limit") {
+		t.Fatal("source excluded from file cap", err)
+	}
+	// Exactly 511 data files plus the source fit. An explicitly granted
+	// matching file is deduplicated rather than consuming a second slot.
+	if err := os.Remove(filepath.Join(f.root, "b", "0255.md")); err != nil {
+		t.Fatal(err)
+	}
+	p.inputs = []string{"a/0000.md"}
+	if _, err := acquireWorkspace(context.Background(), f.root, p); err != nil {
+		t.Fatal("exact aggregate readable-file cap rejected", err)
+	}
+	p.inputs = append(p.inputs, "content/ignore.txt")
+	if _, err := acquireWorkspace(context.Background(), f.root, p); err == nil || !strings.Contains(err.Error(), "input file limit") {
+		t.Fatal("explicit read not counted alongside discovery", err)
+	}
+	p.inputs = nil
+	for i := range p.discovery {
+		p.discovery[i].read = false
+	}
+	workspaceCLIWrite(t, f.root, "b/extra1.md", "")
+	workspaceCLIWrite(t, f.root, "b/extra2.md", "")
+	if _, err := acquireWorkspace(context.Background(), f.root, p); err == nil || !strings.Contains(err.Error(), "result limit") {
+		t.Fatal("aggregate listing cap bypassed", err)
+	}
+}
+
+func TestWorkspaceCLIDiscoveryCrossDirectoryScanLimit(t *testing.T) {
+	f, _ := discoveryFixture(t, cliDiscoveryMain)
+	for _, dir := range []string{"a", "b"} {
+		if err := os.Mkdir(filepath.Join(f.root, dir), 0700); err != nil {
+			t.Fatal(err)
+		}
+		for i := 0; i < maxWorkspaceDirectoryScan/2; i++ {
+			if err := os.WriteFile(filepath.Join(f.root, dir, fmt.Sprintf("%04d.txt", i)), nil, 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	p := workspaceCLIInput{entry: "main.nutria", sources: []string{"main.nutria"}, discovery: []workspaceDiscoveryRule{{directory: "a", pattern: "*.md"}, {directory: "b", pattern: "*.md"}}}
+	if _, err := acquireWorkspace(context.Background(), f.root, p); err != nil {
+		t.Fatal("exact cross-directory scan cap rejected", err)
+	}
+	workspaceCLIWrite(t, f.root, "b/extra.txt", "")
+	if _, err := acquireWorkspace(context.Background(), f.root, p); err == nil || !strings.Contains(err.Error(), "scan limit") {
+		t.Fatal("aggregate nonmatch scan cap bypassed", err)
+	}
+}
+
+func TestWorkspaceCLIDiscoveryCrossDirectoryAuthority(t *testing.T) {
+	src := `pkg main
+import (io/workspace, io/text)
+fun Main(){
+    for name := workspace.ListInputs("content") {Println(name)}
+    for name := workspace.ListInputs("content/nested") {Println(text.Load(name))}
+}`
+	f, _ := discoveryFixture(t, src)
+	workspaceCLIWrite(t, f.root, "content/nested/post.md", "nested body")
+	writeDiscoveryManifest(t, f, `"discover":[{"directory":"content","pattern":"*.md"},{"directory":"content/nested","pattern":"*.md","read":true}]`)
+	r, _ := workspaceCLIExecute(t, f.args(), "", 0)
+	if r.Stdout != "content/a.md\ncontent/z.md\nnested body\n" {
+		t.Fatal("listing escaped its immediate directory", r.Stdout)
+	}
+	// Read permission for the nested listing must not elevate a parent
+	// names-only listing into readable input.
+	workspaceCLIWrite(t, f.root, "main.nutria", strings.Replace(src, "Println(name)", "Println(text.Load(name))", 1))
+	workspaceCLIExecute(t, f.args(), "", 1)
+}
