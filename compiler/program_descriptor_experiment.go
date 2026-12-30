@@ -156,10 +156,10 @@ func (p *Program) finalizeDescriptor(source string, allowed []string, effects ma
 	for name, fn := range p.entries {
 		entry := ProgramEntrypoint{Name: name, Procedure: name == "Main", Parameters: make([]ProgramParameter, len(fn.decl.Params)), Effects: effects[name]}
 		for _, c := range fn.contracts {
-			entry.Parameters[c.slot] = ProgramParameter{Name: fn.decl.Params[c.slot].Text, Type: programTypeLabel(c.record, c.enum, c.kind, c.timestamp)}
+			entry.Parameters[c.slot] = ProgramParameter{Name: fn.decl.Params[c.slot].Text, Type: c.typedShapeLabel(programTypeLabel(c.record, c.enum, c.kind, c.timestamp))}
 		}
 		if !entry.Procedure {
-			entry.Return = programTypeLabel(fn.returnRecord, fn.returnEnum, fn.decl.Return.Type.Text, fn.returnTimestamp)
+			entry.Return = fn.typedReturn.typedShapeLabel(programTypeLabel(fn.returnRecord, fn.returnEnum, fn.decl.Return.Type.Text, fn.returnTimestamp))
 		}
 		d.Entrypoints = append(d.Entrypoints, entry)
 	}
@@ -167,7 +167,7 @@ func (p *Program) finalizeDescriptor(source string, allowed []string, effects ma
 	for name, kind := range p.recordTypes {
 		r := ProgramRecordSchema{Type: name, Fields: make([]ProgramParameter, len(kind.fields))}
 		for i, f := range kind.fields {
-			typ := programTypeLabel(kind.fieldRecords[i], kind.fieldEnums[i], f.Contract.Text, kind.fieldTimestamps[i])
+			typ := kind.typedFieldLabel(i, programTypeLabel(kind.fieldRecords[i], kind.fieldEnums[i], f.Contract.Text, kind.fieldTimestamps[i]))
 			if host := p.hostRecords[kind]; host != nil {
 				typ = programHostTypeLabel(host.fields[i])
 			}

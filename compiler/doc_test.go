@@ -118,6 +118,9 @@ func TestDocMatchesCompletion(t *testing.T) {
 // with them and with deliberately wrong ones, so a signature cannot promise
 // an arity, a type or a grant that the function does not have.
 var docCalls = map[string]string{
+	"json.Decode":            `json.Parse("1")` + "\nInt",
+	"json.TryDecode":         `json.Parse("1")` + "\nInt",
+	"json.Schema":            "Int\n\"standard\"",
 	"json.Parse":             `"[1]"`,
 	"json.TryParse":          `"[1]"`,
 	"result.Details":         `result.Failure("invalid_age", "Age must be positive")`,

@@ -7,8 +7,10 @@ go build -tags nutria_experimental_typed_json -o nutria-typed-json ./cmd/nutria
 ```
 
 This is an opt-in foundation for checked model/tool output. It is not a
-regular-release feature. In this slice there is no typed decode, schema
-export, typed encode, collection-contract syntax or nullable syntax.
+regular-release feature. This page describes the Slice 1 Document boundary;
+see [Slice 2](experimental-typed-json-decode.md) for typed decode, schema
+export, homogeneous collection and nullable contracts. Typed encoding remains
+separate.
 
 ```nutria
 pkg main
@@ -43,9 +45,9 @@ subtree. Small indices grow from eight to 32 entries; larger inputs use
 bounded 256-token pages with O(1) access, not whole-index copying or
 speculative allocation based on input length. Documents do not expose
 their source, permit mutation, support JSON serialization, or act as a
-guest type operand. The document will be consumed by typed decode in
-slice 2. Until then it may be retained or passed within guest code, but
-not converted into a Go prepared-program host value.
+guest type operand. The document is consumed by [typed decoding in Slice 2](experimental-typed-json-decode.md).
+It may be retained or passed within guest code, but not converted into a Go
+prepared-program host value.
 
 ## Failure behavior
 

@@ -35,6 +35,7 @@ type module struct {
 	ambiguous map[string]bool // populated only for navigation in invalid programs
 }
 type function struct {
+	typedReturn      typedJSONContractState
 	decl             ast.Function
 	pkg              *module
 	imports          map[string]*module
@@ -716,6 +717,9 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 		}
 	}
 	m.rejectRequiredRecordCycles(pkg, files)
+	if typedJSONEnabled {
+		m.finalizeTypedJSONRecords(pkg, files)
+	}
 	for _, fn := range declarations {
 		m.validateBindings(fn)
 	}
@@ -731,8 +735,13 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string]*module, importSites map[string]token.Pos, ambiguousImports map[string]bool) *function {
 	var returnEnum *enumType
 	var returnRecord *recordType
+	var typedReturn typedJSONContractState
+	richReturn := false
+	if typedJSONEnabled && decl.Return != nil {
+		typedReturn, richReturn = m.linkTypedJSONContract(pkg, imports, decl.Return.Type)
+	}
 	returnTimestamp := decl.Return != nil && isTimestampContract(imports, decl.Return.Type.Text)
-	if decl.Return != nil && !returnTimestamp && !knownReturnContract(decl.Return.Type.Text) {
+	if decl.Return != nil && !richReturn && !returnTimestamp && !knownReturnContract(decl.Return.Type.Text) {
 		returnEnum = enumContract(pkg, imports, decl.Return.Type.Text)
 		returnRecord = recordContract(pkg, imports, decl.Return.Type.Text)
 		if returnEnum == nil && returnRecord == nil {
@@ -744,6 +753,12 @@ func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string
 	if len(decl.Contracts) != 0 {
 		contracts = make([]parameterContract, 0, len(decl.Contracts))
 		for _, c := range decl.Contracts {
+			if typedJSONEnabled {
+				if shape, ok := m.linkTypedJSONContract(pkg, imports, c.Type); ok {
+					contracts = append(contracts, parameterContract{typedJSONContractState: shape, slot: c.Index, kind: c.Type.Text})
+					continue
+				}
+			}
 			var expected *enumType
 			var record *recordType
 			timestamp := isTimestampContract(imports, c.Type.Text)
@@ -773,7 +788,7 @@ func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string
 		}
 		paramSlots[name.Text] = i
 	}
-	return &function{decl: decl, pkg: pkg, imports: imports, importSites: importSites, ambiguousImports: ambiguousImports, paramSlots: paramSlots, contracts: contracts, returnEnum: returnEnum, returnRecord: returnRecord, returnTimestamp: returnTimestamp}
+	return &function{typedReturn: typedReturn, decl: decl, pkg: pkg, imports: imports, importSites: importSites, ambiguousImports: ambiguousImports, paramSlots: paramSlots, contracts: contracts, returnEnum: returnEnum, returnRecord: returnRecord, returnTimestamp: returnTimestamp}
 }
 
 func exported(s string) bool { r, _ := utf8.DecodeRuneInString(s); return unicode.IsUpper(r) }
@@ -986,7 +1001,7 @@ func (m *machine) runBlock(f *frame, stmts []ast.Stmt, guard *ast.Expr) (any, fl
 				panic(closureReturnDiagnostic(s.Value))
 			}
 			if f.fn.decl.Return != nil {
-				checkReturnContract(f.fn, s.At, s.ReturnKeyword(), value)
+				m.checkReturnContract(f.fn, s.At, s.ReturnKeyword(), value)
 			}
 			return value, flowReturn
 		case "break":
@@ -1271,6 +1286,9 @@ func (m *machine) evalArg(f *frame, e *ast.Expr, borrowLine bool) any {
 	// child. Check the original boundary before lookup or literal parsing.
 	if m.nesting >= maxEvalNesting {
 		m.fail(e.At, "expression evaluation limit exceeded")
+	}
+	if typedJSONEnabled && e.Kind == "typedJSONTarget" {
+		return e.StringValue
 	}
 	switch e.Kind {
 	case "identifier":

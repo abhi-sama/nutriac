@@ -1144,6 +1144,62 @@
             "kind_diagnostic": "N3031"
           },
           "build_condition": "nutria_experimental_typed_json"
+        },
+        {
+          "name": "Decode",
+          "declaration": "Decode(doc, target)",
+          "summary": "Decode a strict JSON Document into a statically resolved contract.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_typed_json"
+        },
+        {
+          "name": "TryDecode",
+          "declaration": "TryDecode(doc, target) Result",
+          "summary": "Return a typed value or bounded structured validation errors.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_typed_json"
+        },
+        {
+          "name": "Schema",
+          "declaration": "Schema(target, profile = \"standard\") Dict",
+          "summary": "Export versioned JSON Schema for a statically resolved contract.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_typed_json"
         }
       ]
     },

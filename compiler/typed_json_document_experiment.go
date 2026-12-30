@@ -5,7 +5,6 @@ package compiler
 import (
 	"encoding/json"
 	"fmt"
-	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -35,8 +34,10 @@ const maxDocumentDepth = 128
 const maxDocumentPath = 1024
 
 type inputFailure struct {
-	code, message string
-	details       *documentDiagnostic
+	code, message    string
+	details          *documentDiagnostic
+	moreDetails      []documentDiagnostic
+	detailsTruncated bool
 }
 
 type documentDiagnostic struct {
@@ -152,12 +153,17 @@ func typedJSONRetain(m *replStateMeter, value any) {
 		m.collection(v, 0, 96+len(v.source)+v.tokens.retainedBytes())
 	case *inputFailure:
 		if d := v.details; d != nil {
-			m.collection(d, 0, 128+len(d.code)+len(d.path)+len(d.message)+len(d.expected)+len(d.actual))
+			size := 128 + len(d.code) + len(d.path) + len(d.message) + len(d.expected) + len(d.actual)
+			size += 128 * cap(v.moreDetails)
+			for _, e := range v.moreDetails {
+				size += len(e.code) + len(e.path) + len(e.message) + len(e.expected) + len(e.actual)
+			}
+			m.collection(d, 0, size)
 		}
 	}
 }
 func typedJSONNative(name string) bool {
-	return name == "json.Parse" || name == "json.TryParse" || name == "result.Details"
+	return name == "json.Parse" || name == "json.TryParse" || name == "result.Details" || name == "json.Decode" || name == "json.TryDecode" || name == "json.Schema"
 }
 func registerTypedJSON(mod *module) *module {
 	if mod.callModes == nil {
@@ -167,6 +173,7 @@ func registerTypedJSON(mod *module) *module {
 	mod.callModes["TryParse"] = nativeSpan
 	mod.native["Parse"] = parseDocumentCall(false)
 	mod.native["TryParse"] = parseDocumentCall(true)
+	registerTypedJSONDecode(mod)
 	return mod
 }
 func registerTypedJSONResult(mod *module) *module {
@@ -187,19 +194,32 @@ func registerTypedJSONResult(mod *module) *module {
 			return nil
 		}
 		d := r.failure.details
-		m.charge(at, 10+len(d.path)/16)
-		e := newOrderedSized(false, 8)
-		e.put("code", d.code)
-		e.put("path", d.path)
-		e.put("path_truncated", d.pathTruncated)
-		e.put("start", int64(d.start))
-		e.put("end", int64(d.end))
-		e.put("expected", d.expected)
-		e.put("actual", d.actual)
-		e.put("message", d.message)
+		render := func(d *documentDiagnostic) *ordered {
+			m.charge(at, 10+len(d.path)/16)
+			e := newOrderedSized(false, 8)
+			e.put("code", d.code)
+			e.put("path", d.path)
+			e.put("path_truncated", d.pathTruncated)
+			e.put("start", int64(d.start))
+			e.put("end", int64(d.end))
+			e.put("expected", d.expected)
+			e.put("actual", d.actual)
+			e.put("message", d.message)
+			return e
+		}
+		more := r.failure.moreDetails
+		// The parse-only path retains the original one-detail billing.
+		if len(more) > 0 {
+			m.charge(at, len(more))
+		}
+		errors := make([]any, 1+len(more))
+		errors[0] = render(d)
+		for i := range more {
+			errors[i+1] = render(&more[i])
+		}
 		out := newOrderedSized(false, 2)
-		out.put("errors", &list{boxed: []any{e}})
-		out.put("truncated", false)
+		out.put("errors", &list{boxed: errors})
+		out.put("truncated", r.failure.detailsTruncated)
 		return out
 	}
 	return mod
@@ -288,34 +308,7 @@ func (p *documentParser) limit(msg string) {
 }
 func (p *documentParser) bad(code string, start, end int, expected, actual, msg string) {
 	p.m.charge(p.at, 0)
-	var b strings.Builder
-	truncated := false
-loop:
-	for _, part := range p.path {
-		key := part.key
-		if part.array {
-			key = strconv.Itoa(part.index)
-		}
-		if b.Len()+1 > maxDocumentPath {
-			truncated = true
-			break
-		}
-		b.WriteByte('/')
-		for _, r := range key {
-			s := string(r)
-			if r == '~' {
-				s = "~0"
-			} else if r == '/' {
-				s = "~1"
-			}
-			if b.Len()+len(s) > maxDocumentPath {
-				truncated = true
-				break loop
-			}
-			b.WriteString(s)
-		}
-	}
-	path := b.String()
+	path, truncated := boundedJSONPointer(p.path)
 	message := fmt.Sprintf("%s at JSON Pointer %q, bytes [%d,%d)", msg, path, start, end)
 	if truncated {
 		message += " (path truncated)"

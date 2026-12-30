@@ -356,7 +356,7 @@ func (s *scanner) next() error {
 			s.emit(token.Kind(pair), pair, p)
 			return nil
 		}
-		if strings.ContainsRune("=+-!/%*<>,;:{}()[].&|^~", r) {
+		if strings.ContainsRune("=+-!/%*<>,;:{}()[].&|^~", r) || typedJSONSyntax && r == '?' {
 			s.emit(token.Kind(r), string(r), p)
 			return nil
 		}

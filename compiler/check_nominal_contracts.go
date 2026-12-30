@@ -25,6 +25,9 @@ func proofFromContract(record *recordType, enum *enumType, name string, timestam
 	if knownReturnContract(name) {
 		return nominalProof{other: name}
 	}
+	if typedJSONEnabled {
+		return nominalProof{other: typedJSONOuterProof(name)}
+	}
 	return nominalProof{}
 }
 
@@ -99,18 +102,25 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 		e, p := nodes[i].expr, nodes[i].proof
 		switch e.Kind {
 		case "record":
-			if r := p.record; r != nil && (r.fieldRecords != nil || r.fieldEnums != nil || r.fieldTimestamps != nil) {
+			if r := p.record; r != nil && (r.fieldRecords != nil || r.fieldEnums != nil || r.fieldTimestamps != nil || typedJSONEnabled && typedJSONRichRecord(r)) {
 				_, fields := recordLiteralParts(e)
 				for _, field := range fields {
 					slot := r.slots[field.Text] // literal shape was already validated
 					want := nominalProof{record: r.fieldRecords[slot], enum: r.fieldEnums[slot]}
+					if typedJSONEnabled && typedJSONRichRecord(r) && want == (nominalProof{}) {
+						want.other = typedJSONOuterProof(r.fields[slot].Contract.Text)
+					}
 					if r.fieldTimestamps[slot] {
 						want.other = timestampContractLabel
 					}
-					if want == (nominalProof{}) {
-						continue
+					got := proof(field.Args[0])
+					mismatch := want.mismatch(got)
+					if typedJSONEnabled {
+						if handled, bad := r.typedFieldProofMismatch(slot, got); handled {
+							mismatch = bad
+						}
 					}
-					if got := proof(field.Args[0]); want.mismatch(got) {
+					if mismatch {
 						m.report(&token.Diagnostic{At: field.At, Range: field.Range, Code: token.ContractMismatch,
 							Message: fmt.Sprintf("%s.%s expects %s, got %s", r.name.Text, field.Text, r.fields[slot].Contract.Text, got.label())})
 					}
@@ -138,6 +148,9 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 				p = m.checkRecordMember(e, kind)
 			}
 		case "call":
+			if typedJSONEnabled {
+				m.checkTypedJSONCallOperands(e, proof)
+			}
 			callee := e.Args[0]
 			target := nodes[i].target
 			offset := 0
@@ -156,11 +169,18 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 			if target != nil && len(target.decl.Params) == len(e.Args)-1+offset {
 				for _, c := range target.contracts {
 					want := proofFromContract(c.record, c.enum, c.kind, c.timestamp)
-					if c.slot < offset || want == (nominalProof{}) {
+					if c.slot < offset || want == (nominalProof{}) && !(typedJSONEnabled && c.typedShapeKnown()) {
 						continue
 					}
 					arg := e.Args[1+c.slot-offset]
-					if got := proof(arg); want.mismatch(got) {
+					got := proof(arg)
+					mismatch := want.mismatch(got)
+					if typedJSONEnabled {
+						if handled, bad := c.typedProofMismatch(got); handled {
+							mismatch = bad
+						}
+					}
+					if mismatch {
 						m.report(&token.Diagnostic{At: e.At, Range: arg.Range, Code: token.ContractMismatch,
 							Message: fmt.Sprintf("%s: parameter %s expects %s, got %s", target.decl.Name.Text, target.decl.Params[c.slot].Text, c.kind, got.label())})
 					}

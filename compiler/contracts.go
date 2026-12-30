@@ -9,6 +9,7 @@ import (
 )
 
 type parameterContract struct {
+	typedJSONContractState
 	slot      int
 	kind      string
 	enum      *enumType
@@ -40,7 +41,15 @@ func knownReturnContract(kind string) bool {
 	return kind == "Result" || knownContract(kind)
 }
 
-func checkReturnContract(fn *function, at token.Pos, site string, value any) {
+func (m *machine) checkReturnContract(fn *function, at token.Pos, site string, value any) {
+	if typedJSONEnabled {
+		if handled, ok := m.typedJSONReturnMatches(fn, at, value); handled {
+			if ok {
+				return
+			}
+			failReturnContract(fn, at, site, "deep contract mismatch, got "+contractActual(value))
+		}
+	}
 	if fn.returnTimestamp {
 		if _, ok := value.(*timestampValue); ok {
 			return
@@ -113,7 +122,16 @@ func (m *machine) checkContracts(fn *function, at token.Pos, args []any, argExpr
 	for _, c := range fn.contracts {
 		value := args[c.slot]
 		got := contractKind(value)
-		if c.enum != nil {
+		handled, valid := false, false
+		if typedJSONEnabled {
+			handled, valid = m.typedJSONParamMatches(c, at, value)
+		}
+		if handled {
+			if valid {
+				continue
+			}
+			got = contractActual(value) + " with invalid deep data"
+		} else if c.enum != nil {
 			if v, ok := value.(*enumValue); ok && v.kind == c.enum {
 				continue
 			}
