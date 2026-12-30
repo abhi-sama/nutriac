@@ -69,7 +69,10 @@ fun Main() {
   typed argument, return, completed record construction/update and
   supported prepared-program value boundaries revalidate. A later
   field initializer may mutate an earlier field through an alias;
-  potentially mutating calls trigger a metered final check. No inferred permanent element type.
+  potentially mutating calls trigger a metered final check. No inferred permanent element type. The checker rejects provably wrong
+  kinds in explicitly written nested List/Dict field literals at
+  record construction and update, with the offending element span.
+  Mutable collection locals remain subject to runtime validation.
 - Acyclic contract expansion is bounded to 32 levels and 4,096 expanded
   nodes; contract syntax text is limited to 4,096 bytes. Runtime decode
   and deep checks retain ordinary execution budgets and depth limits.
