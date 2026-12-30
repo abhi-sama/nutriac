@@ -101,6 +101,11 @@ func typeName(v any) string {
 	case *function, builtin, lineBuiltin, spanBuiltin:
 		return "function"
 	default:
+		if typedJSONEnabled {
+			if s := typedJSONType(v); s != "" {
+				return s
+			}
+		}
 		return jpType(v)
 	}
 }

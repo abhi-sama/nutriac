@@ -584,6 +584,9 @@ func nativeEffect(name string) (effectSet, bool) {
 			return group.effect, true
 		}
 	}
+	if typedJSONEnabled && typedJSONNative(name) {
+		return 0, true
+	}
 	return jpNativeEffect(name)
 }
 

@@ -152,7 +152,7 @@ func (m *machine) parallelProofs() *parallelProofs {
 	p := &parallelProofs{pure: make(map[token.Pos]bool), native: make(map[uintptr]bool)}
 	add := func(name string, fn builtin) {
 		bits, known := nativeEffect(name)
-		allowed := known && bits&^(effectFailure|effectLocalMutation|effectSharedMutation|effectBorrowFirst|effectBorrowAll) == 0
+		allowed := known && !(typedJSONEnabled && typedJSONNative(name)) && bits&^(effectFailure|effectLocalMutation|effectSharedMutation|effectBorrowFirst|effectBorrowAll) == 0
 		id := reflect.ValueOf(fn).Pointer()
 		if prior, ok := p.native[id]; ok {
 			allowed = allowed && prior

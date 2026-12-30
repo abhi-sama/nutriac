@@ -65,6 +65,8 @@ remaining ones. Do not parse message wording to classify an error. The JSON omit
 | N3038 | Invalid Unicode code-point conversion argument |
 | N3039 | Invalid Result failure code |
 | N3040 | `==` or `!=` with a Result as an operand |
+| N3041 | Invalid syntax, Unicode or duplicate key in an experimental strict JSON document |
+| N3042 | Experimental JSON document byte, token or nesting limit exceeded |
 | N4001 | Program reported failure with `cli.Fail` |
 | N5002 | An HTTP call has no fixture for that exact URL in the current test |
 | N5003 | Required property input did not reach a test assertion |

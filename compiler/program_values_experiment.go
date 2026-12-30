@@ -407,6 +407,9 @@ func (b *programBoundary) out(v any, h *hostType, depth int) any {
 			if !programResultCode(x.failure.code) {
 				b.invalid("invalid failure Result code")
 			}
+			if typedJSONEnabled && typedJSONFailureHasDetails(x.failure) {
+				b.invalid("structured Result details are not supported at this embedding boundary; extract result.Details in guest")
+			}
 			return ProgramResultValue{Code: b.text(x.failure.code), Message: b.text(x.failure.message)}
 		}
 		defer b.restoreReservation(b.reserve(1))
