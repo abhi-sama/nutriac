@@ -63,6 +63,7 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N3036 | `text.TryCreate` lacks an exact native create grant or its path is unsafe |
 | N3038 | Invalid Unicode code-point conversion argument |
 | N3039 | Invalid Result failure code |
+| N3040 | `==` or `!=` with a Result as an operand |
 | N4001 | Program reported failure with `cli.Fail` |
 | N5002 | An HTTP call has no fixture for that exact URL in the current test |
 | N5003 | Required property input did not reach a test assertion |

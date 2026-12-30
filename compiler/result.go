@@ -19,6 +19,15 @@ func discardedResult(s ast.Stmt) *token.Diagnostic {
 	}
 }
 
+// A Result never equals its payload, and null never means that it failed, so a
+// comparison that yields false for both would hide a mistake.
+func resultComparison(at token.Pos, op string) *token.Diagnostic {
+	return &token.Diagnostic{At: at, Range: token.WordSpan(at, op), Code: token.ResultComparison,
+		Message: "a Result does not support " + op,
+		Hint:    "Handle it with match, or use result.Ok, result.Value or result.Code from core/result.",
+	}
+}
+
 type inputFailure struct{ code, message string }
 
 type inputResult struct {
