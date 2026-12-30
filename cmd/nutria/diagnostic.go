@@ -71,7 +71,7 @@ func withCLIRunHint(err error, policyFile bool, maxSteps int) error {
 }
 
 func writeDiagnostic(w io.Writer, err error, format string, color bool) {
-	value := wireDiagnostic{Code: "N0000", Message: truncate(err.Error(), 240)}
+	value := wireDiagnostic{Code: "N0000"}
 	var d *token.Diagnostic
 	if errors.As(err, &d) {
 		value.File = displayPath(d.At.File)
@@ -88,6 +88,8 @@ func writeDiagnostic(w io.Writer, err error, format string, color bool) {
 		if span.Valid() {
 			value.Span = &span
 		}
+	} else {
+		value.Message = truncate(err.Error(), 240)
 	}
 	if format == "json" {
 		encoder := json.NewEncoder(w)

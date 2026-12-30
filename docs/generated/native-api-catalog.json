@@ -574,7 +574,7 @@
         {
           "name": "EqualAll",
           "declaration": "EqualAll(pairs: List)",
-          "summary": "Compare each (got, want) pair like Equal and report every mismatch.",
+          "summary": "Compare pairs like Equal; count all mismatches and list the first 100.",
           "arguments": {
             "min_args": 1,
             "max_args": 1,

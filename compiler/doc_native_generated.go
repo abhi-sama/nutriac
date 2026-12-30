@@ -34,7 +34,7 @@ core/result // Construct and inspect Results.
 	Value(result) // Return the success value. A failed Result stops the program. | 11/0/0/r
 core/test // Make assertions. Only available while nutria test runs.
 	Equal(got, want) // Fail unless two scalars have the same type and value. | 22/5001/5001/nbsif,nbsif
-	EqualAll(pairs: List) // Compare each (got, want) pair like Equal and report every mismatch. | 11/5001/5001/l
+	EqualAll(pairs: List) // Compare pairs like Equal; count all mismatches and list the first 100. | 11/5001/5001/l
 	ExpectError(result, code: String) // Fail unless the Result is an err with this code. | 22/5001/5001/r,s
 datetime // Parse, format and compare timestamps.
 	Between(start: datetime.Timestamp, end: datetime.Timestamp) // Return the exact signed duration from start to end. | 22/3032/3032/T,T

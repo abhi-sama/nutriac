@@ -38,7 +38,7 @@ exits with status 1 for failed tests and 2 for invalid invocation or setup.
 ### Compare several values at once
 
 `test.EqualAll(pairs)` checks a List of `(actual, expected)` Tuples.
-Each pair follows the rules of `test.Equal`, but a mismatch does not stop the comparison, so one run shows everything that is wrong:
+Each pair follows the rules of `test.Equal`, but a mismatch does not stop the comparison, so one run counts all mismatches and lists the first 100:
 
 ```nutria
 test "plain text is tokenized and ranked by frequency" {
