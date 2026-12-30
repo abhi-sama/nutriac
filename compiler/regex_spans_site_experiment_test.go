@@ -174,6 +174,14 @@ func TestRegexScanReuseExistingAPI(t *testing.T) {
 				t.Fatal(err)
 			}
 			checkStaticSiteDigest(t, tc, out.Bytes())
+			// Establish the documented default-budget expectation from the
+			// workload, not from the implementation's measured step count.
+			if tc.defaultRequired || tc.posts == 50 && tc.mode == "tar" {
+				var defaultOut bytes.Buffer
+				if err := f.run(&defaultOut, tc.mode, 0); err != nil || !bytes.Equal(out.Bytes(), defaultOut.Bytes()) {
+					t.Fatalf("existing API reuse must fit the default budget: %v", err)
+				}
+			}
 			t.Logf("posts=%d mode=%s steps=%d", tc.posts, tc.mode, steps)
 		})
 	}
@@ -203,17 +211,6 @@ func TestRegexScanSiteParity(t *testing.T) {
 				exact.Reset()
 				if err := f.run(&exact, tc.mode, steps-1); !staticSiteStepLimit(err) {
 					t.Fatalf("%s one less: %v", mode, err)
-				}
-				if mode == inlineReuse {
-					exact.Reset()
-					err := f.run(&exact, tc.mode, 0)
-					if steps <= DefaultRunSteps {
-						if err != nil || !bytes.Equal(out.Bytes(), exact.Bytes()) {
-							t.Fatalf("%s default budget: %v", mode, err)
-						}
-					} else if !staticSiteStepLimit(err) {
-						t.Fatalf("%s expected default budget failure: %v", mode, err)
-					}
 				}
 			}
 		})

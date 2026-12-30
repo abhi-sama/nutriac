@@ -24,26 +24,32 @@ const regexScanMaxMatches = 256
 // and capture slicing reuse this proof rather than repeatedly scanning input.
 type validatedScanText struct{ text string }
 
-func scanTextValue(m *machine, at token.Pos, value any, op string) string {
+// Extract the bounded input shape without charging validation. Callers
+// check scalar arguments (including byte boundaries) before scanning it.
+func scanTextValue(at token.Pos, value any, op string) (string, bool) {
 	if proof, ok := value.(*validatedScanText); ok && proof != nil {
 		// Only prepareScanText constructs proofs. No guest operation can
 		// modify their text. Keep the length guard at every entry point.
 		if len(proof.text) > regexTextLimit {
 			failRegex(at, "%s: text exceeds 1 MiB", op)
 		}
-		m.charge(at, 0)
-		return proof.text
+		return proof.text, true
 	}
 	s, ok := value.(string)
 	if !ok || len(s) > regexTextLimit {
 		failRegex(at, "%s: expected String within 1 MiB", op)
 	}
-	m.charge(at, 1+(len(s)+15)/16)
-	if !utf8.ValidString(s) {
-		failRegex(at, "%s: invalid UTF-8 input", op)
+	return s, false
+}
+
+func validateScanText(m *machine, at token.Pos, s string, proven bool, op string) {
+	if !proven {
+		m.charge(at, 1+(len(s)+15)/16)
+		if !utf8.ValidString(s) {
+			failRegex(at, "%s: invalid UTF-8 input", op)
+		}
 	}
 	m.charge(at, 0)
-	return s
 }
 
 func prepareScanText(m *machine, at token.Pos, args []any) any {
@@ -53,11 +59,14 @@ func prepareScanText(m *machine, at token.Pos, args []any) any {
 	if _, ok := args[0].(string); !ok {
 		failRegex(at, "regex.PrepareText expects one String")
 	}
-	s := scanTextValue(m, at, args[0], "regex.PrepareText")
+	s, proven := scanTextValue(at, args[0], "regex.PrepareText")
+	validateScanText(m, at, s, proven, "regex.PrepareText")
 	// Detach bounded text so a substring cannot retain a large backing
 	// allocation. Charge the copy before creating it.
 	m.charge(at, 1+(len(s)+15)/16)
-	return &validatedScanText{text: strings.Clone(s)}
+	detached := strings.Clone(s)
+	m.charge(at, 0)
+	return &validatedScanText{text: detached}
 }
 
 // A test-only prepared scan plan. For nonnullable patterns whose possible
@@ -175,11 +184,12 @@ func regexNextSpan(m *machine, at token.Pos, args []any) any {
 	if !ok || !plan.offsetSafe {
 		failRegex(at, "regex.NextSpan requires a nonempty, context-independent pattern")
 	}
-	s := scanTextValue(m, at, args[1], "regex.NextSpan")
+	s, proven := scanTextValue(at, args[1], "regex.NextSpan")
 	off, offok := args[2].(int64)
 	if !offok || off < 0 || off > int64(len(s)) || off < int64(len(s)) && !utf8.RuneStart(s[int(off)]) {
 		failRegex(at, "regex.NextSpan: invalid input or UTF-8 offset")
 	}
+	validateScanText(m, at, s, proven, "regex.NextSpan")
 	offset := int(off)
 	p := plan.pattern
 	cost := int64(p.work) * int64(1+(len(s)-offset)/64)
@@ -250,11 +260,12 @@ func scanIndices(m *machine, at token.Pos, args []any) (*regexPattern, string, [
 	if !ok {
 		failRegex(at, "regex.Scan: expected compiled pattern")
 	}
-	s := scanTextValue(m, at, args[1], "regex.Scan")
+	s, proven := scanTextValue(at, args[1], "regex.Scan")
 	max, ok := args[2].(int64)
 	if !ok || max < 1 || max > regexScanMaxMatches {
 		failRegex(at, "regex.Scan: maxMatches must be 1..256")
 	}
+	validateScanText(m, at, s, proven, "regex.Scan")
 	cost := regexScanCost(m, at, p, plan, s, int(max))
 	if cost > MaxRunSteps {
 		m.charge(at, MaxRunSteps+1)
@@ -333,7 +344,7 @@ func textByteSliceExperiment(m *machine, at token.Pos, args []any) any {
 	if len(args) != 3 {
 		m.fail(at, "text.ByteSlice expects a String, start and end")
 	}
-	s := scanTextValue(m, at, args[0], "text.ByteSlice")
+	s, proven := scanTextValue(at, args[0], "text.ByteSlice")
 	a, aok := args[1].(int64)
 	b, bok := args[2].(int64)
 	if !aok || !bok || a < 0 || b < a || b > int64(len(s)) {
@@ -342,8 +353,11 @@ func textByteSliceExperiment(m *machine, at token.Pos, args []any) any {
 	if a < int64(len(s)) && !utf8.RuneStart(s[int(a)]) || b < int64(len(s)) && !utf8.RuneStart(s[int(b)]) {
 		m.fail(at, "text.ByteSlice: expected UTF-8 boundary")
 	}
+	validateScanText(m, at, s, proven, "text.ByteSlice")
 	m.charge(at, 1+int(b-a)/16)
-	return strings.Clone(s[int(a):int(b)])
+	cloned := strings.Clone(s[int(a):int(b)])
+	m.charge(at, 0)
+	return cloned
 }
 
 func scanDict(keys []any, values ...any) *ordered {
@@ -612,7 +626,7 @@ func TestRegexScanInputValidation(t *testing.T) {
 		{"Scan", func(m *machine, v any) any { return regexScanSpans(m, at, []any{plan, v, int64(1)}) }},
 		{"Spans", func(m *machine, v any) any { return regexCompactSpans(m, at, []any{plan, v, int64(1)}) }},
 		{"NextSpan", func(m *machine, v any) any { return regexNextSpan(m, at, []any{plan, v, int64(0)}) }},
-		{"ByteSlice", func(m *machine, v any) any { return textByteSliceExperiment(m, at, []any{v, int64(0), int64(1)}) }},
+		{"ByteSlice", func(m *machine, v any) any { return textByteSliceExperiment(m, at, []any{v, int64(0), int64(0)}) }},
 	}
 	badInputs := []struct{ name, text, want string }{
 		{"stray continuation", "a\x80b", "invalid UTF-8"},
@@ -635,6 +649,44 @@ func TestRegexScanInputValidation(t *testing.T) {
 			}
 		})
 	}
+	// A nonempty well-formed prefix also cannot hide invalid suffix
+	// bytes when its scalar bounds and both byte boundaries are valid.
+	_, invalidPrefix := captureLeafEval(func() any {
+		return textByteSliceExperiment(&machine{}, at, []any{"aa\x80b", int64(0), int64(1)})
+	})
+	if d, ok := invalidPrefix.(*token.Diagnostic); !ok || !strings.Contains(d.Message, "invalid UTF-8") {
+		t.Fatalf("accepted invalid suffix: %v", invalidPrefix)
+	}
+	// Invalid scalar arguments retain their diagnostics even when the
+	// budget cannot cover raw UTF-8 validation. Valid scalar arguments
+	// still fail closed if the validation precharge cannot be paid.
+	for _, tc := range []struct {
+		name, want string
+		call       func(*machine) any
+	}{
+		{"scan zero cap", "1..256", func(m *machine) any { return regexScanSpans(m, at, []any{plan, "a", int64(0)}) }},
+		{"spans wrong cap", "1..256", func(m *machine) any { return regexCompactSpans(m, at, []any{plan, "a", "bad"}) }},
+		{"cursor negative", "invalid input or UTF-8 offset", func(m *machine) any { return regexNextSpan(m, at, []any{plan, "a", int64(-1)}) }},
+		{"cursor interior", "invalid input or UTF-8 offset", func(m *machine) any { return regexNextSpan(m, at, []any{plan, "é", int64(1)}) }},
+		{"slice range", "invalid byte bounds", func(m *machine) any { return textByteSliceExperiment(m, at, []any{"a", int64(0), int64(2)}) }},
+		{"slice interior", "expected UTF-8 boundary", func(m *machine) any { return textByteSliceExperiment(m, at, []any{"é", int64(0), int64(1)}) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := machine{stepBudgetDelta: 1 - DefaultRunSteps}
+			_, failure := captureLeafEval(func() any { return tc.call(&m) })
+			if d, ok := failure.(*token.Diagnostic); !ok || !strings.Contains(d.Message, tc.want) || m.steps != 0 {
+				t.Fatalf("diagnostic %v steps %d; want %s without work", failure, m.steps, tc.want)
+			}
+		})
+	}
+	limited := machine{stepBudgetDelta: 1 - DefaultRunSteps}
+	_, budgetFailure := captureLeafEval(func() any {
+		return textByteSliceExperiment(&limited, at, []any{"a", int64(0), int64(1)})
+	})
+	if d, ok := budgetFailure.(*token.Diagnostic); !ok || d.Code != token.StepLimit {
+		t.Fatalf("valid raw input without budget: %v", budgetFailure)
+	}
+
 	// A real encoded replacement character is not malformed UTF-8.
 	input := "a\ufffdé🙂"
 	meter := machine{}
