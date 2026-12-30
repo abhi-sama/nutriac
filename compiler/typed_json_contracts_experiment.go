@@ -427,3 +427,14 @@ func (r *recordType) typedFieldLabel(i int, fallback string) string {
 func (r *recordType) typedFieldProofMismatch(i int, got nominalProof) (bool, bool) {
 	return (typedJSONContractState{shape: r.typedFields[i]}).typedProofMismatch(got)
 }
+
+// Root mismatches keep their established field diagnostic. Only explicit
+// collection literals supply element evidence; aliases/locals remain
+// dynamically checked at construction, update, arguments and returns.
+func (m *machine) checkTypedJSONRecordFieldLiteral(r *recordType, slot int, value *ast.Expr, proof func(*ast.Expr) nominalProof) {
+	s := r.typedFields[slot]
+	if s == nil || s.elem == nil || (value.Kind != "list" && value.Kind != "dict") {
+		return
+	}
+	m.checkTypedJSONLiteral(value, s, proof, token.ContractMismatch, r.name.Text+"."+r.fields[slot].Name.Text)
+}

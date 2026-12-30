@@ -43,3 +43,6 @@ func (typedJSONContractState) typedShapeKnown() bool                        { re
 func (typedJSONContractState) typedProofMismatch(nominalProof) (bool, bool) { return false, false }
 func (*recordType) typedFieldLabel(_ int, fallback string) string           { return fallback }
 func (*recordType) typedFieldProofMismatch(int, nominalProof) (bool, bool)  { return false, false }
+
+func (*machine) checkTypedJSONRecordFieldLiteral(*recordType, int, *ast.Expr, func(*ast.Expr) nominalProof) {
+}

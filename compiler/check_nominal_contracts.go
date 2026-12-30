@@ -123,6 +123,8 @@ func (m *machine) checkNominalExpr(root *ast.Expr, nodes []nominalNode, fn *func
 					if mismatch {
 						m.report(&token.Diagnostic{At: field.At, Range: field.Range, Code: token.ContractMismatch,
 							Message: fmt.Sprintf("%s.%s expects %s, got %s", r.name.Text, field.Text, r.fields[slot].Contract.Text, got.label())})
+					} else if typedJSONEnabled {
+						m.checkTypedJSONRecordFieldLiteral(r, slot, field.Args[0], proof)
 					}
 					if m.diagnosticLimitReached() {
 						break

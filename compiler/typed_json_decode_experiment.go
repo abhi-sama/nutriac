@@ -528,7 +528,7 @@ func (m *machine) checkTypedJSONCallOperands(e *ast.Expr, fn *function, linked n
 	if len(e.Args) == 3 && e.Args[0].Kind == "member" && e.Args[0].Text == "Encode" &&
 		linked.other == "String" && e.Args[2].Kind == "typedJSONTypeOperand" {
 		if target, err := shapeFromText(fn.pkg, fn.imports, e.Args[2].Text); err == nil {
-			m.checkStrictEncodeLiteral(e.Args[1], target, proof)
+			m.checkTypedJSONLiteral(e.Args[1], target, proof, token.InvalidValueType, "json.Encode")
 		}
 	}
 	if len(e.Args) == 3 && e.Args[1].Kind == "typedJSONTypeOperand" {
@@ -543,13 +543,13 @@ func (m *machine) checkTypedJSONCallOperands(e *ast.Expr, fn *function, linked n
 // literals also expose their individual operands, so check them against the
 // bounded target graph. Expressions which are not literals (including
 // mutable collection locals and nullable-returning calls) remain dynamic.
-func (m *machine) checkStrictEncodeLiteral(e *ast.Expr, s *typedJSONShape, proof func(*ast.Expr) nominalProof) {
+func (m *machine) checkTypedJSONLiteral(e *ast.Expr, s *typedJSONShape, proof func(*ast.Expr) nominalProof, code, label string) {
 	if m.diagnosticLimitReached() {
 		return
 	}
 	got := proof(e)
 	if _, bad := (typedJSONContractState{shape: s}).typedProofMismatch(got); bad {
-		m.report(&token.Diagnostic{At: e.At, Range: e.Range, Code: token.InvalidValueType, Message: "json.Encode expects " + typedJSONShapeLabel(s) + ", got " + got.label()})
+		m.report(&token.Diagnostic{At: e.At, Range: e.Range, Code: code, Message: label + " expects " + typedJSONShapeLabel(s) + ", got " + got.label()})
 		return
 	}
 	if s.elem == nil {
@@ -560,7 +560,7 @@ func (m *machine) checkStrictEncodeLiteral(e *ast.Expr, s *typedJSONShape, proof
 			if m.diagnosticLimitReached() {
 				break
 			}
-			m.checkStrictEncodeLiteral(item, s.elem, proof)
+			m.checkTypedJSONLiteral(item, s.elem, proof, code, label)
 		}
 	}
 	if s.kind == "Dict" && e.Kind == "dict" {
@@ -569,8 +569,8 @@ func (m *machine) checkStrictEncodeLiteral(e *ast.Expr, s *typedJSONShape, proof
 			if m.diagnosticLimitReached() {
 				break
 			}
-			m.checkStrictEncodeLiteral(e.Args[i], &key, proof)
-			m.checkStrictEncodeLiteral(e.Args[i+1], s.elem, proof)
+			m.checkTypedJSONLiteral(e.Args[i], &key, proof, code, label)
+			m.checkTypedJSONLiteral(e.Args[i+1], s.elem, proof, code, label)
 		}
 	}
 }
