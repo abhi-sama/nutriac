@@ -63,6 +63,12 @@ func TestNativeDescriptorPilot(t *testing.T) {
 	if len(c.Returns) != 2 || c.Returns[0].Kind != "Int" || c.Returns[1].Kind != "Float" || !reflect.DeepEqual(e.Arguments.Alternatives, [][][]string{{{"Int"}, {"Int"}}, {{"Float"}, {"Float"}}}) {
 		t.Fatalf("wrong alternatives: %+v %+v", c.Returns, e.Arguments)
 	}
+	e, c = pilotExport(t, "text.ByteLen")
+	if len(c.Returns) != 1 || c.Returns[0].Kind != "Int" || !c.Failures.Complete ||
+		len(c.Failures.Recoverable) != 0 || len(c.Failures.FatalCodes) != 0 ||
+		!c.Capabilities.Complete || len(c.Capabilities.Requirements) != 0 || e.Grant != "" {
+		t.Fatalf("ByteLen descriptor: %+v", c)
+	}
 	_, c = pilotExport(t, "text.Split")
 	if c.Returns[0].Kind != "List" || c.Returns[0].Element.Kind != "String" || !reflect.DeepEqual(c.Failures.FatalCodes, []string{token.InvalidSplit}) {
 		t.Fatal(c)
@@ -78,6 +84,12 @@ func TestNativeDescriptorPilot(t *testing.T) {
 	// Bytes exposed to Go callers are independently owned.
 	e.Contract[0] = 'x'
 	_, _ = pilotExport(t, "text.TryLoad")
+	e, c = pilotExport(t, "text.TryCreate")
+	if len(c.Returns) != 1 || c.Returns[0].Kind != "Result" || c.Returns[0].Success.Kind != "Bool" || !c.Failures.Complete || !reflect.DeepEqual(c.Failures.Recoverable, []string{"already_exists", "not_found", "io_error"}) || !c.Capabilities.Complete || len(c.Capabilities.Requirements) != 1 || c.Capabilities.Requirements[0].Category != "fs.create" || e.Grant != "--allow-create=PATH" {
+		t.Fatal(c)
+	}
+	e.Contract[0] = 'x'
+	_, _ = pilotExport(t, "text.TryCreate")
 	if parallelExperimentEnabled {
 		_, c = pilotExport(t, "list.Map")
 		if c.Returns[0].Kind != "List" || c.Returns[0].Element.Kind != "unknown" || c.Returns[0].Element.Reason == "" || c.Capabilities.Complete || c.Availability.BuildCondition != "!nutria_experimental_typed_loop || nutria_experimental_parallel" {

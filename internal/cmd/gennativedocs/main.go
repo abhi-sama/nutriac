@@ -243,8 +243,8 @@ func generate(check bool) {
 			out.WriteByte('\n')
 		}
 	}
-	if pilot != 5 {
-		fail("pilot has %d descriptors; want five", pilot)
+	if pilot != 7 {
+		fail("pilot has %d descriptors; want seven", pilot)
 	}
 	var outputs []generatedOutput
 	gen := func(path, tag, name, doc string) {

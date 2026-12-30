@@ -1,0 +1,100 @@
+pkg main
+
+import (io/text, collections/list, collections/dict, math)
+
+fun link(p: Post) String { return "post-" + p.slug + ".html" }
+
+fun page(title: String, body: String) String {
+    return text.Format("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"UTF-8\"><title>{}</title><link rel=\"stylesheet\" href=\"style.css\"></head><body><nav><a href=\"index.html\">Home</a> <a href=\"archive.html\">Archive</a> <a href=\"about.html\">About</a></nav><main>{}</main></body></html>\n", escape(title), body)
+}
+
+fun cards(posts: List, topic: String) String {
+    let parts = []
+    for p := posts {
+        if topic != "" && p.topic != topic { continue }
+        list.Append(parts, text.Format("<li><a href=\"{}\">{}</a> <time>{}</time><p>{}</p></li>", link(p), escape(p.title), p.date, escape(p.summary)))
+    }
+    return "<ul>" + text.Join(parts, "\n") + "</ul>"
+}
+
+fun cover(n: Int) String {
+    let shapes = []
+    // A deterministic, bounded vector illustration; integer arithmetic,
+    // formatter calls, string collection construction, and joining.
+    for i := 0..<96 {
+        let x = (i * 47 + n * 37) % 960
+        let y = (i * 97 + n * 29) % 640
+        let radius = 2 + (i * 7 + n) % 25
+        list.Append(shapes, text.Format("<circle cx=\"{}\" cy=\"{}\" r=\"{}\" fill=\"#{}\"/>", x, y, radius, "517f91"))
+    }
+    return text.Format("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 640\"><rect width=\"960\" height=\"640\" fill=\"#e5eadb\"/>{}</svg>\n", text.Join(shapes, ""))
+}
+
+fun feed(posts: List, site: Dict) String {
+    let items = []
+    for p := posts {
+        let url = site["base"] + link(p)
+        list.Append(items, text.Format("<entry><id>{}</id><title>{}</title><link href=\"{}\"/><updated>{}T00:00:00Z</updated><summary>{}</summary></entry>", url, escape(p.title), url, p.date, escape(p.summary)))
+    }
+    return text.Format("<?xml version=\"1.0\" encoding=\"UTF-8\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>{}</title><id>{}</id><updated>{}T00:00:00Z</updated><author><name>Synthetic fixture</name></author>{}</feed>\n", escape(site["name"]), site["base"], posts[0].date, text.Join(items, ""))
+}
+
+fun sitemap(files: Dict, site: Dict) String {
+    let rows = []
+    for name := files {
+        if text.HasSuffix(name, ".html") {
+            list.Append(rows, "<url><loc>" + site["base"] + name + "</loc></url>")
+        }
+    }
+    return "<?xml version=\"1.0\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + text.Join(rows, "") + "</urlset>\n"
+}
+
+fun build(posts: List, css: String, about: String, site: Dict) Dict {
+    let files = {"style.css": css, "mark.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\"><rect width=\"16\" height=\"16\" fill=\"#517f91\"/></svg>\n"}
+    files["index.html"] = page(site["name"], "<h1>" + escape(site["name"]) + "</h1>" + cards(list.Slice(posts, 0, math.Min(4, Len(posts))), ""))
+    files["about.html"] = page("About", markup(about))
+    let topics = {}
+    for n := 0..<7 { files[text.Format("cover-{}.svg", n)] = cover(n) }
+    for p := posts {
+        topics[p.topic] = true
+        let hero = text.Format("<article><h1>{}</h1><img src=\"cover-{}.svg\" alt=\"\"><time>{}</time><p>{} words</p>{}</article><a href=\"topic-{}.html\">Topic</a>", escape(p.title), p.cover, p.date, p.words, p.html, p.topic)
+        files[link(p)] = page(p.title, hero)
+    }
+    files["archive.html"] = page("Archive", "<h1>Archive</h1>" + cards(posts, ""))
+    for topic := topics { files["topic-" + topic + ".html"] = page(topic, "<h1>" + topic + "</h1>" + cards(posts, topic)) }
+    files["feed.xml"] = feed(posts, site)
+    files["sitemap.xml"] = sitemap(files, site)
+    return files
+}
+
+fun imageData(svg: String) String {
+    let escapeURI = text.NewReplacer([
+        ["%", "%25"], ["#", "%23"], ["<", "%3C"], [">", "%3E"],
+        ["\"", "%22"], ["&", "%26"], ["\n", "%0A"], [" ", "%20"]
+    ])
+    return "data:image/svg+xml," + text.Replace(escapeURI, svg)
+}
+
+fun offlineBook(files: Dict) {
+    let rules = [
+        ["href=\"index.", "href=\"#index."], ["href=\"archive.", "href=\"#archive."],
+        ["href=\"about.", "href=\"#about."], ["href=\"post-", "href=\"#post-"],
+        ["href=\"topic-", "href=\"#topic-"]
+    ]
+    for name, value := files {
+        if text.HasSuffix(name, ".svg") {
+            list.Append(rules, ["src=\"" + name + "\"", "src=\"" + imageData(value) + "\""])
+        }
+    }
+    let rewrite = text.NewReplacer(rules)
+    Println("<!doctype html><html lang=\"en\"><head><meta charset=\"UTF-8\"><title>Synthetic offline edition</title><style>" + files["style.css"] + "</style></head><body>")
+    Println("<nav><a href=\"#index.html\">Home</a> <a href=\"#archive.html\">Archive</a> <a href=\"#about.html\">About</a></nav>")
+    for name, value := files {
+        if text.HasSuffix(name, ".html") {
+            let split = text.Split(value, "<main>")
+            let body = text.Split(split[1], "</main>")[0]
+            Println(text.Format("<section id=\"{}\">{}</section>", name, text.Replace(rewrite, body)))
+        }
+    }
+    Println("</body></html>")
+}

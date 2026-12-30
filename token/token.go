@@ -91,6 +91,7 @@ const (
 	PropertyNotExercised      = "N5003"
 	InvalidCodePoint          = "N3038"
 	InvalidResultCode         = "N3039"
+	ResultComparison          = "N3040"
 )
 
 type Diagnostic struct {

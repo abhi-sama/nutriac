@@ -25,4 +25,4 @@ if [[ "$(uname -s)" == Darwin ]]; then
 fi
 printf '# GOMAXPROCS=1 CGO_ENABLED=0; CLI build excluded\n'
 go build -tags "$tags" -o "$NUTRIA_BENCH_BIN" ./cmd/nutria
-go test -tags "$tags" ./compiler -run '^$' -bench '^BenchmarkNutria$' -benchtime=250ms -count=7 -cpu=1 "$@"
+go test -tags "$tags" ./compiler -run '^$' -bench '^(BenchmarkNutria|BenchmarkStaticSite|BenchmarkStaticSiteByteLen)$' -benchtime=250ms -count=7 -cpu=1 "$@"

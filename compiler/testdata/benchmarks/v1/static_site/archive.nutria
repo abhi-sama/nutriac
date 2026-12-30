@@ -1,0 +1,61 @@
+pkg main
+
+import (io/text, regex, collections/list, os/cli)
+
+// POSIX ustar: ASCII names, UTF-8 text payloads, fixed epoch, regular files.
+// Native UTF-8 byte length does not yet exist; use a bulk ASCII fast path.
+fun asciiRemover(base: Int) {
+    let rules = []
+    for i := 0..<64 { list.Append(rules, [text.FromCodePoint(base + i), ""]) }
+    return text.NewReplacer(rules)
+}
+
+fun byteCount(s: String, nonASCII, first, second) Int {
+    let n = Len(s)
+    if !regex.Match(nonASCII, s) { return n }
+    let other = text.Replace(second, text.Replace(first, s))
+    for c := other {
+        let cp = text.CodePoint(c)
+        if cp <= 2047 { n += 1 }
+        elseif cp <= 65535 { n += 2 }
+        else { n += 3 }
+    }
+    return n
+}
+
+fun field(n: Int, digits: Int) String {
+    let s = ""
+    for _ := 0..<digits {
+        s = "01234567"[n % 8] + s
+        n /= 8
+    }
+    if n != 0 { cli.Fail("ustar field overflow") }
+    return s + "\x00"
+}
+
+fun tarHeader(name: String, size: Int) String {
+    let attrs = field(420, 7) + field(0, 7) + field(0, 7) + field(size, 11) + field(0, 11)
+    let tail = "0" + text.Repeat("\x00", 100) + "ustar\x0000" + text.Repeat("\x00", 64) + field(0, 7) + field(0, 7) + text.Repeat("\x00", 167)
+    let sum = 8 * 32
+    for ch := name + attrs + "0ustar\x0000" + field(0, 7) + field(0, 7) { sum += text.CodePoint(ch) }
+    return name + text.Repeat("\x00", 100 - Len(name)) + attrs + field(sum, 6) + " " + tail
+}
+
+fun archive(files: Dict) {
+    let nonASCII = regex.Compile("[^\\x00-\\x7f]")
+    let first = asciiRemover(0)
+    let second = asciiRemover(64)
+    let chunks = []
+    let total = 1024
+    for name, contents := files {
+        let size = byteCount(contents, nonASCII, first, second)
+        let padding = (512 - size % 512) % 512
+        total += 512 + size + padding
+        list.Append(chunks, tarHeader(name, size))
+        list.Append(chunks, contents)
+        list.Append(chunks, text.Repeat("\x00", padding))
+    }
+    if total > 16777216 { cli.Fail("archive exceeds output limit") }
+    for chunk := chunks { Print(chunk) }
+    Print(text.Repeat("\x00", 1024))
+}

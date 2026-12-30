@@ -73,7 +73,7 @@ The overview has no `exports`, and adds an `example` field with the source of a 
 `kind` is `function` or `type`.
 `name` in a package is its default alias, and is empty for `builtin`, which is not imported.
 `grant` is left out if a script run needs none.
-`cli` is false if only a Go host can grant what the function needs, as for `text.TryCreate`.
+`cli` describes the native Linux/macOS CLI, not browser/WASI availability or actual authority. `text.TryCreate` needs an exact native create grant or trusted Go adapter.
 Functions include additive `arguments` metadata. `min_args` and `max_args` are
 inclusive; `max_args: -1` means variadic. Each alternative lists accepted
 outer kinds per argument position (the final position repeats for variadic
@@ -87,8 +87,8 @@ within a supported version. Consumers that reject every unknown key need updatin
 
 ### Experimental descriptor pilot
 
-The optional `contract` object is available for the five audited exports
-`text.TryLoad`, `math.Min`, `text.Split`, `list.Map`, and `json.TryQuery`
+The optional `contract` object is available for the seven audited exports
+`text.TryLoad`, `math.Min`, `text.Split`, `list.Map`, `json.TryQuery`, `text.ByteLen`, and `text.TryCreate`
 when the export is installed. JSONPath requires its experimental tag; Map is
 absent from isolated typed-loop builds unless parallel support is enabled.
 For installed exports, an absent contract means not yet enriched, not a

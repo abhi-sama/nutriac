@@ -14,8 +14,9 @@ func TestCLIHelpScreens(t *testing.T) {
 		want   string
 		labels []string
 	}{
-		{[]string{"--help"}, rootHelp, []string{"Commands:", "Capabilities:", "--caps=FILE", "--version", "--tests", "except test bodies"}},
+		{[]string{"--help"}, rootHelp, []string{"Commands:", "check ", "Capabilities:", "--caps=FILE", "--version", "--tests", "except test bodies"}},
 		{[]string{"-h"}, rootHelp, nil},
+		{[]string{"check", "--help"}, checkHelp, []string{"--tests", "--capabilities=FILE", "--caps=FILE", "--diagnostic-format=FMT", "Legacy: nutria --check"}},
 		{[]string{"test", "--help"}, testHelp, []string{"--match NAME", "--seed N", "--replay VALUES"}},
 		{[]string{"fmt", "--help"}, fmtHelp, []string{"--write", "--recursive", "--color=WHEN"}},
 		{[]string{"inspect", "--help"}, inspectHelp, []string{"--format=FMT"}},
@@ -50,7 +51,7 @@ func TestCLIHelpScreens(t *testing.T) {
 
 func TestCLIHelpColors(t *testing.T) {
 	ansi := regexp.MustCompile(`\x1b\[[0-9;]+m`)
-	for _, args := range [][]string{{"--color=always", "--help"}, {"fmt", "--color=always", "--help"}} {
+	for _, args := range [][]string{{"--color=always", "--help"}, {"fmt", "--color=always", "--help"}, {"check", "--color=always", "--help"}} {
 		var colored, plain, errout bytes.Buffer
 		if code := runCLI(args, &colored, &errout); code != 0 || errout.Len() != 0 {
 			t.Fatalf("exit %d: %s", code, errout.String())
@@ -103,7 +104,7 @@ type shortHelpWriter struct{}
 func (shortHelpWriter) Write(p []byte) (int, error) { return len(p) - 1, nil }
 
 func TestCLIHelpWriteFailures(t *testing.T) {
-	for _, args := range [][]string{{"--help"}, {"--color=always", "--help"}, {"fmt", "--help"}, {"fmt", "--color=always", "--help"}, {"test", "--help"}, {"inspect", "--help"}, {"doc", "--help"}} {
+	for _, args := range [][]string{{"--help"}, {"--color=always", "--help"}, {"fmt", "--help"}, {"fmt", "--color=always", "--help"}, {"check", "--help"}, {"check", "--color=always", "--help"}, {"test", "--help"}, {"inspect", "--help"}, {"doc", "--help"}} {
 		for _, out := range []io.Writer{failingDocWriter{}, shortHelpWriter{}} {
 			var stderr bytes.Buffer
 			if code := runCLI(args, out, &stderr); code != 1 || stderr.String() != "unable to write help\n" {

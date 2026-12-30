@@ -93,7 +93,14 @@ func (p *parser) eat(k token.Kind) bool {
 	}
 	return false
 }
+
+// Keep building these fatal diagnostics out of the many places that report
+// them, which matters for release size.
+//
+//go:noinline
 func (p *parser) fail(at token.Pos, msg string) { panic(&token.Diagnostic{At: at, Message: msg}) }
+
+//go:noinline
 func (p *parser) unexpected(t token.Token, message string) {
 	p.incomplete = t.Kind == token.EOF
 	panic(&token.Diagnostic{At: t.At, Range: t.Span(), Code: token.Unexpected, Message: message})

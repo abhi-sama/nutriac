@@ -28,7 +28,7 @@ conservative summary; conditional branches are not evaluated.
 | `args.read` | Read the invocation arguments. |
 | `clock.read` | Read the wall clock. |
 | `env.read` | Access a granted environment variable. |
-| `fs.create` | Request creation through the filesystem adapter. Native CLI creation is not available yet. |
+| `fs.create` | Create a new file with an exact `--allow-create=PATH` grant on Linux/macOS or a trusted Go adapter. |
 | `fs.read` | Read or request a file-backed stream. |
 | `mutation.local` | Mutate an outer collection or seeded generator proven private to this invocation. |
 | `mutation.shared` | Mutate a collection or generator that is incoming, shared, or not proven private. |

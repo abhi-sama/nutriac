@@ -89,6 +89,7 @@ const (
 )
 
 type machine struct {
+	workspaceExperimentState
 	typedLoopState
 	parallelState
 	bytecode                       *bytecodeState
@@ -112,6 +113,7 @@ type machine struct {
 	env                            map[string]envValue
 	clock                          func() time.Time
 	readGrants                     map[string]struct{}
+	createGrants                   *nativeCreateGrants
 	httpTests                      HTTPTestResponses
 	callScratch                    *[callScratchDepth][callScratchWidth]any
 	nativeCall                     *ast.Expr // current native invocation, for cold-path argument diagnostics
@@ -173,8 +175,12 @@ type RunOptions struct {
 	AllowClock bool
 	// AllowRead enables exact runtime data-file grants relative to the entry
 	// script directory. A non-nil empty slice denies every data file. Nil
-	// preserves the legacy compiler API; the native CLI always supplies a slice.
-	AllowRead     []string
+	// preserves the legacy compiler API only when AllowCreate is also nil.
+	// The native CLI always supplies a slice.
+	AllowRead []string
+	// AllowCreate grants only exact, script-relative new files. Nil denies all.
+	// A non-nil slice also selects explicit read authorization, even if empty.
+	AllowCreate   []string
 	IncludeSource bool
 	// TestFixture restricts a subprocess fixture without enabling test assertions.
 	TestFixture bool
@@ -208,7 +214,7 @@ func RunWithOptions(filename string, out io.Writer, options RunOptions) (err err
 		}
 		m.clock = time.Now
 	}
-	if options.AllowRead != nil {
+	if options.AllowRead != nil || options.AllowCreate != nil {
 		if err := ValidateReadGrants(options.AllowRead); err != nil {
 			return err
 		}
@@ -218,6 +224,18 @@ func RunWithOptions(filename string, out io.Writer, options RunOptions) (err err
 		m.readGrants = make(map[string]struct{}, len(options.AllowRead))
 		for _, name := range options.AllowRead {
 			m.readGrants[name] = struct{}{}
+		}
+	}
+	if len(options.AllowCreate) != 0 {
+		if options.TestFixture || !nativeCreateAvailable {
+			return fmt.Errorf("file creation grants require a native Linux or macOS script run")
+		}
+		if err := ValidateCreateGrants(options.AllowCreate); err != nil {
+			return err
+		}
+		m.createGrants = &nativeCreateGrants{names: make(map[string]struct{}, len(options.AllowCreate))}
+		for _, name := range options.AllowCreate {
+			m.createGrants.names[name] = struct{}{}
 		}
 	}
 	if options.MaxSteps != 0 {
@@ -609,6 +627,10 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 			importSites[a.Text] = a.At
 			if standard := standardModule(spec.Path); standard != nil {
 				imports[a.Text] = standard
+				continue
+			}
+			if virtual, ok := m.workspaceImport(spec.Path, a.At); ok {
+				imports[a.Text] = virtual
 				continue
 			}
 			if m.embedded != nil {

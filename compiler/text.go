@@ -11,6 +11,7 @@ import (
 
 func textModule() *module {
 	return &module{name: "text", callModes: map[string]nativeCallMode{"HasPrefix": nativeLine, "HasSuffix": nativeLine, "Contains": nativeLine, "HasAnySuffix": nativeLine, "IsBlank": nativeLine, "CodePoint": nativeSpan, "FromCodePoint": nativeSpan, "TryCodePoint": nativeSpan, "TryFromCodePoint": nativeSpan}, native: map[string]builtin{
+		"ByteLen":          textByteLen,
 		"CodePoint":        textScalarConversion("text.CodePoint", false, false),
 		"FromCodePoint":    textScalarConversion("text.FromCodePoint", true, false),
 		"TryCodePoint":     textScalarConversion("text.TryCodePoint", false, true),
@@ -80,6 +81,11 @@ func textModule() *module {
 			return out
 		},
 	}}
+}
+
+// ByteLen reads the stored UTF-8 byte length, without decoding or copying.
+func textByteLen(m *machine, at token.Pos, args []any) any {
+	return int64(len(m.textArgument(at, "text.ByteLen", args)))
 }
 
 func (m *machine) textPathArgument(at token.Pos, args []any, name string) string {
