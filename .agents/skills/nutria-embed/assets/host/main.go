@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/nutria-lang/nutriac"
@@ -47,7 +48,7 @@ func options(p *publisher, approvedRevision string, out *bytes.Buffer) nutria.Ru
 		}},
 		HostGrants: map[string]nutria.HostGrant{
 			"host/release.Publish": func(ctx context.Context, args []any) bool {
-				return ctx.Err() == nil && approvedRevision != "" && args[0].(string) == approvedRevision
+				return ctx.Err() == nil && strings.TrimSpace(approvedRevision) != "" && args[0].(string) == approvedRevision
 			},
 		},
 		HostCallLimit: 1,

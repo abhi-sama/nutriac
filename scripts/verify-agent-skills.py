@@ -43,7 +43,7 @@ def main():
     if opts.repo and not opts.go:
         parser.error("--repo requires --go")
     print(run(exe, "--version").stdout.decode().strip())
-    for query, name in [("text.TryLoad", "TryLoad"), ("text.TryCreate", "TryCreate"),
+    for query, name in [("text.TryLoad", "TryLoad"), ("text.TryCreate", "TryCreate"), ("text.IsBlank", "IsBlank"),
                         ("result.Failure", "Failure"), ("test.EqualAll", "EqualAll"),
                         ("list.ParallelMap", "ParallelMap")]:
         doc = json.loads(run(exe, "doc", "--format=json", query).stdout)
@@ -99,7 +99,7 @@ def main():
     require(b"output mismatch" in mismatch.stderr, "Comparison accepted unequal outputs")
     print("PASS benchmark parity and mismatch checks")
     policy = path("nutria-policy", "release")
-    check(exe, policy, 2, b"Publish revision-42\n")
+    check(exe, policy, 4, b"Publish revision-42\n")
     report = json.loads(run(exe, "inspect", "--format=json", policy).stdout)
     rows = [row for row in report["functions"] if row["name"] == "Decide"]
     require(report["schema_version"] == 2 and len(rows) == 1

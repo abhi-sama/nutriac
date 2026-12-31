@@ -1,6 +1,6 @@
 pkg main
 
-import (core/result, core/test)
+import (core/result, core/test, io/text)
 
 enum Severity { Low, Medium, High }
 enum Evidence { Missing, Verified }
@@ -26,7 +26,7 @@ fun Decide(c: Candidate, approvedRevision: String) Result {
     if c.severity == Severity.High {
         return result.Failure("blocking_finding", "A high finding blocks publication")
     }
-    if !c.approved || c.revision != approvedRevision {
+    if !c.approved || text.IsBlank(c.revision) || c.revision != approvedRevision {
         return result.Failure("approval_required", "Approval must bind the current revision")
     }
     return result.Success(Action { kind: ActionKind.Publish, revision: c.revision })
@@ -81,4 +81,29 @@ test "approval of an older revision is not authority" {
         approved: true
     }
     test.ExpectError(Decide(candidate, "revision-41"), "approval_required")
+}
+
+test "blank revisions cannot authorize publication" {
+    // The last value is a Unicode non-breaking space.
+    for blank := ["", " ", "\t\n", " "] {
+        let candidate = Candidate {
+            revision: blank,
+            severity: Severity.Low,
+            evidence: Evidence.Verified,
+            approved: true
+        }
+        test.ExpectError(Decide(candidate, blank), "approval_required")
+        test.ExpectError(Decide(candidate, "revision-42"), "approval_required")
+    }
+}
+
+test "nonblank revision identity is exact" {
+    let candidate = Candidate {
+        revision: "revision-42",
+        severity: Severity.Low,
+        evidence: Evidence.Verified,
+        approved: true
+    }
+    test.ExpectError(Decide(candidate, " revision-42"), "approval_required")
+    test.Equal(result.Ok(Decide(candidate, "revision-42")), true)
 }

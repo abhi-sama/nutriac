@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/nutria-lang/nutriac"
@@ -18,6 +20,7 @@ func TestApprovalBoundary(t *testing.T) {
 	}{
 		{"approved", "revision-42", "true\n", true, false, 1, ""},
 		{"stale approval", "revision-41", "", true, false, 0, "N3020"},
+		{"padded approval", " revision-42", "", true, false, 0, "N3020"},
 		{"missing grant", "", "", true, true, 0, "N3020"},
 		{"provider not ready", "revision-42", "not_ready\n", false, false, 0, ""},
 	} {
@@ -56,5 +59,19 @@ func TestCanceledContextDoesNotWrite(t *testing.T) {
 	var out bytes.Buffer
 	if err := nutria.Run(ctx, options(p, "revision-42", &out)); !errors.Is(err, context.Canceled) || p.writes != 0 {
 		t.Fatalf("error=%v writes=%d", err, p.writes)
+	}
+}
+
+func TestBlankRevisionDoesNotWrite(t *testing.T) {
+	for _, blank := range []string{"", " ", "\t", "\u00a0"} {
+		var out bytes.Buffer
+		p := &publisher{ready: true}
+		opts := options(p, blank, &out)
+		opts.Source = strings.Replace(program, "\"revision-42\"", strconv.QuoteToGraphic(blank), 1)
+		err := nutria.Run(context.Background(), opts)
+		var diagnostic *nutria.Diagnostic
+		if !errors.As(err, &diagnostic) || diagnostic.Code != "N3020" || p.writes != 0 || out.Len() != 0 {
+			t.Errorf("blank %q: error=%v writes=%d output=%q", blank, err, p.writes, out.String())
+		}
 	}
 }
