@@ -62,6 +62,9 @@ func TestNativeDocumentationProtocol(t *testing.T) {
 	const variadic = "fun Main() { Println(1, 2, "
 	change(header+variadic+"3) }\n", 8)
 	ask("variadic", "textDocument/signatureHelp", variadic, utf16Length(variadic))
+	const listCall = "fun Main() { Println([txt.Contains(\"a\", "
+	change(header+listCall+"]) }\n", 9)
+	ask("list", "textDocument/signatureHelp", listCall, utf16Length(listCall))
 	send("shutdown", "shutdown", nil)
 	send("", "exit", nil)
 	if err := Serve(&in, &out); err != nil {
@@ -97,6 +100,12 @@ func TestNativeDocumentationProtocol(t *testing.T) {
 		help.Signatures[0].Label != "txt.Contains(s: String, part: String) Bool" ||
 		len(help.Signatures[0].Parameters) != 2 || help.ActiveParameter == nil || *help.ActiveParameter != 1 {
 		t.Fatalf("signature help %+v %v", help, err)
+	}
+	var listHelp signatureHelp
+	if err := json.Unmarshal(res["list"].Result, &listHelp); err != nil || len(listHelp.Signatures) != 1 ||
+		listHelp.Signatures[0].Label != "txt.Contains(s: String, part: String) Bool" ||
+		listHelp.ActiveParameter == nil || *listHelp.ActiveParameter != 1 {
+		t.Fatalf("list signature help %+v %v", listHelp, err)
 	}
 	for _, id := range []string{"nested", "variadic", "zero"} {
 		var got signatureHelp

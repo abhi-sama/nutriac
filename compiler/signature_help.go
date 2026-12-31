@@ -144,7 +144,12 @@ func FindNativeSignatureHelp(entry string, overlay map[string]string, file strin
 		// The bare callee is enough for the checked symbol query, even for
 		// special call syntax such as typed JSON type operands.
 		repair := ""
-		if end < 0 {
+		if end < 0 && after < len(ts) && ts[after].Kind == "]" &&
+			selected == len(stack)-1 && selected > 0 && stack[selected-1].close == "]" {
+			// The immediate enclosing list already has its closing bracket.
+			// Remove only the unfinished call arguments; preserve the suffix.
+			end = signatureOffset(src, at)
+		} else if end < 0 {
 			// A missing close may be repaired at the cursor only when the
 			// remaining tokens start at a statement/block boundary.
 			if after >= len(ts) || (ts[after].Kind != token.NL && ts[after].Kind != "}" && ts[after].Kind != ";" && ts[after].Kind != token.EOF) {
