@@ -47,7 +47,7 @@ fun Make(param) {
 		{"filter", "    reports.T|", []string{"Total"}, false},
 		{"existing paren", "    reports.To|trest  (1)", []string{"Total"}, true},
 		{"existing paren bare", "    reports.|  (1)", []string{"Empty", "Total"}, true},
-		{"current lexical names", "    Println(|)", []string{"first", "param", "Main", "Make", "Sibling"}, false},
+		{"current lexical names", "    Println(|)", []string{"first", "param", "Len", "Main", "Make", "Print", "Println", "Sibling"}, false},
 		{"prefix match local", "    Println(fi|ZZ)", []string{"first"}, false},
 		{"case-sensitive filtering", "    reports.t|", nil, false},
 		{"loop lexical scope", "    for item := [1] { Println(it|) }", []string{"item"}, false},
@@ -201,7 +201,7 @@ fun Example(param: Point, unknown) {
 			if tc.name == "timestamp signature" && out.Items[0].Signature != "fun Keep(t: dt.Timestamp) dt.Timestamp" {
 				t.Fatalf("timestamp completion signature: %+v", out.Items)
 			}
-			if (tc.name == "native alias" || tc.name == "native arguments") && (!out.Items[0].Function || out.Items[0].Signature != "standard library function") {
+			if tc.name == "native alias" && (!out.Items[0].Function || out.Items[0].Signature != "dt.Now() datetime.Timestamp" || out.Items[0].HasArguments) || tc.name == "native arguments" && (!out.Items[0].Function || !strings.HasPrefix(out.Items[0].Signature, "text.Format(") || !out.Items[0].HasArguments) {
 				t.Fatalf("native completion metadata: %+v", out.Items)
 			}
 		})

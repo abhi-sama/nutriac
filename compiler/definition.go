@@ -23,6 +23,7 @@ type definitionQuery struct {
 	target     token.Pos
 	name       string
 	function   *function
+	native     *editorNativeDoc
 	useRange   token.Span
 	completion *completionQuery
 }
@@ -41,16 +42,24 @@ func FindDefinition(entry string, overlay map[string]string, file string, at tok
 }
 
 // FunctionHover describes a resolved Nutria function and the origin token to
-// which the signature applies. Builtins and dynamic members have no signature.
+// which the signature applies. Dynamic members have no signature.
 type FunctionHover struct {
-	Signature string
-	Range     token.Span
+	Signature     string
+	Range         token.Span
+	Documentation string
+	Native        bool
 }
 
 // FindFunctionHover uses the same current-source resolution as FindDefinition.
 func FindFunctionHover(entry string, overlay map[string]string, file string, at token.Point) *FunctionHover {
 	query, _ := resolveDefinition(entry, overlay, file, at)
-	if query == nil || query.function == nil {
+	if query == nil {
+		return nil
+	}
+	if query.native != nil {
+		return &FunctionHover{Signature: query.native.signature, Range: query.useRange, Documentation: query.native.documentation, Native: true}
+	}
+	if query.function == nil {
 		return nil
 	}
 	signature := functionSignature(query.function)

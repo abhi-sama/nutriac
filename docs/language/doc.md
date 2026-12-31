@@ -69,7 +69,7 @@ nutria doc --format=json text.TryLoad
 ```
 
 Every query returns this shape.
-The overview has no `exports`, and adds an `example` field with the source of a complete program.
+The overview has no `exports`, and adds an `example` field with the source of a complete program. Individual exports may also have an additive `example` field containing a tested usage snippet; absence means no snippet has been curated yet. The shared language server uses the installed catalog for native completion descriptions, hover, and parameter hints.
 `kind` is `function` or `type`.
 `name` in a package is its default alias, and is empty for `builtin`, which is not imported.
 `grant` is left out if a script run needs none.

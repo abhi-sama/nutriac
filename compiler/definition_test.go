@@ -114,8 +114,6 @@ fun Sibling(input: Int) {
 		{"total = 2", "total", ""},
 		{"r.private()", "private", ""},
 		{"Println(unknown)", "unknown", ""},
-		{"json.TryLoad", "TryLoad", ""},
-		{"unknown)", "Println", ""},
 	} {
 		at := occurrence(t, main, tc.line, tc.name)
 		got := FindFunctionHover(entry, overlay, entry, at)
@@ -124,7 +122,7 @@ fun Sibling(input: Int) {
 				t.Errorf("hover for %s = %+v, want none", tc.name, got)
 			}
 		} else {
-			want := &FunctionHover{tc.signature, token.WordSpan(token.Pos{File: entry, Line: int(at.Line), Column: int(at.Column)}, tc.name)}
+			want := &FunctionHover{Signature: tc.signature, Range: token.WordSpan(token.Pos{File: entry, Line: int(at.Line), Column: int(at.Column)}, tc.name)}
 			if got == nil || *got != *want {
 				t.Errorf("hover for %s = %+v, want %+v", tc.name, got, want)
 			}

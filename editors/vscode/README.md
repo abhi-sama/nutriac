@@ -31,7 +31,7 @@ the Command Palette after changing the executable.
   record methods, enum matches, compact arms, membership operators, and
   experimental typed JSON contracts.
 - Bracket pairing, indentation and comment toggles.
-- Native live diagnostics, completion, hover, go-to-definition and document
+- Native live diagnostics, documented completion and hover, signature help, go-to-definition and document
   formatting. The language server uses the nearest project entry point
   (`main.nutria` or `main.nu`).
 - Syntax highlighting works without a compiler or in an untrusted workspace.

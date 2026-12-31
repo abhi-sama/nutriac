@@ -30,8 +30,12 @@ func (s *server) hover(msg request) error {
 		if ok {
 			if found := compiler.FindFunctionHover(entry, s.sourceOverlay(), path, at); found != nil {
 				r := found.Range
+				content := found.Signature
+				if found.Documentation != "" {
+					content += "\n\n" + found.Documentation
+				}
 				result = &hoverInfo{
-					Contents: markupContent{"plaintext", found.Signature},
+					Contents: markupContent{"plaintext", content},
 					Range: span{
 						utf16Position(doc.Text, token.Point{Line: r[0], Column: r[1]}),
 						utf16Position(doc.Text, token.Point{Line: r[2], Column: r[3]}),

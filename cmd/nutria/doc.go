@@ -50,6 +50,7 @@ func writePackageDoc(out io.Writer, pkg *compiler.PackageDoc) {
 		for _, note := range [][2]string{
 			{"Effects", strings.Join(export.Effects, ", ")},
 			{"Needs", export.Grant},
+			{"Example", export.Example},
 		} {
 			if note[1] != "" {
 				fmt.Fprintf(out, "    %s: %s\n", note[0], note[1])

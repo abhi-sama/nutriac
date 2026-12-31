@@ -114,6 +114,11 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			pending = pending[:last]
 			if typedJSONEnabled {
 				if proof, handled := m.bindTypedJSONCall(fn, e, visible); handled {
+					if query != nil {
+						callee := e.Args[0]
+						alias := callee.Args[0].Text
+						query.linkNative(callee.At, callee.Text, fn.imports[alias], alias)
+					}
 					if checkValueFacts {
 						nominalNodes = append(nominalNodes, nominalNode{expr: e, proof: proof})
 					}
@@ -128,6 +133,10 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					continue
 				}
 				if m.rejectTypedJSONMember(fn, e, visible) {
+					if query != nil {
+						alias := e.Args[0].Text
+						query.linkNative(e.At, e.Text, fn.imports[alias], alias)
+					}
 					continue
 				}
 			}
@@ -299,6 +308,8 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 						if query != nil {
 							if target != nil && exported(e.Text) && !fn.ambiguousImports[alias] && !imported.ambiguous[e.Text] {
 								query.link(e.At, e.Text, target.decl.Name.At, target)
+							} else if target == nil && exported(e.Text) && !fn.ambiguousImports[alias] {
+								query.linkNative(e.At, e.Text, imported, alias)
 							}
 						} else if !imported.partial {
 							_, native := imported.native[e.Text]
@@ -335,6 +346,8 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 						query.link(e.At, e.Text, declaration, nil)
 					} else if !local && !imported && function != nil && !fn.pkg.ambiguous[e.Text] {
 						query.link(e.At, e.Text, function.decl.Name.At, function)
+					} else if !local && !imported && function == nil && builtin && !fn.pkg.partial && !fn.pkg.ambiguous[e.Text] && !fn.ambiguousImports[e.Text] {
+						query.linkNative(e.At, e.Text, nil, "")
 					}
 				} else if !local && !imported && function == nil && !builtin {
 					m.report(&token.Diagnostic{At: e.At, Range: token.WordSpan(e.At, e.Text), Code: token.UndefinedName,
