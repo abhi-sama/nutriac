@@ -50,6 +50,18 @@ func TestNativeDocumentationProtocol(t *testing.T) {
 	ask("signature", "textDocument/signatureHelp", sig, utf16Length(sig))
 	change(header+"fun Main() { let txt = {}\n    txt.Contains()\n}\n", 4)
 	send("shadow", "textDocument/signatureHelp", map[string]any{"textDocument": document{URI: uri}, "position": position{3, len("    txt.Contains(")}})
+	const nested = lead + "Contains("
+	change(header+nested+") }\n", 5)
+	ask("nested", "textDocument/signatureHelp", nested, utf16Length(nested))
+	const excess = lead + "Contains(\"a\", \"b\", "
+	change(header+excess+"\"extra\")) }\n", 6)
+	ask("excess", "textDocument/signatureHelp", excess, utf16Length(excess))
+	const zero = lead + "StdinLines("
+	change(header+zero+")) }\n", 7)
+	ask("zero", "textDocument/signatureHelp", zero, utf16Length(zero))
+	const variadic = "fun Main() { Println(1, 2, "
+	change(header+variadic+"3) }\n", 8)
+	ask("variadic", "textDocument/signatureHelp", variadic, utf16Length(variadic))
 	send("shutdown", "shutdown", nil)
 	send("", "exit", nil)
 	if err := Serve(&in, &out); err != nil {
@@ -85,6 +97,22 @@ func TestNativeDocumentationProtocol(t *testing.T) {
 		help.Signatures[0].Label != "txt.Contains(s: String, part: String) Bool" ||
 		len(help.Signatures[0].Parameters) != 2 || help.ActiveParameter == nil || *help.ActiveParameter != 1 {
 		t.Fatalf("signature help %+v %v", help, err)
+	}
+	for _, id := range []string{"nested", "variadic", "zero"} {
+		var got signatureHelp
+		if err := json.Unmarshal(res[id].Result, &got); err != nil || len(got.Signatures) != 1 {
+			t.Fatalf("%s: %s", id, res[id].Result)
+		}
+		if id == "zero" {
+			if got.ActiveParameter != nil || len(got.Signatures[0].Parameters) != 0 {
+				t.Fatalf("zero-argument signature: %+v", got)
+			}
+		} else if got.ActiveParameter == nil || *got.ActiveParameter != 0 {
+			t.Fatalf("%s: expected explicit parameter zero: %+v", id, got)
+		}
+	}
+	if string(res["excess"].Result) != "null" {
+		t.Fatalf("fixed-arity excess argument: %s", res["excess"].Result)
 	}
 	if string(res["shadow"].Result) != "null" {
 		t.Fatalf("shadowed alias: %s", res["shadow"].Result)

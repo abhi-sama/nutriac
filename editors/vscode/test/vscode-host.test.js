@@ -81,7 +81,12 @@ async function run() {
     assert.equal(contains?.detail, 'txt.Contains(s: String, part: String) Bool');
     assert.match(typeof contains.documentation === 'string' ? contains.documentation : contains.documentation.value, /txt.Contains\("abc", "b"\)/);
     const nativeHover = await vscode.commands.executeCommand('vscode.executeHoverProvider', main, memberPos.translate(0, 2));
-    assert.match(nativeHover.flatMap(h => h.contents.map(content => typeof content === 'string' ? content : content.value)).join('\n'), /txt.Contains\(s: String, part: String\) Bool/);
+    const hoverText = nativeHover.flatMap(h => h.contents.map(content => typeof content === 'string' ? content : content.value)).join('\n');
+    // VS Code converts plaintext LSP hover to escaped Markdown. Assert the
+    // displayed text, including the signature and example, not the encoding.
+    const displayedHover = hoverText.replace(/&nbsp;/g, ' ').replace(/\\([()])/g, '$1');
+    assert.match(displayedHover, /txt.Contains\(s: String, part: String\) Bool/);
+    assert.match(displayedHover, /txt.Contains\("abc", "b"\)/);
     const hints = await vscode.commands.executeCommand(
         'vscode.executeSignatureHelpProvider', main, new vscode.Position(2, nativeLine.indexOf('"b"')), ',',
     );

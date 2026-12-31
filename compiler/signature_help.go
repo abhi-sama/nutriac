@@ -166,6 +166,18 @@ func FindNativeSignatureHelp(entry string, overlay map[string]string, file strin
 		}
 		snapshot[file] = src[:open] + repair + src[end:]
 		found = FindFunctionHover(entry, snapshot, file, callee)
+		// When an inner call is opened inside an existing outer call,
+		// its apparent closing parenthesis may actually belong to the
+		// outer call. Retry only at a closing parenthesis next to the
+		// cursor, preserving the suffix and re-resolving the real callee.
+		if found == nil && repair == "" && selected > 0 && stack[selected-1].close == ")" &&
+			after < len(ts) && ts[after].Kind == ")" {
+			cursor := signatureOffset(src, at)
+			if cursor >= open && cursor < end {
+				snapshot[file] = src[:open] + src[cursor:]
+				found = FindFunctionHover(entry, snapshot, file, callee)
+			}
+		}
 	}
 	if found == nil || !found.Native {
 		return nil
