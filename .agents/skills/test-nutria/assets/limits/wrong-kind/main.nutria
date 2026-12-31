@@ -1,0 +1,9 @@
+pkg main
+
+fun double(n: Int) Int {
+    return n * 2
+}
+
+fun Main() {
+    Println(double("5")) // want-error N3001
+}

@@ -1,0 +1,109 @@
+pkg main
+
+import (core/result, core/test, io/text)
+
+enum Severity { Low, Medium, High }
+enum Evidence { Missing, Verified }
+enum ActionKind { Publish }
+
+record Candidate {
+    revision: String,
+    severity: Severity,
+    evidence: Evidence,
+    approved: Bool
+}
+
+record Action {
+    kind: ActionKind,
+    revision: String
+}
+
+// These facts must come from the trusted runner, not the model's own claims.
+fun Decide(c: Candidate, approvedRevision: String) Result {
+    if c.evidence != Evidence.Verified {
+        return result.Failure("missing_evidence", "Independent verification is required")
+    }
+    if c.severity == Severity.High {
+        return result.Failure("blocking_finding", "A high finding blocks publication")
+    }
+    if !c.approved || text.IsBlank(c.revision) || c.revision != approvedRevision {
+        return result.Failure("approval_required", "Approval must bind the current revision")
+    }
+    return result.Success(Action { kind: ActionKind.Publish, revision: c.revision })
+}
+
+fun Main() {
+    let candidate = Candidate {
+        revision: "revision-42",
+        severity: Severity.Low,
+        evidence: Evidence.Verified,
+        approved: true
+    }
+    match Decide(candidate, "revision-42") {
+        ok(action) -> Println("Publish", action.revision)
+        err(code, message) -> Println(code, message)
+    }
+}
+
+test "all release decisions"(severity := Severity, evidence := Evidence, approved := Bool, sameRevision := Bool) {
+    let candidate = Candidate {
+        revision: "revision-42",
+        severity: severity,
+        evidence: evidence,
+        approved: approved
+    }
+    let revision = "revision-41"
+    if sameRevision {
+        revision = candidate.revision
+    }
+    let decision = Decide(candidate, revision)
+    let allowed = severity != Severity.High && evidence == Evidence.Verified && approved && sameRevision
+    test.Equal(result.Ok(decision), allowed)
+    if allowed {
+        let action = result.Value(decision)
+        test.EqualAll([(action.kind == ActionKind.Publish, true), (action.revision, candidate.revision)])
+        return
+    }
+    let expected = "approval_required"
+    if evidence == Evidence.Missing {
+        expected = "missing_evidence"
+    } elseif severity == Severity.High {
+        expected = "blocking_finding"
+    }
+    test.ExpectError(decision, expected)
+}
+
+test "approval of an older revision is not authority" {
+    let candidate = Candidate {
+        revision: "revision-42",
+        severity: Severity.Low,
+        evidence: Evidence.Verified,
+        approved: true
+    }
+    test.ExpectError(Decide(candidate, "revision-41"), "approval_required")
+}
+
+test "blank revisions cannot authorize publication" {
+    // The last value is a Unicode non-breaking space.
+    for blank := ["", " ", "\t\n", " "] {
+        let candidate = Candidate {
+            revision: blank,
+            severity: Severity.Low,
+            evidence: Evidence.Verified,
+            approved: true
+        }
+        test.ExpectError(Decide(candidate, blank), "approval_required")
+        test.ExpectError(Decide(candidate, "revision-42"), "approval_required")
+    }
+}
+
+test "nonblank revision identity is exact" {
+    let candidate = Candidate {
+        revision: "revision-42",
+        severity: Severity.Low,
+        evidence: Evidence.Verified,
+        approved: true
+    }
+    test.ExpectError(Decide(candidate, " revision-42"), "approval_required")
+    test.Equal(result.Ok(Decide(candidate, "revision-42")), true)
+}

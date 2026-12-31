@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nutria Policy"
+  short_description: "Verify agent decisions before proposing effects"
+  default_prompt: "Use $nutria-policy to implement a fail-closed release policy with exhaustive tests and distinct rejection codes."

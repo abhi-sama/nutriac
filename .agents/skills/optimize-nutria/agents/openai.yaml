@@ -1,0 +1,4 @@
+interface:
+  display_name: "Optimize Nutria"
+  short_description: "Measure and improve Nutria runtime and memory use"
+  default_prompt: "Use $optimize-nutria to optimize this Nutria program and verify output parity before timing it."

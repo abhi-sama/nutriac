@@ -1,0 +1,36 @@
+pkg main
+
+import (
+    collections/dict
+    core/test
+    io/text
+)
+
+// Count nonblank labels after trimming and lowercasing. Keep first-seen order.
+fun Tally(labels: List) Dict {
+    let counts = {}
+    for label := labels {
+        let key = text.Lower(text.TrimSpace(label))
+        if key == "" {
+            continue
+        }
+        counts[key] = dict.Get(counts, key, 0) + 1
+    }
+    return counts
+}
+
+fun Main() {
+    let counts = Tally([" WARN ", "info", "Warn", " "])
+    for label, count := counts {
+        Println(label, count)
+    }
+}
+
+test "normalization folds case and skips blanks" {
+    let counts = Tally([" WARN ", "info", "Warn", " "])
+    test.EqualAll([(Len(counts), 2), (counts["warn"], 2), (counts["info"], 1)])
+}
+
+test "empty batch" {
+    test.Equal(Len(Tally([])), 0)
+}

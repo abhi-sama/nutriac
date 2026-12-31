@@ -170,6 +170,7 @@ See the [embedding guide and runnable examples](examples/go_embed) and
 - [Testing](docs/language/testing.md) · [Effect inspection](docs/language/effects.md) · [Diagnostics](docs/language/diagnostics.md)
 - [Collection transforms](docs/language/experimental-parallel.md) · [Datetime](docs/language/datetime.md) · [REPL](docs/language/repl.md)
 - [VS Code](editors/vscode) · [Zed](editors/zed) · [Vim / Neovim](editors/vim) · [Formatter](docs/language/cli-workflow.md#formatting)
+- [Official agent skills](docs/agent-skills/README.md) · Write, test, optimize, evaluate policies, handle I/O and embed Nutria in Go agents.
 - [Benchmarks and reproducible workloads](docs/performance/README.md) · [Implementation decisions](docs/adr/README.md)
 
 ## Project status

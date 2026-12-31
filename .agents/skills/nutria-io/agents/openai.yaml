@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nutria I/O and JSON"
+  short_description: "Handle Nutria input, capabilities and JSON errors"
+  default_prompt: "Use $nutria-io to build a regular Nutria data reader with narrow grants and explicit error handling."

@@ -1,0 +1,47 @@
+pkg main
+
+import core/test
+
+enum Position { Closed, Open }
+enum Signal { Unlock, Lock, Pass }
+
+record Gate { position: Position, crossings: Int }
+
+fun Gate::Step(self, signal: Signal) Tuple {
+    match (self.position, signal) {
+        case (Position.Closed, Signal.Unlock) -> return (Gate { ...self, position: Position.Open }, true)
+        case (Position.Open, Signal.Lock) -> return (Gate { ...self, position: Position.Closed }, true)
+        case (Position.Open, Signal.Pass) {
+            let next = Gate { position: Position.Closed, crossings: self.crossings + 1 }
+            return (next, true)
+        }
+        else -> return (self, false)
+    }
+}
+
+fun Main() {
+    let gate = Gate { position: Position.Closed, crossings: 0 }
+    for signal := [Signal.Unlock, Signal.Pass, Signal.Pass] {
+        let (next, _) = gate.Step(signal)
+        gate = next
+    }
+    Println(gate.crossings)
+}
+
+test "only an open gate permits passage"(position := Position, signal := Signal) {
+    let start = Gate { position: position, crossings: 7 }
+    let (next, accepted) = start.Step(signal)
+    let opening = position == Position.Closed && signal == Signal.Unlock
+    let passing = position == Position.Open && signal == Signal.Pass
+    let locking = position == Position.Open && signal == Signal.Lock
+    test.Equal(accepted, opening || passing || locking)
+    test.Equal(next.position == Position.Open, opening || (position == Position.Open && !accepted))
+    if passing {
+        test.Equal(next.crossings, 8)
+    } else {
+        test.Equal(next.crossings, 7)
+    }
+    if !accepted {
+        test.Equal(next == start, true)
+    }
+}
