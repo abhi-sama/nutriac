@@ -44,6 +44,11 @@ process isolation when running untrusted code.
 This small [example](examples/exhaustive_domains) checks every combination of
 two states, two events and a Boolean enable flag: eight independent cases.
 
+![Animated syntax-highlighted Nutria program: declare the package, import tests, define Main, enums, transitions, and exhaustive tests, then run and verify all eight inputs.](docs/assets/nutria-live-coding.gif)
+
+<details>
+<summary>View and copy the complete Nutria example</summary>
+
 ```text
 pkg main // Executable programs use package main.
 
@@ -86,6 +91,8 @@ test "all transitions"(
 }
 ```
 
+</details>
+
 The program prints `Phase.Running`. The test checks all eight combinations,
 including that a disabled transition leaves its state unchanged.
 Explore the language in the [browser Playground](https://play.nutrialang.org/).
@@ -103,7 +110,8 @@ Without Homebrew, download the [latest release](https://github.com/nutria-lang/n
 for your platform, unpack it and run the binary (use `./nutria` or put it on
 your PATH). No Go installation is required.
 
-Save the example above as `main.nutria`, then:
+Expand the example above (or open the [source file](examples/exhaustive_domains/main.nutria)),
+then save it as `main.nutria`:
 
 ```sh
 nutria main.nutria
