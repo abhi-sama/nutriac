@@ -1,0 +1,50 @@
+pkg main
+
+import (
+    core/test
+    core/result
+)
+
+fun clamp(n: Int) Int {
+    if n < 0 {
+        return 0
+    }
+    if n > 10 {
+        return 10
+    }
+    return n
+}
+
+fun reserve(stock: Int, wanted: Int) Result {
+    if wanted < 0 || wanted > stock {
+        return result.Failure("unavailable", "Requested quantity is outside available stock")
+    }
+    return result.Success(stock - wanted)
+}
+
+fun Main() {
+    Println(clamp(12))
+}
+
+test "clamp keeps the endpoints" {
+    test.EqualAll([(clamp(-1), 0), (clamp(0), 0), (clamp(10), 10), (clamp(11), 10)])
+}
+
+test "clamp is bounded and idempotent"(n: Int) {
+    let value = clamp(n)
+    test.Equal(value >= 0 && value <= 10, true)
+    test.Equal(clamp(value), value)
+    if n in 0..10 {
+        test.Equal(value, n)
+    }
+}
+
+test "reservations conserve stock"(stock := 0..10, wanted := -1..11) {
+    let attempt = reserve(stock, wanted)
+    if wanted < 0 || wanted > stock {
+        test.ExpectError(attempt, "unavailable")
+    } else {
+        test.Equal(result.Ok(attempt), true)
+        test.Equal(result.Value(attempt) + wanted, stock)
+    }
+}

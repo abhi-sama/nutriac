@@ -1,0 +1,40 @@
+pkg main
+
+import (
+    collections/list
+    collections/set
+    core/test
+)
+
+// Both inputs contain only Int identifiers. Count repeated requests separately.
+fun allowedCount(requests: List, blocked: List) Int {
+    let denied = set.FromList(blocked)
+    let count = 0
+    for id := requests {
+        if id !in denied {
+            count += 1
+        }
+    }
+    return count
+}
+
+fun Main() {
+    let blocked = []
+    let requests = []
+    for i := 0..<128 {
+        list.Append(blocked, 2 * i)
+    }
+    for i := 0..<6000 {
+        list.Append(requests, i % 256)
+    }
+    Println(allowedCount(requests, blocked))
+}
+
+test "duplicate requests count independently" {
+    test.Equal(allowedCount([7, 7, 8, 9], [8, 8, 9]), 2)
+}
+
+test "empty inputs" {
+    test.Equal(allowedCount([], [1]), 0)
+    test.Equal(allowedCount([1, 2], []), 2)
+}

@@ -1,0 +1,17 @@
+pkg main
+
+import (
+    enc/json
+    os/cli
+)
+
+fun Main() {
+    let count = 0
+    for item := json.TryStdinItems("jobs[]") {
+        match item {
+            ok(_) -> count += 1
+            err(code, message) -> cli.Fail(code + " " + message)
+        }
+    }
+    Println(count)
+}

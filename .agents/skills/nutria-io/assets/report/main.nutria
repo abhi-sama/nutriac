@@ -1,0 +1,43 @@
+pkg main
+
+import (
+    core/result
+    core/test
+    enc/json
+    os/cli
+)
+
+fun readQuota(path: String) Result {
+    let loaded = json.TryLoad(path)
+    match loaded {
+        err(_, _) -> return loaded
+        ok(value) {
+            match value {
+                case Dict(row) if "quota" in row {
+                    match row["quota"] {
+                        case Int(n) if n >= 0 -> return result.Success(n)
+                        else -> return result.Failure("bad_quota", "Expected a non-negative integer")
+                    }
+                }
+                else -> return result.Failure("missing_quota", "Expected an object containing quota")
+            }
+        }
+    }
+}
+
+fun Main() {
+    match readQuota("input.json") {
+        ok(n) -> Println(json.Dumps({"remaining": n}))
+        err(code, message) -> cli.Fail(code + " " + message)
+    }
+}
+
+test "zero is a valid quota" {
+    test.Equal(result.Value(readQuota("input.json")), 0)
+}
+
+test "distinguish missing, null and malformed" {
+    test.ExpectError(readQuota("absent.json"), "missing_quota")
+    test.ExpectError(readQuota("null.json"), "bad_quota")
+    test.ExpectError(readQuota("invalid.txt"), "invalid_json")
+}

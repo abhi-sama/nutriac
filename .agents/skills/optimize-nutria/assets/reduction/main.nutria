@@ -1,0 +1,61 @@
+pkg main
+
+import (
+    collections/list
+    core/test
+)
+
+fun positive(n: Int) Bool {
+    return n > 0
+}
+
+fun square(n: Int) Int {
+    return n * n
+}
+
+fun sum(values: List) Int {
+    let total = 0
+    for n := values {
+        total += n
+    }
+    return total
+}
+
+// The input domain is small signed integers. Larger values may overflow.
+fun pipeline(values: List) Int {
+    return sum(list.Map(list.Filter(values, positive), square))
+}
+
+fun fused(values: List) Int {
+    let total = 0
+    for n := values {
+        if n > 0 {
+            total += n * n
+        }
+    }
+    return total
+}
+
+fun Main() {
+    let values = [-2, 0, 3, 4, 3]
+    Println(pipeline(values), fused(values))
+    // Native CLI demonstration of a pure scalar callback. Tiny inputs can run serially.
+    let selected = list.Filter(values, positive)
+    Println(sum(list.ParallelMap(selected, square)))
+}
+
+test "known sum preserves duplicates" {
+    let values = [-2, 0, 3, 4, 3]
+    test.Equal(pipeline(values), 34)
+    test.Equal(fused(values), 34)
+}
+
+test "empty and all rejected" {
+    test.Equal(fused([]), 0)
+    test.Equal(fused([-2, 0]), 0)
+}
+
+test "small signed pairs agree"(a := -7..7, b := -7..7) {
+    let values = [a, b]
+    test.Equal(fused(values), pipeline(values))
+}

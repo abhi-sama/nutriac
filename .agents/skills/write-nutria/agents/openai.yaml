@@ -1,0 +1,4 @@
+interface:
+  display_name: "Write Nutria"
+  short_description: "Write idiomatic Nutria programs and state machines"
+  default_prompt: "Use $write-nutria to implement a compact, idiomatic Nutria program with checked examples."

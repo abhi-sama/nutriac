@@ -1,0 +1,60 @@
+name: Nutria agent skills
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  agent-skills:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Read the release Go version
+        id: toolchain
+        run: printf 'version=%s\n' "$(cat scripts/release-go-version.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.toolchain.outputs.version }}
+          cache: false
+      - name: Build regular Nutria and package official skills
+        run: |
+          go build -o "$RUNNER_TEMP/nutria" ./cmd/nutria
+          python3 scripts/package-agent-skills.py --out "$RUNNER_TEMP/nutria-skills"
+          (cd "$RUNNER_TEMP/nutria-skills" && sha256sum -c SHA256SUMS)
+      - name: Install and verify the actual ZIP in a clean downstream project
+        run: |
+          downstream="$RUNNER_TEMP/skills-downstream"
+          mkdir -p "$downstream"
+          python3 -m zipfile -e "$RUNNER_TEMP/nutria-skills/nutria-agent-skills.zip" "$downstream"
+          cd "$downstream"
+          git init -q
+          mkdir -p .agents/skills
+          cp -R nutria-agent-skills/skills/. .agents/skills/
+          python3 nutria-agent-skills/verify.py --skills-dir .agents/skills --nutria "$RUNNER_TEMP/nutria" --go go --repo "$GITHUB_WORKSPACE"
+      - name: Verify individual archive layout
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, zipfile
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "nutria-skills"
+          catalog = json.loads((root / "catalog.json").read_text())
+          assert catalog["profile"] == "regular" and not catalog["source_dirty"]
+          with zipfile.ZipFile(root / "nutria-agent-skills.zip") as full:
+              for entry in catalog["skills"]:
+                  name = entry["name"]
+                  with zipfile.ZipFile(root / entry["archive"]) as single:
+                      assert f"{name}/SKILL.md" in single.namelist()
+                      for path in single.namelist():
+                          assert path.startswith(name + "/")
+                          assert single.read(path) == full.read("nutria-agent-skills/skills/" + path)
+          PY
+      - name: Upload verified regular skills and website catalog
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: nutria-agent-skills
+          path: ${{ runner.temp }}/nutria-skills/
+          if-no-files-found: error
+          retention-days: 14

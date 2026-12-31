@@ -1,0 +1,5 @@
+{
+  "fatal": [
+    {"name": "contract rejects text", "entry": "wrong-kind/main.nutria"}
+  ]
+}
