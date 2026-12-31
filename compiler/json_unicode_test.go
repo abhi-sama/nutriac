@@ -269,3 +269,48 @@ func TestJSONMalformedUnicodeEscapeDiagnostics(t *testing.T) {
 		})
 	}
 }
+
+// Preserve the existing read-error classification even when the same read
+// also contains a malformed Unicode escape.
+type jsonErrorWithDataReader struct {
+	data string
+}
+
+func (r *jsonErrorWithDataReader) Read(p []byte) (int, error) {
+	n := copy(p, r.data)
+	r.data = r.data[n:]
+	return n, io.ErrUnexpectedEOF
+}
+
+func TestJSONStdinReadErrorPrecedesSurrogate(t *testing.T) {
+	for _, data := range []string{`[1]`, `[1,"\ud800"]`, `[1,"\udfff"]`} {
+		var out bytes.Buffer
+		err := RunWithOptions(jsonItemsScript(t, "[]"), &out, RunOptions{Input: &jsonErrorWithDataReader{data: data}})
+		if err != nil || out.String() != "io_error\n" {
+			t.Fatalf("%s: got %q, %v; want io_error", data, out.String(), err)
+		}
+	}
+}
+
+func TestJSONTrailingContentPrecedesSurrogate(t *testing.T) {
+	for _, data := range []string{
+		`0 {"x":"\ud800"}`,
+		`null "\udfff"`,
+		`[1] {"\udfff":2}`,
+		`{"x":"\ud83e\udda6"} ["\ud800"]`,
+		`"\ufffd" "\ud800"`,
+	} {
+		m := machine{}
+		r := captureInput(func() any { return m.decodeJSON(token.Pos{}, []byte(data)) })
+		if r.failure == nil || r.failure.code != "invalid_json" || r.failure.message != "unexpected content after the JSON value" {
+			t.Fatalf("%s: got %+v; want trailing-content diagnostic", data, r.failure)
+		}
+	}
+	for _, data := range []string{`"\ud800" 0`, `{"\udfff":1} 0`, `["\udfff"] {"x":"\ud800"}`} {
+		m := machine{}
+		r := captureInput(func() any { return m.decodeJSON(token.Pos{}, []byte(data)) })
+		if r.failure == nil || r.failure.code != "invalid_json" || !strings.Contains(r.failure.message, "unpaired surrogate escape near byte") {
+			t.Fatalf("%s: got %+v; want first-value surrogate diagnostic", data, r.failure)
+		}
+	}
+}
