@@ -158,18 +158,22 @@ func (m *machine) walkJSONItems(at token.Pos, dec *json.Decoder, path []jsonItem
 // whitespace, and rejects malformed UTF-8 and unpaired surrogate escapes
 // before Go can replace them.
 type jsonStreamInput struct {
-	m          *machine
-	at         token.Pos
-	r          io.Reader
-	n          int
-	tail       [utf8.UTFMax]byte
-	left       int
-	surrogates surrogateScanner
+	m              *machine
+	at             token.Pos
+	r              io.Reader
+	n              int
+	tail           [utf8.UTFMax]byte
+	left           int
+	surrogates     surrogateScanner
+	surrogateError int // one-based byte offset of a deferred surrogate failure
 }
 
 func (r *jsonStreamInput) Read(p []byte) (int, error) {
 	if len(p) == 0 {
 		return 0, nil
+	}
+	if r.surrogateError != 0 {
+		failInput("invalid_json", unpairedSurrogate, r.surrogateError)
 	}
 	limit := jsonStreamByteLimit + 1 - r.n
 	if len(p) > limit {
@@ -184,7 +188,14 @@ func (r *jsonStreamInput) Read(p []byte) (int, error) {
 	r.m.charge(r.at, (r.n+31)/32-(old+31)/32)
 	r.validateUTF8(p[:n])
 	if i := r.surrogates.scan(p[:n]); i >= 0 {
-		failInput("invalid_json", unpairedSurrogate, old+i+1)
+		r.surrogateError = old + i + 1
+		// Earlier complete tokens must reach the decoder before the error.
+		// The offending string cannot finish without the withheld proof byte.
+		// All bytes physically read have already been charged above.
+		if i > 0 {
+			return i, nil
+		}
+		failInput("invalid_json", unpairedSurrogate, r.surrogateError)
 	}
 	if err == io.EOF && r.left != 0 {
 		failInput("invalid_utf8", "JSON stdin ends inside a UTF-8 character")

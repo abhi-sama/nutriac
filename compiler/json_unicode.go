@@ -9,13 +9,17 @@ const unpairedSurrogate = "JSON string has an unpaired surrogate escape near byt
 // with U+FFFD. Input can arrive in chunks of any size. Other malformed JSON is
 // left to the decoder.
 type surrogateScanner struct {
-	state int  // 0 in plain text, 1 after a backslash, 2 to 5 at each hex digit
-	d     bool // the first hex digit is D
-	high  bool // a high surrogate still needs its partner
+	state int    // 0 plain, 1 after a backslash, 2 to 5 hex digits, -1 malformed
+	unit  uint16 // current Unicode escape
+	high  bool   // a high surrogate still needs its partner
 }
 
-// scan returns the index of the byte that shows a surrogate is unpaired, or -1.
+// scan returns the index of the byte that proves a surrogate is unpaired, or -1.
+// A malformed escape is left to encoding/json, including any later input.
 func (s *surrogateScanner) scan(p []byte) int {
+	if s.state < 0 {
+		return -1
+	}
 	for i := 0; i < len(p); i++ {
 		c := p[i]
 		switch s.state {
@@ -32,28 +36,39 @@ func (s *surrogateScanner) scan(p []byte) int {
 			}
 			s.state = 1
 		case 1:
-			s.state = 0
-			if c == 'u' {
-				s.state = 2
-			} else if s.high {
-				return i
+			switch c {
+			case 'u':
+				s.state, s.unit = 2, 0
+			case '"', '\\', '/', 'b', 'f', 'n', 'r', 't':
+				s.state = 0
+				if s.high {
+					return i
+				}
+			default:
+				s.state = -1
+				return -1
 			}
-		case 2:
-			s.d = c == 'd' || c == 'D'
-			s.state = 3
-		case 3:
-			// D8 to DB start a high surrogate, DC to DF a low one.
-			surrogate := s.d && c >= '8'
-			low := surrogate && c|0x20 >= 'c'
+		default:
+			digit := c - '0'
+			if digit > 9 {
+				digit = (c | 0x20) - 'a'
+				if digit > 5 {
+					s.state = -1
+					return -1
+				}
+				digit += 10
+			}
+			s.unit = s.unit<<4 | uint16(digit)
+			if s.state < 5 {
+				s.state++
+				continue
+			}
+			s.state = 0
+			low := s.unit >= 0xDC00 && s.unit <= 0xDFFF
 			if low != s.high {
 				return i
 			}
-			s.high = surrogate && !low
-			s.state = 4
-		case 4:
-			s.state = 5
-		default:
-			s.state = 0
+			s.high = s.unit >= 0xD800 && s.unit < 0xDC00
 		}
 	}
 	return -1

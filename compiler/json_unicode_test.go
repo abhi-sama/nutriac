@@ -168,3 +168,104 @@ func referenceSurrogates(text string) bool {
 	}
 	return true
 }
+
+// Exercise every delivery size, including readers returning data with io.EOF.
+// A decoder must see the same complete valid prefix and terminal error.
+type surrogateChunkReader struct {
+	data        string
+	size        int
+	eofWithData bool
+}
+
+func (r *surrogateChunkReader) Read(p []byte) (int, error) {
+	n := copy(p[:min(len(p), r.size)], r.data)
+	r.data = r.data[n:]
+	if n == 0 || r.eofWithData && len(r.data) == 0 {
+		return n, io.EOF
+	}
+	return n, nil
+}
+
+func TestJSONStdinSurrogatePrefix(t *testing.T) {
+	root := []jsonItemPart{{array: true}}
+	for _, tc := range []struct {
+		name, text string
+		path       []jsonItemPart
+	}{
+		{"high value", `[1,"\ud800"]`, root},
+		{"low value", `[1,"\udfff"]`, root},
+		{"high then ordinary escape", `[1,"\ud83e\u0041"]`, root},
+		{"invalid key", `[1,{"\ud800":2}]`, root},
+		{"ignored value", `{"runs":[1],"ignored":"\ud800"}`, []jsonItemPart{{key: "runs"}, {array: true}}},
+		{"ignored key", `{"runs":[1],"\udfff":2}`, []jsonItemPart{{key: "runs"}, {array: true}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var message string
+			for size := 1; size <= len(tc.text); size++ {
+				for _, eofWithData := range []bool{false, true} {
+					reader := &surrogateChunkReader{data: tc.text, size: size, eofWithData: eofWithData}
+					m := machine{input: reader}
+					var results []inputResult
+					m.loopStdinJSONItems(jsonStdinItems{path: tc.path}, func(r inputResult) bool {
+						results = append(results, r)
+						return false
+					})
+					if len(results) != 2 || results[0].failure != nil || results[0].value != int64(1) ||
+						results[1].failure == nil || results[1].failure.code != "invalid_json" ||
+						!strings.Contains(results[1].failure.message, "unpaired surrogate escape near byte") {
+						t.Fatalf("chunk %d, EOF %v: got %+v, want 1 then surrogate error", size, eofWithData, results)
+					}
+					if message == "" {
+						message = results[1].failure.message
+					} else if message != results[1].failure.message {
+						t.Fatalf("chunk %d, EOF %v: got %q, want %q", size, eofWithData, results[1].failure.message, message)
+					}
+
+					// Stopping after the complete first item must not surface
+					// a later error merely because its bytes were read ahead.
+					m = machine{input: &surrogateChunkReader{data: tc.text, size: size, eofWithData: eofWithData}}
+					results = nil
+					m.loopStdinJSONItems(jsonStdinItems{path: tc.path}, func(r inputResult) bool {
+						results = append(results, r)
+						return true
+					})
+					if len(results) != 1 || results[0].failure != nil || results[0].value != int64(1) {
+						t.Fatalf("early stop, chunk %d, EOF %v: %+v", size, eofWithData, results)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestJSONMalformedUnicodeEscapeDiagnostics(t *testing.T) {
+	for _, escape := range []string{
+		`\uDz00`, `\uDCz0`, `\uDC0z`, `\uD80z`, `\uD800\uDC0z`,
+		`\uD800\q`, `\uDz00\udfff`, `\uD800\udc`,
+	} {
+		t.Run(escape, func(t *testing.T) {
+			data := fmt.Sprintf(`[1,"%s"]`, escape)
+			check := func(r inputResult) {
+				t.Helper()
+				if r.failure == nil || r.failure.code != "invalid_json" ||
+					strings.Contains(r.failure.message, "unpaired surrogate") {
+					t.Fatalf("got %+v, want decoder syntax error", r.failure)
+				}
+			}
+			m := machine{}
+			check(captureInput(func() any { return m.decodeJSON(token.Pos{}, []byte(data)) }))
+			for size := 1; size <= len(data); size++ {
+				m = machine{input: &surrogateChunkReader{data: data, size: size}}
+				var results []inputResult
+				m.loopStdinJSONItems(jsonStdinItems{path: []jsonItemPart{{array: true}}}, func(r inputResult) bool {
+					results = append(results, r)
+					return false
+				})
+				if len(results) != 2 || results[0].failure != nil || results[0].value != int64(1) {
+					t.Fatalf("chunk %d: %+v", size, results)
+				}
+				check(results[1])
+			}
+		})
+	}
+}
