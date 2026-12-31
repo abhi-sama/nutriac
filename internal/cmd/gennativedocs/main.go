@@ -36,6 +36,7 @@ type export struct {
 	Name           string        `json:"name"`
 	Declaration    string        `json:"declaration"`
 	Summary        string        `json:"summary"`
+	Example        string        `json:"example,omitempty"`
 	Arguments      *argumentRule `json:"arguments,omitempty"`
 	BuildCondition string        `json:"build_condition,omitempty"`
 	Contract       *contract     `json:"contract,omitempty"`
@@ -136,7 +137,7 @@ func generate(check bool) {
 	if err = dec.Decode(new(any)); err != io.EOF {
 		fail("unexpected trailing source data")
 	}
-	var standard, jp, typedJSON, typedResult strings.Builder
+	var standard, jp, typedJSON, typedResult, examples strings.Builder
 	tags := map[string]string{}
 	var keys, labels, offsets strings.Builder
 	offsets.WriteByte(0)
@@ -198,6 +199,12 @@ func generate(check bool) {
 				default:
 					fail("unexpected typed JSON package")
 				}
+			}
+			if e.Example != "" {
+				if e.Arguments == nil || !cleanLine(e.Example) || len(e.Example) > 256 || strings.ContainsAny(e.Example, "\r\n\t`") {
+					fail("invalid example: %s", key)
+				}
+				fmt.Fprintf(&examples, "\n%s.%s\t%s", p.Path, e.Name, e.Example)
 			}
 			fmt.Fprintf(out, "\t%s // %s", e.Declaration, e.Summary)
 			if e.Arguments != nil {
@@ -266,6 +273,7 @@ func generate(check bool) {
 		}
 		contents := header + "package compiler\n\nconst " + name + " = `" + doc + "`\n"
 		if tag == "" {
+			contents += "\nconst nativeExamples = " + strconv.Quote(examples.String()) + "\n"
 			contents += "\nconst nativeKindKeys = " + strconv.Quote(keys.String()) + "\nconst nativeKindText = " + strconv.Quote(labels.String()) + "\nconst nativeKindOffsets = " + strconv.Quote(offsets.String()) + "\n"
 		}
 		b, err := format.Source([]byte(contents))

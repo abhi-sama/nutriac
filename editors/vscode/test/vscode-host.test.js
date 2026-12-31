@@ -68,6 +68,27 @@ async function run() {
     assert.equal(fs.readFileSync(main.fsPath, 'utf8'), savedMain);
     assert.equal(fs.readFileSync(dep.fsPath, 'utf8'), depSaved);
 
+    // Native documentation and parameter hints travel through the same LSP
+    // client as user-defined function navigation.
+    const native = 'pkg main\nimport io/text as txt\nfun Main() { Println("🙂", txt.Contains("a", "b")) }\n';
+    await replace(native);
+    const nativeLine = native.split('\n')[2];
+    const memberPos = new vscode.Position(2, nativeLine.indexOf('Contains'));
+    const nativeCompletions = await vscode.commands.executeCommand(
+        'vscode.executeCompletionItemProvider', main, memberPos, '.',
+    );
+    const contains = nativeCompletions?.items.find(item => item.label === 'Contains' || item.label.label === 'Contains');
+    assert.equal(contains?.detail, 'txt.Contains(s: String, part: String) Bool');
+    assert.match(typeof contains.documentation === 'string' ? contains.documentation : contains.documentation.value, /txt.Contains\("abc", "b"\)/);
+    const nativeHover = await vscode.commands.executeCommand('vscode.executeHoverProvider', main, memberPos.translate(0, 2));
+    assert.match(nativeHover.flatMap(h => h.contents.map(content => typeof content === 'string' ? content : content.value)).join('\n'), /txt.Contains\(s: String, part: String\) Bool/);
+    const hints = await vscode.commands.executeCommand(
+        'vscode.executeSignatureHelpProvider', main, new vscode.Position(2, nativeLine.indexOf('"b"')), ',',
+    );
+    assert.equal(hints?.activeParameter, 1);
+    assert.equal(hints?.signatures[0].label, 'txt.Contains(s: String, part: String) Bool');
+    await replace(savedMain);
+
     // Restart against the same workspace; buffers and diagnostics must
     // be re-synchronized, not left attached to a stale process.
     await vscode.commands.executeCommand('nutria.restartLanguageServer');

@@ -142,13 +142,15 @@ func (s *server) handle(msg request) (bool, error) {
 			s.ready = true
 			s.completionSnippets = args.Capabilities.TextDocument.Completion.CompletionItem.SnippetSupport
 			return false, write(s.out, map[string]any{"id": msg.ID, "result": map[string]any{
-				"capabilities": map[string]any{"positionEncoding": "utf-16", "definitionProvider": true, "hoverProvider": true, "completionProvider": map[string]any{"triggerCharacters": []string{"."}}, "documentFormattingProvider": true, "textDocumentSync": map[string]any{"openClose": true, "change": 1, "save": true}},
+				"capabilities": map[string]any{"positionEncoding": "utf-16", "definitionProvider": true, "hoverProvider": true, "signatureHelpProvider": map[string]any{"triggerCharacters": []string{"(", ","}, "retriggerCharacters": []string{","}}, "completionProvider": map[string]any{"triggerCharacters": []string{"."}}, "documentFormattingProvider": true, "textDocumentSync": map[string]any{"openClose": true, "change": 1, "save": true}},
 				"serverInfo":   map[string]any{"name": "nutria"},
 			}})
 		case "textDocument/definition":
 			return false, s.definition(msg)
 		case "textDocument/hover":
 			return false, s.hover(msg)
+		case "textDocument/signatureHelp":
+			return false, s.signatureHelp(msg)
 		case "textDocument/completion":
 			return false, s.completion(msg)
 		case "textDocument/formatting":

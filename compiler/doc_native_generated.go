@@ -123,6 +123,8 @@ strconv // Convert between numbers and decimal text.
 	TryParseInt(s: String) Result // Parse a decimal integer, or return err invalid_integer or out_of_range. | 11/3003/3003/s
 `
 
+const nativeExamples = "\nbuiltin.Len\tLen(\"é\") // 1\nio/text.ByteLen\ttext.ByteLen(\"é\") // 2\nio/text.Contains\ttext.Contains(\"abc\", \"b\") // true\nio/text.HasAnySuffix\ttext.HasAnySuffix(\"a.txt\", [\".txt\"]) // true\nio/text.HasPrefix\ttext.HasPrefix(\"abc\", \"a\") // true\nio/text.HasSuffix\ttext.HasSuffix(\"abc\", \"c\") // true\nio/text.IsBlank\ttext.IsBlank(\" \") // true\nio/text.Join\ttext.Join([\"a\", \"b\"], \",\") // a,b\nio/text.Lower\ttext.Lower(\"ABC\") // abc\nio/text.Repeat\ttext.Repeat(\"a\", 2) // aa\nio/text.TrimSpace\ttext.TrimSpace(\" a \") // a\nio/text.CodePoint\ttext.CodePoint(\"A\") // 65\nio/text.FromCodePoint\ttext.FromCodePoint(65) // A"
+
 const nativeKindKeys = "ifsbldetnurTDGQXRLP"
 const nativeKindText = "IntFloatStringBoolListDictSetTuplenullFunctionResultdatetime.Timestampdurationcompiled globcompiled regextext replacerrandom generatortext line streamcompiled JSONPath"
 const nativeKindOffsets = "\x00\x03\b\x0e\x12\x16\x1a\x1d\"&.4FN[iv\x86\x96\xa7"

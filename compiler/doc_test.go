@@ -101,6 +101,13 @@ func TestDocMatchesCompletion(t *testing.T) {
 		var completed, documented []string
 		for _, item := range Complete(entry, map[string]string{entry: src}, entry, at).Items {
 			completed = append(completed, item.Name)
+			for _, export := range pkg.Exports {
+				if item.Name == export.Name && export.Kind == "function" &&
+					(item.Signature != export.Signature || !strings.Contains(item.Documentation, export.Summary) ||
+						item.HasArguments != (export.Arguments.MaxArgs != 0)) {
+					t.Errorf("%s.%s: completion differs from catalog: %+v", pkg.Path, item.Name, item)
+				}
+			}
 		}
 		for _, export := range pkg.Exports {
 			if export.Kind == "function" {

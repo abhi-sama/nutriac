@@ -84,6 +84,22 @@ test('the packaged entry command speaks Nutria LSP and respects unsaved UTF-16 b
     assert.ok(format.length > 0 && format[0].newText.includes('fun Main() {'));
     assert.equal(fs.readFileSync(f.main, 'utf8'), savedMain);
     assert.equal(fs.readFileSync(f.dep, 'utf8'), depSaved);
+    const native = 'pkg main\nimport io/text as txt\nfun Main() { Println("🙂", txt.Contains("a", "b")) }\n';
+    await connection.sendNotification('textDocument/didChange', {
+        textDocument: { uri: doc.uri, version: 4 }, contentChanges: [{ text: native }],
+    });
+    const nativeLine = native.split('\n')[2];
+    const nativeCompletion = await connection.sendRequest('textDocument/completion', {
+        ...at, position: { line: 2, character: nativeLine.indexOf('Contains') },
+    });
+    const contains = nativeCompletion.items.find(item => item.label === 'Contains');
+    assert.equal(contains.detail, 'txt.Contains(s: String, part: String) Bool');
+    assert.match(contains.documentation, /txt.Contains\("abc", "b"\)/);
+    const help = await connection.sendRequest('textDocument/signatureHelp', {
+        ...at, position: { line: 2, character: nativeLine.indexOf('"b"') },
+    });
+    assert.equal(help.activeParameter, 1);
+    assert.equal(help.signatures[0].label, 'txt.Contains(s: String, part: String) Bool');
     await connection.sendRequest('shutdown');
     await connection.sendNotification('exit');
     assert.equal((await exited)[0], 0, stderr);

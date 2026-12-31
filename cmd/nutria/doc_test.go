@@ -50,6 +50,7 @@ text.TryCreate(path: String, contents: String) Result
 
 Len(value) Int
     Count the code points in a String or the entries in a List, Dict or Set.
+    Example: Len("é") // 1
 
 Print(values...)
     Write values to stdout with no separators or final newline.
