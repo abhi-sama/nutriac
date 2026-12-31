@@ -11,6 +11,7 @@ import (
 // Each resolved declaration has its own identity, even across packages
 // that happen to declare identically named and shaped records.
 type recordType struct {
+	typedJSONRecordState
 	pkg             *module
 	name            token.Token
 	fields          []ast.Field
@@ -46,6 +47,7 @@ func newRecordValue(kind *recordType, fields int) *recordValue {
 }
 
 type recordLiteralPlan struct {
+	typedJSONLiteralState
 	kind  *recordType
 	slots []int // source order for evaluation; declaration order for storage
 }
@@ -199,7 +201,11 @@ func (m *machine) validateRecordLiteral(fn *function, e *ast.Expr, query *defini
 		if m.recordLiterals == nil {
 			m.recordLiterals = make(map[*ast.Expr]recordLiteralPlan)
 		}
-		m.recordLiterals[e] = recordLiteralPlan{kind, slots}
+		plan := recordLiteralPlan{kind: kind, slots: slots}
+		if typedJSONEnabled && base == nil && typedJSONRichRecord(kind) && len(fields) > 1 {
+			plan.checkLaterCalls(fields[1:])
+		}
+		m.recordLiterals[e] = plan
 	}
 	if !valid || pkg.partial || pkg.ambiguous[target.Text] ||
 		target.Kind == "member" && fn.ambiguousImports[target.Args[0].Text] {
@@ -286,15 +292,22 @@ func (m *machine) constructRecord(f *frame, e *ast.Expr) *recordValue {
 		value := m.eval(f, field.Args[0])
 		m.requireStorable(field.At, value)
 		if expected := plan.kind.fields[slot].Contract.Text; expected != "" {
-			if plan.kind.fieldEnums == nil && plan.kind.fieldRecords == nil && plan.kind.fieldTimestamps == nil {
+			if typedJSONEnabled && typedJSONRichRecord(plan.kind) {
+				if !m.recordFieldMatches(plan.kind, slot, field.At, value) {
+					failFieldContract(plan.kind, field, expected, value)
+				}
+			} else if plan.kind.fieldEnums == nil && plan.kind.fieldRecords == nil && plan.kind.fieldTimestamps == nil {
 				if contractKind(value) != expected {
 					failFieldContract(plan.kind, field, expected, value)
 				}
-			} else if !recordFieldMatches(plan.kind, slot, value) {
+			} else if !m.recordFieldMatches(plan.kind, slot, field.At, value) {
 				failFieldContract(plan.kind, field, expected, value)
 			}
 		}
 		out.values[slot] = value
+	}
+	if typedJSONEnabled && (source != nil || plan.needsRecheck()) {
+		m.typedJSONUpdateFields(out, e.At)
 	}
 	return out
 }
@@ -443,6 +456,9 @@ func (m *machine) linkRecordContracts(pkg *module, decls []ast.Record, imports m
 				pkg.ambiguous[kind.name.Text+"."+field.Name.Text] = true
 				continue
 			}
+			if typedJSONEnabled && m.linkTypedJSONField(kind, slot, imports) {
+				continue
+			}
 			if name == "" || knownContract(name) {
 				continue
 			}
@@ -469,7 +485,12 @@ func (m *machine) linkRecordContracts(pkg *module, decls []ast.Record, imports m
 	}
 }
 
-func recordFieldMatches(kind *recordType, slot int, value any) bool {
+func (m *machine) recordFieldMatches(kind *recordType, slot int, at token.Pos, value any) bool {
+	if typedJSONEnabled {
+		if handled, ok := m.typedJSONFieldMatches(kind, slot, at, value); handled {
+			return ok
+		}
+	}
 	if kind.fieldTimestamps[slot] {
 		_, ok := value.(*timestampValue)
 		return ok

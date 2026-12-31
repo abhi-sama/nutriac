@@ -61,6 +61,14 @@ type programBoundary struct {
 	guestActive  map[any]bool
 }
 
+// Deep validation at host conversion is boundary work, not guest execution.
+func (b *programBoundary) recordFieldMatches(kind *recordType, i int, v any) bool {
+	if typedJSONEnabled && typedJSONRichRecord(kind) {
+		before := b.m.steps
+		defer func() { b.stats.BoundarySteps += b.m.steps - before }()
+	}
+	return b.m.recordFieldMatches(kind, i, b.at, v)
+}
 func (b *programBoundary) invalid(message string) {
 	side, code := "input", token.InvalidEmbedConfig
 	if b.output {
@@ -280,7 +288,7 @@ func (b *programBoundary) into(v any, h *hostType, depth int) any {
 				expected = host.fields[i]
 			}
 			item := b.into(raw, expected, depth+1)
-			if f.Contract.Text != "" && !recordFieldMatches(kind, i, item) {
+			if f.Contract.Text != "" && !b.recordFieldMatches(kind, i, item) {
 				b.invalid("wrong record field kind " + kind.name.Text + "." + f.Name.Text)
 			}
 			r.values[i] = item
@@ -383,7 +391,7 @@ func (b *programBoundary) out(v any, h *hostType, depth int) any {
 		fields := make(map[string]any, len(x.values))
 		host := b.p.hostRecords[x.kind]
 		for i, f := range x.kind.fields {
-			if f.Contract.Text != "" && !recordFieldMatches(x.kind, i, x.values[i]) {
+			if f.Contract.Text != "" && !b.recordFieldMatches(x.kind, i, x.values[i]) {
 				b.invalid("wrong record field kind " + x.kind.name.Text + "." + f.Name.Text)
 			}
 			var expected *hostType
@@ -406,6 +414,9 @@ func (b *programBoundary) out(v any, h *hostType, depth int) any {
 		if x.failure != nil {
 			if !programResultCode(x.failure.code) {
 				b.invalid("invalid failure Result code")
+			}
+			if typedJSONEnabled && typedJSONFailureHasDetails(x.failure) {
+				b.invalid("structured Result details are not supported at this embedding boundary; extract result.Details in guest")
 			}
 			return ProgramResultValue{Code: b.text(x.failure.code), Message: b.text(x.failure.message)}
 		}

@@ -11,6 +11,7 @@
           "name": "Len",
           "declaration": "Len(value) Int",
           "summary": "Count the code points in a String or the entries in a List, Dict or Set.",
+          "example": "Len(\"é\") // 1",
           "arguments": {
             "min_args": 1,
             "max_args": 1,
@@ -535,6 +536,25 @@
             "count_diagnostic": null,
             "kind_diagnostic": null
           }
+        },
+        {
+          "name": "Details",
+          "declaration": "Details(result)",
+          "summary": "Return detached diagnostic details, or null when absent.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "Result"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": "N3031"
+          },
+          "build_condition": "nutria_experimental_typed_json"
         }
       ]
     },
@@ -564,6 +584,24 @@
                   "String",
                   "Int",
                   "Float"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N5001",
+            "kind_diagnostic": "N5001"
+          }
+        },
+        {
+          "name": "EqualAll",
+          "declaration": "EqualAll(pairs: List)",
+          "summary": "Compare pairs like Equal; count all mismatches and list the first 100.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "List"
                 ]
               ]
             ],
@@ -996,6 +1034,136 @@
             "kind_diagnostic": null
           },
           "build_condition": "nutria_experimental_jsonpath"
+        },
+        {
+          "name": "Parse",
+          "declaration": "Parse(s: String)",
+          "summary": "Parse an immutable JSON document; invalid input stops execution.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": "N3031"
+          },
+          "build_condition": "nutria_experimental_typed_json"
+        },
+        {
+          "name": "TryParse",
+          "declaration": "TryParse(s: String) Result",
+          "summary": "Parse strict JSON; invalid input returns invalid_json with details.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": "N3025",
+            "kind_diagnostic": "N3031"
+          },
+          "build_condition": "nutria_experimental_typed_json"
+        },
+        {
+          "name": "Decode",
+          "declaration": "Decode(doc, target)",
+          "summary": "Decode a strict JSON Document into a statically resolved contract.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_typed_json"
+        },
+        {
+          "name": "TryDecode",
+          "declaration": "TryDecode(doc, target) Result",
+          "summary": "Return a typed value or bounded structured validation errors.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_typed_json"
+        },
+        {
+          "name": "Encode",
+          "declaration": "Encode(value, target) String",
+          "summary": "Validate a value against a static contract and encode deterministic JSON.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_typed_json"
+        },
+        {
+          "name": "TryEncode",
+          "declaration": "TryEncode(value, target) Result",
+          "summary": "Return typed JSON text or bounded structured validation errors.",
+          "arguments": {
+            "min_args": 2,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                null
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_typed_json"
+        },
+        {
+          "name": "Schema",
+          "declaration": "Schema(target, profile = \"standard\") Dict",
+          "summary": "Export versioned JSON Schema for a statically resolved contract.",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 2,
+            "alternatives": [
+              [
+                null,
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "build_condition": "nutria_experimental_typed_json"
         }
       ]
     },
@@ -1067,9 +1235,56 @@
       "summary": "Read, search, split and format text.",
       "exports": [
         {
+          "name": "ByteLen",
+          "declaration": "ByteLen(s: String) Int",
+          "summary": "Count UTF-8 bytes.",
+          "example": "text.ByteLen(\"é\") // 2",
+          "arguments": {
+            "min_args": 1,
+            "max_args": 1,
+            "alternatives": [
+              [
+                [
+                  "String"
+                ]
+              ]
+            ],
+            "count_diagnostic": null,
+            "kind_diagnostic": null
+          },
+          "contract": {
+            "returns": [
+              {
+                "kind": "Int"
+              }
+            ],
+            "failures": {
+              "recoverable_codes": [],
+              "recoverable_complete": true,
+              "fatal_categories": [
+                "argument",
+                "resource_limit"
+              ],
+              "fatal_codes": []
+            },
+            "capabilities": {
+              "requirements": [],
+              "complete": true
+            },
+            "availability": {
+              "platforms": [
+                "native",
+                "js/wasm",
+                "wasip1/wasm"
+              ]
+            }
+          }
+        },
+        {
           "name": "Contains",
           "declaration": "Contains(s: String, part: String) Bool",
           "summary": "Report whether part occurs in s.",
+          "example": "text.Contains(\"abc\", \"b\") // true",
           "arguments": {
             "min_args": 2,
             "max_args": 2,
@@ -1110,6 +1325,7 @@
           "name": "HasAnySuffix",
           "declaration": "HasAnySuffix(s: String, suffixes: List) Bool",
           "summary": "Report whether s ends with any of the suffixes.",
+          "example": "text.HasAnySuffix(\"a.txt\", [\".txt\"]) // true",
           "arguments": {
             "min_args": 2,
             "max_args": 2,
@@ -1131,6 +1347,7 @@
           "name": "HasPrefix",
           "declaration": "HasPrefix(s: String, prefix: String) Bool",
           "summary": "Report whether s starts with prefix.",
+          "example": "text.HasPrefix(\"abc\", \"a\") // true",
           "arguments": {
             "min_args": 2,
             "max_args": 2,
@@ -1152,6 +1369,7 @@
           "name": "HasSuffix",
           "declaration": "HasSuffix(s: String, suffix: String) Bool",
           "summary": "Report whether s ends with suffix.",
+          "example": "text.HasSuffix(\"abc\", \"c\") // true",
           "arguments": {
             "min_args": 2,
             "max_args": 2,
@@ -1173,6 +1391,7 @@
           "name": "IsBlank",
           "declaration": "IsBlank(s: String) Bool",
           "summary": "Report whether s is empty or only whitespace.",
+          "example": "text.IsBlank(\" \") // true",
           "arguments": {
             "min_args": 1,
             "max_args": 1,
@@ -1191,6 +1410,7 @@
           "name": "Join",
           "declaration": "Join(parts: List, sep: String) String",
           "summary": "Join a List of Strings with sep between them.",
+          "example": "text.Join([\"a\", \"b\"], \",\") // a,b",
           "arguments": {
             "min_args": 2,
             "max_args": 2,
@@ -1248,6 +1468,7 @@
           "name": "Lower",
           "declaration": "Lower(s: String) String",
           "summary": "Convert to lowercase.",
+          "example": "text.Lower(\"ABC\") // abc",
           "arguments": {
             "min_args": 1,
             "max_args": 1,
@@ -1298,6 +1519,7 @@
           "name": "Repeat",
           "declaration": "Repeat(s: String, count: Int) String",
           "summary": "Repeat s count times.",
+          "example": "text.Repeat(\"a\", 2) // aa",
           "arguments": {
             "min_args": 2,
             "max_args": 2,
@@ -1408,6 +1630,7 @@
           "name": "TrimSpace",
           "declaration": "TrimSpace(s: String) String",
           "summary": "Remove whitespace from both ends.",
+          "example": "text.TrimSpace(\" a \") // a",
           "arguments": {
             "min_args": 1,
             "max_args": 1,
@@ -1441,6 +1664,57 @@
             ],
             "count_diagnostic": null,
             "kind_diagnostic": null
+          },
+          "contract": {
+            "returns": [
+              {
+                "kind": "Result",
+                "success": {
+                  "kind": "Bool"
+                }
+              }
+            ],
+            "failures": {
+              "recoverable_codes": [
+                "already_exists",
+                "not_found",
+                "io_error"
+              ],
+              "recoverable_complete": true,
+              "fatal_categories": [
+                "argument",
+                "capability_denial",
+                "path_confinement",
+                "resource_limit"
+              ],
+              "fatal_codes": [
+                "N3036",
+                "N3020"
+              ]
+            },
+            "capabilities": {
+              "requirements": [
+                {
+                  "category": "fs.create",
+                  "argument_index": 0,
+                  "resource": "relative_file",
+                  "conditional": false
+                }
+              ],
+              "complete": true
+            },
+            "availability": {
+              "platforms": [
+                "native",
+                "js/wasm",
+                "wasip1/wasm"
+              ],
+              "runtime_requirements": {
+                "embedded": "trusted_CreateFS",
+                "native_cli": "linux_or_macos_exact_create_grant",
+                "playground": "unavailable"
+              }
+            }
           }
         },
         {
@@ -1591,6 +1865,7 @@
           "name": "CodePoint",
           "declaration": "CodePoint(ch: String) Int",
           "summary": "Return the scalar value of a one-code-point String.",
+          "example": "text.CodePoint(\"A\") // 65",
           "arguments": {
             "min_args": 1,
             "max_args": 1,
@@ -1609,6 +1884,7 @@
           "name": "FromCodePoint",
           "declaration": "FromCodePoint(n: Int) String",
           "summary": "Encode one Unicode scalar value as a String.",
+          "example": "text.FromCodePoint(65) // A",
           "arguments": {
             "min_args": 1,
             "max_args": 1,

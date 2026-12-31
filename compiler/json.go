@@ -10,7 +10,7 @@ import (
 )
 
 func jsonModule() *module {
-	return registerJSONPath(&module{name: "json", native: map[string]builtin{
+	return registerTypedJSON(registerJSONPath(&module{name: "json", native: map[string]builtin{
 		"TryStdinItems": (*machine).tryStdinJSONItems,
 		"Load": func(m *machine, at token.Pos, args []any) any {
 			return m.loadJSONResult(at, args, "json.Load").requireValue(m, at)
@@ -35,7 +35,7 @@ func jsonModule() *module {
 			}
 			return m.encodeJSON(at, args[0])
 		},
-	}})
+	}}))
 }
 func (m *machine) decodeJSON(at token.Pos, data []byte) any {
 	if len(data) > sourceLimit {

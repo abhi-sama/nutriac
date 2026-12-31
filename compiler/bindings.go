@@ -112,6 +112,34 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 			last := len(pending) - 1
 			e := pending[last]
 			pending = pending[:last]
+			if typedJSONEnabled {
+				if proof, handled := m.bindTypedJSONCall(fn, e, visible); handled {
+					if query != nil {
+						callee := e.Args[0]
+						alias := callee.Args[0].Text
+						query.linkNative(callee.At, callee.Text, fn.imports[alias], alias)
+					}
+					if checkValueFacts {
+						nominalNodes = append(nominalNodes, nominalNode{expr: e, proof: proof})
+					}
+					// The type operand is resolved by the linker, never a lexical expression.
+					if e.Args[0].Text == "Schema" {
+						if len(e.Args) == 3 {
+							pending = append(pending, e.Args[2])
+						}
+					} else if len(e.Args) >= 2 {
+						pending = append(pending, e.Args[1])
+					}
+					continue
+				}
+				if m.rejectTypedJSONMember(fn, e, visible) {
+					if query != nil {
+						alias := e.Args[0].Text
+						query.linkNative(e.At, e.Text, fn.imports[alias], alias)
+					}
+					continue
+				}
+			}
 			if e.Kind == "closure" {
 				compactEligible = false
 				template := m.newFunction(*e.Lambda, fn.pkg, fn.imports, fn.importSites, fn.ambiguousImports)
@@ -244,14 +272,23 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 					m.checkJSONPathLiteral(e, fn, visible)
 					if e.Kind == "call" {
 						target := m.checkCallArity(e, fn, visible)
-						rule := ""
+						var native nativeCallFacts
 						if target == nil {
-							rule = m.nativeCallRule(e.Args[0], fn, visible)
+							native = m.nativeCallRule(e.Args[0], fn, visible)
+						}
+						proof := datetimeCallProof(e, fn, visible)
+						if typedJSONEnabled {
+							if p := typedJSONCallProof(e, fn, visible); p != (nominalProof{}) {
+								proof = p
+							}
+						}
+						if native.returnsResult {
+							proof.other = "Result"
 						}
 						// Annotated calls, known natives and potential methods need a second visit.
-						if rule != "" || target != nil && (len(target.contracts) != 0 || target.decl.Return != nil) ||
+						if native.rule != "" || target != nil && (len(target.contracts) != 0 || target.decl.Return != nil) ||
 							target == nil && e.Args[0].Kind == "member" {
-							nominalNodes = append(nominalNodes, nominalNode{expr: e, target: target, proof: datetimeCallProof(e, fn, visible), rule: rule})
+							nominalNodes = append(nominalNodes, nominalNode{expr: e, target: target, proof: proof, rule: native.rule})
 						}
 					}
 					m.checkLiteralArithmetic(e)
@@ -271,6 +308,8 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 						if query != nil {
 							if target != nil && exported(e.Text) && !fn.ambiguousImports[alias] && !imported.ambiguous[e.Text] {
 								query.link(e.At, e.Text, target.decl.Name.At, target)
+							} else if target == nil && exported(e.Text) && !fn.ambiguousImports[alias] {
+								query.linkNative(e.At, e.Text, imported, alias)
 							}
 						} else if !imported.partial {
 							_, native := imported.native[e.Text]
@@ -307,6 +346,8 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 						query.link(e.At, e.Text, declaration, nil)
 					} else if !local && !imported && function != nil && !fn.pkg.ambiguous[e.Text] {
 						query.link(e.At, e.Text, function.decl.Name.At, function)
+					} else if !local && !imported && function == nil && builtin && !fn.pkg.partial && !fn.pkg.ambiguous[e.Text] && !fn.ambiguousImports[e.Text] {
+						query.linkNative(e.At, e.Text, nil, "")
 					}
 				} else if !local && !imported && function == nil && !builtin {
 					m.report(&token.Diagnostic{At: e.At, Range: token.WordSpan(e.At, e.Text), Code: token.UndefinedName,
@@ -504,10 +545,10 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 				}
 				if checkValueFacts && contractFn.decl.Return != nil {
 					want := proofFromContract(contractFn.returnRecord, contractFn.returnEnum, contractFn.decl.Return.Type.Text, contractFn.returnTimestamp)
-					if want != (nominalProof{}) {
+					if want != (nominalProof{}) || typedJSONEnabled && contractFn.typedReturn.typedShapeKnown() {
 						if s.Value == nil {
 							m.report(returnContractDiagnostic(contractFn, s.At, s.ReturnKeyword(), "no value returned"))
-						} else if kindOfValue.other != "Function" && want.mismatch(kindOfValue) {
+						} else if kindOfValue.other != "Function" && returnTypedJSONMismatch(contractFn, want, kindOfValue) {
 							m.report(returnContractDiagnostic(contractFn, s.At, s.ReturnKeyword(), "got "+kindOfValue.label()))
 						}
 					}
@@ -610,7 +651,7 @@ func (m *machine) validateBindingsIn(fn *function, visible map[string]token.Pos)
 	}
 	fallsThrough := checkBlock(fn.decl.Body, nil, nil)
 	if fallsThrough && checkValueFacts && fn.decl.Return != nil &&
-		proofFromContract(fn.returnRecord, fn.returnEnum, fn.decl.Return.Type.Text, fn.returnTimestamp) != (nominalProof{}) &&
+		(proofFromContract(fn.returnRecord, fn.returnEnum, fn.decl.Return.Type.Text, fn.returnTimestamp) != (nominalProof{}) || typedJSONEnabled && fn.typedReturn.typedShapeKnown()) &&
 		!m.diagnosticLimitReached() && definiteReturnFallthrough(fn.decl.Body) {
 		m.report(returnContractDiagnostic(fn, fn.decl.Return.Close, "}", "no value returned"))
 	}
@@ -667,4 +708,13 @@ func (m *machine) rejectImportShadow(fn *function, name token.Token, visible map
 		Hint:    fmt.Sprintf("Rename the binding to %q.", replacement),
 	})
 	return true
+}
+
+func returnTypedJSONMismatch(fn *function, want, got nominalProof) bool {
+	if typedJSONEnabled {
+		if handled, mismatch := fn.typedReturn.typedProofMismatch(got); handled {
+			return mismatch
+		}
+	}
+	return want.mismatch(got)
 }

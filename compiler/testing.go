@@ -6,6 +6,7 @@ import (
 	"io"
 	"path/filepath"
 	"sort"
+	"unicode/utf8"
 
 	"github.com/nutria-lang/nutriac/ast"
 	"github.com/nutria-lang/nutriac/token"
@@ -181,7 +182,8 @@ func runTestInput(filename, name string, out io.Writer, input []PropertyValue, g
 func testModule() *module {
 	return &module{name: "test", native: map[string]builtin{
 		"Equal": func(m *machine, at token.Pos, args []any) any {
-			requireTest(m, at, "Equal", args)
+			requireTest(m, at, "Equal", args, 2)
+			m.reachAssertion()
 			if !testScalar(args[0]) || !testScalar(args[1]) {
 				testFailure(at, "test.Equal expects two scalar values")
 			}
@@ -190,8 +192,10 @@ func testModule() *module {
 			}
 			return nil
 		},
+		"EqualAll": testEqualAll,
 		"ExpectError": func(m *machine, at token.Pos, args []any) any {
-			requireTest(m, at, "ExpectError", args)
+			requireTest(m, at, "ExpectError", args, 2)
+			m.reachAssertion()
 			r, ok := args[0].(inputResult)
 			code, valid := args[1].(string)
 			if !ok || !valid || code == "" {
@@ -207,13 +211,98 @@ func testModule() *module {
 		},
 	}}
 }
-func requireTest(m *machine, at token.Pos, name string, args []any) {
+
+// Keep reports of huge lists readable. The message still counts every mismatch.
+const equalAllDetails = 100
+
+// testEqualAll compares each pair like test.Equal, but reports all mismatches
+// together. A malformed pair stops the test instead, like a malformed Equal.
+func testEqualAll(m *machine, at token.Pos, args []any) any {
+	requireTest(m, at, "EqualAll", args, 1)
+	pairs, ok := args[0].(*list)
+	if !ok || pairs.length() == 0 {
+		testFailure(at, "test.EqualAll expects a nonempty List of (actual, expected) pairs")
+	}
+	first, failed := 0, 0
+	var details []string
+	for i := 1; i <= pairs.length(); i++ {
+		m.step(at)
+		pair, ok := pairs.item(i - 1).(*tupleValue)
+		if !ok || len(pair.items) != 2 || !testScalar(pair.items[0]) || !testScalar(pair.items[1]) {
+			testFailure(at, "test.EqualAll: pair %d must be a Tuple of two scalar values", i)
+		}
+		m.reachAssertion()
+		if pair.items[0] == pair.items[1] {
+			continue
+		}
+		if failed++; failed == 1 {
+			first = i
+		}
+		if failed <= equalAllDetails {
+			details = append(details, equalAllDetail(i, pair.items[0], pair.items[1]))
+		}
+	}
+	if failed == 0 {
+		return nil
+	}
+	if failed > equalAllDetails {
+		details = append(details, fmt.Sprintf("... and %d more", failed-equalAllDetails))
+	}
+	if m.propertyCase != nil {
+		// Shrinking must keep the same first failing pair, as it would keep the
+		// same call if each pair had its own test.Equal.
+		m.propertyCase.assertionFailure = fmt.Sprintf("equal %d", first)
+	}
+	panic(&token.Diagnostic{At: at, Code: token.TestAssertion, Details: details,
+		Message: fmt.Sprintf("%d of %d assertions failed", failed, pairs.length())})
+}
+
+// Bound extra diagnostic work independently of guest comparison steps. A
+// report may not turn an already determined assertion failure into a budget
+// failure merely because its scalar preview is rendered.
+const equalAllDifferenceScan = 4096
+
+func equalAllDetail(i int, actual, expected any) string {
+	p := replPreview{}
+	fmt.Fprintf(&p.b, "[%d] ", i)
+	a, aString := actual.(string)
+	e, eString := expected.(string)
+	if aString && eString && previewPrefix(a) == previewPrefix(e) && len(previewPrefix(a)) < len(a) && len(previewPrefix(e)) < len(e) {
+		limit := min(equalAllDifferenceScan, min(len(a), len(e)))
+		diff := 0
+		for diff < limit && a[diff] == e[diff] {
+			diff++
+		}
+		if diff == equalAllDifferenceScan && diff < len(a) && diff < len(e) {
+			fmt.Fprintf(&p.b, "Strings differ after at least %d shared bytes (expected %d bytes, got %d bytes); difference beyond diagnostic scan", diff, len(e), len(a))
+			return p.b.String()
+		}
+		start := diff
+		// Avoid starting an excerpt in a UTF-8 continuation byte. The
+		// common prefix means both strings share the earlier rune start.
+		for start > 0 && ((start < len(a) && !utf8.RuneStart(a[start])) || (start < len(e) && !utf8.RuneStart(e[start]))) {
+			start--
+		}
+		fmt.Fprintf(&p.b, "String mismatch at byte offset %d (expected %d bytes, got %d bytes); from byte %d: ", diff, len(e), len(a), start)
+		actual, expected = a[start:], e[start:]
+	}
+	p.b.WriteString("Expected ")
+	p.scalar(expected)
+	p.b.WriteString(", got ")
+	p.scalar(actual)
+	return p.b.String()
+}
+
+func requireTest(m *machine, at token.Pos, name string, args []any, count int) {
 	if !m.testing {
 		m.fail(at, "test.%s is only available in a test run", name)
 	}
-	if len(args) != 2 {
-		testFailure(at, "test.%s expects two arguments", name)
+	if len(args) != count {
+		testFailure(at, "test.%s: expected %d arguments, got %d", name, count, len(args))
 	}
+}
+
+func (m *machine) reachAssertion() {
 	if m.propertyCase != nil {
 		m.propertyCase.Asserted = true
 	}

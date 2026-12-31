@@ -12,6 +12,9 @@ func (p *parser) contractName() token.Token {
 		name.Text += "." + member.Text
 		name.End = member.End
 	}
+	if typedJSONSyntax {
+		return p.typedJSONContractSuffix(name)
+	}
 	return name
 }
 

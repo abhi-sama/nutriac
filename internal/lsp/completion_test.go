@@ -81,7 +81,7 @@ func TestCompletionProtocol(t *testing.T) {
 	if items := get("saved"); len(items) != 1 || items[0].TextEdit != (textEdit{emptyRange, "Old()"}) || items[0].InsertTextFormat != 0 {
 		t.Fatalf("saved: %+v", items)
 	}
-	if items := get("dirty"); len(items) != 2 || items[1] != (completionItem{"Total", 3, "fun Total(amount: Int)", 2, textEdit{emptyRange, "Total($0)"}}) {
+	if items := get("dirty"); len(items) != 2 || items[1] != (completionItem{Label: "Total", Kind: 3, Detail: "fun Total(amount: Int)", InsertTextFormat: 2, TextEdit: textEdit{emptyRange, "Total($0)"}}) {
 		t.Fatalf("dirty: %+v", items)
 	}
 	replaceRange := span{position{2, start}, position{2, start + len("ToZed")}}
@@ -179,7 +179,7 @@ func TestNominalCompletionProtocol(t *testing.T) {
 	if got := items("variants"); len(got) != 2 || got[0].Kind != 20 || got[0].TextEdit.NewText != "Idle" || got[1].Label != "Running" {
 		t.Fatalf("enum variants: %+v", got)
 	}
-	for id, text := range map[string]string{"native": "Now($0)", "nativeParen": "Now", "nativeVariadic": "Format($0)"} {
+	for id, text := range map[string]string{"native": "Now()", "nativeParen": "Now", "nativeVariadic": "Format($0)"} {
 		if got := items(id); len(got) != 1 || got[0].Kind != 3 || got[0].TextEdit.NewText != text {
 			t.Fatalf("%s: %+v", id, got)
 		}

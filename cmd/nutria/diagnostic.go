@@ -22,6 +22,7 @@ type wireDiagnostic struct {
 	Span    *token.Span `json:"span,omitempty"`
 	Message string      `json:"message"`
 	Hint    string      `json:"hint,omitempty"`
+	Details []string    `json:"details,omitempty"`
 }
 
 // Only native script runs support --max-steps and CLI capability grants.
@@ -42,6 +43,11 @@ func withCLIRunHint(err error, policyFile bool, maxSteps int) error {
 		next.Hint = "Pass --allow-read=PATH with the exact script-relative path shown above."
 		if policyFile {
 			next.Hint = "Add the exact script-relative path shown above to fs.read in the capabilities file."
+		}
+	case token.FileCreateDenied:
+		next.Hint = "Pass --allow-create=PATH with the exact script-relative path shown above."
+		if policyFile {
+			next.Hint = "Add the exact script-relative path shown above to fs.create in the capabilities file."
 		}
 	case token.InvalidEnvLookup:
 		next.Hint = "Pass --allow-env=NAME with the exact variable name shown above."
@@ -65,12 +71,13 @@ func withCLIRunHint(err error, policyFile bool, maxSteps int) error {
 }
 
 func writeDiagnostic(w io.Writer, err error, format string, color bool) {
-	value := wireDiagnostic{Code: "N0000", Message: truncate(err.Error(), 240)}
+	value := wireDiagnostic{Code: "N0000"}
 	var d *token.Diagnostic
 	if errors.As(err, &d) {
 		value.File = displayPath(d.At.File)
 		value.Message = truncate(d.Message, 240)
 		value.Hint = truncate(d.Hint, 100)
+		value.Details = d.Details
 		if d.Code != "" {
 			value.Code = d.Code
 		}
@@ -81,6 +88,8 @@ func writeDiagnostic(w io.Writer, err error, format string, color bool) {
 		if span.Valid() {
 			value.Span = &span
 		}
+	} else {
+		value.Message = truncate(err.Error(), 240)
 	}
 	if format == "json" {
 		encoder := json.NewEncoder(w)
@@ -111,6 +120,9 @@ func writeDiagnostic(w io.Writer, err error, format string, color bool) {
 		line, offset, width := excerpt(d.SourceLine, int(span[1]), end)
 		number := strconv.Itoa(int(span[0]))
 		fmt.Fprintf(w, "%s | %s\n%s | %s%s\n", number, line, strings.Repeat(" ", len(number)), strings.Repeat(" ", offset), red(strings.Repeat("^", width)))
+	}
+	for _, line := range value.Details {
+		fmt.Fprintln(w, safeText(line, 1024))
 	}
 	if value.Hint != "" {
 		fmt.Fprintln(w, "hint:", safeText(value.Hint, 100))

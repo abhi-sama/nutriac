@@ -82,7 +82,7 @@ func TestDocDescribesEveryExport(t *testing.T) {
 		t.Errorf("packages %q, want sorted %q", paths, want)
 	}
 	// A line that no export claims is left over from a removed name.
-	if lines := strings.Count(strings.TrimSpace(standardDocs), "\n") + 1 + strings.Count(jpDocs, "\t"); parallelExperimentEnabled && lines != described {
+	if lines := strings.Count(strings.TrimSpace(standardDocs), "\n") + 1 + strings.Count(jpDocs, "\t") + strings.Count(typedJSONDocs, "\t") + strings.Count(typedResultDocs, "\t"); parallelExperimentEnabled && lines != described {
 		t.Errorf("%d descriptions for %d packages and exports", lines, described)
 	}
 }
@@ -101,6 +101,13 @@ func TestDocMatchesCompletion(t *testing.T) {
 		var completed, documented []string
 		for _, item := range Complete(entry, map[string]string{entry: src}, entry, at).Items {
 			completed = append(completed, item.Name)
+			for _, export := range pkg.Exports {
+				if item.Name == export.Name && export.Kind == "function" &&
+					(item.Signature != export.Signature || !strings.Contains(item.Documentation, export.Summary) ||
+						item.HasArguments != (export.Arguments.MaxArgs != 0)) {
+					t.Errorf("%s.%s: completion differs from catalog: %+v", pkg.Path, item.Name, item)
+				}
+			}
 		}
 		for _, export := range pkg.Exports {
 			if export.Kind == "function" {
@@ -118,6 +125,14 @@ func TestDocMatchesCompletion(t *testing.T) {
 // with them and with deliberately wrong ones, so a signature cannot promise
 // an arity, a type or a grant that the function does not have.
 var docCalls = map[string]string{
+	"json.Decode":            `json.Parse("1")` + "\nInt",
+	"json.TryDecode":         `json.Parse("1")` + "\nInt",
+	"json.Encode":            "1\nInt",
+	"json.TryEncode":         "1\nInt",
+	"json.Schema":            "Int\n\"standard\"",
+	"json.Parse":             `"[1]"`,
+	"json.TryParse":          `"[1]"`,
+	"result.Details":         `result.Failure("invalid_age", "Age must be positive")`,
 	"Len":                    `"é"`,
 	"Print":                  "1\n2",
 	"Println":                "1\n2",
@@ -143,6 +158,7 @@ var docCalls = map[string]string{
 	"result.Ok":              `strconv.TryParseInt("1")`,
 	"result.Value":           `strconv.TryParseInt("1")`,
 	"test.Equal":             "1\n1",
+	"test.EqualAll":          "[(1, 1)]",
 	"test.ExpectError":       "strconv.TryParseInt(\"x\")\n\"invalid_integer\"",
 	"datetime.Between":       "datetime.Parse(\"2026-01-01T00:00:00Z\")\ndatetime.Parse(\"2026-01-02T00:00:00Z\")",
 	"datetime.Compare":       "datetime.Parse(\"2026-01-01T00:00:00Z\")\ndatetime.Parse(\"2026-01-02T00:00:00Z\")",
@@ -166,6 +182,7 @@ var docCalls = map[string]string{
 	"glob.Compile":           `"*.txt"`,
 	"glob.Match":             "glob.Compile(\"*.txt\")\n\"a.txt\"",
 	"glob.TryCompile":        `"*.txt"`,
+	"text.ByteLen":           `"é"`,
 	"text.Contains":          "\"abc\"\n\"b\"",
 	"text.Format":            "\"{} {:.2f}\"\n1\n2.5",
 	"text.HasAnySuffix":      "\"a.txt\"\n[\".txt\"]",
@@ -228,16 +245,16 @@ var docCalls = map[string]string{
 var docCallStops = map[string]struct{ code, message string }{
 	// Loopback passes a matching grant, then stops before any connection.
 	"http.TryGetJSON": {token.NetworkDenied, "http.TryGetJSON: non-public network destinations are not allowed"},
-	"text.TryCreate":  {token.FileCreateDenied, "text.TryCreate: the Go host did not grant filesystem create access"},
 	"cli.Fail":        {token.ProgramFailure, "stop"},
 }
 
 // How a call stops without the grant for its effect.
 var docGrantDenials = map[string]string{
-	"--allow-read=PATH": token.FileReadDenied,
-	"--allow-net=HOST":  token.NetworkDenied,
-	"--allow-env=NAME":  token.InvalidEnvLookup,
-	"--allow-clock":     token.ClockDenied,
+	"--allow-read=PATH":   token.FileReadDenied,
+	"--allow-create=PATH": token.FileCreateDenied,
+	"--allow-net=HOST":    token.NetworkDenied,
+	"--allow-env=NAME":    token.InvalidEnvLookup,
+	"--allow-clock":       token.ClockDenied,
 }
 
 func TestDocSignaturesMatchFunctions(t *testing.T) {
@@ -260,6 +277,9 @@ func TestDocSignaturesMatchFunctions(t *testing.T) {
 				continue
 			}
 			t.Run(name, func(t *testing.T) {
+				if name == "text.TryCreate" && !nativeCreateAvailable {
+					t.Skip("native file creation is Linux/macOS only")
+				}
 				var args, params []string
 				if listed != "" {
 					args = strings.Split(listed, "\n")
@@ -304,7 +324,7 @@ func TestDocSignaturesMatchFunctions(t *testing.T) {
 				if d := run(returns, args, export.Grant); !valid(d) {
 					t.Fatalf("a valid call reports %v, want %q", d, stop)
 				}
-				if export.CLI != (stop.code != token.FileCreateDenied) {
+				if !export.CLI {
 					t.Errorf("cli is %v", export.CLI)
 				}
 				if export.Grant != "" {
@@ -379,6 +399,8 @@ func runDocProgram(t *testing.T, export *ExportDoc, body, grant string) *token.D
 	} else {
 		options := RunOptions{AllowRead: []string{}, Input: bytes.NewReader([]byte(`{"runs":[1]}`))}
 		switch grant {
+		case "--allow-create=PATH":
+			options.AllowCreate = []string{"new.txt"}
 		case "--allow-read=PATH":
 			options.AllowRead = []string{"data.json"}
 		case "--allow-env=NAME":

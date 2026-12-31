@@ -11,6 +11,7 @@ import (
 )
 
 type parser struct {
+	typedJSONParserState
 	ts                  []token.Token
 	i, depth, loopDepth int
 	layout              *LayoutInfo
@@ -93,7 +94,14 @@ func (p *parser) eat(k token.Kind) bool {
 	}
 	return false
 }
+
+// Keep building these fatal diagnostics out of the many places that report
+// them, which matters for release size.
+//
+//go:noinline
 func (p *parser) fail(at token.Pos, msg string) { panic(&token.Diagnostic{At: at, Message: msg}) }
+
+//go:noinline
 func (p *parser) unexpected(t token.Token, message string) {
 	p.incomplete = t.Kind == token.EOF
 	panic(&token.Diagnostic{At: t.At, Range: t.Span(), Code: token.Unexpected, Message: message})
@@ -153,6 +161,9 @@ func (p *parser) program() *ast.Program {
 			out.Imports = append(out.Imports, p.importSpec())
 		}
 		p.end()
+	}
+	if typedJSONSyntax {
+		p.typedJSONImports(out.Imports)
 	}
 	for !p.at(token.EOF) {
 		// Contextual so import core/test and test.ExpectError remain legal.
@@ -481,7 +492,7 @@ func (p *parser) statement() ast.Stmt {
 					Range:   t.Span(),
 					Code:    token.InvalidTestReturn,
 					Message: "test blocks cannot return a value",
-					Hint:    "Use test.Equal or test.ExpectError to assert an outcome, or bare return to exit early.",
+					Hint:    "Use test.Equal, test.EqualAll or test.ExpectError to assert an outcome, or bare return to exit early.",
 				})
 			}
 			s.Value = p.expr(1)
@@ -791,6 +802,12 @@ func (p *parser) exprMode(min int, membershipRHS bool) *ast.Expr {
 		switch op.Kind {
 		case "(":
 			p.read()
+			if typedJSONSyntax {
+				if args, ok := p.typedJSONCallArgs(x); ok {
+					x = &ast.Expr{Kind: "call", At: op.At, Args: append([]*ast.Expr{x}, args...)}
+					continue
+				}
+			}
 			x = &ast.Expr{Kind: "call", At: op.At, Args: append([]*ast.Expr{x}, p.items(")")...)}
 			continue
 		case "[":

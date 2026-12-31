@@ -60,7 +60,7 @@ var effectLabels = []struct {
 }{
 	{effectArgs, "args.read", ""}, {effectClock, "clock.read", "--allow-clock"},
 	{effectEnv, "env.read", "--allow-env=NAME"},
-	{effectCreate, "fs.create", ""}, {effectRead, "fs.read", "--allow-read=PATH"},
+	{effectCreate, "fs.create", "--allow-create=PATH"}, {effectRead, "fs.read", "--allow-read=PATH"},
 	{effectLocalMutation, "mutation.local", ""}, {effectSharedMutation, "mutation.shared", ""}, {effectNetwork, "net.https", "--allow-net=HOST"},
 	{effectEntropy, "random.read", ""}, {effectStdin, "stdin.read", ""},
 	{effectStdout, "stdout.write", ""},
@@ -362,6 +362,9 @@ func (s *effectScanner) value(e *ast.Expr, depth int) effectValue {
 		case "text.Load", "json.Load", "json.Loads":
 			return effectValue{nonstream: true}
 		default:
+			if typedJSONEnabled && typedJSONNative(c.native) {
+				return effectValue{nonstream: true}
+			}
 			if jpNative(c.native) || (parallelExperimentEnabled && isParallelTransform(c.native)) || strings.Contains("|set.New|set.FromList|random.New|list.Reverse|list.Slice|list.Sorted|text.Split|text.Words|text.WordCounts|cli.Args|", "|"+c.native+"|") {
 				return effectValue{nonstream: true, owner: freshObject}
 			}
@@ -481,7 +484,9 @@ func (s *effectScanner) expr(root *ast.Expr, borrowed bool) {
 		case "identifier", "string", "true", "false", "null", "recordBase", "recordField", "enumVariant":
 			// No external effect from these nodes.
 		default:
-			s.n.effects |= effectUnknown
+			if !(typedJSONEnabled && (e.Kind == "typedJSONTarget" || e.Kind == "typedJSONTypeOperand")) {
+				s.n.effects |= effectUnknown
+			}
 		}
 		// Iterative walk avoids stack growth on long left-folded expressions.
 		for j := len(e.Args) - 1; j >= 0; j-- {
@@ -584,6 +589,9 @@ func nativeEffect(name string) (effectSet, bool) {
 			return group.effect, true
 		}
 	}
+	if typedJSONEnabled && typedJSONNative(name) {
+		return 0, true
+	}
 	return jpNativeEffect(name)
 }
 
@@ -601,8 +609,8 @@ var nativeEffectGroups = []struct {
 	{effectEntropy, "|random.SystemSeed|"},
 	{effectArgs, "|cli.Args|"},
 	{effectSharedMutation, "|list.Append|list.Pop|list.TryPop|set.Add|random.IntN|"},
-	{effectAssert, "|test.Equal|test.ExpectError|"},
-	{effectBorrowAll, "|core.Len|"},
+	{effectAssert, "|test.Equal|test.EqualAll|test.ExpectError|"},
+	{effectBorrowAll, "|core.Len|text.ByteLen|"},
 	{effectBorrowFirst, "|list.Reverse|list.Sorted|list.Slice|dict.Get|set.FromList|set.Contains|"},
 	{0, "|set.New|" +
 		"text.WordCounts|text.Repeat|text.Split|text.TrimSpace|text.Join|text.Format|text.HasPrefix|text.HasAnySuffix|text.IsBlank|text.HasSuffix|text.Contains|text.NewReplacer|text.TryNewReplacer|text.Replace|text.Words|text.Lower|" +

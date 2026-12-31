@@ -573,7 +573,7 @@ func (m *machine) executeBytecodeRegisters(fn *function, p *bytecodePlan, args [
 				panic(closureReturnDiagnostic(p.stmtSites[ins.data].value))
 			}
 			if fn.decl.Return != nil {
-				checkReturnContract(fn, at, p.stmtSites[ins.data].keyword, v.value())
+				m.checkReturnContract(fn, at, p.stmtSites[ins.data].keyword, v.value())
 			}
 			return v, flowReturn
 		case bcDiscard:

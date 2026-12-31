@@ -36,6 +36,7 @@ type export struct {
 	Name           string        `json:"name"`
 	Declaration    string        `json:"declaration"`
 	Summary        string        `json:"summary"`
+	Example        string        `json:"example,omitempty"`
 	Arguments      *argumentRule `json:"arguments,omitempty"`
 	BuildCondition string        `json:"build_condition,omitempty"`
 	Contract       *contract     `json:"contract,omitempty"`
@@ -82,6 +83,7 @@ type availability struct {
 	Installed           *bool              `json:"installed,omitempty"`
 }
 
+const typedJSONTag = "nutria_experimental_typed_json"
 const jsonPathTag = "nutria_experimental_jsonpath"
 const mapCondition = "!nutria_experimental_typed_loop || nutria_experimental_parallel"
 
@@ -135,7 +137,7 @@ func generate(check bool) {
 	if err = dec.Decode(new(any)); err != io.EOF {
 		fail("unexpected trailing source data")
 	}
-	var standard, jp strings.Builder
+	var standard, jp, typedJSON, typedResult, examples strings.Builder
 	tags := map[string]string{}
 	var keys, labels, offsets strings.Builder
 	offsets.WriteByte(0)
@@ -155,6 +157,8 @@ func generate(check bool) {
 	pilot := 0
 	standard.WriteByte('\n')
 	jp.WriteByte('\n')
+	typedJSON.WriteByte('\n')
+	typedResult.WriteByte('\n')
 	for _, p := range src.Packages {
 		if p.Path == "" || p.Summary == "" || seen[p.Path] || !validPackageHeader(p) {
 			fail("invalid package %q", p.Path)
@@ -172,7 +176,7 @@ func generate(check bool) {
 			}
 			seen[key] = true
 			switch e.BuildCondition {
-			case "", jsonPathTag, mapCondition:
+			case "", jsonPathTag, mapCondition, typedJSONTag:
 			default:
 				fail("unknown build condition for %s", key)
 			}
@@ -186,6 +190,21 @@ func generate(check bool) {
 					fail("unexpected JSONPath package")
 				}
 				out = &jp
+			} else if e.BuildCondition == typedJSONTag {
+				switch p.Path {
+				case "enc/json":
+					out = &typedJSON
+				case "core/result":
+					out = &typedResult
+				default:
+					fail("unexpected typed JSON package")
+				}
+			}
+			if e.Example != "" {
+				if e.Arguments == nil || !cleanLine(e.Example) || len(e.Example) > 256 || strings.ContainsAny(e.Example, "\r\n\t`") {
+					fail("invalid example: %s", key)
+				}
+				fmt.Fprintf(&examples, "\n%s.%s\t%s", p.Path, e.Name, e.Example)
 			}
 			fmt.Fprintf(out, "\t%s // %s", e.Declaration, e.Summary)
 			if e.Arguments != nil {
@@ -243,8 +262,8 @@ func generate(check bool) {
 			out.WriteByte('\n')
 		}
 	}
-	if pilot != 5 {
-		fail("pilot has %d descriptors; want five", pilot)
+	if pilot != 7 {
+		fail("pilot has %d descriptors; want seven", pilot)
 	}
 	var outputs []generatedOutput
 	gen := func(path, tag, name, doc string) {
@@ -254,6 +273,7 @@ func generate(check bool) {
 		}
 		contents := header + "package compiler\n\nconst " + name + " = `" + doc + "`\n"
 		if tag == "" {
+			contents += "\nconst nativeExamples = " + strconv.Quote(examples.String()) + "\n"
 			contents += "\nconst nativeKindKeys = " + strconv.Quote(keys.String()) + "\nconst nativeKindText = " + strconv.Quote(labels.String()) + "\nconst nativeKindOffsets = " + strconv.Quote(offsets.String()) + "\n"
 		}
 		b, err := format.Source([]byte(contents))
@@ -264,6 +284,8 @@ func generate(check bool) {
 	}
 	gen("doc_native_generated.go", "", "standardDocs", standard.String())
 	gen("doc_jsonpath_generated.go", jsonPathTag, "jpDocs", jp.String())
+	gen("doc_typed_json_generated.go", typedJSONTag, "typedJSONDocs", typedJSON.String())
+	gen("doc_typed_result_generated.go", typedJSONTag, "typedResultDocs", typedResult.String())
 	// External source catalog is deliberately marked partial until every export
 	// has enriched metadata. Build conditions are not claims about this binary.
 	catalog := struct {

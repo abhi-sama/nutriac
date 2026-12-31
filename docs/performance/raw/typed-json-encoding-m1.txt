@@ -1,0 +1,36 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkTypedJSONEncodeReview/single/ManualEncodeOne-8         	  169034	      1678 ns/op	  79.26 MB/s	        58.00 steps/op	     640 B/op	       6 allocs/op
+BenchmarkTypedJSONEncodeReview/single/ManualEncodeOne-8         	  179364	      1679 ns/op	  79.19 MB/s	        58.00 steps/op	     640 B/op	       6 allocs/op
+BenchmarkTypedJSONEncodeReview/single/ManualEncodeOne-8         	  180015	      1675 ns/op	  79.39 MB/s	        58.00 steps/op	     640 B/op	       6 allocs/op
+BenchmarkTypedJSONEncodeReview/single/ManualEncodeOne-8         	  179067	      1675 ns/op	  79.41 MB/s	        58.00 steps/op	     640 B/op	       6 allocs/op
+BenchmarkTypedJSONEncodeReview/single/ManualEncodeOne-8         	  178567	      1678 ns/op	  79.27 MB/s	        58.00 steps/op	     640 B/op	       6 allocs/op
+BenchmarkTypedJSONEncodeReview/single/TypedEncodeOne-8          	  260454	      1147 ns/op	 115.98 MB/s	        91.00 steps/op	     512 B/op	       5 allocs/op
+BenchmarkTypedJSONEncodeReview/single/TypedEncodeOne-8          	  261309	      1146 ns/op	 116.02 MB/s	        91.00 steps/op	     512 B/op	       5 allocs/op
+BenchmarkTypedJSONEncodeReview/single/TypedEncodeOne-8          	  260632	      1150 ns/op	 115.67 MB/s	        91.00 steps/op	     512 B/op	       5 allocs/op
+BenchmarkTypedJSONEncodeReview/single/TypedEncodeOne-8          	  261577	      1166 ns/op	 114.07 MB/s	        91.00 steps/op	     512 B/op	       5 allocs/op
+BenchmarkTypedJSONEncodeReview/single/TypedEncodeOne-8          	  261980	      1148 ns/op	 115.85 MB/s	        91.00 steps/op	     512 B/op	       5 allocs/op
+BenchmarkTypedJSONEncodeReview/1000/ManualEncodeMany-8          	     183	   1633433 ns/op	  82.04 MB/s	     61011 steps/op	  908473 B/op	    4015 allocs/op
+BenchmarkTypedJSONEncodeReview/1000/ManualEncodeMany-8          	     183	   1634464 ns/op	  81.98 MB/s	     61011 steps/op	  908469 B/op	    4015 allocs/op
+BenchmarkTypedJSONEncodeReview/1000/ManualEncodeMany-8          	     183	   1629908 ns/op	  82.21 MB/s	     61011 steps/op	  908467 B/op	    4015 allocs/op
+BenchmarkTypedJSONEncodeReview/1000/ManualEncodeMany-8          	     182	   1632485 ns/op	  82.08 MB/s	     61011 steps/op	  908468 B/op	    4015 allocs/op
+BenchmarkTypedJSONEncodeReview/1000/ManualEncodeMany-8          	     183	   1632965 ns/op	  82.06 MB/s	     61011 steps/op	  908497 B/op	    4015 allocs/op
+BenchmarkTypedJSONEncodeReview/1000/TypedEncodeMany-8           	     308	    971782 ns/op	 137.89 MB/s	     99764 steps/op	  663536 B/op	      16 allocs/op
+BenchmarkTypedJSONEncodeReview/1000/TypedEncodeMany-8           	     308	    968998 ns/op	 138.29 MB/s	     99764 steps/op	  663538 B/op	      16 allocs/op
+BenchmarkTypedJSONEncodeReview/1000/TypedEncodeMany-8           	     308	    982182 ns/op	 136.43 MB/s	     99764 steps/op	  663537 B/op	      16 allocs/op
+BenchmarkTypedJSONEncodeReview/1000/TypedEncodeMany-8           	     290	   1113514 ns/op	 120.34 MB/s	     99764 steps/op	  663537 B/op	      16 allocs/op
+BenchmarkTypedJSONEncodeReview/1000/TypedEncodeMany-8           	     307	    970415 ns/op	 138.09 MB/s	     99764 steps/op	  663536 B/op	      16 allocs/op
+BenchmarkTypedJSONEncodePolicy/encode-8                         	  224944	      1338 ns/op	       100.6 steps/op	     762 B/op	       4 allocs/op
+BenchmarkTypedJSONEncodePolicy/encode-8                         	  223665	      1335 ns/op	       100.6 steps/op	     762 B/op	       4 allocs/op
+BenchmarkTypedJSONEncodePolicy/encode-8                         	  223980	      1332 ns/op	       100.6 steps/op	     762 B/op	       4 allocs/op
+BenchmarkTypedJSONEncodePolicy/encode-8                         	  227457	      1331 ns/op	       100.6 steps/op	     762 B/op	       4 allocs/op
+BenchmarkTypedJSONEncodePolicy/encode-8                         	  226562	      1331 ns/op	       100.6 steps/op	     762 B/op	       4 allocs/op
+BenchmarkTypedJSONEncodePolicy/encode-decode-8                  	  100380	      2962 ns/op	       220.1 steps/op	    1983 B/op	      19 allocs/op
+BenchmarkTypedJSONEncodePolicy/encode-decode-8                  	  101538	      2965 ns/op	       220.1 steps/op	    1983 B/op	      19 allocs/op
+BenchmarkTypedJSONEncodePolicy/encode-decode-8                  	  101815	      2969 ns/op	       220.1 steps/op	    1983 B/op	      19 allocs/op
+BenchmarkTypedJSONEncodePolicy/encode-decode-8                  	  101554	      2970 ns/op	       220.1 steps/op	    1983 B/op	      19 allocs/op
+BenchmarkTypedJSONEncodePolicy/encode-decode-8                  	  102296	      2974 ns/op	       220.1 steps/op	    1983 B/op	      19 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	11.295s

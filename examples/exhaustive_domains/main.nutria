@@ -1,30 +1,36 @@
-pkg main
+pkg main // Executable programs use package main.
 
-import core/test
+import core/test // Import the standard test package.
 
+// Enums name the possible states and events.
 enum Phase { Idle, Running }
 enum Event { Start, Stop }
 
+// fun declares a function; types on parameters and the result are optional contracts.
 fun Transition(phase: Phase, event: Event, enabled: Bool) Phase {
+    // A disabled transition leaves the current state unchanged.
     if !enabled {
         return phase
     }
+    // An arrow case runs one statement when its pattern matches.
     match event {
-        case Event.Start { return Phase.Running }
-        case Event.Stop { return Phase.Idle }
+        case Event.Start -> return Phase.Running
+        case Event.Stop -> return Phase.Idle
     }
 }
 
-fun Main() {
+fun Main() { // Main is the program entry point.
     Println(Transition(Phase.Idle, Event.Start, true))
 }
 
+// test defines a test; := on each parameter enumerates its whole domain.
 test "all transitions"(
     phase := Phase,
     event := Event,
     enabled := Bool
 ) {
-    let next = Transition(phase, event, enabled)
+    let next = Transition(phase, event, enabled) // let introduces a local binding.
+    // Every combination must reach an assertion: Equal(actual, expected).
     if !enabled {
         test.Equal(next == phase, true)
         return

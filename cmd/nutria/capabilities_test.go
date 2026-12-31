@@ -41,7 +41,7 @@ func TestParseCapabilities(t *testing.T) {
 		{`{"version":1,"fs":{"read":["\uDC00.txt"]}}`, "surrogate"},
 		{`{"version":1,"fs":{"read":["\uD83E\u0041.txt"]}}`, "surrogate"},
 		{`{"version":1,"fs":{"read":[],"r\u0065ad":[]}}`, "duplicate key"},
-		{`{"version":1,"fs":{"create":["out.txt"]}}`, "unknown field"},
+		{`{"version":1,"fs":{"create":["../out.txt"]}}`, "script-relative"},
 		{`{"version":1,"env":{"read":["CI=not-a-name"]}}`, "env.read"},
 		{`{"version":1,"net":{"https":[{"host":"all","methods":["GET"]}]}}`, ".host"},
 		{`{"version":1,"net":{"https":[{"host":"*.example.com","methods":["GET"]}]}}`, ".host"},

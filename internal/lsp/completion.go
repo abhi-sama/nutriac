@@ -11,6 +11,7 @@ type completionItem struct {
 	Label            string   `json:"label"`
 	Kind             int      `json:"kind"`
 	Detail           string   `json:"detail,omitempty"`
+	Documentation    string   `json:"documentation,omitempty"`
 	InsertTextFormat int      `json:"insertTextFormat,omitempty"`
 	TextEdit         textEdit `json:"textEdit"`
 }
@@ -45,7 +46,7 @@ func makeCompletions(found compiler.Completions, src string, snippets bool) comp
 		utf16Position(src, token.Point{Line: r[2], Column: r[3]}),
 	}
 	for _, candidate := range found.Items {
-		item := completionItem{Label: candidate.Name, Kind: 6, Detail: candidate.Signature,
+		item := completionItem{Label: candidate.Name, Kind: 6, Detail: candidate.Signature, Documentation: candidate.Documentation,
 			TextEdit: textEdit{Range: rng, NewText: candidate.Name}}
 		if candidate.Function {
 			item.Kind = 3

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Embed Nutria"
+  short_description: "Run Nutria with narrowly granted Go host adapters"
+  default_prompt: "Use $nutria-embed to implement a scoped Go host module and test denied calls without side effects."

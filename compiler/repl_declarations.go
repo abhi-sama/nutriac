@@ -74,7 +74,11 @@ func (r *REPL) declare(m *machine, submission parser.REPLSubmission, file, src s
 		records := []ast.Record{*submission.Record}
 		m.registerRecords(pkg, records)
 		m.linkRecordContracts(pkg, records, session.imports, nil)
-		m.rejectRequiredRecordCycles(pkg, []*ast.Program{{Records: records}})
+		files := []*ast.Program{{Records: records}}
+		m.rejectRequiredRecordCycles(pkg, files)
+		if typedJSONEnabled {
+			m.finalizeTypedJSONRecords(pkg, files)
+		}
 	case "enum":
 		m.registerEnums(pkg, []ast.Enum{*submission.Enum})
 	}

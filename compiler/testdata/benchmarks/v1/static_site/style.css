@@ -1,0 +1,2 @@
+body { font-family: system-ui, sans-serif; max-width: 70ch; margin: auto; }
+nav { display: flex; gap: 1rem; } img { width: 100%; } pre { background: #eee; }

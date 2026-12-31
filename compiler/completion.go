@@ -31,11 +31,12 @@ const (
 // Completion describes a visible value or callable declaration. Callers use
 // Function, HasArguments, and the original site's HasParen to build an edit.
 type Completion struct {
-	Name         string
-	Signature    string
-	Function     bool
-	HasArguments bool
-	Kind         CompletionKind
+	Name          string
+	Signature     string
+	Documentation string
+	Function      bool
+	HasArguments  bool
+	Kind          CompletionKind
 }
 
 type Completions struct {
@@ -210,11 +211,10 @@ func (q *completionQuery) capture(e *ast.Expr, fn *function, visible map[string]
 			addFunctions(imported, true)
 			q.addTypes(imported, true, visible, fn)
 			// Use the actual runtime exports, including any build-tag gating.
-			// Native functions have no source declaration or arity metadata.
-			// Place the cursor inside their call parentheses regardless of arity.
+			// Descriptors supply signatures and arity without source declarations.
 			for name := range imported.native {
 				if exported(name) && !imported.ambiguous[name] && imported.funcs[name] == nil && strings.HasPrefix(name, q.prefix) {
-					q.items = append(q.items, Completion{Name: name, Signature: "standard library function", Function: true, HasArguments: true})
+					q.items = append(q.items, nativeCompletion(imported, alias, name))
 				}
 			}
 		}
@@ -226,6 +226,15 @@ func (q *completionQuery) capture(e *ast.Expr, fn *function, visible map[string]
 		}
 		addFunctions(fn.pkg, false)
 		q.addTypes(fn.pkg, false, visible, fn)
+		if !fn.pkg.partial {
+			for name := range core {
+				_, shadowed := visible[name]
+				if !shadowed && fn.imports[name] == nil && !fn.ambiguousImports[name] &&
+					fn.pkg.funcs[name] == nil && !fn.pkg.ambiguous[name] && strings.HasPrefix(name, q.prefix) {
+					q.items = append(q.items, nativeCompletion(nil, "", name))
+				}
+			}
+		}
 	}
 }
 

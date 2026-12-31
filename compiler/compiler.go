@@ -35,6 +35,7 @@ type module struct {
 	ambiguous map[string]bool // populated only for navigation in invalid programs
 }
 type function struct {
+	typedReturn      typedJSONContractState
 	decl             ast.Function
 	pkg              *module
 	imports          map[string]*module
@@ -89,6 +90,7 @@ const (
 )
 
 type machine struct {
+	workspaceExperimentState
 	typedLoopState
 	parallelState
 	bytecode                       *bytecodeState
@@ -112,6 +114,7 @@ type machine struct {
 	env                            map[string]envValue
 	clock                          func() time.Time
 	readGrants                     map[string]struct{}
+	createGrants                   *nativeCreateGrants
 	httpTests                      HTTPTestResponses
 	callScratch                    *[callScratchDepth][callScratchWidth]any
 	nativeCall                     *ast.Expr // current native invocation, for cold-path argument diagnostics
@@ -173,8 +176,12 @@ type RunOptions struct {
 	AllowClock bool
 	// AllowRead enables exact runtime data-file grants relative to the entry
 	// script directory. A non-nil empty slice denies every data file. Nil
-	// preserves the legacy compiler API; the native CLI always supplies a slice.
-	AllowRead     []string
+	// preserves the legacy compiler API only when AllowCreate is also nil.
+	// The native CLI always supplies a slice.
+	AllowRead []string
+	// AllowCreate grants only exact, script-relative new files. Nil denies all.
+	// A non-nil slice also selects explicit read authorization, even if empty.
+	AllowCreate   []string
 	IncludeSource bool
 	// TestFixture restricts a subprocess fixture without enabling test assertions.
 	TestFixture bool
@@ -208,7 +215,7 @@ func RunWithOptions(filename string, out io.Writer, options RunOptions) (err err
 		}
 		m.clock = time.Now
 	}
-	if options.AllowRead != nil {
+	if options.AllowRead != nil || options.AllowCreate != nil {
 		if err := ValidateReadGrants(options.AllowRead); err != nil {
 			return err
 		}
@@ -218,6 +225,18 @@ func RunWithOptions(filename string, out io.Writer, options RunOptions) (err err
 		m.readGrants = make(map[string]struct{}, len(options.AllowRead))
 		for _, name := range options.AllowRead {
 			m.readGrants[name] = struct{}{}
+		}
+	}
+	if len(options.AllowCreate) != 0 {
+		if options.TestFixture || !nativeCreateAvailable {
+			return fmt.Errorf("file creation grants require a native Linux or macOS script run")
+		}
+		if err := ValidateCreateGrants(options.AllowCreate); err != nil {
+			return err
+		}
+		m.createGrants = &nativeCreateGrants{names: make(map[string]struct{}, len(options.AllowCreate))}
+		for _, name := range options.AllowCreate {
+			m.createGrants.names[name] = struct{}{}
 		}
 	}
 	if options.MaxSteps != 0 {
@@ -611,6 +630,10 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 				imports[a.Text] = standard
 				continue
 			}
+			if virtual, ok := m.workspaceImport(spec.Path, a.At); ok {
+				imports[a.Text] = virtual
+				continue
+			}
 			if m.embedded != nil {
 				if host := m.embedded.host; host != nil && host.modules[spec.Path] != nil {
 					imports[a.Text] = host.modules[spec.Path]
@@ -694,6 +717,9 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 		}
 	}
 	m.rejectRequiredRecordCycles(pkg, files)
+	if typedJSONEnabled {
+		m.finalizeTypedJSONRecords(pkg, files)
+	}
 	for _, fn := range declarations {
 		m.validateBindings(fn)
 	}
@@ -709,8 +735,13 @@ func (m *machine) linkPackage(pkg *module, files []*ast.Program, dir string) {
 func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string]*module, importSites map[string]token.Pos, ambiguousImports map[string]bool) *function {
 	var returnEnum *enumType
 	var returnRecord *recordType
+	var typedReturn typedJSONContractState
+	richReturn := false
+	if typedJSONEnabled && decl.Return != nil {
+		typedReturn, richReturn = m.linkTypedJSONContract(pkg, imports, decl.Return.Type)
+	}
 	returnTimestamp := decl.Return != nil && isTimestampContract(imports, decl.Return.Type.Text)
-	if decl.Return != nil && !returnTimestamp && !knownReturnContract(decl.Return.Type.Text) {
+	if decl.Return != nil && !richReturn && !returnTimestamp && !knownReturnContract(decl.Return.Type.Text) {
 		returnEnum = enumContract(pkg, imports, decl.Return.Type.Text)
 		returnRecord = recordContract(pkg, imports, decl.Return.Type.Text)
 		if returnEnum == nil && returnRecord == nil {
@@ -722,6 +753,12 @@ func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string
 	if len(decl.Contracts) != 0 {
 		contracts = make([]parameterContract, 0, len(decl.Contracts))
 		for _, c := range decl.Contracts {
+			if typedJSONEnabled {
+				if shape, ok := m.linkTypedJSONContract(pkg, imports, c.Type); ok {
+					contracts = append(contracts, parameterContract{typedJSONContractState: shape, slot: c.Index, kind: c.Type.Text})
+					continue
+				}
+			}
 			var expected *enumType
 			var record *recordType
 			timestamp := isTimestampContract(imports, c.Type.Text)
@@ -751,7 +788,7 @@ func (m *machine) newFunction(decl ast.Function, pkg *module, imports map[string
 		}
 		paramSlots[name.Text] = i
 	}
-	return &function{decl: decl, pkg: pkg, imports: imports, importSites: importSites, ambiguousImports: ambiguousImports, paramSlots: paramSlots, contracts: contracts, returnEnum: returnEnum, returnRecord: returnRecord, returnTimestamp: returnTimestamp}
+	return &function{typedReturn: typedReturn, decl: decl, pkg: pkg, imports: imports, importSites: importSites, ambiguousImports: ambiguousImports, paramSlots: paramSlots, contracts: contracts, returnEnum: returnEnum, returnRecord: returnRecord, returnTimestamp: returnTimestamp}
 }
 
 func exported(s string) bool { r, _ := utf8.DecodeRuneInString(s); return unicode.IsUpper(r) }
@@ -964,7 +1001,7 @@ func (m *machine) runBlock(f *frame, stmts []ast.Stmt, guard *ast.Expr) (any, fl
 				panic(closureReturnDiagnostic(s.Value))
 			}
 			if f.fn.decl.Return != nil {
-				checkReturnContract(f.fn, s.At, s.ReturnKeyword(), value)
+				m.checkReturnContract(f.fn, s.At, s.ReturnKeyword(), value)
 			}
 			return value, flowReturn
 		case "break":
@@ -1249,6 +1286,9 @@ func (m *machine) evalArg(f *frame, e *ast.Expr, borrowLine bool) any {
 	// child. Check the original boundary before lookup or literal parsing.
 	if m.nesting >= maxEvalNesting {
 		m.fail(e.At, "expression evaluation limit exceeded")
+	}
+	if typedJSONEnabled && e.Kind == "typedJSONTarget" {
+		return e.StringValue
 	}
 	switch e.Kind {
 	case "identifier":

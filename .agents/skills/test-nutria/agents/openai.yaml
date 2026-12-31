@@ -1,0 +1,4 @@
+interface:
+  display_name: "Test Nutria"
+  short_description: "Exercise Nutria properties, fixtures and failures"
+  default_prompt: "Use $test-nutria to cover the edge cases in this Nutria package and run its tests."

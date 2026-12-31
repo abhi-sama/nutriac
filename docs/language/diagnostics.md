@@ -24,8 +24,9 @@ the current directory if it is beneath it, otherwise absolute. The span
 `[startLine,startColumn,endLine,endColumn]` uses one-based lines and
 Unicode code-point columns, with an exclusive end. A zero-width span is
 a point (for example, end of file or an indirect call without individual
-argument source spans). `hint` is optional. Do not parse message wording
-to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
+argument source spans). `hint` is optional. `details` is an optional array of
+strings, used by `test.EqualAll` to list up to 100 mismatches and count any
+remaining ones. Do not parse message wording to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 
 | Code | Meaning |
 | --- | --- |
@@ -60,9 +61,14 @@ to classify an error. The JSON omits ANSI, source excerpts, and tracebacks.
 | N3033 | The current run does not grant wall-clock access |
 | N3034 | Execution exceeded the configured step limit |
 | N3035 | Division or remainder by zero, including `/=` and `%=` |
-| N3036 | `text.TryCreate` requires filesystem create access from a Go host |
+| N3036 | `text.TryCreate` lacks an exact native create grant or its path is unsafe |
 | N3038 | Invalid Unicode code-point conversion argument |
 | N3039 | Invalid Result failure code |
+| N3040 | `==` or `!=` with a Result as an operand |
+| N3041 | Invalid syntax, Unicode or duplicate key in an experimental strict JSON document |
+| N3042 | Experimental JSON document byte, token or nesting limit exceeded |
+| N3043 | Experimental typed JSON data does not match its target contract |
+| N3044 | Unsupported or unresolved experimental typed JSON contract/profile |
 | N4001 | Program reported failure with `cli.Fail` |
 | N5002 | An HTTP call has no fixture for that exact URL in the current test |
 | N5003 | Required property input did not reach a test assertion |
@@ -76,7 +82,7 @@ Where a member is read from the unknown name, as in `lib.Colr.Red`, only exporte
 
 [`nutria doc`](doc.md) reports N2001 for an unknown export and N2012 for an unknown package, without a file or span.
 
-For example, both `--check` and normal execution mark `Push` in `list.Push([], 1)` when `list` does not export it.
+For example, both `nutria check` and normal execution mark `Push` in `list.Push([], 1)` when `list` does not export it.
 For native script runs, set `--max-steps=N` before the script path to adjust the step limit up to 10,000,000.
 The [Go embedding API](../../examples/go_embed/README.md) retains its own runtime, access and step-limit codes.
 

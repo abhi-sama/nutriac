@@ -1,0 +1,6 @@
+{
+  "fixtures": {
+    "zero is a valid quota": ["input.json"],
+    "distinguish missing, null and malformed": ["absent.json", "null.json", "invalid.txt"]
+  }
+}

@@ -19,7 +19,14 @@ func discardedResult(s ast.Stmt) *token.Diagnostic {
 	}
 }
 
-type inputFailure struct{ code, message string }
+// A Result never equals its payload, and null never means that it failed, so a
+// comparison that yields false for both would hide a mistake.
+func resultComparison(at token.Pos, op string) *token.Diagnostic {
+	return &token.Diagnostic{At: at, Range: token.WordSpan(at, op), Code: token.ResultComparison,
+		Message: "a Result does not support " + op,
+		Hint:    "Handle it with match, or use result.Ok, result.Value or result.Code from core/result.",
+	}
+}
 
 type inputResult struct {
 	value   any
@@ -30,7 +37,7 @@ type inputResult struct {
 //
 //go:noinline
 func failInput(code, format string, args ...any) {
-	panic(&inputFailure{code, fmt.Sprintf(format, args...)})
+	panic(&inputFailure{code: code, message: fmt.Sprintf(format, args...)})
 }
 
 // Only explicitly classified input failures become result values. Runtime
@@ -59,7 +66,7 @@ func (r inputResult) requireValue(m *machine, at token.Pos) any {
 }
 
 func resultModule() *module {
-	return &module{name: "result", callModes: map[string]nativeCallMode{"Failure": nativeSpan}, native: map[string]builtin{
+	return registerTypedJSONResult(&module{name: "result", callModes: map[string]nativeCallMode{"Failure": nativeSpan}, native: map[string]builtin{
 		"Success": resultSuccess,
 		"Failure": resultFailure,
 		"Ok": inspectResult("Ok", func(_ *machine, _ token.Pos, r inputResult) any {
@@ -83,7 +90,7 @@ func resultModule() *module {
 			}
 			return r.failure.message
 		}),
-	}}
+	}})
 }
 
 // Script-created Results use the same representation as native Results.

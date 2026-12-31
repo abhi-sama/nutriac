@@ -32,3 +32,16 @@ func TestProgramBuildModuleReplacement(t *testing.T) {
 		})
 	}
 }
+
+// Feature identity must not depend on debug build info carrying -tags.
+func TestProgramBuildTypedJSONFeature(t *testing.T) {
+	found := false
+	for _, feature := range programBuildIdentity().Features {
+		if feature == "nutria_experimental_typed_json" {
+			found = true
+		}
+	}
+	if found != typedJSONEnabled {
+		t.Fatalf("typed JSON feature=%t, enabled=%t", found, typedJSONEnabled)
+	}
+}

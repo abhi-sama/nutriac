@@ -2,7 +2,6 @@ package compiler
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -56,8 +55,6 @@ type embeddedRun struct {
 }
 
 type embeddedCancellation struct{ err error }
-
-const maxEmbeddedCreateAttempts = 128
 
 // RunEmbedded executes a single source string with standard and explicitly registered host imports.
 // Context cancellation is checked during execution and passed to HTTPS and
@@ -186,6 +183,7 @@ func (m *machine) embeddedPath(at token.Pos, path string) {
 
 func (m *machine) openEmbeddedFile(at token.Pos, path string, sizeLimit int64) io.ReadCloser {
 	m.embeddedPath(at, path)
+	m.workspaceRequireInput(at, path)
 	if m.embedded.read == nil {
 		failEmbedded(at, token.EmbeddedDenied, "the Go host did not grant filesystem read access")
 	}
@@ -223,32 +221,16 @@ func (m *machine) tryCreateText(at token.Pos, args []any) any {
 	if !pathOK || !contentOK {
 		m.fail(at, "text.TryCreate expects a String path and String contents")
 	}
-	if m.embedded == nil || m.embedded.create == nil {
+	if m.embedded == nil {
+		return m.tryCreateNative(at, path, contents)
+	}
+	if m.embedded.create == nil {
 		panic(m.runtimeDiagnostic(at, token.FileCreateDenied, token.EmbeddedDenied,
 			"text.TryCreate: the Go host did not grant filesystem create access"))
 	}
 	m.embeddedPath(at, path)
-	if len(contents) > sourceLimit {
-		m.fail(at, "text.TryCreate contents exceed 1 MiB")
-	}
-	if !utf8.ValidString(contents) {
-		m.fail(at, "text.TryCreate contents must be valid UTF-8")
-	}
-	if m.embedded.createAttempts >= maxEmbeddedCreateAttempts {
-		m.fail(at, "text.TryCreate: create attempt limit exceeded")
-	}
-	m.charge(at, 1+(len(contents)+15)/16)
-	m.embedded.createAttempts++
+	m.chargeCreate(at, contents, &m.embedded.createAttempts)
 	return captureInput(func() any {
-		err := m.embedded.create.CreateFile(m.embedded.ctx, path, contents)
-		switch {
-		case err == nil:
-			return true
-		case errors.Is(err, fs.ErrExist):
-			failInput("already_exists", "destination already exists: %q", path)
-		default:
-			failFile("cannot create", path, err)
-		}
-		return nil
+		return createResult(path, m.embedded.create.CreateFile(m.embedded.ctx, path, contents))
 	})
 }

@@ -1,0 +1,46 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/cmd/nutria
+cpu: Apple M1
+BenchmarkWorkspaceCLIDiscovery/Posts25/Explicit/Acquisition-8         	       5	   1511983 ns/op	  189811 B/op	     541 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Explicit/Acquisition-8         	       5	   1412042 ns/op	  189811 B/op	     541 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Explicit/Acquisition-8         	       5	   1358067 ns/op	  189811 B/op	     541 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Explicit/Acquisition-8         	       5	   1294850 ns/op	  189811 B/op	     541 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Explicit/Acquisition-8         	       5	   1329042 ns/op	  189811 B/op	     541 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Explicit/Run-8                 	       5	  13945275 ns/op	    465889 steps/op	19086787 B/op	  173287 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Explicit/Run-8                 	       5	  13915808 ns/op	    465889 steps/op	19102368 B/op	  173288 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Explicit/Run-8                 	       5	  13852633 ns/op	    465889 steps/op	19113000 B/op	  173292 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Explicit/Run-8                 	       5	  13992492 ns/op	    465889 steps/op	19165641 B/op	  173294 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Explicit/Run-8                 	       5	  14247650 ns/op	    465889 steps/op	19168924 B/op	  173298 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Discovery/Acquisition-8        	       5	   1350042 ns/op	  188569 B/op	     688 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Discovery/Acquisition-8        	       5	   1377625 ns/op	  188569 B/op	     688 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Discovery/Acquisition-8        	       5	   1500767 ns/op	  192278 B/op	     693 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Discovery/Acquisition-8        	       5	   1327767 ns/op	  188569 B/op	     688 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Discovery/Acquisition-8        	       5	   1340583 ns/op	  192288 B/op	     693 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Discovery/Run-8                	       5	  14100767 ns/op	    465972 steps/op	19167291 B/op	  173476 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Discovery/Run-8                	       5	  14090658 ns/op	    465972 steps/op	19187169 B/op	  173486 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Discovery/Run-8                	       5	  14066958 ns/op	    465972 steps/op	19193316 B/op	  173484 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Discovery/Run-8                	       5	  14087450 ns/op	    465972 steps/op	19171030 B/op	  173480 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts25/Discovery/Run-8                	       5	  14005383 ns/op	    465972 steps/op	19197611 B/op	  173483 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Explicit/Acquisition-8        	       5	   8053883 ns/op	 1069830 B/op	    3013 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Explicit/Acquisition-8        	       5	   8097358 ns/op	 1092534 B/op	    3017 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Explicit/Acquisition-8        	       5	   8169075 ns/op	 1092556 B/op	    3017 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Explicit/Acquisition-8        	       5	   8178642 ns/op	 1069785 B/op	    3013 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Explicit/Acquisition-8        	       5	   8268258 ns/op	 1069808 B/op	    3013 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Explicit/Run-8                	       5	 106447767 ns/op	   3384024 steps/op	143106974 B/op	 1257459 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Explicit/Run-8                	       5	 106943833 ns/op	   3384024 steps/op	143368972 B/op	 1257502 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Explicit/Run-8                	       5	 106915650 ns/op	   3384024 steps/op	143144913 B/op	 1257468 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Explicit/Run-8                	       5	 107595733 ns/op	   3384024 steps/op	143145785 B/op	 1257473 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Explicit/Run-8                	       5	 107182075 ns/op	   3384024 steps/op	143407033 B/op	 1257504 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Discovery/Acquisition-8       	       5	   8527542 ns/op	 1072185 B/op	    4076 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Discovery/Acquisition-8       	       5	   8782958 ns/op	 1117979 B/op	    4086 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Discovery/Acquisition-8       	       5	   8753533 ns/op	 1118020 B/op	    4086 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Discovery/Acquisition-8       	       5	   8500992 ns/op	 1095227 B/op	    4081 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Discovery/Acquisition-8       	       5	   8508233 ns/op	 1117979 B/op	    4086 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Discovery/Run-8               	       5	 106771417 ns/op	   3384883 steps/op	143195404 B/op	 1256990 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Discovery/Run-8               	       5	 105982008 ns/op	   3384883 steps/op	143398318 B/op	 1257022 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Discovery/Run-8               	       5	 106671042 ns/op	   3384883 steps/op	143105948 B/op	 1256981 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Discovery/Run-8               	       5	 106728708 ns/op	   3384883 steps/op	143345800 B/op	 1257014 allocs/op
+BenchmarkWorkspaceCLIDiscovery/Posts200/Discovery/Run-8               	       5	 107151092 ns/op	   3384883 steps/op	143278856 B/op	 1257008 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/cmd/nutria	8.488s

@@ -19,12 +19,16 @@ const grantedDirFlags = unix.O_RDONLY | unix.O_DIRECTORY | unix.O_CLOEXEC | unix
 // openGrantedParent opens each component relative to its already opened
 // parent. On failure, atRoot identifies an error at the script directory.
 func openGrantedParent(root string, parts []string) (parent int, atRoot bool, err error) {
-	parent, err = unix.Open(root, grantedDirFlags, 0)
+	return openGrantedParentWithFlags(root, parts, grantedDirFlags)
+}
+
+func openGrantedParentWithFlags(root string, parts []string, flags int) (parent int, atRoot bool, err error) {
+	parent, err = unix.Open(root, flags, 0)
 	if err != nil {
 		return -1, true, err
 	}
 	for _, part := range parts {
-		child, err := unix.Openat(parent, part, grantedDirFlags, 0)
+		child, err := unix.Openat(parent, part, flags, 0)
 		_ = unix.Close(parent)
 		if err != nil {
 			return -1, false, err

@@ -2,6 +2,7 @@ package token
 
 import (
 	"fmt"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -22,6 +23,11 @@ func (p Pos) Point() Point { return Point{int32(p.Line), int32(p.Column)} }
 func Between(start Pos, end Point) Span {
 	return Span{int32(start.Line), int32(start.Column), end.Line, end.Column}
 }
+
+// WordSpan covers a word on one line. Diagnostics and editor lookups need
+// it, not ordinary runs, so keep it out of its many callers for release size.
+//
+//go:noinline
 func WordSpan(at Pos, word string) Span {
 	return Between(at, Point{int32(at.Line), int32(at.Column + utf8.RuneCountInString(word))})
 }
@@ -85,6 +91,11 @@ const (
 	PropertyNotExercised      = "N5003"
 	InvalidCodePoint          = "N3038"
 	InvalidResultCode         = "N3039"
+	ResultComparison          = "N3040"
+	InvalidJSONDocument       = "N3041"
+	JSONDocumentLimit         = "N3042"
+	InvalidJSONShape          = "N3043"
+	InvalidJSONTarget         = "N3044"
 )
 
 type Diagnostic struct {
@@ -94,15 +105,22 @@ type Diagnostic struct {
 	Message    string
 	Hint       string
 	SourceLine string
+	// Details lists further facts, one per line, when Message alone cannot
+	// hold them. Each entry is already bounded.
+	Details []string
 	// MissingGrant distinguishes a grant the runner can add from other denials.
 	MissingGrant bool
 }
 
 func (d *Diagnostic) Error() string {
-	if d.At == (Pos{}) {
-		return d.Message
+	text := d.Message
+	if len(d.Details) != 0 {
+		text += ": " + strings.Join(d.Details, "; ")
 	}
-	return d.At.String() + ": " + d.Message
+	if d.At == (Pos{}) {
+		return text
+	}
+	return d.At.String() + ": " + text
 }
 
 type Token struct {

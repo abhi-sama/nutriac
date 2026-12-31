@@ -94,6 +94,18 @@ func standardModule(path string) *module {
 	return nil
 }
 
+func (r *REPL) syntaxImports() []ast.Import {
+	var imports []ast.Import
+	if typedJSONEnabled {
+		for alias, mod := range r.frame.fn.imports {
+			if mod.name == "json" && mod.native["Decode"] != nil {
+				imports = append(imports, ast.Import{Path: "enc/json", Alias: token.Token{Text: alias}})
+			}
+		}
+	}
+	return imports
+}
+
 // Eval executes one line. Ordinary diagnostics leave completed effects in
 // place and permit the next input. Each line gets fresh execution/output
 // limits; the retained-value limit applies to the whole session.
@@ -117,7 +129,7 @@ func (r *REPL) eval(src string, interactive bool, marker string, beforePreview f
 	if len(src) > REPLInputLimit || strings.ContainsAny(src, "\r\n") {
 		return &token.Diagnostic{At: origin, Message: "REPL expects one line of at most 64 KiB"}
 	}
-	stmt, spec, err := parser.ParseREPLLine(replFile, src)
+	stmt, spec, err := parser.ParseREPLLineWithImports(replFile, src, r.syntaxImports())
 	if err != nil {
 		if d, ok := err.(*token.Diagnostic); ok {
 			d.SourceLine = diagnosticLine(src, d.At.Line)
@@ -140,7 +152,7 @@ func (r *REPL) SubmitInteractive(src, marker string, beforePreview func() error)
 	// A declaration keeps its virtual source identity so diagnostics in later
 	// calls point at the saved body, not at the text that invoked it.
 	file := fmt.Sprintf("<repl:%d>", len(r.definitionSources)+1)
-	submission, incomplete, err := parser.ParseREPLSubmission(file, src)
+	submission, incomplete, err := parser.ParseREPLSubmissionWithImports(file, src, r.syntaxImports())
 	if d, ok := err.(*token.Diagnostic); ok {
 		d.SourceLine = diagnosticLine(src, d.At.Line)
 	}
@@ -267,9 +279,9 @@ func (r *REPL) evalSubmission(src, file string, submission parser.REPLSubmission
 		d.SourceLine = diagnosticLine(src, d.At.Line)
 		return d
 	}
-	if (m.hasEnums || len(pkg.records) != 0) && checkRetained {
+	if (m.hasEnums || len(pkg.records) != 0 || typedJSONEnabled) && checkRetained {
 		// --check-style validation does not lower variants or populate
-		// literal plans. Build just this submission's plans in isolation.
+		// literal plans or static JSON targets. Link this submission in isolation.
 		prep := machine{hasEnums: m.hasEnums}
 		prep.validateBindingsIn(&fn, visible)
 		m.recordLiterals = replTemporaryPlans(r.recordLiterals, prep.recordLiterals)

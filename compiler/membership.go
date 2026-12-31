@@ -19,7 +19,10 @@ func (m *machine) evalMembership(f *frame, e *ast.Expr) bool {
 }
 
 // membership reports errors at the offending operand, but equality errors
-// retain the same comparison diagnostics as an ordinary == operation.
+// retain the same comparison diagnostics as an ordinary == operation. Keep it
+// out of its callers for release size.
+//
+//go:noinline
 func membershipError(e *ast.Expr, message string) *token.Diagnostic {
 	return &token.Diagnostic{At: e.At, Range: e.Range, Code: token.InvalidValueType, Message: message}
 }

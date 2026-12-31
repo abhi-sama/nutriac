@@ -46,7 +46,7 @@ the open workspace. The CLI can check programs with a different entry
 filename directly. Syntax highlighting uses the Tree-sitter grammar;
 the lexical grammar recognizes contextual record, enum, test and match
 syntax, including tuple patterns, guards, spread and exhaustive domains.
-Live diagnostics use the same checker as `nutria --check` and can see
+Live diagnostics use the same checker as `nutria check` and can see
 unsaved changes in open local imports. **Go to Definition** jumps to
 functions (including local imported functions), local declarations,
 record types, fields and methods, and enum variants when the source can

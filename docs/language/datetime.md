@@ -48,7 +48,7 @@ fun IsActive(waiver: Waiver, now: datetime.Timestamp) Bool {
 }
 ```
 
-`--check` rejects provable mismatches, such as passing a string literal
+`nutria check` rejects provable mismatches, such as passing a string literal
 or the Result from `TryParse` to a timestamp parameter. A successful
 `Parse` call is known to return a timestamp; checking does not execute
 the parser. The checker does not infer the type of the `ok` payload

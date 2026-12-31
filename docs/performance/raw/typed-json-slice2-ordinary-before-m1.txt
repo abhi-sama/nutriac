@@ -1,0 +1,21 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/compiler
+cpu: Apple M1
+BenchmarkNutria/EvalLoopCalls         	     950	    175878 ns/op	   20856 B/op	    2605 allocs/op
+BenchmarkNutria/EvalLoopCalls         	    1050	    175332 ns/op	   20856 B/op	    2605 allocs/op
+BenchmarkNutria/EvalLoopCalls         	    1045	    174996 ns/op	   20856 B/op	    2605 allocs/op
+BenchmarkNutria/EvalLoopCalls         	    1048	    175216 ns/op	   20856 B/op	    2605 allocs/op
+BenchmarkNutria/EvalLoopCalls         	    1047	    174982 ns/op	   20856 B/op	    2605 allocs/op
+BenchmarkNutria/EvalFractal128        	     123	   1431624 ns/op	   70584 B/op	     266 allocs/op
+BenchmarkNutria/EvalFractal128        	     124	   1440103 ns/op	   70584 B/op	     266 allocs/op
+BenchmarkNutria/EvalFractal128        	     126	   1451207 ns/op	   70584 B/op	     266 allocs/op
+BenchmarkNutria/EvalFractal128        	     121	   1492974 ns/op	   70584 B/op	     266 allocs/op
+BenchmarkNutria/EvalFractal128        	     123	   1482269 ns/op	   70584 B/op	     266 allocs/op
+BenchmarkNutria/EvalReviewPolicyStep  	   99004	      1797 ns/op	       102.0 steps/op	         1.000 transitions/op	     392 B/op	       8 allocs/op
+BenchmarkNutria/EvalReviewPolicyStep  	   99238	      1756 ns/op	       102.0 steps/op	         1.000 transitions/op	     392 B/op	       8 allocs/op
+BenchmarkNutria/EvalReviewPolicyStep  	  100376	      2341 ns/op	       102.0 steps/op	         1.000 transitions/op	     392 B/op	       8 allocs/op
+BenchmarkNutria/EvalReviewPolicyStep  	   73825	      2391 ns/op	       102.0 steps/op	         1.000 transitions/op	     392 B/op	       8 allocs/op
+BenchmarkNutria/EvalReviewPolicyStep  	   93901	      1850 ns/op	       102.0 steps/op	         1.000 transitions/op	     392 B/op	       8 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/compiler	4.402s

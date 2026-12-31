@@ -1,0 +1,36 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/nutria-lang/nutriac/cmd/nutria
+cpu: Apple M1
+BenchmarkWorkspaceCLI/Posts25/AcquisitionAndSeal-8         	       5	   1681558 ns/op	  252627 B/op	     747 allocs/op
+BenchmarkWorkspaceCLI/Posts25/AcquisitionAndSeal-8         	       5	   1525417 ns/op	  252627 B/op	     747 allocs/op
+BenchmarkWorkspaceCLI/Posts25/AcquisitionAndSeal-8         	       5	   1398767 ns/op	  252627 B/op	     747 allocs/op
+BenchmarkWorkspaceCLI/Posts25/AcquisitionAndSeal-8         	       5	   1353400 ns/op	  248976 B/op	     744 allocs/op
+BenchmarkWorkspaceCLI/Posts25/AcquisitionAndSeal-8         	       5	   1395283 ns/op	  252627 B/op	     747 allocs/op
+BenchmarkWorkspaceCLI/Posts25/SealedGoRun-8                	       5	  12496942 ns/op	    465889 steps/op	18912185 B/op	  172747 allocs/op
+BenchmarkWorkspaceCLI/Posts25/SealedGoRun-8                	       5	  13026300 ns/op	    465889 steps/op	18941830 B/op	  172751 allocs/op
+BenchmarkWorkspaceCLI/Posts25/SealedGoRun-8                	       5	  12573075 ns/op	    465889 steps/op	18986747 B/op	  172756 allocs/op
+BenchmarkWorkspaceCLI/Posts25/SealedGoRun-8                	       5	  12738058 ns/op	    465889 steps/op	19002025 B/op	  172759 allocs/op
+BenchmarkWorkspaceCLI/Posts25/SealedGoRun-8                	       5	  13498483 ns/op	    465889 steps/op	18949344 B/op	  172750 allocs/op
+BenchmarkWorkspaceCLI/Posts25/CLIPreview-8                 	       5	  14283900 ns/op	    465889 steps/op	19230273 B/op	  173960 allocs/op
+BenchmarkWorkspaceCLI/Posts25/CLIPreview-8                 	       5	  14141083 ns/op	    465889 steps/op	19261044 B/op	  173969 allocs/op
+BenchmarkWorkspaceCLI/Posts25/CLIPreview-8                 	       5	  15150842 ns/op	    465889 steps/op	19222483 B/op	  173957 allocs/op
+BenchmarkWorkspaceCLI/Posts25/CLIPreview-8                 	       5	  14115208 ns/op	    465889 steps/op	19212582 B/op	  173961 allocs/op
+BenchmarkWorkspaceCLI/Posts25/CLIPreview-8                 	       5	  14142408 ns/op	    465889 steps/op	19154390 B/op	  173947 allocs/op
+BenchmarkWorkspaceCLI/Posts200/AcquisitionAndSeal-8        	       5	   9429192 ns/op	 1475670 B/op	    4285 allocs/op
+BenchmarkWorkspaceCLI/Posts200/AcquisitionAndSeal-8        	       5	  12824008 ns/op	 1475667 B/op	    4285 allocs/op
+BenchmarkWorkspaceCLI/Posts200/AcquisitionAndSeal-8        	       5	   9318692 ns/op	 1452918 B/op	    4280 allocs/op
+BenchmarkWorkspaceCLI/Posts200/AcquisitionAndSeal-8        	       5	  10069200 ns/op	 1475689 B/op	    4285 allocs/op
+BenchmarkWorkspaceCLI/Posts200/AcquisitionAndSeal-8        	       5	   9157958 ns/op	 1407188 B/op	    4271 allocs/op
+BenchmarkWorkspaceCLI/Posts200/SealedGoRun-8               	       5	 105759192 ns/op	   3384024 steps/op	142110643 B/op	 1254458 allocs/op
+BenchmarkWorkspaceCLI/Posts200/SealedGoRun-8               	       5	 100253042 ns/op	   3384024 steps/op	142289716 B/op	 1254483 allocs/op
+BenchmarkWorkspaceCLI/Posts200/SealedGoRun-8               	       5	 101170950 ns/op	   3384024 steps/op	142185523 B/op	 1254470 allocs/op
+BenchmarkWorkspaceCLI/Posts200/SealedGoRun-8               	       5	 101366375 ns/op	   3384024 steps/op	142290243 B/op	 1254482 allocs/op
+BenchmarkWorkspaceCLI/Posts200/SealedGoRun-8               	       5	 101464217 ns/op	   3384024 steps/op	142052628 B/op	 1254452 allocs/op
+BenchmarkWorkspaceCLI/Posts200/CLIPreview-8                	       5	 110635608 ns/op	   3384024 steps/op	143948840 B/op	 1260819 allocs/op
+BenchmarkWorkspaceCLI/Posts200/CLIPreview-8                	       5	 111091575 ns/op	   3384024 steps/op	144257150 B/op	 1260864 allocs/op
+BenchmarkWorkspaceCLI/Posts200/CLIPreview-8                	       5	 112085875 ns/op	   3384024 steps/op	143791790 B/op	 1260795 allocs/op
+BenchmarkWorkspaceCLI/Posts200/CLIPreview-8                	       5	 110509450 ns/op	   3384024 steps/op	143671534 B/op	 1260778 allocs/op
+BenchmarkWorkspaceCLI/Posts200/CLIPreview-8                	       5	 111943492 ns/op	   3384024 steps/op	144068662 B/op	 1260835 allocs/op
+PASS
+ok  	github.com/nutria-lang/nutriac/cmd/nutria	8.200s

@@ -14,8 +14,8 @@ import (
 const capabilitiesLimit = 64 << 10
 
 type cliCapabilities struct {
-	read, env, httpsGet []string
-	clock               bool
+	read, create, env, httpsGet []string
+	clock                       bool
 }
 
 func loadCapabilities(path string) (cliCapabilities, error) {
@@ -62,15 +62,24 @@ func parseCapabilities(data []byte) (cliCapabilities, error) {
 			version = true
 		case "fs":
 			return policyObject(value, "fs", func(key string, value json.RawMessage) error {
-				if key != "read" {
+				switch key {
+				case "read":
+					var err error
+					p.read, err = policyStrings(value, "fs.read")
+					if err == nil && compiler.ValidateReadGrants(p.read) != nil {
+						return fmt.Errorf("fs.read must contain exact script-relative file paths")
+					}
+					return err
+				case "create":
+					var err error
+					p.create, err = policyStrings(value, "fs.create")
+					if err == nil && compiler.ValidateCreateGrants(p.create) != nil {
+						return fmt.Errorf("fs.create must contain exact script-relative file paths")
+					}
+					return err
+				default:
 					return unknownPolicyField("fs", key)
 				}
-				var err error
-				p.read, err = policyStrings(value, "fs.read")
-				if err == nil && compiler.ValidateReadGrants(p.read) != nil {
-					return fmt.Errorf("fs.read must contain exact script-relative file paths")
-				}
-				return err
 			})
 		case "env":
 			return policyObject(value, "env", func(key string, value json.RawMessage) error {

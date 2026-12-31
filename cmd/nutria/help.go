@@ -17,14 +17,15 @@ Usage:
   nutria <COMMAND> [OPTIONS]
 
 Commands:
+  check                    Check source without executing
   test                     Run tests and properties
   fmt                      Format source files or directory trees
   inspect                  Analyze program effects without executing
   doc                      Look up standard packages and functions
-
+` + workspaceHelpLine + `
 Options:
-  --check                  Check source, except test bodies, without running it
-  --tests                  Include test bodies in --check, without running them
+  --check                  Legacy alias for check; except test bodies
+  --tests                  Include test bodies in check or --check
   --max-steps=N            Set a native script's execution step limit
   --diagnostic-format=FMT  Diagnostic output: text (default), json
   --color=WHEN             Color: auto (default), always, never
@@ -37,6 +38,7 @@ Capabilities:
   --capabilities=FILE      Load a strict JSON capability policy
   --caps=FILE              Alias for --capabilities
   --allow-read=PATH        Grant one exact script-relative file (repeatable)
+  --allow-create=PATH      Grant creation of one exact new file (repeatable)
   --allow-net=HOST|all     Grant HTTPS GET to an exact host or all public hosts
   --allow-env=NAME         Grant an environment read (repeatable)
   --allow-clock            Grant wall-clock reads
@@ -44,6 +46,22 @@ Capabilities:
 Use a policy file or individual grants, not both.
 Only options before the script filename are handled by Nutria.
 Run nutria <command> --help for command-specific options.
+`
+
+const checkHelp = `Check source without executing
+
+Usage:
+  nutria check [OPTIONS] <file.nutria>
+
+Options:
+  --tests                  Include test bodies
+  --capabilities=FILE      Load a strict JSON capability policy
+  --caps=FILE              Alias for --capabilities
+  --diagnostic-format=FMT  Diagnostic output: text (default), json
+  --color=WHEN             Color: auto (default), always, never
+  -h, --help               Show this help
+
+Legacy: nutria --check [OPTIONS] <file.nutria>
 `
 
 const testHelp = `Run tests and properties

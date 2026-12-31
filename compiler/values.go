@@ -101,6 +101,11 @@ func typeName(v any) string {
 	case *function, builtin, lineBuiltin, spanBuiltin:
 		return "function"
 	default:
+		if typedJSONEnabled {
+			if s := typedJSONType(v); s != "" {
+				return s
+			}
+		}
 		return jpType(v)
 	}
 }
@@ -194,6 +199,11 @@ func (m *machine) binary(at token.Pos, op string, a, b any) any {
 		_, rightTimestamp := b.(*timestampValue)
 		if leftTimestamp || rightTimestamp {
 			failDatetime(at, "timestamps do not support %s; use datetime.Compare", op)
+		}
+		_, leftResult := a.(inputResult)
+		_, rightResult := b.(inputResult)
+		if leftResult || rightResult {
+			panic(resultComparison(at, op))
 		}
 		eq := false
 		if left, ok := a.(*enumValue); ok {
